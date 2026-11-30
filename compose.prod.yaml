@@ -30,7 +30,7 @@ x-hardened: &hardened
 services:
   postgres:
     <<: *hardened
-    image: postgres:18-alpine
+    image: postgres:19-alpine
     environment:
       POSTGRES_USER: sob
       POSTGRES_DB: sob
