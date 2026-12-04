@@ -945,7 +945,7 @@ impl Root {
         let pack = match &product.package_content {
             Some(content) => format!(
                 "{} {}",
-                if self.locale == Locale::EsAr {
+                if self.locale == Locale::Es {
                     content.quantity.replace('.', ",")
                 } else {
                     content.quantity.clone()
@@ -984,11 +984,7 @@ impl Root {
                 "{} · {}{}{:02} %",
                 self.t(Key::InventoryTax),
                 product.tax_basis_points / 100,
-                if self.locale == Locale::EsAr {
-                    ','
-                } else {
-                    '.'
-                },
+                if self.locale == Locale::Es { ',' } else { '.' },
                 product.tax_basis_points % 100,
             ))
             .when_some(product.cost_cents, |body, cents| {

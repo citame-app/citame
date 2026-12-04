@@ -177,6 +177,11 @@ impl RunnerCore {
                 {
                     let _ = self.store.cache_salon_configuration(&settings);
                 }
+                // Payments taken while offline are registered once the replica is current.
+                let _ = crate::store::offline_payments::settle_pending(
+                    &mut self.store,
+                    &*self.transport,
+                );
                 self.backoff.reset();
                 self.update(|s| {
                     s.connectivity = Connectivity::Online;
@@ -220,6 +225,8 @@ impl RunnerCore {
                 wait
             }
         };
+        // Local snapshots do not depend on Cloud: they also run while offline.
+        let _ = self.store.create_backup_if_due(Utc::now());
         self.update(|s| s.syncing = false);
         wait
     }

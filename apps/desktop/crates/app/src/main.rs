@@ -11,8 +11,59 @@ mod theme;
 
 use std::{fs::File, sync::OnceLock};
 
-use gpui::{App, Bounds, TitlebarOptions, WindowBounds, WindowOptions, prelude::*, px, size};
-use sob_core::store::Store;
+use gpui::{
+    App, Bounds, KeyBinding, Menu, MenuItem, TitlebarOptions, WindowBounds, WindowOptions, actions,
+    prelude::*, px, size,
+};
+use sob_core::{
+    i18n::{Key, Locale, t},
+    store::Store,
+};
+
+actions!(citame, [Quit, Hide, HideOthers, ShowAll, Minimize]);
+
+/// The standard application and window menus, so ⌘Q, ⌘H and ⌘M behave as on any Mac app.
+fn install_menus(locale: Locale, cx: &mut App) {
+    cx.on_action(|_: &Quit, cx| cx.quit());
+    cx.on_action(|_: &Hide, cx| cx.hide());
+    cx.on_action(|_: &HideOthers, cx| cx.hide_other_apps());
+    cx.on_action(|_: &ShowAll, cx| cx.unhide_other_apps());
+    cx.on_action(|_: &Minimize, cx| {
+        if let Some(window) = cx.active_window() {
+            let _ = window.update(cx, |_, window, _| window.minimize_window());
+        }
+    });
+    let modifier = if cfg!(target_os = "macos") {
+        "cmd"
+    } else {
+        "ctrl"
+    };
+    cx.bind_keys([
+        KeyBinding::new(&format!("{modifier}-q"), Quit, None),
+        KeyBinding::new(&format!("{modifier}-m"), Minimize, None),
+    ]);
+    #[cfg(target_os = "macos")]
+    cx.bind_keys([
+        KeyBinding::new("cmd-h", Hide, None),
+        KeyBinding::new("cmd-alt-h", HideOthers, None),
+    ]);
+    cx.set_menus(vec![
+        Menu {
+            name: "Citame".into(),
+            items: vec![
+                MenuItem::action(t(locale, Key::MenuHideApp), Hide),
+                MenuItem::action(t(locale, Key::MenuHideOthers), HideOthers),
+                MenuItem::action(t(locale, Key::MenuShowAll), ShowAll),
+                MenuItem::separator(),
+                MenuItem::action(t(locale, Key::MenuQuit), Quit),
+            ],
+        },
+        Menu {
+            name: t(locale, Key::MenuWindow).into(),
+            items: vec![MenuItem::action(t(locale, Key::MenuMinimize), Minimize)],
+        },
+    ]);
+}
 
 fn check_installation() -> Result<(), Box<dyn std::error::Error>> {
     let directory = tempfile::Builder::new()
@@ -80,12 +131,20 @@ fn main() {
     #[cfg(not(target_os = "linux"))]
     let application = gpui::Application::new();
     application.run(move |cx: &mut App| {
+        install_menus(config.locale, cx);
         let bounds = Bounds::centered(None, size(px(1280.), px(800.)), cx);
-        let title = sob_core::i18n::t(config.locale, sob_core::i18n::Key::AppTitle);
+        let title = t(config.locale, Key::AppTitle);
+        // The front desk keeps Citame as its main window: on a Mac it opens zoomed to the screen.
+        let window_bounds = if cfg!(target_os = "macos") {
+            WindowBounds::Maximized(bounds)
+        } else {
+            WindowBounds::Windowed(bounds)
+        };
         let opened = cx.open_window(
             WindowOptions {
                 app_id: Some("app.citame.desktop".into()),
-                window_bounds: Some(WindowBounds::Windowed(bounds)),
+                window_bounds: Some(window_bounds),
+                window_min_size: Some(size(px(960.), px(640.))),
                 #[cfg(target_os = "linux")]
                 window_decorations: Some(linux_window::requested_decorations()),
                 titlebar: Some(TitlebarOptions {

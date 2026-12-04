@@ -73,7 +73,7 @@ export const drawerEn = {
   "drawer.slotLost.title": "That time is not available",
 } as const;
 
-export const drawerEsAR: Record<keyof typeof drawerEn, string> = {
+export const drawerEsES: Record<keyof typeof drawerEn, string> = {
   "badge.save": "Guardar detalles del servicio",
   "badge.importAdd": "Añadir detalles",
   "badge.importUpdate": "Sustituir los detalles existentes",
@@ -90,7 +90,7 @@ export const drawerEsAR: Record<keyof typeof drawerEn, string> = {
   "badge.importPreview": "Revisar importación",
   "badge.importAppointments": "Citas futuras",
   "badge.importError":
-    "No se pudo importar. Revisa las vinculaciones y recarga las citas antes de volver a revisar.",
+    "No se ha podido importar. Revisa las vinculaciones y recarga las citas antes de volver a revisar.",
   "badge.importDone": "Detalles importados correctamente.",
   "badge.importApply": "Importar detalles revisados",
   "badge.details": "Preferencias y comentarios por servicio",
@@ -99,7 +99,7 @@ export const drawerEsAR: Record<keyof typeof drawerEn, string> = {
   "badge.originalReservation": "Reserva original de Booksy:",
   "badge.unquoted": "Importe no indicado en Booksy",
   "badge.businessMessage": "Mensaje del negocio para el cliente",
-  "badge.requested": "El cliente solicitó una profesional concreta",
+  "badge.requested": "El cliente ha pedido una profesional concreta",
   "badge.internal": "Notas internas",
   "badge.customer": "Comentario del cliente al reservar",
   "badge.private": "Solo las ve el equipo con acceso a esta cita.",
@@ -108,17 +108,17 @@ export const drawerEsAR: Record<keyof typeof drawerEn, string> = {
   "badge.invoicedCitame": "Venta registrada en Citame",
   "badge.invoicedBooksy": "Facturada en Booksy",
   "badge.loadError": "No se pudieron cargar los comentarios. Vuelve a abrir la cita.",
-  "badge.saveError": "No se pudo guardar. Recarga la cita antes de intentarlo de nuevo.",
-  "badge.saveConflict": "La cita cambió. Carga los datos guardados para revisar tu borrador.",
+  "badge.saveError": "No se ha podido guardar. Recarga la cita antes de intentarlo de nuevo.",
+  "badge.saveConflict": "La cita ha cambiado. Carga los datos guardados para revisar tu borrador.",
   "badge.reviewConflict": "Revisa los detalles guardados del servicio antes de continuar.",
   "badge.loadAssignment":
     "Carga la asignación actual antes de indicar una preferencia de profesional.",
   "badge.savedDetails": "Detalles guardados del servicio",
   "badge.assignedProfessionalChanged":
-    "Cambió el profesional asignado. Confirma a quién se aplica la preferencia.",
-  "badge.savedPreferenceChanged": "Cambió la preferencia de profesional guardada.",
+    "Ha cambiado el profesional asignado. Confirma a quién se aplica la preferencia.",
+  "badge.savedPreferenceChanged": "Ha cambiado la preferencia de profesional guardada.",
   "badge.discardDraft": "Descartar borrador y cargar datos guardados",
-  "drawer.title": "Turno",
+  "drawer.title": "Cita",
   "drawer.when": "Fecha y hora",
   "drawer.staff": "Integrante del equipo",
   "drawer.services": "Servicios",
@@ -129,22 +129,22 @@ export const drawerEsAR: Record<keyof typeof drawerEn, string> = {
   "drawer.client.notes": "Notas del cliente",
   "drawer.client.open": "Abrir ficha del cliente",
   "drawer.client.visits": "{count} visitas",
-  "drawer.notes": "Notas del turno",
+  "drawer.notes": "Notas de la cita",
   "drawer.notes.save": "Guardar notas",
   "drawer.notes.changed":
-    "La nota cambió mientras la editabas. Revisa la nota guardada antes de conservar tu borrador.",
+    "La nota ha cambiado mientras la editabas. Revisa la nota guardada antes de conservar tu borrador.",
   "drawer.notes.current": "Nota guardada actualmente",
   "drawer.notes.empty": "La nota guardada está vacía.",
   "drawer.notes.keepDraft": "Conservar mi borrador",
-  "drawer.reschedule.open": "Reprogramar",
-  "drawer.reschedule.title": "Mover turno",
+  "drawer.reschedule.open": "Cambiar fecha u hora",
+  "drawer.reschedule.title": "Mover cita",
   "drawer.reschedule.hint": "Elige una nueva fecha y hora. Los servicios no cambian.",
   "drawer.reschedule.staff": "Integrante del equipo",
   "drawer.reschedule.confirm": "Mover a {when}",
   "drawer.reschedule.override": "Permitir dentro del tiempo mínimo de anticipación",
   "drawer.reschedule.unavailable":
-    "Este turno incluye un servicio que ya no está en el catálogo, por lo que no se puede mover con el selector de horarios. Cancélalo y reserva de nuevo.",
-  "drawer.conflict.title": "Alguien modificó este turno",
+    "Esta cita incluye un servicio que ya no está en el catálogo, así que no se puede mover con el selector de horarios. Cancélala y reserva de nuevo.",
+  "drawer.conflict.title": "Alguien ha modificado esta cita",
   "drawer.conflict.body": "Recárgalo para ver la última versión antes de hacer otro cambio.",
   "drawer.slotLost.title": "Ese horario no está disponible",
 };

@@ -1235,14 +1235,14 @@ impl Root {
     }
 
     fn report_amount(&self, cents: u64, currency: &str) -> String {
-        let mut amount = decimal_amount(cents);
-        if self.locale == Locale::EsAr {
-            amount = amount.replace('.', ",");
-        }
         if currency.is_empty() {
-            return amount;
+            return i18n::decimal_label(self.locale, cents);
         }
-        format!("{amount} {currency}")
+        i18n::amount_label(
+            self.locale,
+            i64::try_from(cents).unwrap_or(i64::MAX),
+            currency,
+        )
     }
 }
 

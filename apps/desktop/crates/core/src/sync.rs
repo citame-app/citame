@@ -62,6 +62,18 @@ pub trait Transport: Send + Sync {
         None
     }
 
+    /// Registers a payment taken while offline on its appointment's receipt. Transports that do
+    /// not support it leave the payment waiting.
+    fn settle_offline_payment(
+        &self,
+        _payment: &crate::store::offline_payments::OfflinePayment,
+    ) -> Result<crate::store::offline_payments::Settled, crate::store::offline_payments::SettleError>
+    {
+        Err(crate::store::offline_payments::SettleError::Retry(
+            TransportError::Offline("offline payments are not supported by this transport".into()),
+        ))
+    }
+
     fn pull_with_catalog_colors(
         &self,
         since: i64,
@@ -545,7 +557,20 @@ pub(crate) fn sync_cycle_before_pull(
         Err(error) => return Err(error),
     };
     before_pull(store, transport)?;
-    let pull = pull_all(store, transport)?;
+    let mut pull = pull_all(store, transport)?;
+    // Stale appointment edits that do not overlap the other change are merged and sent again.
+    let mut push = push;
+    if crate::ops::auto_merge_appointment_conflicts(store, chrono::Utc::now())? > 0 {
+        let again = push_outbox(store, transport)?;
+        push.batches += again.batches;
+        push.applied += again.applied;
+        push.rejected += again.rejected;
+        let more = pull_all(store, transport)?;
+        pull.pages += more.pages;
+        pull.changes += more.changes;
+        pull.cursor = more.cursor;
+        pull.replica_reset |= more.replica_reset;
+    }
     Ok(CycleReport { push, pull })
 }
 

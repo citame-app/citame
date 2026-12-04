@@ -103,7 +103,7 @@ export const loyaltyEn = {
     "An offer keeps the better existing line discount. Limits include reserved receipts. Unpaid voids release a use; returns after fulfillment keep the use recorded. Existing receipts retain their accepted terms.",
   "promotions.reload": "Close draft and reload",
 } as const;
-export const loyaltyEsAR: Record<keyof typeof loyaltyEn, string> = {
+export const loyaltyEsES: Record<keyof typeof loyaltyEn, string> = {
   "loyalty.title": "Fidelización y promociones",
   "loyalty.program": "Programa de puntos",
   "loyalty.enabled": "Activar la obtención y el canje de puntos",
@@ -117,7 +117,7 @@ export const loyaltyEsAR: Record<keyof typeof loyaltyEn, string> = {
   "loyalty.save": "Guardar programa de puntos",
   "loyalty.saved": "Programa de puntos guardado",
   "loyalty.reload": "Recargar programa actual",
-  "loyalty.policyChanged": "El programa cambió mientras editabas. Recárgalo antes de guardar.",
+  "loyalty.policyChanged": "El programa ha cambiado mientras editabas. Recárgalo antes de guardar.",
   "loyalty.policyUnconfirmed":
     "Cloud aún no ha confirmado el cambio. Reinténtalo o recarga el programa.",
   "loyalty.policyRetry": "Reintentar el mismo cambio",
@@ -172,7 +172,7 @@ export const loyaltyEsAR: Record<keyof typeof loyaltyEn, string> = {
   "loyalty.returnHelp":
     "Primero hay que devolver los pagos cobrados. Esta acción devuelve los puntos originales una sola vez y conserva su caducidad.",
   "loyalty.error":
-    "No pudimos completar la operación. Revisa el recibo actual, el saldo de puntos, las condiciones y la versión de la oferta e inténtalo de nuevo.",
+    "No hemos podido completar la operación. Revisa el recibo actual, el saldo de puntos, las condiciones y la versión de la oferta e inténtalo de nuevo.",
   "promotions.title": "Promociones",
   "promotions.search": "Buscar promoción o código",
   "promotions.new": "Nueva promoción",

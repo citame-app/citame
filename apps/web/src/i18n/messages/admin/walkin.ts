@@ -29,10 +29,10 @@ export const walkinEn = {
   "walkin.error.time": "Choose a date and time",
 } as const;
 
-export const walkinEsAR: Record<keyof typeof walkinEn, string> = {
-  "walkin.title": "Nuevo turno",
+export const walkinEsES: Record<keyof typeof walkinEn, string> = {
+  "walkin.title": "Nueva cita",
   "walkin.description":
-    "Reserva un turno sin cita previa o por teléfono en la agenda de cualquier integrante.",
+    "Registra una visita sin cita previa o una reserva por teléfono en la agenda de cualquier integrante.",
   "walkin.client": "Cliente",
   "walkin.client.existing": "Cliente existente",
   "walkin.client.new": "Cliente nuevo",
@@ -52,11 +52,11 @@ export const walkinEsAR: Record<keyof typeof walkinEn, string> = {
   "walkin.notes": "Notas (opcional)",
   "walkin.override": "Permitir reservar dentro del tiempo mínimo de anticipación",
   "walkin.override.hint":
-    "Los clientes sin turno previo suelen empezar de inmediato. Se siguen respetando el horario de trabajo y el tiempo libre.",
+    "Los clientes sin cita previa suelen empezar enseguida. Se siguen respetando el horario de trabajo y el tiempo libre.",
   "walkin.total": "{duration} · {price}",
-  "walkin.submit": "Crear turno",
+  "walkin.submit": "Crear cita",
   "walkin.error.client": "Elige un cliente o escribe un nombre",
-  "walkin.error.phone": "Ingresa un teléfono válido",
+  "walkin.error.phone": "Introduce un teléfono válido",
   "walkin.error.services": "Elige al menos un servicio",
   "walkin.error.staff": "Elige un integrante del equipo",
   "walkin.error.time": "Elige una fecha y una hora",

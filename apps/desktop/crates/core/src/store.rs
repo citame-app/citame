@@ -19,9 +19,11 @@ use crate::model::*;
 use crate::reports::commissions::SavedCommissionPayout;
 use crate::sync::{CATALOG_COLORS_CACHED, CatalogColors};
 
+pub mod backup;
 mod calendar_notices;
 pub mod gift_cache;
 mod gift_purchase;
+pub mod offline_payments;
 mod staff_portrait_draft;
 mod visit_payment;
 mod waitlist_cache;
@@ -533,6 +535,20 @@ impl Store {
             tx.pragma_update(None, "user_version", (i + 1) as i64)?;
             tx.commit()?;
         }
+        // The server copy an appointment edit was made against, kept locally (never sent) so
+        // that a stale edit can be merged automatically when it does not overlap another change.
+        // Added idempotently: replicas that re-run migrations must not fail on it.
+        for table in ["outbox", "conflict"] {
+            let has_base: bool = conn.query_row(
+                &format!("SELECT count(*) FROM pragma_table_info('{table}') WHERE name = 'base'"),
+                [],
+                |r| r.get::<_, i64>(0).map(|n| n > 0),
+            )?;
+            if !has_base {
+                conn.execute_batch(&format!("ALTER TABLE {table} ADD COLUMN base TEXT;"))?;
+            }
+        }
+        conn.execute_batch(offline_payments::SCHEMA)?;
         let reviewed_generation = Self::generation_at(&conn)?;
         Ok(Self {
             conn,
@@ -2265,6 +2281,12 @@ impl Store {
             ));
         }
         let seq = self.conn.last_insert_rowid();
+        if crate::ops::MERGEABLE_APPOINTMENT_KINDS.contains(&kind) {
+            self.conn.execute(
+                "UPDATE outbox SET base = (SELECT json FROM appointment WHERE id = ?2) WHERE seq = ?1",
+                params![seq, entity_id],
+            )?;
+        }
         Ok(OutboxEntry {
             seq,
             mutation_id,
@@ -2656,14 +2678,10 @@ impl Store {
                     {
                         Self::forget_catalogue_access_at(&tx)?;
                     }
-                    tx.execute(
-                        "DELETE FROM outbox WHERE mutation_id = ?1",
-                        params![s.mutation_id],
-                    )?;
                     // A second rejected edit to the same appointment is still the user's work.
                     tx.execute(
-                        "INSERT INTO conflict (mutation_id, kind, entity_id, payload, reason, message, created_at)
-                         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+                        "INSERT INTO conflict (mutation_id, kind, entity_id, payload, reason, message, created_at, base)
+                         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, (SELECT base FROM outbox WHERE mutation_id = ?1))
                          ON CONFLICT(mutation_id) DO NOTHING",
                         params![
                             s.mutation_id,
@@ -2674,6 +2692,10 @@ impl Store {
                             message,
                             now_iso()
                         ],
+                    )?;
+                    tx.execute(
+                        "DELETE FROM outbox WHERE mutation_id = ?1",
+                        params![s.mutation_id],
                     )?;
                     out.rejected += 1;
                     if let Some(head) = response_head
@@ -2689,9 +2711,9 @@ impl Store {
                     if s.kind.starts_with("appointment.") {
                         let last_sent = sent.last().map_or(s.seq, |entry| entry.seq);
                         let moved = tx.execute(
-                            "INSERT INTO conflict (mutation_id, kind, entity_id, payload, reason, message, created_at)
+                            "INSERT INTO conflict (mutation_id, kind, entity_id, payload, reason, message, created_at, base)
                              SELECT mutation_id, kind, entity_id, payload, 'conflict',
-                                    'Review this edit after an earlier appointment change was rejected', created_at
+                                    'Review this edit after an earlier appointment change was rejected', created_at, base
                              FROM outbox WHERE seq > ?1 AND entity_id = ?2 AND kind GLOB 'appointment.*'
                              ORDER BY seq ON CONFLICT(mutation_id) DO NOTHING",
                             params![last_sent, s.entity_id],
@@ -2767,6 +2789,21 @@ impl Store {
             .conflicts()?
             .into_iter()
             .find(|c| c.mutation_id == mutation_id))
+    }
+
+    /// The server copy of the appointment that a rejected edit was made against, if recorded.
+    pub(crate) fn conflict_base(&self, mutation_id: &str) -> Result<Option<Appointment>> {
+        let base: Option<Option<String>> = self
+            .conn
+            .query_row(
+                "SELECT base FROM conflict WHERE mutation_id = ?1",
+                params![mutation_id],
+                |r| r.get(0),
+            )
+            .optional()?;
+        Ok(base
+            .flatten()
+            .and_then(|json| serde_json::from_str(&json).ok()))
     }
 
     pub fn resolve_conflict(&mut self, mutation_id: &str, resolution: &str) -> Result<()> {

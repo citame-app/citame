@@ -101,11 +101,12 @@ const words = {
     missing:
       "Configura la app de Meta y Embedded Signup en el servidor para poder conectar un número.",
     prepare: "Cargar inicio de sesión de Meta",
-    sdkError: "No se pudo cargar Meta. Vuelve a intentarlo o revisa los ajustes del navegador.",
+    sdkError:
+      "No se ha podido cargar Meta. Vuelve a intentarlo o revisa los ajustes del navegador.",
     signupError:
-      "La conexión quedó sin completar. Vuelve a intentarlo y selecciona un único número del centro.",
+      "La conexión no se ha completado. Vuelve a intentarlo y selecciona un único número del centro.",
     signupCancelled:
-      "El inicio de sesión de Meta terminó antes de completar la conexión. Puedes volver a intentarlo.",
+      "El inicio de sesión de Meta ha terminado antes de completar la conexión. Puedes volver a intentarlo.",
     connecting: "Conectando",
     pin: "PIN de verificación para un número nuevo (opcional)",
     pinHelp:

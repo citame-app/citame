@@ -103,7 +103,7 @@ export const giftCardsEn = {
   "gift.issued": "Gift value issued",
   "gift.noGiftPurchase": "Gift cards cannot pay for another gift card.",
 } as const;
-export const giftCardsEsAR: Record<keyof typeof giftCardsEn, string> = {
+export const giftCardsEsES: Record<keyof typeof giftCardsEn, string> = {
   "rewards.title": "Tarjetas regalo y ventajas",
   "gift.title": "Tarjetas regalo",
   "gift.new": "Nueva tarjeta regalo",
@@ -132,7 +132,7 @@ export const giftCardsEsAR: Record<keyof typeof giftCardsEn, string> = {
   "gift.storefront.review": "Revisar tarjeta regalo",
   "gift.storefront.unavailable": "Esta oferta no está disponible en este momento.",
   "gift.storefront.orderError":
-    "No se pudo crear el pedido. Revisa la oferta actual y vuelve a intentarlo.",
+    "No se ha podido crear el pedido. Revisa la oferta actual y vuelve a intentarlo.",
   "gift.storefront.createOrder": "Continuar al pago",
   "gift.storefront.pending": "Pedidos online pendientes",
   "gift.storefront.templates": "Plantillas de regalo",
@@ -150,7 +150,7 @@ export const giftCardsEsAR: Record<keyof typeof giftCardsEn, string> = {
   "gift.storefront.publish": "Mostrar esta oferta en el perfil público",
   "gift.storefront.invalid": "Indica un nombre, importes positivos y una vigencia válida.",
   "gift.storefront.saveError":
-    "No se pudo guardar. Vuelve a abrir la plantilla para revisar su última versión.",
+    "No se ha podido guardar. Vuelve a abrir la plantilla para revisar su última versión.",
   "gift.storefront.save": "Guardar plantilla",
   "gift.create": "Crear compra de regalo",
   "gift.retryPurchase": "Reintentar la misma compra",
@@ -169,9 +169,10 @@ export const giftCardsEsAR: Record<keyof typeof giftCardsEn, string> = {
     "Quien tenga este código podrá usar su saldo disponible. Compártelo solo con su destinatario.",
   "gift.check": "Consultar saldo del regalo",
   "gift.invalidCode": "Introduce un código válido de tarjeta regalo de Sisters of Beauty.",
-  "gift.checkError": "No pudimos consultar esta tarjeta. Revisa el código e inténtalo de nuevo.",
+  "gift.checkError":
+    "No hemos podido consultar esta tarjeta. Revisa el código e inténtalo de nuevo.",
   "gift.paymentError":
-    "No pudimos canjear esta tarjeta. Comprueba el código, su caducidad y el saldo disponible.",
+    "No hemos podido canjear esta tarjeta. Comprueba el código, su caducidad y el saldo disponible.",
   "gift.redeem": "Canjear tarjeta regalo",
   "gift.details": "Ver tarjeta regalo",
   "gift.back": "Volver a tarjetas regalo",
@@ -206,7 +207,7 @@ export const giftCardsEsAR: Record<keyof typeof giftCardsEn, string> = {
   "gift.reissue": "Reemplazar código del regalo",
   "gift.reissueHelp":
     "Al reemplazar el código, el anterior deja de funcionar y el saldo se conserva.",
-  "gift.error": "No se pudo guardar. Recarga la tarjeta actual y revisa los valores.",
+  "gift.error": "No se ha podido guardar. Recarga la tarjeta actual y revisa los valores.",
   "gift.reason": "Motivo",
   "gift.saved": "Cambios guardados",
   "gift.storedApplied": "Saldo regalo canjeado",

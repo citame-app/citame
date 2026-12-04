@@ -159,7 +159,7 @@ describe("ReportsView", () => {
     const imported = within(table).getByRole("row", { name: /Imported care/ });
     const free = within(table).getByRole("row", { name: /Free care/ });
     expect(within(imported).getByText("Price pending")).toBeVisible();
-    expect(within(free).getByRole("cell", { name: /^ARS\s+0$/ })).toBeVisible();
+    expect(within(free).getByRole("cell", { name: /^€\s*0$/ })).toBeVisible();
   });
 
   test("shows and exports unique client counts for the selected period and team member", async () => {

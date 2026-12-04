@@ -25,11 +25,11 @@ describe("renderEmail", () => {
     expect(text).toContain("Monday, March 9, 2026");
   });
 
-  test("renders Argentine Spanish when the locale asks for it", () => {
-    const { subject, text, html } = renderEmail(data({ locale: "es-AR" }));
-    expect(subject).toContain("Turno confirmado");
+  test("renders Spain Spanish when the locale asks for it", () => {
+    const { subject, text, html } = renderEmail(data({ locale: "es-ES" }));
+    expect(subject).toContain("Cita confirmada");
     expect(text).toContain("lunes");
-    expect(html).toContain('lang="es-AR"');
+    expect(html).toContain('lang="es-ES"');
   });
 
   test("includes services, staff, salon and the manage links", () => {
@@ -73,7 +73,7 @@ describe("renderEmail", () => {
         endsAt: new Date("2026-11-25T00:30:00Z"),
       };
       const english = renderEmail(data(booking));
-      const spanish = renderEmail(data({ ...booking, locale: "es-AR" }));
+      const spanish = renderEmail(data({ ...booking, locale: "es-ES" }));
       expect(english.subject).toContain("Nov 25, 12:30 AM");
       expect(english.text).toContain("Wednesday, November 25");
       expect(spanish.subject).toMatch(/25 (?:de )?nov.*(?:\b0{1,2}:30\b|\b12:30\s*a\.\s*m\.)/i);
@@ -99,7 +99,7 @@ describe("renderEmail", () => {
 
 describe("renderSms", () => {
   test("is short, localized and mentions STOP in reminders", () => {
-    const body = renderSms(data({ kind: "reminder_2h", locale: "es-AR" }));
+    const body = renderSms(data({ kind: "reminder_2h", locale: "es-ES" }));
     expect(body.length).toBeLessThan(320);
     expect(body).toContain("STOP");
     expect(body).toContain("Sisters of Beauty");

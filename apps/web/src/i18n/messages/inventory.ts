@@ -269,7 +269,7 @@ export const inventoryEn = {
     "Products are reserved for 30 minutes once checkout is created. Pending or collected payments keep the reservation.",
   "inventory.customOptional": "Optional custom item",
 } as const;
-export const inventoryEsAR: Record<keyof typeof inventoryEn, string> = {
+export const inventoryEsES: Record<keyof typeof inventoryEn, string> = {
   "inventory.classification.title": "Categorías y marcas",
   "inventory.classification.newCategory": "Nueva categoría",
   "inventory.classification.newBrand": "Nueva marca",
@@ -295,7 +295,7 @@ export const inventoryEsAR: Record<keyof typeof inventoryEn, string> = {
   "inventory.classification.orderChanged":
     "El grupo ha cambiado. Revisa el orden actual y vuelve a intentarlo.",
   "inventory.classification.changed":
-    "El catálogo cambió. Revisa la ficha actual antes de volver a guardar.",
+    "El catálogo ha cambiado. Revisa la ficha actual antes de volver a guardar.",
   "inventory.classification.review": "Usar la versión actual y conservar mis cambios",
 
   "inventory.warehouse.title": "Almacenes",
@@ -398,7 +398,7 @@ export const inventoryEsAR: Record<keyof typeof inventoryEn, string> = {
   "inventory.receipts.restored":
     "El inventario restaurado no contiene un albarán para esta solicitud. Comprueba el historial y revisa las existencias antes de enviarla de nuevo.",
   "inventory.receipts.discardExplain":
-    "Comprueba primero el historial de albaranes. Si el servidor ya registró esta entrega, seguirá en el libro de movimientos.",
+    "Comprueba primero el historial de albaranes. Si el servidor ya ha registrado esta entrega, seguirá en el libro de movimientos.",
   "inventory.suppliers.title": "Proveedores",
   "inventory.suppliers.new": "Nuevo proveedor",
   "inventory.suppliers.search": "Buscar proveedores",
@@ -430,7 +430,8 @@ export const inventoryEsAR: Record<keyof typeof inventoryEn, string> = {
   "inventory.lead": "Controla productos, consumo del salón y unidades reservadas.",
   "inventory.new": "Nuevo producto",
   "inventory.manage": "Gestionar producto",
-  "inventory.detailChanged": "El producto cambió. Carga la ficha actualizada antes de guardar.",
+  "inventory.detailChanged":
+    "El producto ha cambiado. Carga la ficha actualizada antes de guardar.",
   "inventory.discardAndReload": "Descartar borradores y cargar la ficha actualizada",
   "inventory.view": "Ver producto",
   "inventory.viewNamed": "Ver producto {name}",
@@ -441,7 +442,7 @@ export const inventoryEsAR: Record<keyof typeof inventoryEn, string> = {
   "inventory.brandLogo.saved": "Logotipo de marca actualizado",
   "inventory.brandLogo.discardTitle": "Descartar archivo",
   "inventory.brandLogo.discard": "Se quitará el archivo seleccionado.",
-  "inventory.brandLogo.loadError": "No se pudo cargar el logotipo actual.",
+  "inventory.brandLogo.loadError": "No se ha podido cargar el logotipo actual.",
   "inventory.photo.title": "Foto del producto",
   "inventory.photo.file": "Elegir foto del producto",
   "inventory.photo.help":
@@ -451,7 +452,8 @@ export const inventoryEsAR: Record<keyof typeof inventoryEn, string> = {
   "inventory.photo.saved": "Foto del producto actualizada",
   "inventory.photo.conflict": "La foto ha cambiado. Revisa la foto actual y vuelve a intentarlo.",
   "inventory.photo.reviewed": "Mantener el archivo seleccionado",
-  "inventory.photo.error": "No se pudo guardar la foto. Revisa el archivo y vuelve a intentarlo.",
+  "inventory.photo.error":
+    "No se ha podido guardar la foto. Revisa el archivo y vuelve a intentarlo.",
   "inventory.name": "Nombre del producto",
   "inventory.sku": "Referencia SKU",
   "inventory.barcode": "Código de barras",
@@ -511,7 +513,7 @@ export const inventoryEsAR: Record<keyof typeof inventoryEn, string> = {
   "inventory.movementRefresh":
     "Carga y revisa las existencias actuales antes de registrar otro movimiento.",
   "inventory.movementRestored":
-    "El servidor restauró sus datos. Carga las existencias actuales y comprueba el historial antes de registrar otro movimiento.",
+    "El servidor ha restaurado sus datos. Carga las existencias actuales y comprueba el historial antes de registrar otro movimiento.",
   "inventory.movementQuantityError":
     "Introduce un número entero. El recuento físico puede ser cero.",
   "inventory.movementReasonError": "Introduce un motivo de 3 a 300 caracteres.",
@@ -521,12 +523,12 @@ export const inventoryEsAR: Record<keyof typeof inventoryEn, string> = {
   "inventory.history.latest": "Ver los últimos movimientos",
   "inventory.history.newer": "Hay nuevos movimientos de stock.",
   "inventory.history.restored":
-    "El historial de stock cambió tras una restauración. Carga los últimos movimientos.",
+    "El historial de stock ha cambiado tras una restauración. Carga los últimos movimientos.",
   "inventory.previous": "Página anterior",
   "inventory.next": "Página siguiente",
   "inventory.back": "Volver al inventario",
   "inventory.error":
-    "No se pudo guardar. Revisa los valores y recarga el producto si han cambiado las existencias.",
+    "No se ha podido guardar. Revisa los valores y recarga el producto si han cambiado las existencias.",
   "inventory.saved": "Cambios guardados",
   "inventory.optionalCost": "Deja el coste vacío si lo desconoces.",
   "inventory.add": "Añadir producto",

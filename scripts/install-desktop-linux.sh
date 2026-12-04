@@ -40,9 +40,14 @@ Type=Application
 Name=Citame
 Comment=Appointments and salon reception
 Comment[es]=Agenda y recepción del centro
+GenericName=Salon appointments
+GenericName[es]=Agenda del centro
+Keywords=appointments;calendar;booking;salon;
+Keywords[es]=citas;agenda;reservas;centro;estética;caja;
 Exec=/usr/bin/env -- "$exec_path"
 Icon=$app_id
 Terminal=false
+StartupWMClass=$app_id
 Categories=Office;Calendar;
 DESKTOP
 chmod 644 "$launcher"

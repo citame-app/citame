@@ -272,7 +272,7 @@ for (const scheme of ["light", "dark"] as const)
         await breakdown.screenshot({ path: info.outputPath("booking-promotion-report-en.png") });
         await page
           .context()
-          .addCookies([{ name: "sob_locale", value: "es-AR", url: fixture.baseURL }]);
+          .addCookies([{ name: "sob_locale", value: "es-ES", url: fixture.baseURL }]);
         await page.reload();
         const localized = page.getByRole("region", { name: "Desglose de citas" });
         await localized.getByRole("combobox", { name: "Agrupar por" }).selectOption("promotion");

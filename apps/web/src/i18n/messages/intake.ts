@@ -92,7 +92,7 @@ export const intakeEn = {
   "intake.select": "Edit form",
   "intake.noForms": "No forms created. Booking does not require a form until you publish one.",
 } as const;
-export const intakeEsAR: Record<keyof typeof intakeEn, string> = {
+export const intakeEsES: Record<keyof typeof intakeEn, string> = {
   "intake.record": "Registrar una respuesta",
   "intake.saveResponse": "Guardar respuestas confirmadas",
   "intake.responseSaved": "Respuestas registradas",
@@ -123,7 +123,7 @@ export const intakeEsAR: Record<keyof typeof intakeEn, string> = {
   "intake.changed":
     "Los formularios obligatorios han cambiado. Revisa la versión actual y confirma de nuevo tus respuestas.",
   "intake.conflict":
-    "Esta reserva ya se confirmó con otras respuestas. Revisa tus citas antes de intentarlo otra vez.",
+    "Esta reserva ya se ha confirmado con otras respuestas. Revisa tus citas antes de intentarlo otra vez.",
   "intake.history": "Respuestas registradas",
   "intake.empty": "Todavía no hay respuestas registradas.",
   "intake.view": "Ver respuesta",

@@ -278,7 +278,7 @@ test("a receipt opened for a particular order cannot continue a replacement", as
 });
 
 test("Spanish users get a clear unavailable state when online payments have not been configured", async () => {
-  renderApp(<CheckoutPanel id={id} mode="client" role="client" />, { locale: "es-AR" });
+  renderApp(<CheckoutPanel id={id} mode="client" role="client" />, { locale: "es-ES" });
   await screen.findByText("Haircut");
   await screen.findByText("El pago online todavía no está disponible. Contacta con el salón.");
   expect(screen.queryByRole("button", { name: /Continuar al pago/ })).toBeNull();

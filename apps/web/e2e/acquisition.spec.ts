@@ -152,7 +152,7 @@ for (const scheme of ["light", "dark"] as const)
         expect(new URL(popup.url()).searchParams.get("staff")).toBe(staffId);
         expect(await popup.evaluate(() => window.opener === null)).toBe(true);
         await popup.close();
-        await widget.getByLabel("Widget language", { exact: true }).selectOption("es-AR");
+        await widget.getByLabel("Widget language", { exact: true }).selectOption("es-ES");
         await expect(
           widget.getByRole("heading", { name: "Reserva en Sisters of Beauty", exact: true }),
         ).toBeVisible();

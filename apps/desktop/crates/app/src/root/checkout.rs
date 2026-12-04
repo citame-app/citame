@@ -5,7 +5,16 @@ use sob_core::billing::{
 };
 use sob_core::sync::TransportError;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use uuid::Uuid;
+
+/// Whether prefilled amounts use a decimal comma (Spanish) rather than a point (English). Set once
+/// from the interface language; the parser accepts both either way.
+static DECIMAL_COMMA: AtomicBool = AtomicBool::new(false);
+
+pub(super) fn use_decimal_comma(locale: Locale) {
+    DECIMAL_COMMA.store(locale == Locale::Es, Ordering::Relaxed);
+}
 
 mod cloud;
 mod passes;
@@ -42,7 +51,11 @@ impl CheckoutReview {
         let amount_changed = cx.observe(&amount, |_, _, cx| cx.notify());
         let gift_code = cx.new(|cx| TextField::new("SOB-…", true, cx));
         let gift_code_changed = cx.observe(&gift_code, |_, _, cx| cx.notify());
+        let tendered = cx.new(|cx| TextField::new("", false, cx));
+        let tendered_changed = cx.observe(&tendered, |_, _, cx| cx.notify());
         Self::Receipt(Box::new(ReceiptForm {
+            tendered,
+            _tendered_changed: tendered_changed,
             price_fields: ReceiptForm::price_fields(&receipt, cx),
             receipt: Arc::new(receipt),
             selected: None,
@@ -93,6 +106,9 @@ pub(super) struct ReceiptForm {
     gift_code: Entity<TextField>,
     _gift_code_changed: Subscription,
     _amount_changed: Subscription,
+    /// Cash the client handed over, only to show the change; it is never recorded.
+    tendered: Entity<TextField>,
+    _tendered_changed: Subscription,
     price_fields: Vec<PriceField>,
     refund: Option<refunds::RefundEditor>,
     reward_editor: Option<rewards::Editor>,
@@ -338,8 +354,9 @@ impl Root {
                 form.refreshing = false;
                 match result {
                     Ok(receipt) => {
-                        let suggested = amount_entry(previous.collectible_cents());
-                        if form.amount.read(cx).text() == suggested {
+                        // Follow the new balance only while the operator kept the suggestion.
+                        let suggested = previous.collectible_cents();
+                        if parse_reviewed_amount(form.amount.read(cx).text()) == Some(suggested) {
                             form.amount.update(cx, |field, cx| {
                                 field.set_text(&amount_entry(receipt.collectible_cents()), cx)
                             });
@@ -831,49 +848,80 @@ impl Root {
                                 .child(self.t(Key::CheckoutAmount))
                                 .child(form.amount.clone()),
                         );
-                        view.children(
-                            [
-                                (ReceiptTender::Cash, "checkout-cash"),
-                                (ReceiptTender::ExternalCard, "checkout-card"),
-                                (ReceiptTender::RedsysCard, "checkout-redsys-card"),
-                                (ReceiptTender::RedsysBizum, "checkout-bizum"),
-                                (ReceiptTender::GiftCard, "checkout-gift"),
-                            ]
-                            .into_iter()
-                            .filter(|(tender, _)| match tender {
-                                ReceiptTender::GiftCard => receipt.allows_gift_card(),
-                                tender if tender.is_bank() => {
-                                    receipt.bank_generation(*tender).is_some()
-                                }
-                                _ => true,
-                            })
-                            .map(|(tender, id)| {
-                                self.button(
-                                    id,
-                                    self.t(tender_label(tender)),
-                                    if form.selected == Some(tender) {
-                                        Kind::Primary
-                                    } else {
-                                        Kind::Ghost
-                                    },
-                                    cx.listener(move |this, _, _, cx| {
-                                        if let Some(CheckoutReview::Receipt(form)) =
-                                            this.checkout_review_mut()
-                                            && form.request.is_none()
-                                        {
-                                            form.selected = Some(tender);
-                                            form.error = None;
-                                            if tender != ReceiptTender::GiftCard {
-                                                form.gift_code
-                                                    .update(cx, |field, cx| field.set_text("", cx));
+                        view.child(self.label(Key::CheckoutMethod)).child(
+                            div().flex().flex_wrap().gap_2().children(
+                                [
+                                    (ReceiptTender::Cash, "checkout-cash"),
+                                    (ReceiptTender::ExternalCard, "checkout-card"),
+                                    (ReceiptTender::RedsysCard, "checkout-redsys-card"),
+                                    (ReceiptTender::RedsysBizum, "checkout-bizum"),
+                                    (ReceiptTender::GiftCard, "checkout-gift"),
+                                ]
+                                .into_iter()
+                                .filter(|(tender, _)| match tender {
+                                    ReceiptTender::GiftCard => receipt.allows_gift_card(),
+                                    tender if tender.is_bank() => {
+                                        receipt.bank_generation(*tender).is_some()
+                                    }
+                                    _ => true,
+                                })
+                                .map(|(tender, id)| {
+                                    self.button(
+                                        id,
+                                        self.t(tender_label(tender)),
+                                        if form.selected == Some(tender) {
+                                            Kind::Primary
+                                        } else {
+                                            Kind::Ghost
+                                        },
+                                        cx.listener(move |this, _, _, cx| {
+                                            if let Some(CheckoutReview::Receipt(form)) =
+                                                this.checkout_review_mut()
+                                                && form.request.is_none()
+                                            {
+                                                form.selected = Some(tender);
+                                                form.error = None;
+                                                if tender != ReceiptTender::GiftCard {
+                                                    form.gift_code.update(cx, |field, cx| {
+                                                        field.set_text("", cx)
+                                                    });
+                                                }
+                                                cx.notify();
                                             }
-                                            cx.notify();
-                                        }
-                                    }),
-                                )
-                            }),
+                                        }),
+                                    )
+                                }),
+                            ),
                         )
                     })
+                    .when(
+                        form.request.is_none() && form.selected == Some(ReceiptTender::Cash),
+                        |view| {
+                            let tendered = parse_reviewed_amount(form.tendered.read(cx).text());
+                            let change = tendered
+                                .zip(reviewed)
+                                .map(|(given, charged)| i64::from(given) - i64::from(charged));
+                            view.child(self.label(Key::CheckoutTendered))
+                                .child(form.tendered.clone())
+                                .when_some(change, |view, change| {
+                                    view.child(if change >= 0 {
+                                        div()
+                                            .debug_selector(|| "checkout-change".to_owned())
+                                            .text_lg()
+                                            .font_weight(FontWeight::BOLD)
+                                            .child(i18n::fill(
+                                                self.t(Key::CheckoutChange),
+                                                &[("amount", &money(change))],
+                                            ))
+                                    } else {
+                                        div()
+                                            .text_sm()
+                                            .text_color(theme::conflict_fg())
+                                            .child(self.t(Key::CheckoutTenderedShort))
+                                    })
+                                })
+                        },
+                    )
                     .when(needs_gift_code, |view| {
                         view.child(self.label(Key::CheckoutGiftCode))
                             .child(form.gift_code.clone())
@@ -1026,7 +1074,12 @@ impl ReceiptForm {
 }
 
 fn amount_entry(cents: u32) -> String {
-    format!("{}.{:02}", cents / 100, cents % 100)
+    let separator = if DECIMAL_COMMA.load(Ordering::Relaxed) {
+        ','
+    } else {
+        '.'
+    };
+    format!("{}{separator}{:02}", cents / 100, cents % 100)
 }
 
 #[cfg(test)]
@@ -1034,6 +1087,42 @@ mod tests {
     use super::*;
     use gpui::TestAppContext;
     use serde_json::json;
+
+    #[gpui::test]
+    async fn cash_shows_the_change_without_changing_the_amount_charged(cx: &mut TestAppContext) {
+        let (_dir, config) = crate::root::tests::desk();
+        let (root, cx) = cx.add_window_view(|window, cx| Root::new(config, window, cx));
+        cx.simulate_resize(gpui::size(px(1280.), px(800.)));
+        root.update(cx, |root, cx| {
+            root.svc.stop_sync();
+            root.status.connectivity = Connectivity::Online;
+            let receipt = serde_json::from_value::<AppointmentCheckout>(json!({
+                "id": Uuid::now_v7(), "currency": "EUR", "status": "open",
+                "totalCents": 3750, "paidCents": 0, "discountCents": 0, "balanceCents": 3750,
+                "payments": []
+            }))
+            .unwrap();
+            root.overlay = Overlay::WalkInReceipt(CheckoutReview::from_receipt(receipt, 0, cx));
+            let Some(CheckoutReview::Receipt(form)) = root.checkout_review_mut() else {
+                panic!("missing receipt")
+            };
+            form.selected = Some(ReceiptTender::Cash);
+            form.tendered
+                .update(cx, |field, cx| field.set_text("50 €", cx));
+        });
+        cx.run_until_parked();
+        assert!(cx.debug_bounds("checkout-change").is_some());
+        root.update(cx, |root, cx| {
+            let Some(CheckoutReview::Receipt(form)) = root.checkout_review_mut() else {
+                panic!("missing receipt")
+            };
+            assert_eq!(form.reviewed_amount(cx), Some(3750));
+            form.tendered
+                .update(cx, |field, cx| field.set_text("20", cx));
+        });
+        cx.run_until_parked();
+        assert!(cx.debug_bounds("checkout-change").is_none());
+    }
 
     #[gpui::test]
     async fn a_final_price_requires_a_reviewed_amount_at_or_above_the_minimum(
@@ -1056,7 +1145,11 @@ mod tests {
                 let amount_changed = cx.observe(&amount, |_, _, cx| cx.notify());
                 let gift_code = cx.new(|cx| TextField::new("SOB-…", true, cx));
                 let gift_code_changed = cx.observe(&gift_code, |_, _, cx| cx.notify());
+                let tendered = cx.new(|cx| TextField::new("", false, cx));
+                let tendered_changed = cx.observe(&tendered, |_, _, cx| cx.notify());
                 let form = ReceiptForm {
+                    tendered,
+                    _tendered_changed: tendered_changed,
                     price_fields: ReceiptForm::price_fields(&receipt, cx),
                     receipt: Arc::new(receipt),
                     selected: None,
@@ -1107,7 +1200,11 @@ mod tests {
                 let amount_changed = cx.observe(&amount, |_, _, cx| cx.notify());
                 let gift_code = cx.new(|cx| TextField::new("SOB-…", true, cx));
                 let gift_code_changed = cx.observe(&gift_code, |_, _, cx| cx.notify());
+                let tendered = cx.new(|cx| TextField::new("", false, cx));
+                let tendered_changed = cx.observe(&tendered, |_, _, cx| cx.notify());
                 let mut form = ReceiptForm {
+                    tendered,
+                    _tendered_changed: tendered_changed,
                     receipt: Arc::new(receipt),
                     price_fields: Vec::new(),
                     selected: Some(ReceiptTender::Cash),

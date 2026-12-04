@@ -27,7 +27,7 @@ export function CheckoutPricesForm({
     Object.fromEntries(
       lines.map((l) => [
         l.id,
-        l.minimumUnitAmountCents ? centsInput(l.minimumUnitAmountCents) : "",
+        l.minimumUnitAmountCents ? centsInput(l.minimumUnitAmountCents, locale) : "",
       ]),
     ),
   );

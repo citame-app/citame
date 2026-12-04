@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import type { CalendarAppointment, CalendarResponse } from "@sob/contracts";
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import { renderApp } from "../../../../test/render";
 import { isLocalCalendarWrite } from "./appointment-writes";
@@ -294,6 +294,21 @@ describe("CalendarView", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add to calendar" }));
     fireEvent.click(await screen.findByRole("button", { name: "New appointment" }));
     expect(await screen.findByRole("dialog", { name: "New appointment" })).toBeInTheDocument();
+  });
+
+  test("a booking for today starts at the next quarter hour, another day at opening", async () => {
+    // NOW is 12:20 in the salon timezone of these tests.
+    open();
+    await screen.findByRole("group", { name: /Schedule for Ana/ });
+    fireEvent.click(screen.getByRole("button", { name: "Add to calendar" }));
+    fireEvent.click(await screen.findByRole("button", { name: "New appointment" }));
+    expect(await screen.findByLabelText("Start time")).toHaveValue("12:30");
+    cleanup();
+    open({ search: { view: "day", date: "2026-03-10" } });
+    await screen.findByRole("group", { name: /Schedule for Ana/ });
+    fireEvent.click(screen.getByRole("button", { name: "Add to calendar" }));
+    fireEvent.click(await screen.findByRole("button", { name: "New appointment" }));
+    expect(await screen.findByLabelText("Start time")).toHaveValue("09:00");
   });
 
   test("clicking an appointment opens its drawer", async () => {

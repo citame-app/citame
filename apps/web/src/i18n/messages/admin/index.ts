@@ -1,17 +1,17 @@
-import { calendarEn, calendarEsAR } from "./calendar";
-import { calendarUiEn, calendarUiEsAR } from "./calendar-ui";
-import { clientsEn, clientsEsAR } from "./clients";
-import { commonEn, commonEsAR } from "./common";
-import { drawerEn, drawerEsAR } from "./drawer";
-import { reportsEn, reportsEsAR } from "./reports";
-import { resourcesEn, resourcesEsAR } from "./resources";
-import { servicesEn, servicesEsAR } from "./services";
-import { settingsEn, settingsEsAR } from "./settings";
-import { staffEn, staffEsAR } from "./staff";
-import { walkinEn, walkinEsAR } from "./walkin";
+import { calendarEn, calendarEsES } from "./calendar";
+import { calendarUiEn, calendarUiEsES } from "./calendar-ui";
+import { clientsEn, clientsEsES } from "./clients";
+import { commonEn, commonEsES } from "./common";
+import { drawerEn, drawerEsES } from "./drawer";
+import { reportsEn, reportsEsES } from "./reports";
+import { resourcesEn, resourcesEsES } from "./resources";
+import { servicesEn, servicesEsES } from "./services";
+import { settingsEn, settingsEsES } from "./settings";
+import { staffEn, staffEsES } from "./staff";
+import { walkinEn, walkinEsES } from "./walkin";
 // @@imports
 
-/** Dashboard catalogs: one file per area keeps `en` and `es-AR` side by side and type-checked. */
+/** Dashboard catalogs: one file per area keeps `en` and `es-ES` side by side and type-checked. */
 export const adminEn = {
   ...commonEn,
   ...calendarEn,
@@ -26,17 +26,17 @@ export const adminEn = {
   ...settingsEn,
   // @@en
 } as const;
-export const adminEsAR: Record<keyof typeof adminEn, string> = {
-  ...commonEsAR,
-  ...calendarEsAR,
-  ...calendarUiEsAR,
-  ...walkinEsAR,
-  ...drawerEsAR,
-  ...clientsEsAR,
-  ...servicesEsAR,
-  ...resourcesEsAR,
-  ...staffEsAR,
-  ...reportsEsAR,
-  ...settingsEsAR,
+export const adminEsES: Record<keyof typeof adminEn, string> = {
+  ...commonEsES,
+  ...calendarEsES,
+  ...calendarUiEsES,
+  ...walkinEsES,
+  ...drawerEsES,
+  ...clientsEsES,
+  ...servicesEsES,
+  ...resourcesEsES,
+  ...staffEsES,
+  ...reportsEsES,
+  ...settingsEsES,
   // @@es
 };

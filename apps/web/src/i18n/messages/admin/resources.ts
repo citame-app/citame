@@ -47,7 +47,7 @@ export const resourcesEn = {
   "resources.keep": "Keep editing",
   "resources.leave": "Discard changes",
 } as const;
-export const resourcesEsAR: Record<keyof typeof resourcesEn, string> = {
+export const resourcesEsES: Record<keyof typeof resourcesEn, string> = {
   "resources.title": "Cabinas y equipos",
   "resources.help":
     "Configura cabinas, puestos y equipos compartidos. El salón asigna las unidades disponibles automáticamente entre todos los profesionales.",
@@ -90,7 +90,7 @@ export const resourcesEsAR: Record<keyof typeof resourcesEn, string> = {
     "Usa cantidades enteras dentro de la capacidad de cada recurso activo y un máximo de 8 recursos por servicio.",
   "resources.reload": "Recargar configuración actual",
   "resources.conflict":
-    "La configuración cambió o las citas existentes superan esta capacidad. Conservamos tu borrador. Revisa la configuración actual antes de volver a guardar.",
+    "La configuración ha cambiado o las citas existentes superan esta capacidad. Hemos conservado tu borrador. Revisa la configuración actual antes de volver a guardar.",
   "resources.back": "Volver a recursos",
   "resources.discard": "¿Descartar los cambios de recursos?",
   "resources.discardBody": "Se perderán los cambios que no hayas guardado.",

@@ -134,10 +134,10 @@ describe("rate-limited renders", () => {
   });
 
   test("the notice follows the visitor's language: cookie first, then Accept-Language", async () => {
-    const byCookie = await get(limited(9), "/book", { headers: { cookie: "sob_locale=es-AR" } });
+    const byCookie = await get(limited(9), "/book", { headers: { cookie: "sob_locale=es-ES" } });
     expect(await byCookie.text()).toContain("Demasiados intentos");
     const byHeader = await get(limited(9), "/book", {
-      headers: { "accept-language": "es-AR,es;q=0.9" },
+      headers: { "accept-language": "es-ES,es;q=0.9" },
     });
     expect(await byHeader.text()).toContain("Demasiados intentos");
   });

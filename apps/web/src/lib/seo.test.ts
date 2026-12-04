@@ -6,7 +6,7 @@ describe("pageMeta", () => {
     title: "Book an appointment",
     description: "Choose your services and a time.",
     siteName: "Sisters of Beauty",
-    locale: "es-AR",
+    locale: "es-ES",
   });
   const find = (key: "name" | "property", value: string) =>
     meta.find((entry) => (entry as Record<string, string>)[key] === value) as
@@ -29,7 +29,7 @@ describe("pageMeta", () => {
   });
 
   test("declares the language as an underscore locale for Open Graph", () => {
-    expect(find("property", "og:locale")?.content).toBe("es_AR");
+    expect(find("property", "og:locale")?.content).toBe("es_ES");
   });
 
   test("the home page title is just the site name", () => {

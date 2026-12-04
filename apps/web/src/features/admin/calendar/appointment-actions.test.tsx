@@ -116,6 +116,7 @@ describe("AppointmentActions", () => {
     reply = { status: 409, body: { error: { code: "version_conflict", message: "stale" } } };
     const { queryClient } = setup();
     fireEvent.click(screen.getByRole("button", { name: "Mark no-show" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm no-show" }));
     expect(
       await screen.findByText(
         "This appointment was changed by someone else. Reload it to see the latest version.",
@@ -142,6 +143,7 @@ describe("AppointmentActions", () => {
     };
     try {
       fireEvent.click(screen.getByRole("button", { name: "Mark no-show" }));
+      fireEvent.click(screen.getByRole("button", { name: "Confirm no-show" }));
       await waitFor(() => expect(calls).toHaveLength(1));
       act(() => queryClient.setQueryData(key, live));
       gate.resolve();

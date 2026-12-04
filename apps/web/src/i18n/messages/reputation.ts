@@ -98,7 +98,7 @@ export const reputationEn = {
     "The response was not received. Fields are locked so you can safely retry the same submission, or discard and reload to check whether it was saved.",
   "reviews.saved": "Review saved",
 } as const;
-export const reputationEsAR: Record<keyof typeof reputationEn, string> = {
+export const reputationEsES: Record<keyof typeof reputationEn, string> = {
   "reviews.social":
     "Permito que el salón reutilice esta reseña y mi nombre público en sus propias publicaciones en redes (opcional).",
   "reviews.socialHelp":
@@ -134,13 +134,14 @@ export const reputationEsAR: Record<keyof typeof reputationEn, string> = {
     "El envío está disponible para clientes con correo verificado y permiso para recibir mensajes comerciales.",
   "reviews.request.emailSaving": "Poniendo el correo en cola…",
   "reviews.request.emailError":
-    "No se pudo poner el correo en cola. Comprueba los requisitos o inténtalo de nuevo.",
+    "No se ha podido poner el correo en cola. Comprueba los requisitos o inténtalo de nuevo.",
   "reviews.request.emailStatus.pending": "Correo en cola",
   "reviews.request.emailStatus.processing": "Enviando correo…",
   "reviews.request.emailStatus.sent": "Correo enviado",
-  "reviews.request.emailStatus.skipped": "El correo no se envió porque cambiaron los requisitos",
-  "reviews.request.emailStatus.failed": "El proveedor rechazó el correo",
-  "reviews.request.emailStatus.unknown": "No se pudo confirmar la entrega",
+  "reviews.request.emailStatus.skipped":
+    "El correo no se ha enviado porque han cambiado los requisitos",
+  "reviews.request.emailStatus.failed": "El proveedor ha rechazado el correo",
+  "reviews.request.emailStatus.unknown": "No se ha podido confirmar la entrega",
   "reviews.request.emailStatus.cancelled": "Correo cancelado",
   "reviews.request.previous": "Anterior",
   "reviews.request.next": "Siguiente",
@@ -195,6 +196,6 @@ export const reputationEsAR: Record<keyof typeof reputationEn, string> = {
   "reviews.changed":
     "La reseña ha cambiado o ya existe. Cierra y recarga la lista antes de hacer otro cambio.",
   "reviews.uncertain":
-    "No se ha recibido la respuesta. Los campos quedan bloqueados para repetir el mismo envío con seguridad, o descartar y recargar para comprobar si se guardó.",
+    "No se ha recibido la respuesta. Los campos quedan bloqueados para repetir el mismo envío con seguridad, o descarta y recarga para comprobar si se ha guardado.",
   "reviews.saved": "Reseña guardada",
 };

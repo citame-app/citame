@@ -463,15 +463,6 @@ function AppointmentDraft({
           </div>
         )}
 
-        {permissionsFor(role, accessPreset).refunds && (
-          <TextField
-            label={t("protection.waiver")}
-            value={waiver}
-            maxLength={300}
-            hint={t("protection.waiverHelp")}
-            onChange={(e) => setWaiver(e.target.value)}
-          />
-        )}
         <fieldset className="space-y-3">
           <legend className="mb-1 text-sm font-medium">{t("walkin.client")}</legend>
           <div className="flex gap-2">
@@ -629,7 +620,7 @@ function AppointmentDraft({
             <p className="pt-1 text-sm text-muted">
               {t("walkin.total", {
                 duration: formatDuration(totalMinutes, locale),
-                price: formatMoney(totalCents, chosen[0]?.currency ?? "ARS", locale),
+                price: formatMoney(totalCents, chosen[0]?.currency ?? "EUR", locale),
               })}
             </p>
           )}
@@ -815,6 +806,16 @@ function AppointmentDraft({
             <span className="block text-sm text-muted">{t("walkin.override.hint")}</span>
           </span>
         </label>
+        {/* Rarely needed, so it follows the booking itself instead of coming before the client. */}
+        {permissionsFor(role, accessPreset).refunds && (
+          <TextField
+            label={t("protection.waiver")}
+            value={waiver}
+            maxLength={300}
+            hint={t("protection.waiverHelp")}
+            onChange={(e) => setWaiver(e.target.value)}
+          />
+        )}
       </form>
       <ConfirmDialog
         open={discardIntake}

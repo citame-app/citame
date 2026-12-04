@@ -1,50 +1,50 @@
-import { accessEsAR } from "./access";
-import { accountSecurityEsAR } from "./account-security";
-import { accountingEsAR } from "./accounting";
-import { acquisitionEsAR } from "./acquisition";
-import { adminEsAR } from "./admin";
+import { accessEsES } from "./access";
+import { accountSecurityEsES } from "./account-security";
+import { accountingEsES } from "./accounting";
+import { acquisitionEsES } from "./acquisition";
+import { adminEsES } from "./admin";
 import { bookingPromotionsEs } from "./booking-promotions";
-import { bookingProtectionEsAR } from "./booking-protection";
-import { clientControlsEsAR } from "./client-controls";
+import { bookingProtectionEsES } from "./booking-protection";
+import { clientControlsEsES } from "./client-controls";
 import { clientMergeEs } from "./client-merge";
-import { clientPhotosEsAR } from "./client-photos";
-import { clientTransferEsAR } from "./client-transfer";
+import { clientPhotosEsES } from "./client-photos";
+import { clientTransferEsES } from "./client-transfer";
 import { combinationsEs } from "./combinations";
-import { commerceEsAR } from "./commerce";
-import { dateShiftsEsAR } from "./date-shifts";
+import { commerceEsES } from "./commerce";
+import { dateShiftsEsES } from "./date-shifts";
 import { emailDeliveryEs } from "./email-delivery";
 import type { MessageKey } from "./en";
-import { giftCardsEsAR } from "./gift-cards";
-import { intakeEsAR } from "./intake";
-import { inventoryEsAR } from "./inventory";
-import { loyaltyEsAR } from "./loyalty";
+import { giftCardsEsES } from "./gift-cards";
+import { intakeEsES } from "./intake";
+import { inventoryEsES } from "./inventory";
+import { loyaltyEsES } from "./loyalty";
 import { marketingEs } from "./marketing";
-import { notificationsEsAR } from "./notifications";
-import { passesEsAR } from "./passes";
-import { portfolioEsAR } from "./portfolio";
+import { notificationsEsES } from "./notifications";
+import { passesEsES } from "./passes";
+import { portfolioEsES } from "./portfolio";
 import { posEs } from "./pos";
-import { reputationEsAR } from "./reputation";
-import { schedulingEsAR } from "./scheduling";
-import { serviceOptionsEsAR } from "./service-options";
-import { socialEsAR } from "./social";
-import { stampsEsAR } from "./stamps";
+import { reputationEsES } from "./reputation";
+import { schedulingEsES } from "./scheduling";
+import { serviceOptionsEsES } from "./service-options";
+import { socialEsES } from "./social";
+import { stampsEsES } from "./stamps";
 import { timedPromotionsEs } from "./timed-promotions";
 import { timingEs } from "./timing";
-import { waitlistEsAR } from "./waitlist";
+import { waitlistEsES } from "./waitlist";
 
-/** Neutral, professional Spanish for Argentina. */
-export const esAR: Record<MessageKey, string> = {
+/** Professional Spanish for Spain (es-ES). */
+export const esES: Record<MessageKey, string> = {
   ...emailDeliveryEs,
   "whatsapp.disconnectTitle": "¿Desconectar {phone}?",
   "whatsapp.disconnectDescription":
     "Esto detiene los avisos pendientes de WhatsApp en Citame. El historial de entregas seguirá disponible.",
   "whatsapp.disconnectChanged":
-    "La conexión cambió. Revisa el número actual antes de desconectarlo.",
+    "La conexión ha cambiado. Revisa el número actual antes de desconectarlo.",
   "whatsapp.connectionUnavailable": "Actualiza Cloud para cambiar esta conexión de forma segura.",
   "whatsapp.connectChanged":
-    "La conexión cambió mientras Meta estaba abierto. Revisa la conexión actual y vuelve a empezar.",
+    "La conexión ha cambiado mientras Meta estaba abierto. Revisa la conexión actual y vuelve a empezar.",
   "whatsapp.rulesChanged":
-    "Otra sesión cambió estas automatizaciones. Recarga los ajustes guardados antes de guardar.",
+    "Otra sesión ha cambiado estas automatizaciones. Recarga los ajustes guardados antes de guardar.",
   "whatsapp.rulesReload": "Descartar borrador y recargar",
   "whatsapp.rulesUnavailable":
     "Conéctate a un servidor de Citame actualizado para guardar las automatizaciones.",
@@ -54,23 +54,23 @@ export const esAR: Record<MessageKey, string> = {
   ...bookingPromotionsEs,
   ...timedPromotionsEs,
   ...timingEs,
-  ...socialEsAR,
-  ...acquisitionEsAR,
-  ...portfolioEsAR,
-  ...reputationEsAR,
-  ...dateShiftsEsAR,
-  ...intakeEsAR,
-  ...bookingProtectionEsAR,
-  ...clientControlsEsAR,
+  ...socialEsES,
+  ...acquisitionEsES,
+  ...portfolioEsES,
+  ...reputationEsES,
+  ...dateShiftsEsES,
+  ...intakeEsES,
+  ...bookingProtectionEsES,
+  ...clientControlsEsES,
   ...clientMergeEs,
-  ...clientPhotosEsAR,
-  ...clientTransferEsAR,
-  ...passesEsAR,
-  ...loyaltyEsAR,
-  ...stampsEsAR,
-  ...schedulingEsAR,
-  ...serviceOptionsEsAR,
-  ...waitlistEsAR,
+  ...clientPhotosEsES,
+  ...clientTransferEsES,
+  ...passesEsES,
+  ...loyaltyEsES,
+  ...stampsEsES,
+  ...schedulingEsES,
+  ...serviceOptionsEsES,
+  ...waitlistEsES,
   "common.greeting": "Hola, {name}",
   "booking.summary.services_one": "{count} servicio",
   "booking.summary.services_other": "{count} servicios",
@@ -78,14 +78,15 @@ export const esAR: Record<MessageKey, string> = {
   "common.retry": "Reintentar",
   "field.password.show": "Mostrar contraseña",
   "field.password.hide": "Ocultar contraseña",
-  "error.generic.title": "Algo salió mal",
-  "error.generic.body": "No pudimos completar la acción. Intenta nuevamente en unos instantes.",
+  "error.generic.title": "Algo ha fallado",
+  "error.generic.body":
+    "No hemos podido completar la acción. Inténtalo de nuevo dentro de unos instantes.",
   "error.offline.title": "Parece que no tienes conexión",
-  "error.offline.body": "Revisa tu conexión e intenta nuevamente.",
+  "error.offline.body": "Revisa tu conexión e inténtalo de nuevo.",
   "error.offline.banner": "Estás sin conexión. Algunas acciones no están disponibles.",
   "error.rateLimited.title": "Demasiados intentos",
-  "error.rateLimited.body_one": "Espera {count} segundo e intenta nuevamente.",
-  "error.rateLimited.body_other": "Espera {count} segundos e intenta nuevamente.",
+  "error.rateLimited.body_one": "Espera {count} segundo e inténtalo de nuevo.",
+  "error.rateLimited.body_other": "Espera {count} segundos e inténtalo de nuevo.",
   "booking.part.morning": "Mañana",
   "booking.part.afternoon": "Tarde",
   "booking.part.evening": "Noche",
@@ -99,29 +100,29 @@ export const esAR: Record<MessageKey, string> = {
   "booking.summary.remove": "Quitar {name}",
   "booking.summary.professional": "Profesional",
   "booking.summary.when": "Fecha y hora",
-  "status.booked": "Próximo turno",
+  "status.booked": "Próxima cita",
   "status.past": "Pasado",
   "status.completed": "Completado",
   "status.cancelled": "Cancelado",
   "status.no_show": "No asistió",
   "appointment.justBooked": "Recién reservado",
   "appointment.cancel": "Cancelar",
-  "appointment.reschedule": "Reprogramar",
+  "appointment.reschedule": "Cambiar cita",
   "a11y.skip": "Saltar al contenido principal",
   "nav.main": "Principal",
   "nav.book": "Reservar cita",
-  "nav.account": "Mis turnos",
-  "nav.signIn": "Ingresar",
+  "nav.account": "Mis citas",
+  "nav.signIn": "Iniciar sesión",
   "nav.signUp": "Crear cuenta",
   "nav.dashboard": "Panel",
   "nav.signOut": "Cerrar sesión",
-  "footer.tagline": "Peluquería, uñas y cejas con turno previo.",
+  "footer.tagline": "Peluquería, uñas y cejas con cita previa.",
   "footer.timezone": "Horarios en {timezone}",
   "notFound.title": "No encontramos esa página",
   "notFound.body": "Es posible que el enlace esté roto o que la página se haya movido.",
   "notFound.home": "Volver al inicio",
   "seo.home.description":
-    "Reserva online turnos de peluquería, uñas y cejas en {name}. Elige tus servicios, tu profesional y el horario que más te convenga.",
+    "Reserva online tu cita de peluquería, uñas y cejas en {name}. Elige tus servicios, tu profesional y el horario que mejor te venga.",
   "home.eyebrow": "Cabello · Uñas · Cejas",
   "home.title": "Tu salón de belleza.",
   "home.lead": "Elige tus servicios, tu profesional y el horario que mejor te quede en {name}.",
@@ -138,29 +139,30 @@ export const esAR: Record<MessageKey, string> = {
   "home.how.three": "Confirma y agrégalo a tu calendario.",
   "home.team.title": "Conoce al equipo",
   "home.final.title": "¿Todo listo para tu próxima visita?",
-  "validation.email": "Ingresa un correo electrónico válido",
-  "validation.name": "Ingresa tu nombre",
-  "validation.phone": "Ingresa un teléfono válido",
-  "validation.password.required": "Ingresa tu contraseña",
+  "validation.email": "Introduce un correo electrónico válido",
+  "validation.name": "Introduce tu nombre",
+  "validation.phone": "Introduce un teléfono válido",
+  "validation.password.required": "Introduce tu contraseña",
   "validation.password.min": "Usa al menos 8 caracteres",
   "validation.password.max": "Usa como máximo 128 caracteres",
   "auth.field.name": "Nombre y apellido",
   "auth.field.email": "Correo electrónico",
   "auth.field.password": "Contraseña",
   "auth.field.passwordHint": "Al menos 8 caracteres.",
-  "auth.signIn.submit": "Ingresar",
+  "auth.signIn.submit": "Iniciar sesión",
   "auth.signUp.submit": "Crear cuenta",
   "auth.error.invalid": "El correo o la contraseña no son correctos.",
   "auth.error.emailTaken": "Ya existe una cuenta con este correo.",
   "auth.signIn.title": "Te damos la bienvenida",
-  "auth.signIn.lead": "Ingresa para reservar, reprogramar o cancelar tus turnos.",
+  "auth.signIn.lead": "Inicia sesión para reservar, cambiar o cancelar tus citas.",
   "auth.signIn.switch": "¿Primera vez aquí?",
   "auth.signIn.switchLink": "Crea tu cuenta",
   "auth.signUp.title": "Crea tu cuenta",
-  "auth.signUp.lead": "Lleva un minuto y te permite gestionar todos tus turnos en un solo lugar.",
+  "auth.signUp.lead":
+    "Solo lleva un minuto y te permite gestionar todas tus citas en un solo lugar.",
   "auth.signUp.switch": "¿Ya tienes una cuenta?",
-  "auth.signUp.switchLink": "Ingresa",
-  "oauth.signIn.lead": "Ingresa para continuar conectando una aplicación a tu cuenta.",
+  "auth.signUp.switchLink": "Inicia sesión",
+  "oauth.signIn.lead": "Inicia sesión para seguir conectando una aplicación a tu cuenta.",
   "oauth.signUp.lead": "Crea tu cuenta para continuar conectando una aplicación.",
   "oauth.consent.title": "¿Conectar {app}?",
   "oauth.consent.titleUnnamed": "¿Conectar esta aplicación?",
@@ -169,14 +171,14 @@ export const esAR: Record<MessageKey, string> = {
   "oauth.consent.signedInAs": "Sesión iniciada como",
   "oauth.consent.redirect": "Después de elegir, volverás a {host}.",
   "oauth.consent.unverified":
-    "Esta aplicación se registró sola y el salón no la verificó. Continúa solo si acabas de iniciar esta conexión tú mismo.",
+    "Esta aplicación se ha registrado sola y el centro no la ha verificado. Continúa solo si acabas de iniciar tú esta conexión.",
   "oauth.consent.scopes": "Esta aplicación podrá",
   "oauth.consent.alwaysOn": "Siempre activo",
   "oauth.consent.allow": "Permitir acceso",
   "oauth.consent.deny": "Rechazar",
   "oauth.consent.working": "Te estamos devolviendo a la aplicación...",
   "oauth.consent.failed":
-    "No pudimos completar esto. Vuelve a la aplicación e inicia la conexión de nuevo.",
+    "No hemos podido completarlo. Vuelve a la aplicación e inicia la conexión de nuevo.",
   "oauth.consent.invalid.title": "Este enlace no es válido",
   "oauth.consent.invalid.body":
     "Inicia la conexión de nuevo desde la aplicación que quieres conectar.",
@@ -190,7 +192,7 @@ export const esAR: Record<MessageKey, string> = {
   "desktop.devices.revoke": "Desconectar",
   "desktop.devices.confirm": "Confirmar desconexión",
   "desktop.devices.removed": "Dispositivo desconectado",
-  "desktop.devices.failed": "No se pudo desconectar el dispositivo",
+  "desktop.devices.failed": "No se ha podido desconectar el dispositivo",
   "oauth.connections.title": "Aplicaciones conectadas",
   "oauth.connections.lead": "Revisa qué aplicaciones tienen acceso a esta cuenta mediante OAuth.",
   "oauth.connections.empty": "No hay aplicaciones conectadas.",
@@ -200,9 +202,9 @@ export const esAR: Record<MessageKey, string> = {
   "oauth.connections.confirmDesktop":
     "Esto desconecta todos los dispositivos de escritorio vinculados a tu cuenta.",
   "oauth.connections.removed": "Acceso revocado",
-  "oauth.connections.failed": "No se pudo revocar el acceso",
-  "oauth.scope.mcp:read": "Ver servicios, disponibilidad y los turnos que puedes ver",
-  "oauth.scope.mcp:book": "Reservar y cancelar turnos por ti",
+  "oauth.connections.failed": "No se ha podido revocar el acceso",
+  "oauth.scope.mcp:read": "Ver servicios, disponibilidad y las citas a las que tienes acceso",
+  "oauth.scope.mcp:book": "Reservar y cancelar citas en tu nombre",
   "oauth.scope.desktop:sign-in": "Iniciar sesión en Citame Escritorio con tu cuenta del centro",
   "oauth.scope.schedule:read": "Leer la agenda del equipo y buscar clientes",
   "oauth.scope.operations:read":
@@ -228,7 +230,7 @@ export const esAR: Record<MessageKey, string> = {
   "slots.none.title": "No quedan horarios este día",
   "slots.none.body": "Prueba con otro día o salta al próximo con disponibilidad.",
   "slots.jump": "Próximo día disponible: {date}",
-  "seo.book.title": "Reservar un turno",
+  "seo.book.title": "Reservar una cita",
   "seo.book.description":
     "Elige tus servicios, tu profesional y un horario para reservar en {name}.",
   "booking.stepper.label": "Progreso de la reserva",
@@ -242,7 +244,7 @@ export const esAR: Record<MessageKey, string> = {
   "booking.services.empty.body": "Vuelve a intentarlo en unos minutos.",
   "booking.cta.continue": "Continuar",
   "booking.cta.confirm": "Confirmar reserva",
-  "booking.cta.signInToConfirm": "Ingresa para confirmar",
+  "booking.cta.signInToConfirm": "Inicia sesión para confirmar",
   "booking.professional.title": "Elige profesional",
   "booking.professional.lead":
     "Elige con quién prefieres atenderte, o deja que busquemos el primer horario de todo el equipo.",
@@ -259,81 +261,84 @@ export const esAR: Record<MessageKey, string> = {
     "Alguien más acaba de reservar ese horario. Actualizamos los horarios disponibles y conservamos tus otras elecciones.",
   "booking.review.title": "Revisa y confirma",
   "booking.review.lead":
-    "Verifica los datos. Puedes cancelar o reprogramar cuando quieras desde tu cuenta.",
+    "Comprueba los datos. Puedes cancelar o cambiar la cita cuando quieras desde tu cuenta.",
   "booking.review.notes": "Notas para el salón (opcional)",
   "booking.review.notesHint": "Alergias, preferencias o cualquier cosa que debamos saber.",
-  "booking.review.authTitle": "Ingresa para confirmar",
-  "booking.review.authLead": "Tu selección está guardada. Ingresa o crea una cuenta para terminar.",
+  "booking.review.authTitle": "Inicia sesión para confirmar",
+  "booking.review.authLead":
+    "Tu selección está guardada. Inicia sesión o crea una cuenta para terminar.",
   "booking.review.tab.new": "Es mi primera vez",
   "booking.review.tab.existing": "Ya tengo cuenta",
   "booking.review.staff.title": "Las cuentas del equipo reservan desde el panel",
   "booking.review.staff.body":
     "Esta página de reservas es para clientes. Usa el panel para reservar en nombre de un cliente.",
   "booking.review.staff.link": "Ir al panel",
-  "booking.review.sessionExpired": "Tu sesión venció. Ingresa nuevamente para confirmar.",
+  "booking.review.sessionExpired": "Tu sesión ha caducado. Vuelve a iniciar sesión para confirmar.",
   "booking.paused.title": "Las reservas en línea están pausadas",
   "booking.paused.body":
     "Contacta con el centro para reservar. Puedes seguir gestionando tus citas existentes desde tu cuenta.",
   "booking.review.catalogChanged":
-    "Cambió el precio o la duración de un servicio. Revisa tu selección y vuelve a elegir un horario.",
-  "booking.review.failed": "No pudimos confirmar tu reserva",
+    "Ha cambiado el precio o la duración de un servicio. Revisa tu selección y vuelve a elegir un horario.",
+  "booking.review.failed": "No hemos podido confirmar tu reserva",
   "booking.review.where": "Dónde",
   "booking.review.total": "Total",
-  "booking.confirmed.title": "¡Turno reservado!",
-  "booking.confirmed.lead": "Tu turno está confirmado. Te esperamos.",
-  "booking.confirmed.calendar": "Agregar al calendario",
-  "booking.confirmed.manage": "Gestionar turno",
+  "booking.confirmed.title": "¡Cita reservada!",
+  "booking.confirmed.lead": "Tu cita está confirmada. Te esperamos.",
+  "booking.confirmed.calendar": "Añadir al calendario",
+  "booking.confirmed.manage": "Gestionar cita",
   "booking.confirmed.another": "Reservar otra visita",
   "booking.ics.summary": "{salon}: {services}",
   "booking.ics.with": "Con {name}",
-  "account.title": "Mis turnos",
-  "account.lead": "Todo lo que reservaste, en un solo lugar.",
-  "account.loading": "Cargando tus turnos",
-  "account.upcoming": "Próximos",
-  "account.upcoming.none": "No tienes turnos próximos",
+  "account.title": "Mis citas",
+  "account.lead": "Todo lo que has reservado, en un solo lugar.",
+  "account.loading": "Cargando tus citas",
+  "account.upcoming": "Próximas",
+  "account.upcoming.none": "No tienes citas próximas",
   "account.history": "Historial",
-  "account.empty.title": "Todavía no tienes turnos",
+  "account.empty.title": "Todavía no tienes citas",
   "account.empty.body": "Reserva tu primera visita en menos de un minuto.",
   "account.staffFallback": "Nuestro equipo",
-  "account.cancel.title": "¿Cancelar este turno?",
+  "account.cancel.title": "¿Cancelar esta cita?",
   "account.cancel.body":
     "El horario quedará disponible para otras personas. Puedes volver a reservar cuando quieras.",
   "account.cancel.confirm": "Sí, cancelar",
-  "account.cancel.keep": "Conservar turno",
-  "account.cancel.success": "Tu turno fue cancelado",
-  "account.cancel.failed": "No pudimos cancelar el turno",
-  "account.cancel.conflict": "El turno cambió mientras tanto. Lo actualizamos, intenta de nuevo.",
+  "account.cancel.keep": "Mantener la cita",
+  "account.cancel.success": "Tu cita se ha cancelado",
+  "account.cancel.failed": "No hemos podido cancelar la cita",
+  "account.cancel.conflict":
+    "La cita ha cambiado mientras tanto. La hemos actualizado; inténtalo de nuevo.",
   "account.nav.label": "Cuenta",
-  "account.nav.appointments": "Turnos",
+  "account.nav.appointments": "Citas",
   "account.nav.profile": "Perfil",
-  "account.reschedule.title": "Reprograma tu turno",
+  "account.reschedule.title": "Cambia tu cita",
   "account.reschedule.lead": "Elige un nuevo horario con {name}. Tus servicios se mantienen.",
   "account.reschedule.current": "Horario actual",
   "account.reschedule.confirm": "Confirmar nuevo horario",
-  "account.reschedule.success": "Tu turno fue reprogramado",
-  "account.reschedule.failed": "No pudimos reprogramar el turno",
+  "account.reschedule.success": "Tu cita se ha cambiado",
+  "account.reschedule.failed": "No hemos podido cambiar la cita",
   "account.reschedule.taken": "Ese horario ya no está disponible. Elige otro.",
   "account.reschedule.conflict":
-    "El turno cambió mientras tanto. Lo actualizamos, intenta de nuevo.",
-  "account.reschedule.back": "Volver a mis turnos",
-  "account.reschedule.unavailable": "Este turno ya no se puede reprogramar en línea.",
+    "La cita ha cambiado mientras tanto. La hemos actualizado; inténtalo de nuevo.",
+  "account.reschedule.back": "Volver a mis citas",
+  "account.reschedule.unavailable": "Esta cita ya no se puede cambiar online.",
   "account.profile.title": "Tu perfil",
   "account.profile.lead": "Mantén tus datos al día para que el salón pueda contactarte.",
   "account.profile.name": "Nombre y apellido",
   "account.profile.email": "Correo electrónico",
-  "account.profile.emailHint": "Tu correo se usa para ingresar y no se puede cambiar desde aquí.",
+  "account.profile.emailHint":
+    "Tu correo se usa para iniciar sesión y no se puede cambiar desde aquí.",
   "account.profile.phone": "Teléfono",
-  "account.profile.phoneHint": "Opcional. Se usa solo para contactarte por tus turnos.",
+  "account.profile.phoneHint": "Opcional. Solo se usa para contactarte sobre tus citas.",
   "account.profile.save": "Guardar cambios",
   "account.profile.saved": "Perfil guardado",
-  "account.profile.failed": "No pudimos guardar tu perfil",
+  "account.profile.failed": "No hemos podido guardar tu perfil",
   "account.signOut": "Cerrar sesión",
-  ...adminEsAR,
-  ...giftCardsEsAR,
-  ...accessEsAR,
-  ...accountingEsAR,
-  ...inventoryEsAR,
-  ...commerceEsAR,
-  ...notificationsEsAR,
-  ...accountSecurityEsAR,
+  ...adminEsES,
+  ...giftCardsEsES,
+  ...accessEsES,
+  ...accountingEsES,
+  ...inventoryEsES,
+  ...commerceEsES,
+  ...notificationsEsES,
+  ...accountSecurityEsES,
 };

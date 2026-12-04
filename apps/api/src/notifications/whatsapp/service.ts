@@ -295,7 +295,7 @@ export async function connectWhatsApp(
     if (error instanceof DomainError) throw error;
     throw new DomainError(
       "invalid_state",
-      "Meta no pudo conectar el número. Compruebe los permisos y vuelva a iniciar la conexión.",
+      "Meta no ha podido conectar el número. Compruebe los permisos y vuelva a iniciar la conexión.",
     );
   }
 }
@@ -400,7 +400,7 @@ export async function listTemplates(
   } catch {
     throw new DomainError(
       "invalid_state",
-      "No se pudieron consultar las plantillas. Compruebe la conexión en Meta.",
+      "No se han podido consultar las plantillas. Compruebe la conexión en Meta.",
     );
   }
 }

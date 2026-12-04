@@ -127,8 +127,15 @@ export async function seedFixtures(db: Database): Promise<Fixtures> {
   const [haircut, color] = await db
     .insert(service)
     .values([
-      { name: "Haircut", durationMinutes: 45, bufferMinutes: 15, priceCents: 10000 },
-      { name: "Color", durationMinutes: 90, bufferMinutes: 0, priceCents: 25000 },
+      // ARS on purpose: many tests rely on a catalogue currency that differs from the EUR till.
+      {
+        name: "Haircut",
+        durationMinutes: 45,
+        bufferMinutes: 15,
+        priceCents: 10000,
+        currency: "ARS",
+      },
+      { name: "Color", durationMinutes: 90, bufferMinutes: 0, priceCents: 25000, currency: "ARS" },
     ])
     .returning();
   const [ana, bea] = await db

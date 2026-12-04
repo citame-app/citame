@@ -687,7 +687,7 @@ mod tests {
             pending: false,
         };
         assert_eq!(
-            absence_label(Locale::EsAr, chrono_tz::Europe::Madrid, &absence),
+            absence_label(Locale::Es, chrono_tz::Europe::Madrid, &absence),
             "Ausencia 02:30 +02:00–02:30 +01:00"
         );
     }

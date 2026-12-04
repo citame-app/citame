@@ -84,6 +84,27 @@ impl Root {
             && !details.confirm_cancel
     }
 
+    /// Returns whether the line belongs to the appointment note editor.
+    pub(super) fn split_appointment_note_line(
+        &mut self,
+        sender: &Entity<TextField>,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let Some(draft) = self.appointment_note_draft() else {
+            return false;
+        };
+        let Some(index) = draft.lines.iter().position(|line| line == sender) else {
+            return false;
+        };
+        if draft.lines.len() <= ops::APPOINTMENT_NOTES_LIMIT {
+            let line = appointment_note_field("", cx);
+            draft.lines.insert(index + 1, line.clone());
+            self.pending_focus = Some(line);
+            cx.notify();
+        }
+        true
+    }
+
     fn appointment_note_draft(&mut self) -> Option<&mut Draft> {
         let Overlay::Details(details) = &mut self.overlay else {
             return None;
@@ -475,6 +496,33 @@ impl Root {
 mod tests {
     use super::*;
     use gpui::TestAppContext;
+
+    #[gpui::test]
+    async fn return_in_a_note_starts_a_new_line_and_moves_the_cursor_there(
+        cx: &mut TestAppContext,
+    ) {
+        let (_dir, config) = super::super::tests::desk();
+        let (root, cx) = cx.add_window_view(|window, cx| Root::new(config, window, cx));
+        cx.simulate_resize(gpui::size(px(900.), px(900.)));
+        root.update(cx, |root, cx| {
+            let id = root.view.as_ref().unwrap().columns[0].items[0]
+                .appointment
+                .id
+                .clone();
+            root.open_details(&id, cx);
+        });
+        cx.run_until_parked();
+        let edit = cx.debug_bounds("edit-appointment-note").unwrap();
+        cx.simulate_click(edit.center(), Default::default());
+        cx.run_until_parked();
+        cx.simulate_keystrokes("end enter");
+        cx.simulate_input("Alergia al látex");
+        cx.run_until_parked();
+        root.update(cx, |root, cx| {
+            let text = root.appointment_note_draft().unwrap().text(cx);
+            assert!(text.ends_with("\nAlergia al látex"), "{text:?}");
+        });
+    }
 
     #[gpui::test]
     async fn appointment_note_editor_keeps_the_draft_when_cloud_changes_the_note(

@@ -287,7 +287,8 @@ describe("POST /admin/services", () => {
     expect(created).toMatchObject({
       name: "Blow dry",
       description: "Wash and dry",
-      currency: "ARS",
+      // Without an explicit currency a new service is priced in euros, like the till.
+      currency: "EUR",
       active: true,
       staffIds: [],
     });

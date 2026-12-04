@@ -347,7 +347,7 @@ export function CheckoutPanel({
               className="grid gap-4 sm:grid-cols-2"
               onSubmit={(event) => {
                 event.preventDefault();
-                const cents = inputCents(amount ?? centsInput(payableCents));
+                const cents = inputCents(amount ?? centsInput(payableCents, locale));
                 if (cents === null || cents <= 0 || cents > payableCents) {
                   setAmountError(true);
                   return;
@@ -364,7 +364,7 @@ export function CheckoutPanel({
               <TextField
                 label={t("commerce.amount")}
                 inputMode="decimal"
-                value={amount ?? centsInput(payableCents)}
+                value={amount ?? centsInput(payableCents, locale)}
                 onChange={(event) => {
                   setAmount(event.target.value);
                   setAmountError(false);
@@ -493,7 +493,7 @@ function RefundForm({
   amountCents: number;
   wholeVisit?: boolean;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const queries = useQueryClient();
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState("");
@@ -539,7 +539,7 @@ function RefundForm({
           <TextField
             label={t("commerce.refundAmount")}
             inputMode="decimal"
-            value={wholeVisit ? centsInput(amountCents) : amount}
+            value={wholeVisit ? centsInput(amountCents, locale) : amount}
             readOnly={wholeVisit}
             onChange={(event) => {
               setAmount(event.target.value);

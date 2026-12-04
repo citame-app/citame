@@ -235,12 +235,28 @@ impl Root {
                 Kind::Ghost,
                 cx.listener(|root, _, _, cx| root.dismiss_overlay(cx)),
             ));
+        let step = |id: &'static str, label: &'static str, days: i64| {
+            self.button(
+                id,
+                label,
+                Kind::Ghost,
+                cx.listener(move |root, _, _, cx| {
+                    if let Overlay::Unpaid(desk) = &root.overlay
+                        && let Some(date) = desk.date.checked_add_signed(Span::days(days))
+                    {
+                        root.select_unpaid_date(date, cx);
+                    }
+                }),
+            )
+        };
         let date = div()
             .flex()
             .flex_wrap()
             .gap_2()
             .items_center()
+            .child(step("unpaid-previous-day", "‹", -1))
             .child(div().w(px(140.)).child(desk.date_field.clone()))
+            .child(step("unpaid-next-day", "›", 1))
             .child(self.button(
                 "unpaid-date-submit",
                 self.t(Key::DueLoadDate),

@@ -86,7 +86,7 @@ export const clientMergeEs: Record<keyof typeof clientMergeEn, string> = {
   "merge.uncertain":
     "El resultado es incierto. Recupera esta misma solicitud antes de iniciar otra unión.",
   "merge.stale": "Las fichas han cambiado. Revísalas de nuevo antes de confirmar.",
-  "merge.error": "No se pudo completar la solicitud. Se conserva tu selección.",
+  "merge.error": "No se ha podido completar la solicitud. Se conserva tu selección.",
   "merge.done": "Fichas unidas. Se conservan el historial y los registros económicos originales.",
   "merge.openSurvivor": "Abrir ficha conservada",
   "merge.leave": "¿Salir de esta revisión?",

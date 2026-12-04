@@ -32,8 +32,13 @@ export const calendarArchiveInputSchema = z
   })
   .strict();
 
-export const NOTIFICATION_LOCALES = ["en", "es-AR"] as const;
-export const notificationLocaleSchema = z.enum(NOTIFICATION_LOCALES);
+export const NOTIFICATION_LOCALES = ["en", "es-ES"] as const;
+/** `es-AR` was the Spanish code before Spain Spanish: older clients may still send it. */
+export const notificationLocaleSchema = z
+  .enum([...NOTIFICATION_LOCALES, "es-AR"])
+  .transform((locale): (typeof NOTIFICATION_LOCALES)[number] =>
+    locale === "es-AR" ? "es-ES" : locale,
+  );
 export type NotificationLocale = z.infer<typeof notificationLocaleSchema>;
 
 const categoryPrefsSchema = z.object({

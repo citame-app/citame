@@ -14,7 +14,7 @@ Design and guarantees: [ADR 0010](adr/0010-notifications-and-reminders.md). This
 
 Lead times are owner settings (Admin, Settings, Reminders; API: `PATCH /admin/settings` with `reminderFirstLeadMinutes` / `reminderSecondLeadMinutes`, 5 to 20160 minutes, `null` = off). A whole number of days keeps the same clock time in the salon timezone across DST. They apply to appointments booked or moved after the change.
 
-Times in messages are always in the salon timezone. Language comes from the client's preference (account, Notifications), else `NOTIFY_DEFAULT_LOCALE` (`en` or `es-AR`).
+Times in messages are always in the salon timezone. Language comes from the client's preference (account, Notifications), else `NOTIFY_DEFAULT_LOCALE` (`en` or `es-ES`).
 
 ## Turning it on
 
@@ -39,7 +39,7 @@ An owner can inherit the deployment's SMTP sender, disable appointment email, or
 | `NOTIFY_EMAIL_FROM`                                         | `Sisters of Beauty <no-reply@localhost>` | Sender. Use an address on a domain you control (SPF, DKIM, DMARC).                               |
 | `NOTIFY_SMS_PROVIDER`                                       | `none`                                   | `none` or `twilio`.                                                                              |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM`    |                                          | Required for `twilio`. `TWILIO_FROM` is an E.164 number or a `MG...` messaging service. Secrets. |
-| `NOTIFY_DEFAULT_LOCALE`                                     | `en`                                     | `en` or `es-AR`.                                                                                 |
+| `NOTIFY_DEFAULT_LOCALE`                                     | `en`                                     | `en` or `es-ES` (the former `es-AR` is still accepted).                                                                                |
 | `NOTIFY_PUBLIC_URL`                                         | `BETTER_AUTH_URL`                        | Public origin used in links (the web app).                                                       |
 | `NOTIFY_POLL_INTERVAL_MS`                                   | `5000`                                   | Idle poll interval.                                                                              |
 | `NOTIFY_BATCH_SIZE`                                         | `10`                                     | Jobs claimed per poll.                                                                           |

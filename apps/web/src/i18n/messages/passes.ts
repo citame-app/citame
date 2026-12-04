@@ -101,7 +101,7 @@ export const passesEn = {
   "passes.planHelp":
     "Prices include tax. Existing purchases keep their original terms when you edit or archive a plan.",
 } as const;
-export const passesEsAR: Record<keyof typeof passesEn, string> = {
+export const passesEsES: Record<keyof typeof passesEn, string> = {
   "passes.renewalPayment": "Pago de la renovación",
   "passes.payManually": "Pagar cada renovación manualmente",
   "passes.payAutomatically": "Renovar automáticamente con tarjeta",
@@ -185,7 +185,7 @@ export const passesEsAR: Record<keyof typeof passesEn, string> = {
     "Cada renovación requiere una compra y un pago. No se hará ningún cargo automático.",
   "passes.discounts": "Descuento de miembro: {discount}% en servicios incluidos",
   "passes.error":
-    "No pudimos guardar. Revisa las condiciones actuales, el comprador, las visitas y el estado del pago e inténtalo de nuevo.",
+    "No hemos podido guardar. Revisa las condiciones actuales, el comprador, las visitas y el estado del pago e inténtalo de nuevo.",
   "passes.receipt": "Comprobante de compra",
   "passes.redeem": "Usar visita prepagada",
   "passes.tenderHelp":

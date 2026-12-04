@@ -74,7 +74,7 @@ test.describe("password reset", () => {
     await page.goto("/reset-password?error=INVALID_TOKEN");
     await expect(page.getByRole("heading", { name: "This link is no longer valid" })).toBeVisible();
     await expectNoSeriousA11yViolations(page, "invalid reset link");
-    await context.addCookies([{ name: "sob_locale", value: "es-AR", url: page.url() }]);
+    await context.addCookies([{ name: "sob_locale", value: "es-ES", url: page.url() }]);
     await page.reload();
     await expect(page.getByRole("heading", { name: "Este enlace ya no es válido" })).toBeVisible();
     await page.getByRole("link", { name: "Pedir un enlace nuevo" }).click();

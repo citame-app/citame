@@ -93,7 +93,7 @@ export const waitlistEn = {
     "The customer must accept the deposit policy from their account, or a manager must record an explicit waiver.",
   "waitlist.refresh": "Refresh requests",
 } as const;
-export const waitlistEsAR: Record<keyof typeof waitlistEn, string> = {
+export const waitlistEsES: Record<keyof typeof waitlistEn, string> = {
   "waitlist.title": "Lista de espera",
   "admin.nav.waitlist": "Lista de espera",
   "waitlist.lead":
@@ -120,7 +120,7 @@ export const waitlistEsAR: Record<keyof typeof waitlistEn, string> = {
   "waitlist.importedFlexible": "Flexible",
   "waitlist.importedReview": "Completar solicitud",
   "waitlist.importedRequest":
-    "{client} solicitó {minutes} minutos. Elige el servicio y la franja horaria confirmados.",
+    "{client} ha pedido {minutes} minutos. Elige el servicio y la franja horaria confirmados.",
   "waitlist.services": "Servicios para la lista de espera",
   "waitlist.staff": "Profesional de preferencia",
   "waitlist.anyStaff": "Cualquier profesional cualificado",
@@ -154,7 +154,7 @@ export const waitlistEsAR: Record<keyof typeof waitlistEn, string> = {
   "waitlist.accept": "Aceptar y reservar este horario",
   "waitlist.retryBooking": "Verificar o reintentar la reserva",
   "waitlist.unconfirmed":
-    "Se interrumpió la respuesta de la reserva. Verifica o reintenta para recuperar el resultado de la misma solicitud.",
+    "Se ha interrumpido la respuesta de la reserva. Verifica o reintenta para recuperar el resultado de la misma solicitud.",
   "waitlist.leaveReview": "Salir de la revisión",
   "waitlist.leaveUnconfirmed":
     "Puede que la cita ya esté reservada. Comprueba la lista de espera o la agenda antes de crear otra reserva.",

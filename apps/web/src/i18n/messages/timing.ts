@@ -58,7 +58,7 @@ export const timingEs = {
   "timing.uncertain":
     "La respuesta es incierta. Reintenta el mismo cambio o recarga la política guardada antes de volver a editar.",
   "timing.failed":
-    "No se pudo guardar la configuración. Se conserva tu selección. Recarga y revisa la configuración actual si otra persona la ha cambiado.",
+    "No se ha podido guardar la configuración. Se conserva tu selección. Recarga y revisa la configuración actual si otra persona la ha cambiado.",
   "timing.retry": "Reintentar el mismo cambio",
   "timing.reload": "Recargar configuración guardada",
   "timing.discardAction": "Descartar cambios",

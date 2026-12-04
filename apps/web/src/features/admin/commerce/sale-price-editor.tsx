@@ -53,7 +53,7 @@ export function SalePriceEditor({
           if (!open) {
             setBase(item.priceCents);
             reload.reset();
-            setAmount(centsInput(receiptUnitPrice(item)));
+            setAmount(centsInput(receiptUnitPrice(item), locale));
             setReason(item.catalogPriceReview?.reason ?? "");
             setInvalidReason(false);
           }

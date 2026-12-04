@@ -27,7 +27,7 @@ import { adminStaffQuery, calendarEntryQuery, calendarQuery } from "~/lib/admin-
 import { ApiError } from "~/lib/api/client";
 import { addDaysLocal, formatDateLong, formatTime, localDateOf } from "~/lib/format";
 import { salonQuery } from "~/lib/queries";
-import { zonedInstant } from "~/lib/zoned";
+import { minutesIntoLocalDay, zonedInstant } from "~/lib/zoned";
 import { ConflictList } from "../staff/conflict-list";
 import { useNow } from "../use-now";
 import { AppointmentDrawer } from "./appointment-drawer";
@@ -291,6 +291,15 @@ export function CalendarView({
     if (consultation && resourceMode) go({ view: "day" });
   }, [consultation, go, resourceMode]);
   const setView = (view: ViewName) => go({ view });
+  // A booking for today starts at the next quarter hour, not at a 9:00 that has already passed.
+  const defaultStartMinutes = useCallback(
+    (date: string) => {
+      if (date !== today) return undefined;
+      const next = Math.ceil((minutesIntoLocalDay(now.toISOString(), timeZone) + 1) / 15) * 15;
+      return next <= 23 * 60 + 45 ? next : undefined;
+    },
+    [today, now, timeZone],
+  );
   const openNew = useCallback(
     (slot?: Partial<NewAppointmentInitial>) => {
       if (!readOnly && calendar)
@@ -299,10 +308,10 @@ export function CalendarView({
             slot?.staffId ??
             (role === "staff" ? (ownStaffId ?? undefined) : (selectedIds[0] ?? staff[0]?.id)),
           date: slot?.date ?? search.date,
-          minutesOfDay: slot?.minutesOfDay,
+          minutesOfDay: slot?.minutesOfDay ?? defaultStartMinutes(slot?.date ?? search.date),
         });
     },
-    [readOnly, calendar, role, ownStaffId, selectedIds, staff, search.date],
+    [readOnly, calendar, role, ownStaffId, selectedIds, staff, search.date, defaultStartMinutes],
   );
   const handlers = useRef({
     go,

@@ -645,7 +645,7 @@ mod tests {
 
     #[test]
     fn the_review_distinguishes_starting_pending_and_hidden_staff_prices() {
-        let locale = i18n::Locale::EsAr;
+        let locale = i18n::Locale::Es;
         let price = |kind| offer_price_label(locale, kind, "15,00 €".to_owned());
         assert_eq!(price(CatalogPrice::From), "Desde 15,00 €");
         assert_eq!(price(CatalogPrice::Variable), "Precio variable");

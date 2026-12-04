@@ -156,8 +156,11 @@ const envSchema = z.object({
   DEAD_LETTER_RETENTION_DAYS: positiveInt.default(180),
   OAUTH_TOKEN_GRACE_DAYS: positiveInt.default(7),
   OAUTH_IDLE_CLIENT_DAYS: positiveInt.default(30),
-  /** Language of messages for clients without a stored preference: `en` or `es-AR`. */
-  NOTIFY_DEFAULT_LOCALE: z.enum(["en", "es-AR"]).default("en"),
+  /** Language of messages for clients without a stored preference: `en` or `es-ES`. */
+  NOTIFY_DEFAULT_LOCALE: z
+    .enum(["en", "es-ES", "es-AR"])
+    .default("en")
+    .transform((locale) => (locale === "es-AR" ? "es-ES" : locale)),
   /** Public origin of the web app used in links; defaults to BETTER_AUTH_URL. */
   NOTIFY_PUBLIC_URL: z.union([z.url(), z.literal("").transform(() => undefined)]).optional(),
 });
@@ -188,7 +191,7 @@ export interface NotificationConfig {
   maxAttempts: number;
   backoffBaseSeconds: number;
   backoffMaxSeconds: number;
-  defaultLocale: "en" | "es-AR";
+  defaultLocale: "en" | "es-ES";
   /** Origin of the web app, no trailing slash. */
   publicUrl: string;
   /** HMAC key for opt-out links, derived from the auth secret. */

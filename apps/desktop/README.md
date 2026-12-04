@@ -28,14 +28,14 @@ cargo run -p sob-desktop                    # needs a reachable API to sign in f
 
 On the first launch, enter the Citame address used by your centre. A bare hostname opens over HTTPS. For local development, the selector accepts HTTP on loopback. From the calendar, use **Server** to switch between centres. Returning to a previous server restores its saved session and its offline queue. The selected address and theme are saved on this device.
 
-| Variable            | Default                                      | Meaning                                                                                                                                   |
-| ------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `SOB_API_URL`       | `api-url` file, then `http://127.0.0.1:3000` | Set an explicit origin to lock the selector for this launch. The web origin must proxy `/api/auth`, `/sync` and `/me`. |
-| `SOB_DATA_DIR`      | Platform data directory                      | Linux uses XDG data, defaulting to `~/.local/share`. macOS uses `~/Library/Application Support`. Both append `sisters-of-beauty/desktop`. |
-| `SOB_LANG` / `LANG` | English                                      | `es*` selects neutral es-AR                                                                                                               |
-| `SOB_THEME`         | system appearance, then saved choice         | `light`, `dark` or `system`; the header toggle saves its choice to `theme` in the data directory.                                         |
-| `SOB_START_DATE`    | today                                        | `YYYY-MM-DD`, open the calendar on that day                                                                                               |
-| `SOB_START_VIEW`    | none                                         | QA startup view, for example `team-week`, `month`, `list`, `reports`, `reports-cancelled`, `reports-no-show`, `reviews`, `new`, `block`, `details` or `conflicts`.   |
+| Variable            | Default                                      | Meaning                                                                                                                                                            |
+| ------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `SOB_API_URL`       | `api-url` file, then `http://127.0.0.1:3000` | Set an explicit origin to lock the selector for this launch. The web origin must proxy `/api/auth`, `/sync` and `/me`.                                             |
+| `SOB_DATA_DIR`      | Platform data directory                      | Linux uses XDG data, defaulting to `~/.local/share`. macOS uses `~/Library/Application Support`. Both append `sisters-of-beauty/desktop`.                          |
+| `SOB_LANG` / `LANG` | system language, else English                | `es*` selects Spanish as written in Spain (es-ES). Finder and the Dock start without `LANG`, so the system language applies there.                                 |
+| `SOB_THEME`         | system appearance, then saved choice         | `light`, `dark` or `system`; the header toggle saves its choice to `theme` in the data directory.                                                                  |
+| `SOB_START_DATE`    | today                                        | `YYYY-MM-DD`, open the calendar on that day                                                                                                                        |
+| `SOB_START_VIEW`    | none                                         | QA startup view, for example `team-week`, `month`, `list`, `reports`, `reports-cancelled`, `reports-no-show`, `reviews`, `new`, `block`, `details` or `conflicts`. |
 
 Finder and Linux menu launches use the same server selector. Enter the public HTTPS origin where you normally open Citame, such as `https://citame.example`. The HTTP client sends OAuth and sync requests to that origin. Use the final address if the server redirects. Plain HTTP is supported for loopback development. Enable `SOB_STARTUP_TIMINGS=1` to log the elapsed time to GPUI's first frame callback.
 
@@ -219,6 +219,12 @@ If an open appointment changes in Cloud, Desktop asks you to review the current 
 
 If Cloud rejects an appointment edit, Desktop keeps any later queued edits to that appointment in **Sync conflicts**. Open the current appointment from that inbox. Desktop keeps the proposed changes and checks the appointment again before saving. The original conflict stays in the inbox until the new edit is queued or you dismiss it.
 
+Desktop merges a rejected appointment edit automatically when the change from elsewhere touched different fields. For example, a note was added on the web while the desk recorded the outcome. If Cloud already has the result, the conflict simply closes. Only overlapping changes (the same note, a new time or professional, a new status) reach **Sync conflicts**.
+
+**Backups** in the status bar lists the local copies of this computer's calendar. A copy is taken every 4 hours while the app is open, with or without a connection. All copies from the last 24 hours are kept, plus one per day for up to 7 days. **Back up now** takes a copy immediately. **Restore** asks for confirmation. Before restoring, Desktop saves a copy of the current state and keeps changes that have not been sent yet. If the local calendar is damaged when you sign in, Desktop sets the damaged file aside, restores the newest copy and explains what happened.
+
+Without a connection, **Charge without connection** in an appointment's details records a cash or card-terminal payment at the amount you confirm. The payment is registered on the appointment's receipt when the connection returns. The status bar shows payments that are waiting or need review. Examples are a closed register (open it and choose **Retry**) or an amount that no longer matches the receipt (finish it in the normal checkout, then **Mark as reviewed**). Gift cards, passes, points and online payments always require a connection.
+
 In the service catalogue, **Service photos** opens the gallery for an existing service. Choose an image, review its preview, and enter a caption and alternative text. Saving creates a private draft. Publishing requires a separate confirmation. Saving changes to published metadata returns the photo to draft. Requests check both the catalogue generation and the photo's reviewed version. New private drafts saved in Desktop survive restart and upload when it reconnects to a Cloud server that advertises portfolio uploads. Rejected uploads appear in sync conflicts. You can review the original draft and save a local copy of the image if the service is unavailable. Editing or publishing an existing photo requires a connection.
 
 Inventory editors can queue private product photo replacements and removals from reviewed product details while offline. The current Cloud image needs a connection. Pending uploads survive restarts and can be reviewed alongside the current image if Cloud rejects an older version.
@@ -242,7 +248,6 @@ For appointment receipts with a variable price or an advertised minimum, an auth
 En el equipo donde se preparó la copia, abre **Citame (pruebas locales)** desde el menú de aplicaciones o ejecuta `~/.local/bin/citame-pruebas-locales`. El lanzador solicita el arranque de los servicios de usuario en segundo plano y abre la app de escritorio. Si la API no está disponible, puedes consultar la última réplica sincronizada. La app y la [agenda web](http://127.0.0.1:4275/admin/calendar) usan la misma copia editable en `http://127.0.0.1:4275`. Si necesitas vincular el equipo otra vez, elige **Iniciar sesión en el navegador** y aprueba el acceso de escritorio con la cuenta indicada en el archivo privado `~/.local/share/citame/local-desktop-test/local-owner.json`.
 
 La réplica y las credenciales quedan en el subdirectorio `profile`. La copia editable conserva los originales en el esquema de importación y se ejecuta sin cobros reales, workers de notificaciones ni pruebas de envío por correo. La API operativa rechaza esta base. Para apagar la web y la API local usa `systemctl --user stop citame-local-web.service citame-local-api.service`. La app puede seguir consultando la réplica guardada y reanuda la sincronización al volver a iniciar los servicios.
-
 
 ## Tests
 

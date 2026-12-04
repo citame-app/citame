@@ -311,10 +311,10 @@ export const posEs: Record<keyof typeof posEn, string> = {
   "pos.changeSalePrice": "Cambiar precio de {name}",
   "pos.applySalePrice": "Aplicar precio",
   "pos.reloadCatalogPrice": "Actualizar precio del catálogo",
-  "pos.catalogPriceUnavailable": "No se pudo consultar el precio del catálogo.",
+  "pos.catalogPriceUnavailable": "No se ha podido consultar el precio del catálogo.",
   "pos.retrySale": "Reintentar este recibo",
   "pos.saleUnconfirmed":
-    "Se interrumpió la respuesta del servidor. Reintenta este recibo para confirmarlo.",
+    "Se ha interrumpido la respuesta del servidor. Reintenta este recibo para confirmarlo.",
   "pos.revertSalePrice": "Usar precio del catálogo",
   "pos.catalogPrice": "Precio del catálogo {amount}",
   "pos.salePriceReason": "Motivo del cambio de precio",
@@ -376,7 +376,7 @@ export const posEs: Record<keyof typeof posEn, string> = {
   "pos.billingReview.saved": "Importes comprobados guardados.",
   "pos.billingReview.settle": "Conciliar pago de Booksy",
   "pos.billingReview.settlementHelp":
-    "Comprueba el justificante y confirma que esta cita se pagó por completo.",
+    "Comprueba el justificante y confirma que esta cita se ha pagado por completo.",
   "pos.billingReview.settlementAmount": "Importe ya pagado (EUR)",
   "pos.billingReview.settlementReference": "Introduce la referencia del justificante de pago.",
   "pos.billingReview.confirmSettlement": "Confirmar pago completo en Booksy",

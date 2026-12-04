@@ -5184,6 +5184,7 @@ dependencies = [
  "rusqlite",
  "serde_json",
  "sob-core",
+ "sys-locale",
  "tempfile",
  "unicode-segmentation",
  "url",

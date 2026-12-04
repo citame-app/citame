@@ -46,8 +46,8 @@ export function emailDeliveryRoutes(
         await provider.send({
           to: email,
           subject: "Citame · Prueba de correo / Email test",
-          text: "Citame pudo enviar un correo con esta configuración. Citame could send email with these settings.",
-          html: "<p>Citame pudo enviar un correo con esta configuración.</p><p>Citame could send email with these settings.</p>",
+          text: "Citame ha podido enviar un correo con esta configuración. Citame could send email with these settings.",
+          html: "<p>Citame ha podido enviar un correo con esta configuración.</p><p>Citame could send email with these settings.</p>",
           idempotencyKey: Bun.randomUUIDv7(),
         });
       } catch {

@@ -2606,6 +2606,92 @@ fn read_response_with<T: serde::de::DeserializeOwned, E: From<TransportError>>(
 }
 
 impl Transport for HttpTransport {
+    fn settle_offline_payment(
+        &self,
+        payment: &crate::store::offline_payments::OfflinePayment,
+    ) -> Result<crate::store::offline_payments::Settled, crate::store::offline_payments::SettleError>
+    {
+        use crate::store::offline_payments::{OfflineTender, ReviewReason, SettleError, Settled};
+        let review = |error: TransportError, collectible: Option<u32>| match error {
+            TransportError::Offline(_)
+            | TransportError::Server(_)
+            | TransportError::RateLimited(_)
+            | TransportError::Unauthorized
+            | TransportError::CursorAhead
+            | TransportError::ReplicaGenerationChanged => SettleError::Retry(error),
+            TransportError::Forbidden(message) => {
+                SettleError::Review(ReviewReason::Refused, message)
+            }
+            TransportError::BadRequest(message) => {
+                let reason = if message.contains("cash register") {
+                    ReviewReason::RegisterClosed
+                } else if let Some(cents) =
+                    collectible.filter(|_| message.contains("exceeds the balance"))
+                {
+                    ReviewReason::AboveCollectible(cents)
+                } else {
+                    ReviewReason::Refused
+                };
+                SettleError::Review(reason, message)
+            }
+        };
+        let key = parse_id(&payment.id).map_err(|e| review(e, None))?;
+        let appointment = parse_id(&payment.appointment_id).map_err(|e| review(e, None))?;
+        // The payment id keys both the receipt and the payment, so every retry is a replay.
+        let receipt = self
+            .post_json(
+                "/admin/commerce/checkouts",
+                &serde_json::json!({
+                    "appointmentId": appointment.to_string(),
+                    "idempotencyKey": key.to_string(),
+                    "useClientDiscount": true,
+                }),
+            )
+            .and_then(|receipt| validate_checkout(receipt, Some(appointment), None))
+            .map_err(|e| review(e, None))?;
+        let mut attempt = PaymentAttempt::new(
+            match payment.tender {
+                OfflineTender::Cash => ReceiptTender::Cash,
+                OfflineTender::Card => ReceiptTender::ExternalCard,
+            },
+            payment.amount_cents,
+        );
+        attempt.idempotency_key = key;
+        #[derive(serde::Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Payment {
+            amount_cents: u32,
+            status: String,
+        }
+        #[derive(serde::Deserialize)]
+        struct Started {
+            payment: Payment,
+        }
+        let id = parse_id(&receipt.id).map_err(|e| review(e, None))?;
+        let started: Started = self
+            .post_json(
+                &format!("/admin/commerce/checkouts/{id}/payments"),
+                &attempt,
+            )
+            .map_err(|e| review(e, Some(receipt.collectible_cents())))?;
+        if started.payment.status != "succeeded"
+            || started.payment.amount_cents != payment.amount_cents
+        {
+            return Err(SettleError::Review(
+                ReviewReason::Refused,
+                "Cloud answered with a different payment".into(),
+            ));
+        }
+        let remaining_cents = self
+            .refresh_checkout(&receipt)
+            .map(|refreshed| refreshed.balance_cents)
+            .map_err(|e| review(e, None))?;
+        Ok(Settled {
+            checkout_id: receipt.id,
+            remaining_cents,
+        })
+    }
+
     fn owner_salon_configuration(&self) -> Option<ReviewedSalonConfiguration> {
         let owner = self.session.read().ok()?.as_ref()?.role == "owner";
         owner.then(|| self.salon_configuration().ok()).flatten()

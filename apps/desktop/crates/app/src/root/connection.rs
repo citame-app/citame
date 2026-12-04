@@ -144,7 +144,7 @@ mod tests {
             api_url: "http://127.0.0.1:3000".into(),
             api_url_locked: false,
             data_dir: profile.path().to_path_buf(),
-            locale: Locale::EsAr,
+            locale: Locale::Es,
             start_date: None,
             start_view: None,
         };

@@ -44,7 +44,7 @@ describe("SMTP provider against a real local SMTP server", () => {
 
   const message = {
     to: "lucia@example.com",
-    subject: "Turno confirmado: lun 9 mar",
+    subject: "Cita confirmada: lun 9 mar",
     text: "plain body",
     html: "<p>html body</p>",
     ics: "BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n",

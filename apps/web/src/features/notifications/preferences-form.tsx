@@ -127,10 +127,10 @@ export function PreferencesForm() {
         options={[
           { value: "", label: t("notify.language.default") },
           { value: "en", label: t("notify.language.en") },
-          { value: "es-AR", label: t("notify.language.esAR") },
+          { value: "es-ES", label: t("notify.language.esES") },
         ]}
         onChange={(value) =>
-          setDraft({ ...draft, locale: value === "" ? null : (value as "en" | "es-AR") })
+          setDraft({ ...draft, locale: value === "" ? null : (value as "en" | "es-ES") })
         }
       />
       <Group

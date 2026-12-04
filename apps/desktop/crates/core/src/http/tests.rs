@@ -2109,3 +2109,79 @@ fn visit_checkout_replays_a_durable_command_from_another_appointment() {
     assert_eq!(body(1), body(2));
     assert!(requests[2].starts_with(&format!("POST /admin/commerce/visits/{second}/payments ")));
 }
+
+#[test]
+fn an_offline_payment_replays_with_its_own_id_and_reports_what_is_left() {
+    use crate::store::offline_payments::{
+        OfflinePayment, OfflinePaymentState, OfflineTender, ReviewReason, SettleError,
+    };
+    use serde_json::{Value, json};
+
+    let appointment = "01a1d81f-2231-75bd-ba65-bc41f42803e9";
+    let receipt = "01a1d81f-2231-75bd-ba65-bc41f4280300";
+    let payment = OfflinePayment {
+        id: "01a1d81f-2231-75bd-ba65-bc41f42803aa".into(),
+        appointment_id: appointment.into(),
+        tender: OfflineTender::Cash,
+        amount_cents: 4000,
+        currency: "EUR".into(),
+        recorded_at: chrono::Utc::now(),
+        state: OfflinePaymentState::Pending,
+        reason: None,
+        message: None,
+        checkout_id: None,
+    };
+    let open = json!({
+        "id": receipt, "appointmentId": appointment, "currency": "EUR", "status": "open",
+        "totalCents": 5000, "discountCents": 0, "paidCents": 0, "balanceCents": 5000, "payments": [],
+    });
+    let mut after = open.clone();
+    after["paidCents"] = json!(4000);
+    after["balanceCents"] = json!(1000);
+    after["payments"] = json!([{"method":"cash", "amountCents": 4000, "status":"succeeded"}]);
+    let (base, seen) = serve(vec![
+        http("201 Created", &[], &open.to_string()),
+        http("503 Service Unavailable", &[], ""),
+        http("201 Created", &[], &open.to_string()),
+        http(
+            "201 Created",
+            &[],
+            &json!({"payment": {"method":"cash", "amountCents": 4000, "status":"succeeded"}})
+                .to_string(),
+        ),
+        http("200 OK", &[], &after.to_string()),
+        // A closed register is left for the desk.
+        http("201 Created", &[], &open.to_string()),
+        http(
+            "409 Conflict",
+            &[],
+            &json!({"error": {"code": "invalid_state",
+                "message": "Open the cash register before recording cash movements"}})
+            .to_string(),
+        ),
+    ]);
+    let transport = signed_in(&base);
+    assert!(matches!(
+        transport.settle_offline_payment(&payment),
+        Err(SettleError::Retry(_))
+    ));
+    let settled = transport.settle_offline_payment(&payment).unwrap();
+    assert_eq!(settled.checkout_id, receipt);
+    assert_eq!(settled.remaining_cents, 1000);
+    assert!(matches!(
+        transport.settle_offline_payment(&payment),
+        Err(SettleError::Review(ReviewReason::RegisterClosed, _))
+    ));
+
+    let requests = seen.lock().unwrap();
+    let body = |index: usize| -> Value {
+        serde_json::from_str(requests[index].split_once("\r\n\r\n").unwrap().1).unwrap()
+    };
+    // Every attempt uses the payment's id for the receipt and for the payment.
+    assert_eq!(body(0)["idempotencyKey"], payment.id);
+    assert_eq!(body(2)["idempotencyKey"], payment.id);
+    assert_eq!(body(1), body(3));
+    assert_eq!(body(3)["idempotencyKey"], payment.id);
+    assert_eq!(body(3)["amountCents"], 4000);
+    assert_eq!(body(3)["method"], "cash");
+}

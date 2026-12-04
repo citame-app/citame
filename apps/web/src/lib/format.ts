@@ -55,7 +55,7 @@ export function formatTime(instant: string, timeZone: string, locale: string): s
   return dateFormatter(locale, {
     hour: locale.startsWith("es") ? "2-digit" : "numeric",
     minute: "2-digit",
-    // Explicit: the default clock for a locale differs between ICU versions (es-AR is 24h in one
+    // Explicit: the default clock for a locale differs between ICU versions (es-ES is 24h in one
     // and "a. m./p. m." in another), which would make server and browser render different text.
     hourCycle: locale.startsWith("es") ? "h23" : "h12",
     timeZone,

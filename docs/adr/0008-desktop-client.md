@@ -63,6 +63,18 @@ Appointments are server-authoritative. A rejected appointment mutation becomes a
 - **Review current appointment** opens the current details of an existing booking. Desktop retains the proposed changes and checks the reviewed appointment again before saving. Cancellation requires confirmation inside those details. The queue and the conflict are updated together.
 - **Drop the booking** discards a rejected booking proposal. **Dismiss** closes the notice and keeps the appointment shown on the calendar.
 
+**Automatic merging.** Each queued reschedule, cancellation, outcome and note edit keeps the server copy it was made against (`base`, local only, never sent). When the server rejects one as stale (`conflict`), the next sync cycle compares that base with the current server copy once the pull has reached the rejection head:
+
+- The server already has the requested result (for example, it is already cancelled) → the conflict closes as `auto_already_applied`.
+- The other change touched different fields (a note added on the web while the desk records an outcome, or an appointment moved on the web while the desk edits only its note) → the edit is queued again on the current version with a new `mutationId` and the conflict closes as `auto_merged`. The same local checks as a manual edit apply; if one fails, the conflict stays.
+- Both sides changed the same thing (the note, the time or staff member, the status) → the conflict stays for the front desk as above.
+
+Edits to one appointment are settled in order, and the first one that needs review holds the rest. A merge triggers one more push and pull in the same cycle.
+
+**Local backups.** The sync worker snapshots the replica (`VACUUM INTO`, mode 0600) into `backups/` next to it when the newest snapshot is older than 4 hours, online or offline. All snapshots of the last 24 hours are kept, plus the newest of each earlier day, 7 days in all. **Backups** in the status bar lists them and restores one after a confirmation. Restoring first snapshots the current replica, then copies the backup in through SQLite's backup API, migrates it and carries over unsent changes and conflicts that are not in the backup. Edits the backup still lists as unsent are safe to resend because the server keeps every `mutationId` result. If the replica is damaged when a session opens, it is moved aside (`replica.db.damaged-<time>`) and replaced with the newest valid backup. Without a backup, the app starts an empty replica and downloads everything again from Cloud.
+
+**Payments taken offline.** Without a connection, an owner or staff member can charge an appointment in cash or on the salon's own card terminal. The appointment must be priced in euros and not settled elsewhere, and only one payment per appointment may wait at a time. The amount the desk confirms, suggested from the service prices, is saved in the local `offline_payment` table. Gift cards, passes, points and online bank payments need live balances and are never taken offline. After each successful sync cycle, the runner registers waiting payments in the order they were taken. It opens the appointment's receipt and records the payment, with the payment's id as the idempotency key for both, so a retry after a lost response replays instead of charging twice. A payment becomes `sent` when the receipt is settled. Otherwise it goes to `review`, with one of these reasons: the register was closed (retry after opening it), part of the total is still to collect (finish in the normal checkout), the amount is above what Cloud allows collecting now, or Cloud refused it. A status bar badge lists open payments, and the desk marks reviewed ones as done. Cash is registered in the register open when the payment is sent, at that time.
+
 Bookings are validated locally against the synced catalog before queueing (unknown service or client, a staff member who does not perform every selected service), so avoidable rejections never leave the desk. The server stays the judge for everything else.
 
 ### Authentication and offline access
@@ -73,7 +85,7 @@ A saved profile opens offline. If the server explicitly denies sync or reports a
 
 ### i18n
 
-All UI copy lives in `sob_core::i18n` (a macro-generated `Key` enum with an English and a neutral es-AR string each, so a missing translation is a compile error). Locale comes from `SOB_LANG` or `LANG`, English unless Spanish.
+All UI copy lives in `sob_core::i18n` (a macro-generated `Key` enum with an English and a Spain Spanish (es-ES) string each, so a missing translation is a compile error). Locale comes from `SOB_LANG`, then `LANG`, then the system language, English unless Spanish. Spanish amounts use `1.234,50 €`.
 
 ### Testing strategy
 

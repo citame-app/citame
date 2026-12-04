@@ -69,7 +69,7 @@ export const commonEn = {
   "shortcuts.close": "Close shortcuts",
 } as const;
 
-export const commonEsAR: Record<keyof typeof commonEn, string> = {
+export const commonEsES: Record<keyof typeof commonEn, string> = {
   "admin.title": "Panel",
   "admin.lead": "Gestiona el día a día del salón: agenda, clientes, servicios e informes.",
   "admin.nav.label": "Secciones del panel",
@@ -91,7 +91,7 @@ export const commonEsAR: Record<keyof typeof commonEn, string> = {
   "admin.close": "Cerrar",
   "admin.edit": "Editar",
   "admin.delete": "Eliminar",
-  "admin.add": "Agregar",
+  "admin.add": "Añadir",
   "admin.create": "Crear",
   "admin.back": "Volver",
   "admin.confirm": "Confirmar",
@@ -99,7 +99,7 @@ export const commonEsAR: Record<keyof typeof commonEn, string> = {
   "admin.refresh": "Actualizar",
   "admin.updatedAt": "Actualizado {time}",
   "admin.unsaved.title": "¿Descartar los cambios?",
-  "admin.unsaved.body": "Tienes cambios sin guardar. Si sales ahora se van a perder.",
+  "admin.unsaved.body": "Tienes cambios sin guardar. Si sales ahora, se perderán.",
   "admin.unsaved.stay": "Seguir editando",
   "admin.unsaved.leave": "Descartar y salir",
   "admin.unsaved.badge": "Cambios sin guardar",
@@ -119,19 +119,20 @@ export const commonEsAR: Record<keyof typeof commonEn, string> = {
   "chart.tableToggle": "Mostrar tabla de datos",
   "chart.tableHide": "Ocultar tabla de datos",
   "chart.empty": "No hay datos para este período",
-  "problem.slotTaken": "Alguien acaba de tomar ese horario. Elige otro para continuar.",
+  "problem.slotTaken": "Alguien acaba de reservar ese horario. Elige otro para continuar.",
   "problem.slotUnavailable":
     "Ese horario está fuera del horario de trabajo, en un período libre, o demasiado cerca de ahora. Elige otro.",
   "problem.versionConflict":
-    "Otra persona modificó este turno. Recárgalo para ver la última versión.",
-  "problem.invalidState": "Ese cambio no está permitido para el turno en su estado actual.",
-  "problem.hasFuture": "Hay turnos próximos que primero deben moverse o cancelarse.",
+    "Otra persona ha modificado esta cita. Recárgala para ver la última versión.",
+  "problem.invalidState": "Ese cambio no está permitido para la cita en su estado actual.",
+  "problem.hasFuture": "Hay citas próximas que primero deben moverse o cancelarse.",
   "problem.forbidden": "No tienes permiso para hacer eso.",
   "problem.notFound": "Ese registro ya no existe. Recarga para ver los datos actuales.",
-  "problem.validation": "Algunos valores no son válidos. Revisa el formulario e intenta de nuevo.",
-  "problem.rateLimited": "Demasiadas solicitudes. Espera un momento e intenta de nuevo.",
-  "problem.offline": "Parece que no tienes conexión. Revisa tu conexión e intenta de nuevo.",
-  "problem.generic": "Algo salió mal. Intenta de nuevo.",
+  "problem.validation":
+    "Algunos valores no son válidos. Revisa el formulario e inténtalo de nuevo.",
+  "problem.rateLimited": "Demasiadas solicitudes. Espera un momento e inténtalo de nuevo.",
+  "problem.offline": "Parece que no tienes conexión. Revísala e inténtalo de nuevo.",
+  "problem.generic": "Algo ha fallado. Inténtalo de nuevo.",
   "problem.reload": "Recargar lo último",
   "problem.pickAnotherTime": "Elegir otro horario",
   "shortcuts.title": "Atajos de teclado",

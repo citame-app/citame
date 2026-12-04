@@ -209,10 +209,15 @@ impl SaleDesk {
 }
 
 impl Root {
-    pub(super) fn open_walk_in(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn open_walk_in(&mut self, window: Option<&mut Window>, cx: &mut Context<Self>) {
         let search = cx.new(|cx| TextField::new(self.t(Key::SaleSearch), false, cx));
-        let discount = cx.new(|cx| TextField::new("0,00 EUR", false, cx));
-        let tip = cx.new(|cx| TextField::new("0,00 EUR", false, cx));
+        // Staff start a sale by typing what was sold, so the search is ready for input.
+        if let Some(window) = window {
+            search.read(cx).focus(window);
+        }
+        let zero = self.amount_label(0, "EUR");
+        let discount = cx.new(|cx| TextField::new(zero.clone(), false, cx));
+        let tip = cx.new(|cx| TextField::new(zero, false, cx));
         let description = cx.new(|cx| TextField::new(self.t(Key::SaleItemDescription), false, cx));
         let amount = cx.new(|cx| TextField::new("EUR", false, cx));
         let sale_price = cx.new(|cx| TextField::new(self.t(Key::SaleUnitPrice), false, cx));
@@ -1045,7 +1050,7 @@ mod tests {
     ) {
         let (_dir, window) = crate::root::tests::open(cx);
         window.update(cx, |root, _, cx| {
-            root.open_walk_in(cx);
+            root.open_walk_in(None, cx);
             let Overlay::WalkIn(desk) = &mut root.overlay else { panic!("sale did not open") };
             let product = Uuid::now_v7();
             desk.add(CatalogItem::Product(product), "Retail product".into(), 2, Some(1000));

@@ -27,7 +27,7 @@ Layout: `apps/api` (Hono), `apps/web` (TanStack Start), `apps/desktop` (Rust, GP
 4. Keep every contract in `packages/contracts` (Zod) as the single source of truth for API shapes. Business rules live in the service layer so REST, sync and MCP share them.
 5. Add or update the docs that the change touches (README table, ADR, `docs/*.md`).
 
-Conventions: TypeScript strict, Biome for lint and format (`bun run format`), exact dependency versions (no `^` or `~`), English for code, comments, docs and UI source strings; translations (`es-AR`, neutral) live next to them in `apps/web/src/i18n`.
+Conventions: TypeScript strict, Biome for lint and format (`bun run format`), exact dependency versions (no `^` or `~`), English for code, comments, docs and UI source strings; translations (`es-ES`, neutral) live next to them in `apps/web/src/i18n`.
 
 ## Commits
 

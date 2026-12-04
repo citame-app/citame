@@ -152,11 +152,11 @@ describe("delivery", () => {
   test("uses the client's locale", async () => {
     await t.db
       .update(clientProfile)
-      .set({ locale: "es-AR" })
+      .set({ locale: "es-ES" })
       .where(eq(clientProfile.id, f.clientId));
     await book();
     await worker("w1").runOnce();
-    expect([...email.delivered.values()][0]?.subject).toContain("Turno confirmado");
+    expect([...email.delivered.values()][0]?.subject).toContain("Cita confirmada");
   });
 
   test("sends a cancellation notice after cancelling", async () => {

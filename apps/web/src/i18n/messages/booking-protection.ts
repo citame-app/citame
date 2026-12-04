@@ -49,7 +49,7 @@ export const bookingProtectionEn = {
     "The accepted deposit policy applies. Free cancellation ends {date}; a later cancellation can retain up to {percent}% of the service price, capped at the deposit paid. A refund is processed by the salon.",
   "protection.feesReport": "Booking fees (net recognized in this period)",
 } as const;
-export const bookingProtectionEsAR: Record<keyof typeof bookingProtectionEn, string> = {
+export const bookingProtectionEsES: Record<keyof typeof bookingProtectionEn, string> = {
   "protection.title": "Señales y cancelación de reservas",
   "protection.enabled": "Exigir una señal al reservar",
   "protection.kind": "Cálculo de la señal",
@@ -64,17 +64,17 @@ export const bookingProtectionEsAR: Record<keyof typeof bookingProtectionEn, str
   "protection.save": "Guardar política de reservas",
   "protection.saved": "Política de reservas guardada",
   "protection.error":
-    "No pudimos guardar. Revisa los valores y recarga la política actual si ha cambiado.",
+    "No hemos podido guardar. Revisa los valores y recarga la política actual si ha cambiado.",
   "protection.reload": "Recargar política actual",
   "protection.policyChanged":
-    "Cambió la política de reservas. Recárgala para revisar tu borrador antes de guardar.",
+    "Ha cambiado la política de reservas. Recárgala para revisar tu borrador antes de guardar.",
   "protection.help":
     "Cada reserva conserva la política aceptada. Las penalizaciones se limitan a la señal pagada; no se cobra nada adicional automáticamente. Los servicios activos deben usar EUR. Configura el pago online antes de exigir señales a clientes.",
   "protection.accept": "Acepto esta política de señal y cancelación.",
   "protection.terms":
     "Paga una señal de {amount} en {minutes} minutos para confirmar. El resto se paga en la visita. Cancela con al menos {notice} minutos de antelación para recuperar toda la señal. Cancelación tardía: {late}% del servicio. Ausencia: {noShow}%. Cada penalización se limita a la señal pagada.",
   "protection.termsExemption":
-    "El salón puede eximir a clientes de confianza. Las visitas de bonos requieren que el salón exima la señal antes de reservar; consulta si vas a usar un bono.",
+    "El centro puede eximir a clientes de confianza. Las visitas con bono requieren que el centro exima la señal antes de reservar; consulta si vas a usar un bono.",
   "protection.changed": "Revisa y acepta la política actual antes de confirmar.",
   "protection.pendingTitle": "Completa tu reserva",
   "protection.pendingLead": "El horario se mantiene mientras la señal está pendiente de pago.",

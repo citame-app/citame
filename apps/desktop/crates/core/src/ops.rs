@@ -1409,3 +1409,186 @@ fn resolve_conflict_in_transaction(
         }
     }
 }
+
+/// Appointment edits that keep the server copy they were made against, for automatic merging.
+pub const MERGEABLE_APPOINTMENT_KINDS: [&str; 4] = [
+    "appointment.reschedule",
+    "appointment.cancel",
+    "appointment.set_status",
+    APPOINTMENT_NOTES_KIND,
+];
+
+/// What automatic merging decided for one rejected edit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Merge {
+    /// The server already has the result the edit asked for.
+    AlreadyApplied,
+    /// The other change touched different fields: send the edit again on the current version.
+    Resend,
+    /// Both changes touched the same thing: the front desk decides.
+    Ask,
+}
+
+fn merge_decision(kind: &str, payload: &Value, base: &Appointment, current: &Appointment) -> Merge {
+    let notes = payload.get("notes").and_then(Value::as_str);
+    // A note in the edit can only be resent if nobody else changed the note meanwhile.
+    let notes_free = notes.is_none_or(|notes| {
+        current.notes.as_deref().unwrap_or_default() == notes || current.notes == base.notes
+    });
+    let slot_untouched = current.starts_at == base.starts_at
+        && current.staff_id == base.staff_id
+        && current.status == base.status;
+    match kind {
+        APPOINTMENT_NOTES_KIND => {
+            let notes = notes.unwrap_or_default();
+            if current.notes.as_deref().unwrap_or_default() == notes {
+                Merge::AlreadyApplied
+            } else if current.notes == base.notes {
+                Merge::Resend
+            } else {
+                Merge::Ask
+            }
+        }
+        "appointment.cancel" => {
+            if current.status == AppointmentStatus::Cancelled {
+                Merge::AlreadyApplied
+            } else if slot_untouched {
+                Merge::Resend
+            } else {
+                Merge::Ask
+            }
+        }
+        "appointment.set_status" => {
+            let wanted = payload.get("status").and_then(Value::as_str);
+            if wanted == Some(current.status.as_str())
+                && notes.is_none_or(|n| current.notes.as_deref() == Some(n))
+            {
+                Merge::AlreadyApplied
+            } else if slot_untouched && notes_free {
+                Merge::Resend
+            } else {
+                Merge::Ask
+            }
+        }
+        "appointment.reschedule" => {
+            let starts_at = payload
+                .get("startsAt")
+                .and_then(Value::as_str)
+                .and_then(|value| value.parse::<DateTime<Utc>>().ok());
+            let staff_id = payload.get("staffId").and_then(Value::as_str);
+            let arrived = starts_at.is_none_or(|t| t == current.starts_at)
+                && staff_id.is_none_or(|s| s == current.staff_id)
+                && notes.is_none_or(|n| current.notes.as_deref() == Some(n));
+            if arrived && current.status == AppointmentStatus::Booked {
+                Merge::AlreadyApplied
+            } else if slot_untouched && notes_free {
+                Merge::Resend
+            } else {
+                Merge::Ask
+            }
+        }
+        _ => Merge::Ask,
+    }
+}
+
+fn resend(
+    store: &mut Store,
+    kind: &str,
+    id: &str,
+    payload: &Value,
+    now: DateTime<Utc>,
+) -> Result<()> {
+    let notes = payload.get("notes").and_then(Value::as_str);
+    match kind {
+        APPOINTMENT_NOTES_KIND => {
+            let current = writable_appointment(store, id)?;
+            store.enqueue(
+                APPOINTMENT_NOTES_KIND,
+                id,
+                json!({"id": id, "version": current.version, "notes": notes.unwrap_or_default()}),
+            )?;
+            Ok(())
+        }
+        "appointment.cancel" => cancel_appointment(store, id),
+        "appointment.set_status" => {
+            let status = match payload.get("status").and_then(Value::as_str) {
+                Some("completed") => AppointmentStatus::Completed,
+                Some("no_show") => AppointmentStatus::NoShow,
+                _ => return Err(CoreError::Invalid("unknown appointment outcome".into())),
+            };
+            queue_appointment_status(store, id, status, now, notes)
+        }
+        "appointment.reschedule" => {
+            let starts_at = payload
+                .get("startsAt")
+                .and_then(Value::as_str)
+                .and_then(|value| value.parse::<DateTime<Utc>>().ok());
+            let staff_id = payload.get("staffId").and_then(Value::as_str);
+            queue_reschedule(store, id, starts_at, staff_id, notes)
+        }
+        other => Err(CoreError::Invalid(format!(
+            "{other} is not merged automatically"
+        ))),
+    }
+}
+
+/// Settles appointment edits that the server rejected only because the appointment had changed
+/// elsewhere, when the two changes do not overlap. An edit whose result the server already has is
+/// closed; one that touched different fields is sent again on the current version. Edits that
+/// overlap (the same note, a moved or cancelled appointment, a slot taken) stay for the front desk.
+/// Edits to one appointment are settled in order; the first that needs review stops the rest.
+///
+/// Returns how many conflicts were settled.
+pub fn auto_merge_appointment_conflicts(store: &mut Store, now: DateTime<Utc>) -> Result<usize> {
+    let mut settled = 0;
+    let mut blocked = BTreeSet::new();
+    for conflict in store.conflicts()? {
+        let mergeable = conflict.reason == "conflict"
+            && MERGEABLE_APPOINTMENT_KINDS.contains(&conflict.kind.as_str());
+        if blocked.contains(&conflict.entity_id) {
+            continue;
+        }
+        if !mergeable || conflict.requires_restored_review() {
+            if conflict.kind.starts_with("appointment.") {
+                blocked.insert(conflict.entity_id.clone());
+            }
+            continue;
+        }
+        let id = conflict.entity_id.clone();
+        // Wait until the pull has brought the server copy that rejected the edit.
+        let ready = if conflict.kind == APPOINTMENT_NOTES_KIND {
+            store.appointment_note_review_ready(&conflict.mutation_id, &id)?
+        } else {
+            store.appointment_conflict_review_ready(&conflict.mutation_id, &id)?
+        };
+        let (Some(base), true) = (store.conflict_base(&conflict.mutation_id)?, ready) else {
+            blocked.insert(id);
+            continue;
+        };
+        let outcome = store.write_transaction(|store| {
+            let Some(current) = effective_appointment(store, &id)? else {
+                return Ok(false);
+            };
+            match merge_decision(&conflict.kind, &conflict.payload, &base, &current) {
+                Merge::AlreadyApplied => {
+                    store.resolve_conflict(&conflict.mutation_id, "auto_already_applied")?;
+                    Ok(true)
+                }
+                Merge::Resend => {
+                    resend(store, &conflict.kind, &id, &conflict.payload, now)?;
+                    store.resolve_conflict(&conflict.mutation_id, "auto_merged")?;
+                    Ok(true)
+                }
+                Merge::Ask => Ok(false),
+            }
+        });
+        match outcome {
+            Ok(true) => settled += 1,
+            // A local check failed (for example the slot is now taken): keep it for review.
+            Ok(false) | Err(_) => {
+                blocked.insert(id);
+            }
+        }
+    }
+    Ok(settled)
+}

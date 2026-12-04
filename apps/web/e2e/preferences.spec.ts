@@ -9,14 +9,14 @@ test.describe("language", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await page.getByRole("radio", { name: "Español" }).check();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tu salón de belleza.");
-    await expect(page.locator("html")).toHaveAttribute("lang", "es-AR");
+    await expect(page.locator("html")).toHaveAttribute("lang", "es-ES");
     await page.reload();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tu salón de belleza.");
-    await expect(page.locator("html")).toHaveAttribute("lang", "es-AR");
+    await expect(page.locator("html")).toHaveAttribute("lang", "es-ES");
     await page.goto("/book");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Elige tus servicios");
-    await expect(page.getByText(/\$\s?15\.000/).first()).toBeVisible();
-    await expectNoSeriousA11yViolations(page, "es-AR booking");
+    await expect(page.getByText(/15\.000\s?ARS/).first()).toBeVisible();
+    await expectNoSeriousA11yViolations(page, "es-ES booking");
   });
 
   test("the browser's Spanish preference is the default, and English can be chosen back", async ({
@@ -26,7 +26,7 @@ test.describe("language", () => {
     const context = await browser.newContext({ baseURL, locale: "es-ES" });
     const page = await context.newPage();
     await page.goto("/");
-    await expect(page.locator("html")).toHaveAttribute("lang", "es-AR");
+    await expect(page.locator("html")).toHaveAttribute("lang", "es-ES");
     await page.getByRole("radio", { name: "English" }).check();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your beauty salon.");
     await context.close();

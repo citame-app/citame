@@ -5,7 +5,7 @@ const URL_ = "https://salon.example/api/auth/verify-email?token=abc&callbackURL=
 const KINDS: AuthEmailKind[] = ["verify_email", "reset_password", "staff_invite", "account_exists"];
 
 describe("renderAuthEmail", () => {
-  for (const locale of ["en", "es-AR"] as const) {
+  for (const locale of ["en", "es-ES"] as const) {
     for (const kind of KINDS) {
       test(`${kind} (${locale}) carries the link in text and html, and never in the subject`, () => {
         const mail = renderAuthEmail({
@@ -30,7 +30,7 @@ describe("renderAuthEmail", () => {
     expect(renderAuthEmail({ ...base, locale: "en", expiresInMinutes: 60 }).text).toContain(
       "1 hour",
     );
-    expect(renderAuthEmail({ ...base, locale: "es-AR", expiresInMinutes: 60 }).text).toContain(
+    expect(renderAuthEmail({ ...base, locale: "es-ES", expiresInMinutes: 60 }).text).toContain(
       "1 hora",
     );
     expect(renderAuthEmail({ ...base, locale: "en", expiresInMinutes: 4320 }).text).toContain(
@@ -67,12 +67,12 @@ describe("localeFromRequest", () => {
   const req = (headers: Record<string, string>) => new Request("http://x/", { headers });
 
   test("the visitor's language cookie wins, then Accept-Language, then the default", () => {
-    expect(localeFromRequest(req({ cookie: "a=b; sob_locale=es-AR" }), "en")).toBe("es-AR");
+    expect(localeFromRequest(req({ cookie: "a=b; sob_locale=es-ES" }), "en")).toBe("es-ES");
     expect(localeFromRequest(req({ "accept-language": "es-ES,es;q=0.9,en;q=0.8" }), "en")).toBe(
-      "es-AR",
+      "es-ES",
     );
     expect(localeFromRequest(req({ "accept-language": "fr-FR" }), "en")).toBe("en");
-    expect(localeFromRequest(undefined, "es-AR")).toBe("es-AR");
+    expect(localeFromRequest(undefined, "es-ES")).toBe("es-ES");
     expect(localeFromRequest(req({ cookie: "sob_locale=klingon" }), "en")).toBe("en");
   });
 });

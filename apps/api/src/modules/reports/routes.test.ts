@@ -544,6 +544,7 @@ describe("GET /admin/reports/summary as the owner", () => {
         category: "Extras",
         durationMinutes: 0,
         priceCents: 500,
+        currency: "ARS",
       })
       .returning({ id: service.id });
     if (!extra) throw Error("Missing add-on");

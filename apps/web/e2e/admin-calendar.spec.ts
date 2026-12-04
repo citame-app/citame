@@ -64,6 +64,7 @@ test.describe("calendar", () => {
     ).toBeVisible();
     await page.getByRole("button", { name: new RegExp(`Past Two ${stamp}`) }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Mark no-show" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Confirm no-show" }).click();
     await expect(page.getByText("Marked as no-show")).toBeVisible();
     await expect(
       page.getByRole("button", { name: new RegExp(`Past Two ${stamp} Haircut.*No-show`) }),

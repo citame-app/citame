@@ -1140,6 +1140,35 @@ impl CashCommand {
 /// Convert the labelled EUR amount without float rounding or ambiguous thousands separators.
 pub fn parse_reviewed_amount(text: &str) -> Option<u32> {
     let text = text.trim();
+    // Staff often type the currency: `45 €`, `45€`, `€45` or `45 EUR` mean the same amount.
+    let text = text
+        .strip_suffix('€')
+        .or_else(|| text.strip_prefix('€'))
+        .or_else(|| {
+            let cut = text.len().checked_sub(3)?;
+            (text.is_char_boundary(cut) && text[cut..].eq_ignore_ascii_case("eur"))
+                .then(|| &text[..cut])
+        })
+        .unwrap_or(text)
+        .trim_matches(|c: char| c.is_whitespace());
+    // A Spanish amount with thousands grouping and decimals (`1.234,50`) is unambiguous; a lone
+    // `1.234` is not, so it still needs a decimal comma.
+    let grouped;
+    let text = match text.split_once(',') {
+        Some((units, decimals)) if units.contains('.') => {
+            let mut groups = units.split('.');
+            let first = groups.next()?;
+            if !(1..=3).contains(&first.len())
+                || !groups.all(|group| group.len() == 3)
+                || decimals.contains(['.', ','])
+            {
+                return None;
+            }
+            grouped = format!("{},{decimals}", units.replace('.', ""));
+            grouped.as_str()
+        }
+        _ => text,
+    };
     let (whole, decimals) = text.split_once(['.', ',']).unwrap_or((text, "00"));
     if !(1..=7).contains(&whole.len())
         || !(1..=2).contains(&decimals.len())
@@ -1186,7 +1215,26 @@ mod tests {
         assert_eq!(parse_reviewed_amount(" 36.5 "), Some(3650));
         assert_eq!(parse_reviewed_amount("0"), Some(0));
         assert_eq!(parse_reviewed_amount("9999999,99"), Some(999999999));
-        for invalid in ["", "1,", "1.234", "3,50.00", "-1", "10000000", "1e2"] {
+        assert_eq!(parse_reviewed_amount("45 €"), Some(4500));
+        assert_eq!(parse_reviewed_amount("45,5€"), Some(4550));
+        assert_eq!(parse_reviewed_amount("€ 12"), Some(1200));
+        assert_eq!(parse_reviewed_amount("12,90 EUR"), Some(1290));
+        assert_eq!(parse_reviewed_amount("1.234,50"), Some(123450));
+        assert_eq!(parse_reviewed_amount("1.234.567,8 €"), Some(123456780));
+        for invalid in [
+            "",
+            "1,",
+            "1.234",
+            "3,50.00",
+            "-1",
+            "10000000",
+            "1e2",
+            "€",
+            "1.23,50",
+            "12.345.6,00",
+            "1.234,5,0",
+            "45 $",
+        ] {
             assert_eq!(parse_reviewed_amount(invalid), None, "{invalid}");
         }
     }

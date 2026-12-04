@@ -34,6 +34,7 @@ mod account_roles;
 mod annotations;
 mod appointment_badges;
 mod appointment_notes;
+mod backups;
 mod billing;
 mod blocks;
 mod booking_intake;
@@ -42,6 +43,7 @@ mod calendar_date;
 mod calendar_overview;
 mod calendar_shortcuts;
 mod commissions;
+mod offline_payments;
 mod resource_calendar;
 mod visit_booking;
 mod visit_group;
@@ -145,6 +147,16 @@ fn step_appointment_time(tz: Tz, start: DateTime<Utc>, minutes: i64) -> Option<D
         1440 => local.checked_add_days(day).map(|time| time.to_utc()),
         _ => start.checked_add_signed(Span::minutes(minutes)),
     }
+}
+
+/// Today the form starts at the next quarter hour, so a same-day booking needs no stepping from
+/// the morning; other days start at 10:00.
+fn default_booking_minutes(now: DateTime<Tz>, date: NaiveDate) -> i64 {
+    if now.date_naive() != date {
+        return 10 * 60;
+    }
+    let minutes = now.hour() * 60 + now.minute();
+    i64::from((minutes.div_ceil(15) * 15).min(23 * 60 + 45))
 }
 
 fn requested_attendance(conflict: &Conflict) -> Option<Key> {
@@ -294,6 +306,8 @@ struct Details {
     start: DateTime<Utc>,
     staff_id: String,
     confirm_cancel: bool,
+    /// A no-show can carry a fee and only managers can correct it, so it takes a second click.
+    confirm_no_show: bool,
     error: Option<String>,
     price_review: Option<billing::PriceReview>,
     settlement_review: Option<settlement::SettlementReview>,
@@ -305,6 +319,8 @@ struct Details {
     deposit_outcome_block: Option<AttendanceProtectionBlock>,
     annotations_requested_version: Option<i64>,
     annotations_commerce_revision: i64,
+    /// A payment being taken while Cloud is unreachable.
+    offline_charge: Option<offline_payments::Charge>,
 }
 
 impl Details {
@@ -364,6 +380,8 @@ enum Overlay {
     Commissions(Box<commissions::Desk>),
     CalendarDate(calendar_date::DatePicker),
     CalendarShortcuts,
+    Backups(Box<backups::Desk>),
+    OfflinePayments,
     TeamShifts(Box<team_shifts::Desk>),
     StaffPortraits(Box<staff_portraits::Desk>),
     StaffAccess(Box<staff_access::Desk>),
@@ -404,6 +422,12 @@ pub struct Root {
     login: LoginForm,
     disconnecting: bool,
     disconnect_failed: bool,
+    /// The first click on Sign out asks for confirmation; a stray click must not lock the desk.
+    sign_out_armed: bool,
+    /// The content area from the last frame, so fixed-size dialogs never outgrow a small window.
+    modal_viewport: gpui::Size<gpui::Pixels>,
+    /// A field to focus on the next frame, for handlers that run without the window.
+    pending_focus: Option<Entity<TextField>>,
     date: NaiveDate,
     calendar_now: DateTime<Utc>,
     tz: Tz,
@@ -439,7 +463,10 @@ pub struct Root {
     summary: SyncSummary,
     conflicts: Vec<Conflict>,
     clients: Vec<(String, String)>,
+    /// Folded name, email and phone digits per entry of `clients`, for the booking search.
     client_search_names: Vec<String>,
+    /// Phone shown next to a matching client so two people with one name can be told apart.
+    client_phones: HashMap<String, String>,
     staff: Vec<Staff>,
     report_staff_options: Vec<Staff>,
     services: Vec<Service>,
@@ -465,6 +492,7 @@ pub struct Root {
 impl Root {
     pub fn new(config: Config, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let locale = config.locale;
+        checkout::use_decimal_comma(locale);
         let theme_override = match std::env::var("SOB_THEME").ok().as_deref() {
             Some("dark") => Some(true),
             Some("light") => Some(false),
@@ -504,6 +532,9 @@ impl Root {
             },
             disconnecting: false,
             disconnect_failed: false,
+            sign_out_armed: false,
+            modal_viewport: gpui::size(px(1280.), px(800.)),
+            pending_focus: None,
             date: start_date.unwrap_or_else(|| Utc::now().with_timezone(&tz).date_naive()),
             calendar_now: Utc::now(),
             tz,
@@ -539,6 +570,7 @@ impl Root {
             conflicts: vec![],
             clients: vec![],
             client_search_names: vec![],
+            client_phones: HashMap::new(),
             staff: vec![],
             report_staff_options: vec![],
             services: vec![],
@@ -732,6 +764,7 @@ impl Root {
             eprintln!("could not start sync: {e}");
         }
         self.reload(cx);
+        self.report_replica_recovery(cx);
     }
 
     fn validate_saved(&mut self, session: Session, cx: &mut Context<Self>) {
@@ -760,6 +793,7 @@ impl Root {
         if self.disconnecting {
             return;
         }
+        self.sign_out_armed = false;
         let Some(session) = self.svc.current_session().filter(Session::has_device_link) else {
             self.sign_out(cx);
             return;
@@ -808,6 +842,7 @@ impl Root {
         self.reset_resource_calendar();
         self.disconnecting = false;
         self.disconnect_failed = false;
+        self.sign_out_armed = false;
         self.overlay = Overlay::None;
         self.notices.clear();
         cx.notify();
@@ -910,6 +945,7 @@ impl Root {
             self.status = self.svc.status();
             self.clients.clear();
             self.client_search_names.clear();
+            self.client_phones.clear();
             self.reload_directory();
             self.refresh_open_waitlist_scope();
             self.reload_marketing_invitation_contacts();
@@ -1013,10 +1049,25 @@ impl Root {
         self.summary = calendar::sync_summary(store).unwrap_or_default();
         self.conflicts = store.conflicts().unwrap_or_default();
         self.clients = calendar::known_clients(store).unwrap_or_default();
+        let contacts: HashMap<String, (Option<String>, Option<String>)> = store
+            .clients()
+            .unwrap_or_default()
+            .into_iter()
+            .map(|client| (client.id, (client.phone, client.email)))
+            .collect();
         self.client_search_names = self
             .clients
             .iter()
-            .map(|(_, name)| name.to_lowercase())
+            .map(|(id, name)| {
+                let (phone, email) = contacts.get(id).cloned().unwrap_or_default();
+                calendar::client_search_key(name, phone.as_deref(), email.as_deref())
+            })
+            .collect();
+        self.client_phones = contacts
+            .into_iter()
+            .filter_map(|(id, (phone, _))| {
+                Some((id, phone.filter(|phone| !phone.trim().is_empty())?))
+            })
             .collect();
         self.report_staff_options = store.staff_including_inactive().unwrap_or_default();
         self.staff = self
@@ -1237,10 +1288,11 @@ impl Root {
                 cx.notify();
             }
         });
-        let _ = window;
+        // Reception usually books by name or phone first, so the search is ready for typing.
+        client_search.read(cx).focus(window);
         self.overlay = Overlay::New(Box::new(NewForm {
             date: self.date,
-            minutes: 10 * 60,
+            minutes: default_booking_minutes(self.calendar_now.with_timezone(&self.tz), self.date),
             selected_end: None,
             staff_id: self
                 .preferred_calendar_staff()
@@ -1513,6 +1565,7 @@ impl Root {
             start: a.starts_at,
             staff_id: a.staff_id,
             confirm_cancel: false,
+            confirm_no_show: false,
             error: None,
             price_review: None,
             settlement_review: None,
@@ -1524,6 +1577,7 @@ impl Root {
             deposit_outcome_block: None,
             annotations_requested_version: None,
             annotations_commerce_revision: 0,
+            offline_charge: None,
         }));
         if synced {
             self.open_annotations(cx);
@@ -1601,6 +1655,7 @@ impl Root {
         }
         d.reviewed = (&current).into();
         d.confirm_cancel = false;
+        d.confirm_no_show = false;
         d.error = None;
         cx.notify();
     }
@@ -2150,11 +2205,18 @@ impl Root {
                         )),
                 )
             })
+            .children(self.offline_payments_badge(cx))
             .child(self.button(
                 "sync-now",
                 self.t(Key::SyncNow),
                 Kind::Ghost,
                 cx.listener(|this, _, _, cx| this.sync_calendar(cx)),
+            ))
+            .child(self.button(
+                "open-backups",
+                self.t(Key::Backups),
+                Kind::Ghost,
+                cx.listener(|this, _, _, cx| this.open_backups(cx)),
             ))
     }
 
@@ -2188,23 +2250,23 @@ impl Root {
         Some(link)
     }
 
+    /// Two rows: the calendar toolbar the front desk uses all day, then the other workspaces.
+    /// One wrapping row put more than twenty equal buttons together and split them unpredictably.
     fn render_header(&self, cx: &mut Context<Self>) -> gpui::Div {
-        div()
+        // Secondary navigation reads as links, so the calendar toolbar keeps the visual weight.
+        let nav = |button: Stateful<gpui::Div>| button.border_color(gpui::transparent_black());
+        let toolbar = div()
             .flex()
             .flex_wrap()
             .items_center()
             .gap_2()
-            .min_h(px(60.))
-            .py_2()
-            .px_4()
-            .border_b_1()
-            .border_color(theme::line())
-            .bg(theme::panel())
+            .min_h(px(52.))
             .child(
                 div()
                     .text_lg()
                     .font_weight(FontWeight::BOLD)
                     .text_color(theme::accent())
+                    .mr_2()
                     .child(self.t(Key::AppTitle)),
             )
             .child(
@@ -2214,7 +2276,7 @@ impl Root {
                     .gap_2()
                     .child(self.button(
                         "prev",
-                        "<",
+                        "‹",
                         Kind::Ghost,
                         cx.listener(|this, _, _, cx| this.shift_day(-1, cx)),
                     ))
@@ -2226,25 +2288,11 @@ impl Root {
                     ))
                     .child(self.button(
                         "next",
-                        ">",
+                        "›",
                         Kind::Ghost,
                         cx.listener(|this, _, _, cx| this.shift_day(1, cx)),
                     ))
-                    .child(self.calendar_date_button(cx))
-                    .child(
-                        self.button(
-                            "calendar-shortcuts",
-                            self.t(Key::CalendarShortcuts),
-                            Kind::Ghost,
-                            cx.listener(|this, _, window, cx| {
-                                this.open_calendar_shortcuts(window, cx)
-                            }),
-                        )
-                        .when(matches!(self.overlay, Overlay::None), |button| {
-                            button.tab_index(0)
-                        })
-                        .focus(|style| style.border_color(theme::accent())),
-                    ),
+                    .child(self.calendar_date_button(cx)),
             )
             .child(
                 div().flex().items_center().gap_1().children(
@@ -2268,89 +2316,8 @@ impl Root {
                         }),
                 ),
             )
-            .when(self.cloud_calendar_url().is_some(), |d| {
-                d.child(
-                    self.button(
-                        "open-cloud-management",
-                        self.t(Key::CloudManagement),
-                        Kind::Ghost,
-                        cx.listener(|this, _, _, cx| this.open_web_management(cx)),
-                    )
-                    .gap_2()
-                    .child(appointment_badges::Icon::External.element(theme::muted())),
-                )
-            })
             .child(div().flex_1())
             .child(self.status_cluster(cx))
-            .when(self.directory_enabled(), |d| {
-                d.child(self.button(
-                    "directory",
-                    self.t(Key::ClientDirectory),
-                    Kind::Ghost,
-                    cx.listener(|this, _, _, cx| this.open_directory(cx)),
-                ))
-            })
-            .when(self.can_view_waitlist(), |d| {
-                d.child(self.waitlist_button(cx))
-            })
-            .child(self.button(
-                "cash-register",
-                self.t(Key::CashRegister),
-                Kind::Ghost,
-                cx.listener(|this, _, _, cx| this.load_register(cx)),
-            ))
-            .child(self.button(
-                "inventory",
-                self.t(Key::Inventory),
-                Kind::Ghost,
-                cx.listener(|this, _, _, cx| this.open_inventory(cx)),
-            ))
-            .child(self.button(
-                "reports",
-                self.t(Key::Reports),
-                Kind::Ghost,
-                cx.listener(|this, _, _, cx| this.open_reports(cx)),
-            ))
-            .child(
-                self.button(
-                    "team-shifts",
-                    self.t(Key::TeamShifts),
-                    Kind::Ghost,
-                    cx.listener(|this, _, _, cx| this.open_team_shifts(cx)),
-                )
-                .debug_selector(|| "team-shifts".to_owned()),
-            )
-            .child(self.button(
-                "staff-portraits",
-                self.t(Key::StaffPortraits),
-                Kind::Ghost,
-                cx.listener(|this, _, _, cx| this.open_staff_portraits(cx)),
-            ))
-            .child(self.button(
-                "review-requests",
-                self.t(Key::Reputation),
-                Kind::Ghost,
-                cx.listener(|this, _, _, cx| this.open_review_requests(cx)),
-            ))
-            .child(self.inbox_toolbar_button(cx))
-            .child(self.button(
-                "toggle-theme",
-                self.t(if theme::is_dark() {
-                    Key::ThemeLight
-                } else {
-                    Key::ThemeDark
-                }),
-                Kind::Ghost,
-                cx.listener(|this, _, _, cx| this.set_theme(!theme::is_dark(), cx)),
-            ))
-            .when(self.calendar_edits_allowed, |header| {
-                header.child(self.button(
-                    "new",
-                    self.t(Key::NewAppointment),
-                    Kind::Primary,
-                    cx.listener(|this, _, window, cx| this.open_new(window, cx)),
-                ))
-            })
             .when(
                 self.staff
                     .iter()
@@ -2364,29 +2331,136 @@ impl Root {
                     ))
                 },
             )
-            .when(
-                self.calendar_columns()
-                    .iter()
-                    .any(|(_, col)| !col.blocks.is_empty()),
-                |d| {
-                    d.child(self.button(
-                        "list-time-off",
-                        self.t(Key::TimeOffList),
+            .when(self.calendar_edits_allowed, |header| {
+                header.child(
+                    self.button(
+                        "new",
+                        format!("+ {}", self.t(Key::NewAppointment)),
+                        Kind::Primary,
+                        cx.listener(|this, _, window, cx| this.open_new(window, cx)),
+                    )
+                    .px_4()
+                    .font_weight(FontWeight::SEMIBOLD),
+                )
+            });
+
+        let sections = div()
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap_1()
+            .min_h(px(40.))
+            .when(self.directory_enabled(), |d| {
+                d.child(nav(self.button(
+                    "directory",
+                    self.t(Key::ClientDirectory),
+                    Kind::Ghost,
+                    cx.listener(|this, _, _, cx| this.open_directory(cx)),
+                )))
+            })
+            .when(self.can_view_waitlist(), |d| {
+                d.child(self.waitlist_button(cx))
+            })
+            .child(nav(self.button(
+                "cash-register",
+                self.t(Key::CashRegister),
+                Kind::Ghost,
+                cx.listener(|this, _, _, cx| this.load_register(cx)),
+            )))
+            .child(nav(self.button(
+                "inventory",
+                self.t(Key::Inventory),
+                Kind::Ghost,
+                cx.listener(|this, _, _, cx| this.open_inventory(cx)),
+            )))
+            .child(nav(self.button(
+                "reports",
+                self.t(Key::Reports),
+                Kind::Ghost,
+                cx.listener(|this, _, _, cx| this.open_reports(cx)),
+            )))
+            .child(
+                nav(self.button(
+                    "team-shifts",
+                    self.t(Key::TeamShifts),
+                    Kind::Ghost,
+                    cx.listener(|this, _, _, cx| this.open_team_shifts(cx)),
+                ))
+                .debug_selector(|| "team-shifts".to_owned()),
+            )
+            .child(nav(self.button(
+                "staff-portraits",
+                self.t(Key::StaffPortraits),
+                Kind::Ghost,
+                cx.listener(|this, _, _, cx| this.open_staff_portraits(cx)),
+            )))
+            .child(nav(self.button(
+                "review-requests",
+                self.t(Key::Reputation),
+                Kind::Ghost,
+                cx.listener(|this, _, _, cx| this.open_review_requests(cx)),
+            )))
+            .child(self.inbox_toolbar_button(cx))
+            // Always present, with an empty state, so changing the visible days or filters never
+            // reflows the toolbar under the pointer.
+            .child(nav(self.button(
+                "list-time-off",
+                self.t(Key::TimeOffList),
+                Kind::Ghost,
+                cx.listener(|this, _, _, cx| {
+                    this.overlay = Overlay::Blocks;
+                    cx.notify();
+                }),
+            )))
+            .when(self.cloud_calendar_url().is_some(), |d| {
+                d.child(
+                    nav(self.button(
+                        "open-cloud-management",
+                        self.t(Key::CloudManagement),
                         Kind::Ghost,
-                        cx.listener(|this, _, _, cx| {
-                            this.overlay = Overlay::Blocks;
-                            cx.notify();
-                        }),
+                        cx.listener(|this, _, _, cx| this.open_web_management(cx)),
                     ))
-                },
+                    .gap_2()
+                    .child(appointment_badges::Icon::External.element(theme::muted())),
+                )
+            })
+            .child(div().flex_1())
+            .child(
+                nav(self.button(
+                    "calendar-shortcuts",
+                    self.t(Key::CalendarShortcuts),
+                    Kind::Ghost,
+                    cx.listener(|this, _, window, cx| this.open_calendar_shortcuts(window, cx)),
+                ))
+                .text_color(theme::muted())
+                .when(matches!(self.overlay, Overlay::None), |button| {
+                    button.tab_index(0)
+                })
+                .focus(|style| style.border_color(theme::accent())),
+            )
+            .child(
+                nav(self.button(
+                    "toggle-theme",
+                    self.t(if theme::is_dark() {
+                        Key::ThemeLight
+                    } else {
+                        Key::ThemeDark
+                    }),
+                    Kind::Ghost,
+                    cx.listener(|this, _, _, cx| this.set_theme(!theme::is_dark(), cx)),
+                ))
+                .text_color(theme::muted()),
             )
             .when(!self.svc.config.api_url_locked, |d| {
-                d.child(self.button(
-                    "change-server",
-                    self.t(Key::ServerUrl),
-                    Kind::Ghost,
-                    cx.listener(|this, _, window, cx| this.open_server_editor(window, cx)),
-                ))
+                d.child(
+                    nav(self.button(
+                        "change-server",
+                        self.t(Key::ServerUrl),
+                        Kind::Ghost,
+                        cx.listener(|this, _, window, cx| this.open_server_editor(window, cx)),
+                    ))
+                    .text_color(theme::muted()),
+                )
             })
             .when(self.disconnect_failed, |d| {
                 d.child(
@@ -2396,16 +2470,72 @@ impl Root {
                         .child(self.t(Key::DeviceDisconnectFailed)),
                 )
             })
-            .child(self.button(
-                "sign-out",
-                self.t(if self.disconnecting {
-                    Key::DeviceDisconnecting
-                } else {
-                    Key::SignOut
-                }),
-                Kind::Ghost,
-                cx.listener(|this, _, _, cx| this.request_sign_out(cx)),
-            ))
+            .when(self.sign_out_armed && self.summary.pending > 0, |d| {
+                d.child(
+                    div()
+                        .text_sm()
+                        .text_color(theme::pending_fg())
+                        .child(i18n::fill(
+                            self.t(Key::SignOutPending),
+                            &[("n", &self.summary.pending.to_string())],
+                        )),
+                )
+            })
+            .when(self.sign_out_armed, |d| {
+                d.child(
+                    nav(self.button(
+                        "cancel-sign-out",
+                        self.t(Key::Cancel),
+                        Kind::Ghost,
+                        cx.listener(|this, _, _, cx| {
+                            this.sign_out_armed = false;
+                            cx.notify();
+                        }),
+                    ))
+                    .debug_selector(|| "cancel-sign-out".to_owned()),
+                )
+                .child(
+                    self.button(
+                        "confirm-sign-out",
+                        self.t(Key::SignOutConfirm),
+                        Kind::Danger,
+                        cx.listener(|this, _, _, cx| this.request_sign_out(cx)),
+                    )
+                    .debug_selector(|| "confirm-sign-out".to_owned()),
+                )
+            })
+            .when(!self.sign_out_armed, |d| {
+                d.child(
+                    nav(self.button(
+                        "sign-out",
+                        self.t(if self.disconnecting {
+                            Key::DeviceDisconnecting
+                        } else {
+                            Key::SignOut
+                        }),
+                        Kind::Ghost,
+                        cx.listener(|this, _, _, cx| {
+                            if !this.disconnecting {
+                                this.sign_out_armed = true;
+                                cx.notify();
+                            }
+                        }),
+                    ))
+                    .debug_selector(|| "sign-out".to_owned())
+                    .text_color(theme::muted()),
+                )
+            });
+
+        div()
+            .flex()
+            .flex_col()
+            .py_1()
+            .px_4()
+            .border_b_1()
+            .border_color(theme::line())
+            .bg(theme::panel())
+            .child(toolbar)
+            .child(sections.border_t_1().border_color(theme::line_soft()))
     }
 
     fn visible_hours(&self, view: &DayView) -> (u32, u32) {
@@ -3146,8 +3276,25 @@ impl Root {
         cx.notify();
     }
 
+    /// A standard dialog. On a small window it shrinks to fit and its content scrolls, so the
+    /// actions at the bottom (confirm, cancel, close) always stay reachable.
     fn modal(&self, body: gpui::Div) -> gpui::Div {
-        self.modal_with_height(body, px(560.), px(720.), None)
+        let viewport = self.modal_viewport;
+        let width = px(560.).min((viewport.width - px(32.)).max(px(280.)));
+        let height = px(720.).min((viewport.height - px(32.)).max(px(240.)));
+        self.modal_with_height(
+            div().child(
+                div()
+                    .id("modal-content")
+                    .size_full()
+                    .max_h(height - px(40.))
+                    .overflow_y_scroll()
+                    .child(body.flex().flex_col().gap_3()),
+            ),
+            width,
+            height,
+            None,
+        )
     }
 
     fn modal_with_height(
@@ -3214,6 +3361,7 @@ impl Root {
             .items_center()
             .gap_2()
             .child(mk("d-", Key::MovePrevDay, -1440, cx))
+            .child(mk("h-", Key::MoveHourEarlier, -60, cx))
             .child(mk("m-", Key::MoveEarlier, -15, cx))
             .child(
                 div()
@@ -3222,6 +3370,7 @@ impl Root {
                     .child(SharedString::from(label)),
             )
             .child(mk("m+", Key::MoveLater, 15, cx))
+            .child(mk("h+", Key::MoveHourLater, 60, cx))
             .child(mk("d+", Key::MoveNextDay, 1440, cx))
     }
 
@@ -3339,7 +3488,7 @@ impl Root {
             .cloned()
             .collect::<Vec<_>>()
         });
-        let search = f.client_search.read(cx).text().trim().to_lowercase();
+        let search = f.client_search.read(cx).text().trim().to_owned();
         let selected_client = self
             .clients
             .iter()
@@ -3350,8 +3499,9 @@ impl Root {
             self.clients
                 .iter()
                 .zip(&self.client_search_names)
-                .filter(|((id, _), name)| {
-                    f.client_id.as_ref() != Some(id) && name.contains(&search)
+                .filter(|((id, _), key)| {
+                    f.client_id.as_ref() != Some(id)
+                        && calendar::client_search_matches(key, &search)
                 })
                 .map(|(client, _)| client)
                 .take(CLIENT_LIMIT + 1)
@@ -3371,9 +3521,13 @@ impl Root {
             .gap_1()
             .children(candidates.iter().map(|(id, name)| {
                 let cid = id.clone();
+                let label = match self.client_phones.get(id) {
+                    Some(phone) => format!("{name} · {phone}"),
+                    None => name.clone(),
+                };
                 self.chip(
                     SharedString::from(format!("client-{id}")),
-                    SharedString::from(name.clone()),
+                    SharedString::from(label),
                     f.client_id.as_deref() == Some(id.as_str()),
                     cx.listener(move |this, _, _, cx| {
                         if let Overlay::New(form) = &mut this.overlay {
@@ -3496,7 +3650,7 @@ impl Root {
                 .unwrap_or_default()
                 .into_iter()
                 .collect();
-        let search = f.service_search.read(cx).text().trim().to_lowercase();
+        let search = calendar::fold_search(f.service_search.read(cx).text().trim());
         let combination_picker = self.render_booking_combinations(f, &search, cx);
         let offered: Vec<_> = self
             .services
@@ -3505,7 +3659,7 @@ impl Root {
                 service.active
                     && f.combination.is_none()
                     && performed.contains(&service.id)
-                    && service.name.to_lowercase().contains(&search)
+                    && calendar::fold_search(&service.name).contains(&search)
                     && !f
                         .visit_parts
                         .iter()
@@ -3527,6 +3681,39 @@ impl Root {
             .filter(|service| f.services.contains(&service.id))
             .map(|service| service.duration_minutes)
             .sum();
+        // The catalogue price of the selection, so the client hears it before confirming. Hidden
+        // prices or mixed currencies show nothing rather than a misleading figure.
+        let selected_price = {
+            let chosen: Vec<_> = self
+                .services
+                .iter()
+                .filter(|service| f.services.contains(&service.id))
+                .collect();
+            let currency = chosen.first().map(|service| service.currency.as_str());
+            let hidden = chosen.iter().any(|service| {
+                matches!(service.price_type, Some(CatalogPrice::Hidden))
+                    || Some(service.currency.as_str()) != currency
+            });
+            let from = chosen.iter().any(|service| {
+                matches!(
+                    service.price_type,
+                    Some(CatalogPrice::From | CatalogPrice::Variable)
+                )
+            });
+            currency
+                .filter(|_| !hidden && f.combination.is_none())
+                .map(|currency| {
+                    let total = chosen.iter().map(|service| service.price_cents).sum();
+                    i18n::fill(
+                        self.t(if from {
+                            Key::ServiceSelectionPriceFrom
+                        } else {
+                            Key::ServiceSelectionPrice
+                        }),
+                        &[("price", &self.amount_label(total, currency))],
+                    )
+                })
+        };
         let service_picker =
             div()
                 .flex_1()
@@ -3633,6 +3820,14 @@ impl Root {
                     ("minutes", &selected_minutes.to_string()),
                 ],
             )))
+            .when_some(selected_price, |row, price| {
+                row.child(
+                    div()
+                        .text_sm()
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .child(price),
+                )
+            })
             .child(
                 div()
                     .flex()
@@ -4163,6 +4358,13 @@ impl Root {
                         .children(self.visit_payment_button(appointment, d, cx))
                 })
             })
+            .when(!editing_note, |view| {
+                view.children(
+                    current
+                        .as_ref()
+                        .and_then(|a| self.render_offline_charge(a, d, cx)),
+                )
+            })
             .when(
                 !editing_note
                     && !pending
@@ -4273,6 +4475,8 @@ impl Root {
                 panel.child(div().flex().gap_2().children(outcomes.map(|status| {
                     let (id, label, kind) = if status == AppointmentStatus::Completed {
                         ("mark-completed", Key::MarkCompleted, Kind::Primary)
+                    } else if d.confirm_no_show {
+                        ("mark-no-show", Key::ConfirmNoShow, Kind::Danger)
                     } else {
                         ("mark-no-show", Key::MarkNoShow, Kind::Ghost)
                     };
@@ -4280,7 +4484,17 @@ impl Root {
                         id,
                         self.t(label),
                         kind,
-                        cx.listener(move |this, _, _, cx| this.set_outcome(status, Utc::now(), cx)),
+                        cx.listener(move |this, _, _, cx| {
+                            if status == AppointmentStatus::NoShow
+                                && let Overlay::Details(d) = &mut this.overlay
+                                && !d.confirm_no_show
+                            {
+                                d.confirm_no_show = true;
+                                cx.notify();
+                                return;
+                            }
+                            this.set_outcome(status, Utc::now(), cx)
+                        }),
                     )
                     .debug_selector(move || id.to_owned())
                 })))
@@ -5028,6 +5242,9 @@ impl Root {
 
 impl Render for Root {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if let Some(field) = self.pending_focus.take() {
+            field.read(cx).focus(window);
+        }
         if matches!(self.screen, Screen::Main)
             && !self.login.server_editor
             && window.focused(cx).is_none()
@@ -5053,6 +5270,7 @@ impl Render for Root {
         let viewport = window.viewport_size();
         let content_viewport =
             gpui::size(viewport.width, (viewport.height - title_height).max(px(0.)));
+        self.modal_viewport = content_viewport;
         let base = div()
             .flex_1()
             .w_full()
@@ -5070,6 +5288,12 @@ impl Render for Root {
                         Overlay::None => None,
                         Overlay::CalendarShortcuts => {
                             Some(self.render_calendar_shortcuts(content_viewport, cx))
+                        }
+                        Overlay::Backups(desk) => {
+                            Some(self.render_backups(desk, content_viewport, cx))
+                        }
+                        Overlay::OfflinePayments => {
+                            Some(self.render_offline_payments(content_viewport, cx))
                         }
                         Overlay::Cloud(desk) => {
                             Some(self.render_web_management(desk, content_viewport, cx))
@@ -6187,6 +6411,52 @@ mod tests {
         cx.simulate_click(close.center(), Default::default());
         cx.run_until_parked();
         root.update(cx, |root, _| assert!(matches!(root.overlay, Overlay::None)));
+    }
+
+    #[test]
+    fn a_same_day_booking_starts_at_the_next_quarter_hour() {
+        let tz: Tz = "Europe/Madrid".parse().unwrap();
+        let at = |time: &str| {
+            tz.from_local_datetime(&format!("2026-12-04T{time}").parse().unwrap())
+                .unwrap()
+        };
+        let today = NaiveDate::from_ymd_opt(2026, 12, 4).unwrap();
+        assert_eq!(default_booking_minutes(at("16:52:10"), today), 17 * 60);
+        assert_eq!(default_booking_minutes(at("16:45:00"), today), 16 * 60 + 45);
+        assert_eq!(default_booking_minutes(at("23:58:00"), today), 23 * 60 + 45);
+        assert_eq!(
+            default_booking_minutes(at("16:52:10"), today.succ_opt().unwrap()),
+            10 * 60
+        );
+    }
+
+    #[gpui::test]
+    async fn sign_out_needs_a_second_click_and_can_be_cancelled(cx: &mut TestAppContext) {
+        let (_dir, config) = desk();
+        let (root, cx) = cx.add_window_view(|window, cx| Root::new(config, window, cx));
+        cx.simulate_resize(gpui::size(px(1440.), px(800.)));
+        cx.run_until_parked();
+        let sign_out = cx.debug_bounds("sign-out").unwrap();
+        cx.simulate_click(sign_out.center(), Default::default());
+        cx.run_until_parked();
+        root.update(cx, |root, _| {
+            assert!(matches!(root.screen, Screen::Main));
+            assert!(root.sign_out_armed);
+        });
+        let cancel = cx.debug_bounds("cancel-sign-out").unwrap();
+        cx.simulate_click(cancel.center(), Default::default());
+        cx.run_until_parked();
+        root.update(cx, |root, _| {
+            assert!(matches!(root.screen, Screen::Main));
+            assert!(!root.sign_out_armed);
+        });
+        let sign_out = cx.debug_bounds("sign-out").unwrap();
+        cx.simulate_click(sign_out.center(), Default::default());
+        cx.run_until_parked();
+        let confirm = cx.debug_bounds("confirm-sign-out").unwrap();
+        cx.simulate_click(confirm.center(), Default::default());
+        cx.run_until_parked();
+        root.update(cx, |root, _| assert!(matches!(root.screen, Screen::Login)));
     }
 
     #[gpui::test]

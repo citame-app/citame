@@ -74,7 +74,7 @@ impl Input {
 
     fn value(self, fields: &ProductDraft, locale: Locale) -> String {
         let amount = |value: u32| {
-            let separator = if locale == Locale::EsAr { ',' } else { '.' };
+            let separator = if locale == Locale::Es { ',' } else { '.' };
             format!("{}{separator}{:02}", value / 100, value % 100)
         };
         match self {

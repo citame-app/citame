@@ -2360,3 +2360,127 @@ fn offline_peak_quote_matches_the_api_encoding_and_fences_the_pending_booking() 
     let row = effective_appointment(&replica, &id).unwrap().unwrap();
     assert_eq!(row.services[0].price_cents, 11500);
 }
+
+/// Queues `edit`, lets the cloud copy change with `cloud`, and has the server reject the edit as
+/// stale. Returns the store after the pull that brings the cloud copy.
+fn stale_edit(
+    edit: impl FnOnce(&mut Store),
+    cloud: impl FnOnce(&mut Appointment),
+) -> (Store, String) {
+    let mut store = seeded();
+    store.set_meta("calendar_scope", ANA).unwrap();
+    edit(&mut store);
+    let mut copy = store.appointment(EXISTING).unwrap().unwrap();
+    copy.version += 1;
+    cloud(&mut copy);
+    let sent = store.outbox(10).unwrap();
+    let id = sent[0].mutation_id.clone();
+    store
+        .apply_push_results_in(
+            &sent,
+            &[MutationResult::Rejected {
+                mutation_id: id.clone(),
+                reason: "conflict".into(),
+                message: "Version changed".into(),
+                replayed: false,
+            }],
+            None,
+            Some(10),
+        )
+        .unwrap();
+    store
+        .apply_page(&[up(10, "appointment", EXISTING, json!(copy))], 10)
+        .unwrap();
+    (store, id)
+}
+
+#[test]
+fn a_stale_edit_that_touches_other_fields_is_merged_and_sent_again() {
+    let (mut store, rejected) = stale_edit(
+        |store| cancel_appointment(store, EXISTING).unwrap(),
+        |cloud| cloud.notes = Some("Note added on the web".into()),
+    );
+    let now = at("2026-03-09T12:00:00Z");
+    assert_eq!(
+        auto_merge_appointment_conflicts(&mut store, now).unwrap(),
+        1
+    );
+    assert!(store.conflict(&rejected).unwrap().is_none());
+    let retry = store.outbox(10).unwrap();
+    assert_eq!(retry.len(), 1);
+    assert_eq!(retry[0].kind, "appointment.cancel");
+    assert_ne!(retry[0].mutation_id, rejected);
+    assert_eq!(retry[0].payload["version"], 4);
+    // Nothing is left to merge on the next cycle.
+    assert_eq!(
+        auto_merge_appointment_conflicts(&mut store, now).unwrap(),
+        0
+    );
+}
+
+#[test]
+fn a_stale_edit_the_server_already_has_is_closed_without_resending() {
+    let (mut store, rejected) = stale_edit(
+        |store| cancel_appointment(store, EXISTING).unwrap(),
+        |cloud| cloud.status = AppointmentStatus::Cancelled,
+    );
+    let now = at("2026-03-09T12:00:00Z");
+    assert_eq!(
+        auto_merge_appointment_conflicts(&mut store, now).unwrap(),
+        1
+    );
+    assert!(store.conflict(&rejected).unwrap().is_none());
+    assert_eq!(store.outbox_len().unwrap(), 0);
+}
+
+#[test]
+fn overlapping_changes_stay_for_the_front_desk() {
+    let now = at("2026-03-09T12:00:00Z");
+    // Both sides wrote the note.
+    let (mut store, rejected) = stale_edit(
+        |store| queue_appointment_notes(store, EXISTING, "", "Desk note", None).unwrap(),
+        |cloud| cloud.notes = Some("Web note".into()),
+    );
+    assert_eq!(
+        auto_merge_appointment_conflicts(&mut store, now).unwrap(),
+        0
+    );
+    assert!(store.conflict(&rejected).unwrap().is_some());
+    assert_eq!(store.outbox_len().unwrap(), 0);
+
+    // The appointment was moved on the web while the desk cancelled it.
+    let (mut store, rejected) = stale_edit(
+        |store| cancel_appointment(store, EXISTING).unwrap(),
+        |cloud| {
+            cloud.starts_at += chrono::Duration::hours(1);
+            cloud.ends_at += chrono::Duration::hours(1);
+        },
+    );
+    assert_eq!(
+        auto_merge_appointment_conflicts(&mut store, now).unwrap(),
+        0
+    );
+    assert!(store.conflict(&rejected).unwrap().is_some());
+}
+
+#[test]
+fn a_note_edited_only_at_the_desk_is_merged_over_a_web_move() {
+    let (mut store, rejected) = stale_edit(
+        |store| queue_appointment_notes(store, EXISTING, "", "Desk note", None).unwrap(),
+        |cloud| {
+            cloud.starts_at += chrono::Duration::hours(1);
+            cloud.ends_at += chrono::Duration::hours(1);
+        },
+    );
+    let now = at("2026-03-09T12:00:00Z");
+    assert_eq!(
+        auto_merge_appointment_conflicts(&mut store, now).unwrap(),
+        1
+    );
+    assert!(store.conflict(&rejected).unwrap().is_none());
+    let retry = store.outbox(10).unwrap().remove(0);
+    assert_eq!(
+        retry.payload,
+        json!({"id": EXISTING, "version": 4, "notes": "Desk note"})
+    );
+}

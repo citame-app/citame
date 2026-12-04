@@ -125,7 +125,7 @@ export const accountingEn = {
   "accounting.refresh": "Reload balances",
   "accounting.noStaff": "No professional is linked to this account.",
 } as const;
-export const accountingEsAR: Record<keyof typeof accountingEn, string> = {
+export const accountingEsES: Record<keyof typeof accountingEn, string> = {
   "accounting.export": "Exportar resumen económico (CSV)",
   "accounting.exportCommissions": "Exportar comisiones de esta página (CSV)",
   "accounting.title": "Informes económicos y comisiones",
@@ -154,7 +154,8 @@ export const accountingEsAR: Record<keyof typeof accountingEn, string> = {
   "accounting.adjusted": "Después de devoluciones",
   "accounting.negative":
     "Las devoluciones posteriores superaron la comisión pendiente. La diferencia se compensará con futuras comisiones.",
-  "accounting.error": "No se pudo guardar. Recarga los porcentajes o el saldo y revisa los datos.",
+  "accounting.error":
+    "No se ha podido guardar. Recarga los porcentajes o el saldo y revisa los datos.",
   "accounting.saved": "Cambios guardados",
   "accounting.empty": "Todavía no hay comisiones devengadas",
   "accounting.emptyHelp":

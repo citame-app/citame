@@ -135,7 +135,7 @@ function QuotedRefund({
   maximumCents: number;
   onSaved: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const online = useOnline();
   const queries = useQueryClient();
   const [units, setUnits] = useState("0");
@@ -218,7 +218,7 @@ function QuotedRefund({
       <TextField
         label={t("commerce.refundAmount")}
         name="amount"
-        value={amount === undefined ? "" : centsInput(amount)}
+        value={amount === undefined ? "" : centsInput(amount, locale)}
         readOnly
       />
       <TextField

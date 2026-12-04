@@ -77,6 +77,9 @@ export function AppointmentActions({
   const change = useStatusChange();
   const writePending = usePendingCalendarWrites().has(appointment.id);
   const [cancelReview, setCancelReview] = useState<CalendarAppointment | null>(null);
+  // A no-show can carry a fee and reception cannot undo it: it takes a second, explicit click.
+  const [noShowArmed, setNoShowArmed] = useState<string | null>(null);
+  const armedVersion = `${appointment.id}:${appointment.version}`;
   const actions = availableActions(role, appointment, now, ownStaffId, !readOnly);
   const reviewedCancellation =
     cancelReview?.id === appointment.id && cancelReview.version === appointment.version
@@ -100,12 +103,23 @@ export function AppointmentActions({
       )}
       {actions.noShow && (
         <Button
-          variant="secondary"
+          variant={noShowArmed === armedVersion ? "danger" : "secondary"}
           disabled={writePending}
           loading={change.isPending}
-          onClick={() => run("no_show")}
+          onClick={() => {
+            if (noShowArmed !== armedVersion) {
+              setNoShowArmed(armedVersion);
+              return;
+            }
+            setNoShowArmed(null);
+            run("no_show");
+          }}
         >
-          {t("calendar.action.noShow")}
+          {t(
+            noShowArmed === armedVersion
+              ? "calendar.action.noShowConfirm"
+              : "calendar.action.noShow",
+          )}
         </Button>
       )}
       {actions.cancel && (

@@ -509,12 +509,63 @@ pub fn directory_groups(clients: &[Client]) -> Option<BTreeMap<&str, usize>> {
     Some(groups)
 }
 
+/// Lowercase and drop Spanish and other Latin accents, so typing `maria` finds `María` and
+/// `nunez` finds `Núñez`, as reception staff type quickly and often without accents.
+pub fn fold_search(value: &str) -> String {
+    value
+        .chars()
+        .flat_map(char::to_lowercase)
+        .map(|ch| match ch {
+            'á' | 'à' | 'â' | 'ä' | 'ã' | 'å' => 'a',
+            'é' | 'è' | 'ê' | 'ë' => 'e',
+            'í' | 'ì' | 'î' | 'ï' => 'i',
+            'ó' | 'ò' | 'ô' | 'ö' | 'õ' => 'o',
+            'ú' | 'ù' | 'û' | 'ü' => 'u',
+            'ñ' => 'n',
+            'ç' => 'c',
+            other => other,
+        })
+        .collect()
+}
+
+/// The text a booking search looks through for one client: name, email and phone digits.
+pub fn client_search_key(name: &str, phone: Option<&str>, email: Option<&str>) -> String {
+    let digits: String = phone
+        .unwrap_or_default()
+        .chars()
+        .filter(char::is_ascii_digit)
+        .collect();
+    format!(
+        "{}\u{1f}{}\u{1f}{digits}",
+        fold_search(name),
+        fold_search(email.unwrap_or_default())
+    )
+}
+
+/// Matches a typed query against [`client_search_key`]. A query made of phone characters
+/// (`+34 600-12`) is compared by its digits, so spacing and prefixes do not matter.
+pub fn client_search_matches(key: &str, query: &str) -> bool {
+    let query = fold_search(query.trim());
+    if query.is_empty() {
+        return true;
+    }
+    let digits: String = query.chars().filter(char::is_ascii_digit).collect();
+    let phone_like = digits.len() >= 3
+        && query
+            .strip_prefix('+')
+            .unwrap_or(&query)
+            .chars()
+            .all(|ch| ch.is_ascii_digit() || ch.is_whitespace() || "-().".contains(ch));
+    let phone = key.rsplit('\u{1f}').next().unwrap_or_default();
+    key.contains(&query) || (phone_like && phone.contains(&digits))
+}
+
 pub fn search_directory<'a>(
     directory: &'a ClientDirectory,
     query: &str,
     group: Option<&str>,
 ) -> Vec<&'a Client> {
-    let query = query.trim().to_lowercase();
+    let query = fold_search(query.trim());
     let digits: String = query.chars().filter(char::is_ascii_digit).collect();
     let phone_query = !digits.is_empty()
         && query
@@ -523,11 +574,11 @@ pub fn search_directory<'a>(
             .chars()
             .all(|ch| ch.is_ascii_digit() || ch.is_whitespace() || "-().".contains(ch));
     let matches_contact = |client: &Client, match_by_digits| {
-        client.name.to_lowercase().contains(&query)
+        fold_search(&client.name).contains(&query)
             || client
                 .email
                 .as_ref()
-                .is_some_and(|email| email.to_lowercase().contains(&query))
+                .is_some_and(|email| fold_search(email).contains(&query))
             || client.phone.as_ref().is_some_and(|phone| {
                 phone.contains(&query)
                     || (match_by_digits
@@ -548,7 +599,7 @@ pub fn search_directory<'a>(
             }
             query.is_empty()
                 || matches_contact(client, phone_query)
-                || groups.iter().any(|name| name.contains(&query))
+                || groups.iter().any(|name| fold_search(name).contains(&query))
                 || directory.aliases.get(&client.id).is_some_and(|aliases| {
                     aliases
                         .iter()
@@ -907,4 +958,31 @@ pub fn sync_summary(store: &Store) -> Result<SyncSummary> {
         conflicts: store.conflicts()?.len(),
         cursor: store.cursor()?,
     })
+}
+
+#[cfg(test)]
+mod client_search_tests {
+    use super::*;
+
+    #[test]
+    fn booking_search_ignores_accents_and_finds_phone_and_email() {
+        let key = client_search_key(
+            "María Núñez",
+            Some("+34 600 12 34 56"),
+            Some("Maria.Nunez@Example.com"),
+        );
+        assert!(client_search_matches(&key, "maria"));
+        assert!(client_search_matches(&key, "NUNEZ"));
+        assert!(client_search_matches(&key, "núñez"));
+        assert!(client_search_matches(&key, "maria.nunez@"));
+        assert!(client_search_matches(&key, "600 123"));
+        assert!(client_search_matches(&key, "+34600"));
+        assert!(client_search_matches(&key, "  "));
+        assert!(!client_search_matches(&key, "lucia"));
+        assert!(!client_search_matches(&key, "999"));
+        assert!(!client_search_matches(
+            &client_search_key("Ana", None, None),
+            "12"
+        ));
+    }
 }

@@ -71,7 +71,8 @@ export async function seedSampleData(db: Database): Promise<void> {
 
     await tx
       .insert(service)
-      .values(SERVICES.map((s) => ({ ...s, description: null })))
+      // The sample catalogue stays in ARS: the browser suites assert these demo prices.
+      .values(SERVICES.map((s) => ({ ...s, currency: "ARS", description: null })))
       .onConflictDoNothing();
 
     await tx

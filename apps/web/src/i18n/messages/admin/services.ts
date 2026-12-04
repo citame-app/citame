@@ -126,7 +126,7 @@ export const servicesEn = {
   "services.discard.title": "Discard your changes?",
 } as const;
 
-export const servicesEsAR: Record<keyof typeof servicesEn, string> = {
+export const servicesEsES: Record<keyof typeof servicesEn, string> = {
   "services.currencyMismatch":
     "Estos servicios usan monedas distintas. Elige servicios en la misma moneda o contacta con el salón.",
   "services.price.accept":
@@ -213,7 +213,7 @@ export const servicesEsAR: Record<keyof typeof servicesEn, string> = {
   "services.staffCount_other": "{count} personas",
   "services.noStaff": "Nadie todavía",
   "services.empty.title": "Todavía no hay servicios",
-  "services.empty.body": "Agrega tu primer servicio para que los clientes puedan reservar.",
+  "services.empty.body": "Añade tu primer servicio para que los clientes puedan reservar.",
   "services.sheet.create": "Nuevo servicio",
   "services.sheet.edit": "Editar servicio",
   "services.field.name": "Nombre",
@@ -227,7 +227,7 @@ export const servicesEsAR: Record<keyof typeof servicesEn, string> = {
     "Usa dígitos y una coma o un punto decimal, por ejemplo 15000 o 12,50.",
   "services.field.currency": "Moneda (3 letras)",
   "services.field.staff": "Quién lo realiza",
-  "services.field.staff.none": "Primero agrega integrantes del equipo para asignarlos.",
+  "services.field.staff.none": "Primero añade integrantes del equipo para asignarlos.",
   "services.field.staff.changed":
     "Han cambiado las asignaciones del servicio. Revisa el equipo actualizado antes de guardar tu borrador.",
   "services.field.staff.review": "Revisar asignaciones actualizadas",
@@ -236,22 +236,22 @@ export const servicesEsAR: Record<keyof typeof servicesEn, string> = {
   "services.field.staff.discardReload": "Descartar borrador y recargar servicio",
   "services.field.staff.reload": "Recargar servicio",
   "services.error.required": "Este campo es obligatorio",
-  "services.error.positive": "Ingresa un número entero mayor que cero",
-  "services.error.nonNegative": "Ingresa cero o un número entero positivo",
+  "services.error.positive": "Introduce un número entero mayor que cero",
+  "services.error.nonNegative": "Introduce cero o un número entero positivo",
   "services.error.tooLong": "Es más largo que un día",
-  "services.error.invalid": "Ingresa un importe válido",
+  "services.error.invalid": "Introduce un importe válido",
   "services.error.currency": "Usa un código de moneda de 3 letras, como ARS",
   "services.preview.title": "Así lo ven los clientes",
   "services.preview.lead": "Esta es la tarjeta que se muestra al reservar.",
   "services.preview.untitled": "Nombre del servicio",
   "services.created": "Servicio creado",
   "services.saved": "Servicio guardado",
-  "services.saveFailed": "No se pudo guardar el servicio",
+  "services.saveFailed": "No se ha podido guardar el servicio",
   "services.deactivate": "Desactivar",
   "services.activate": "Activar",
   "services.deactivate.title": "¿Desactivar {name}?",
   "services.deactivate.body":
-    "Los clientes dejarán de verlo al reservar. Los turnos existentes no se ven afectados y puedes activarlo de nuevo cuando quieras.",
+    "Los clientes dejarán de verlo al reservar. Las citas existentes no se ven afectadas y puedes activarlo de nuevo cuando quieras.",
   "services.deactivated": "Servicio desactivado",
   "services.activated": "Servicio activado",
   "services.discard.title": "¿Descartar los cambios?",

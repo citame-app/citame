@@ -34,7 +34,7 @@ export const service = pgTable(
       .$type<"fixed" | "variable" | "hidden" | "free" | "from">()
       .notNull()
       .default("fixed"),
-    currency: text().notNull().default("ARS"),
+    currency: text().notNull().default("EUR"),
     resourceVersion: integer().notNull().default(1),
     catalogKind: text().$type<"service" | "variant" | "addon">().notNull().default("service"),
     parentServiceId: uuid().references((): AnyPgColumn => service.id),

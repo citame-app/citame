@@ -106,7 +106,7 @@ export const stampsEn = {
   "stamps.defaultExpiry": "Use programme expiry",
 } as const;
 
-export const stampsEsAR: Record<keyof typeof stampsEn, string> = {
+export const stampsEsES: Record<keyof typeof stampsEn, string> = {
   "stamps.bulkTitle": "Gestionar tarjetas de sellos",
   "stamps.bulkScope": "Seleccionar tarjetas",
   "stamps.bulkScopeExpired": "Tarjetas caducadas",
@@ -185,7 +185,7 @@ export const stampsEsAR: Record<keyof typeof stampsEn, string> = {
   "stamps.save": "Guardar programa",
   "stamps.saved": "Programa guardado",
   "stamps.invalid": "Comprueba los campos y las condiciones de la recompensa.",
-  "stamps.stale": "El programa cambió. Revisa la versión vigente antes de guardar.",
+  "stamps.stale": "El programa ha cambiado. Revisa la versión vigente antes de guardar.",
   "stamps.reload": "Cargar la versión vigente",
   "stamps.waiting":
     "El servidor aún no ha confirmado el cambio. Puedes reintentar la misma solicitud.",
@@ -199,7 +199,7 @@ export const stampsEsAR: Record<keyof typeof stampsEn, string> = {
   "stamps.state.redeemed": "Canjeada",
   "stamps.state.expired": "Caducada",
   "stamps.state.void": "Anulada",
-  "stamps.needsReview": "Se devolvió una venta que dio un sello. Revisa esta recompensa.",
+  "stamps.needsReview": "Se ha devuelto una venta que dio un sello. Revisa esta recompensa.",
   "stamps.expires": "Válida hasta el {date}",
   "stamps.issue": "Emitir tarjeta",
   "stamps.issue_reward": "Emitir recompensa",
@@ -210,7 +210,7 @@ export const stampsEsAR: Record<keyof typeof stampsEn, string> = {
   "stamps.date": "Fecha de caducidad",
   "stamps.confirm": "Confirmar",
   "stamps.updated": "Tarjeta actualizada",
-  "stamps.cardChanged": "La tarjeta cambió durante la revisión. Carga la versión vigente.",
+  "stamps.cardChanged": "La tarjeta ha cambiado durante la revisión. Carga la versión vigente.",
   "stamps.initial": "Sellos iniciales",
   "stamps.defaultExpiry": "Usar la vigencia del programa",
 };

@@ -193,11 +193,7 @@ fn document(
             escaped(&amount_label(locale, cents, &sale.currency))
         )
     };
-    let lang = if locale == Locale::EsAr {
-        "es-AR"
-    } else {
-        "en"
-    };
+    let lang = if locale == Locale::Es { "es-ES" } else { "en" };
     let title = label(Key::PrintReceiptTitle);
     let mut out = format!(
         r#"<!doctype html><html lang="{lang}">
@@ -222,7 +218,7 @@ tr,dl>div{{break-inside:avoid}}
     );
     if let Some(instant) = sale.created_at {
         let local = instant.with_timezone(&tz);
-        let date_format = if locale == Locale::EsAr {
+        let date_format = if locale == Locale::Es {
             "%d/%m/%Y %H:%M"
         } else {
             "%Y-%m-%d %H:%M"
@@ -349,8 +345,8 @@ fn gift_document(gift: &GiftReveal, salon: &str, tz: Tz, locale: Locale, nonce: 
     let accent = card
         .offer_theme
         .map_or("#823054", |theme| theme.print_accent());
-    let es = locale == Locale::EsAr;
-    let lang = if es { "es-AR" } else { "en" };
+    let es = locale == Locale::Es;
+    let lang = if es { "es-ES" } else { "en" };
     let date_format = if es {
         "%d/%m/%Y %H:%M"
     } else {
@@ -434,16 +430,16 @@ mod tests {
             &receipt,
             "Salón <Belleza>",
             chrono_tz::Europe::Madrid,
-            Locale::EsAr,
+            Locale::Es,
         )
         .unwrap();
         assert!(preview.body.contains("Salón &lt;Belleza&gt;"));
         assert!(preview.body.contains("&lt;img src=x&gt; &amp; nails"));
         assert!(preview.body.contains("10:15"));
-        assert!(preview.body.contains("−3,00 EUR"));
-        assert!(preview.body.contains("28,00 EUR"));
-        assert!(preview.body.contains("26,00 EUR"));
-        assert!(preview.body.contains("4,00 EUR"));
+        assert!(preview.body.contains("−3,00 €"));
+        assert!(preview.body.contains("28,00 €"));
+        assert!(preview.body.contains("26,00 €"));
+        assert!(preview.body.contains("4,00 €"));
         assert!(!preview.body.contains("<img"));
     }
     #[test]
@@ -464,7 +460,7 @@ mod tests {
             &gift,
             "Salón & Spa",
             chrono_tz::Europe::Madrid,
-            Locale::EsAr,
+            Locale::Es,
         )
         .unwrap();
         assert!(preview.body.contains("Salón &amp; Spa"));
@@ -477,9 +473,7 @@ mod tests {
         assert!(!preview.serve_while(|| false));
         assert!(TcpStream::connect(address).is_err());
         gift.card.balance.status = GiftStatus::Void;
-        assert!(
-            ReceiptPreview::gift_voucher(&gift, "Salón", chrono_tz::UTC, Locale::EsAr).is_err()
-        );
+        assert!(ReceiptPreview::gift_voucher(&gift, "Salón", chrono_tz::UTC, Locale::Es).is_err());
     }
 
     #[test]

@@ -60,7 +60,10 @@ impl Config {
             api_url_locked: explicit.is_some() && !api_url.is_empty(),
             api_url,
             data_dir,
-            locale: Locale::detect(&get("SOB_LANG").or_else(|| get("LANG")).unwrap_or_default()),
+            locale: Locale::detect(
+                &locale_preference(get("SOB_LANG"), get("LANG"), sys_locale::get_locale)
+                    .unwrap_or_default(),
+            ),
             start_date: get("SOB_START_DATE").and_then(|d| d.parse().ok()),
             start_view: get("SOB_START_VIEW"),
         }
@@ -132,6 +135,23 @@ impl Config {
     }
 }
 
+/// `SOB_LANG` wins, then a real `LANG`, then the system language. Finder and the Dock start apps
+/// without `LANG`, and a shell can export the POSIX `C` locale, so both defer to the language the
+/// user chose in System Settings.
+fn locale_preference(
+    explicit: Option<String>,
+    lang: Option<String>,
+    system: impl FnOnce() -> Option<String>,
+) -> Option<String> {
+    let posix = |value: &str| {
+        let base = value.split('.').next().unwrap_or_default();
+        base.eq_ignore_ascii_case("C") || base.eq_ignore_ascii_case("POSIX")
+    };
+    explicit
+        .or_else(|| lang.filter(|value| !posix(value)))
+        .or_else(system)
+}
+
 fn save_address(path: &std::path::Path, origin: &str) -> std::io::Result<()> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
@@ -190,6 +210,26 @@ mod tests {
         assert_eq!(
             config.retained_server_key("https://another.example".into()),
             "https://another.example"
+        );
+    }
+
+    #[test]
+    fn a_finder_launch_without_lang_uses_the_system_language() {
+        let system = || Some("es-ES".to_owned());
+        let pick = |explicit: Option<&str>, lang: Option<&str>| {
+            Locale::detect(
+                &locale_preference(explicit.map(Into::into), lang.map(Into::into), system)
+                    .unwrap_or_default(),
+            )
+        };
+        assert_eq!(pick(None, None), Locale::Es);
+        assert_eq!(pick(None, Some("C")), Locale::Es);
+        assert_eq!(pick(None, Some("C.UTF-8")), Locale::Es);
+        assert_eq!(pick(None, Some("en_US.UTF-8")), Locale::En);
+        assert_eq!(pick(Some("en"), Some("es_ES.UTF-8")), Locale::En);
+        assert_eq!(
+            Locale::detect(&locale_preference(None, None, || None).unwrap_or_default()),
+            Locale::En
         );
     }
 

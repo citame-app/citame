@@ -78,15 +78,15 @@ const COPY: Record<Locale, Copy> = {
     days: (n) => `${n} ${n === 1 ? "day" : "days"}`,
     linkFallback: "If the button does not work, copy this address into your browser:",
   },
-  "es-AR": {
+  "es-ES": {
     subject: {
-      verify_email: (s) => `Confirma tu email en ${s}`,
+      verify_email: (s) => `Confirma tu correo en ${s}`,
       reset_password: (s) => `Restablece tu contraseña de ${s}`,
-      staff_invite: (s) => `Te invitaron a ${s}`,
+      staff_invite: (s) => `Te han invitado a ${s}`,
       account_exists: (s) => `Ya tienes una cuenta en ${s}`,
     },
     heading: {
-      verify_email: "Confirma tu email",
+      verify_email: "Confirma tu correo",
       reset_password: "Restablece tu contraseña",
       staff_invite: "Configura tu cuenta",
       account_exists: "Ya tienes una cuenta",
@@ -95,24 +95,24 @@ const COPY: Record<Locale, Copy> = {
       verify_email:
         "Gracias por registrarte. Confirma esta dirección para terminar de crear tu cuenta.",
       reset_password:
-        "Recibimos un pedido para restablecer tu contraseña. Elige una nueva con el enlace de abajo.",
+        "Hemos recibido una solicitud para restablecer tu contraseña. Elige una nueva con el enlace de abajo.",
       staff_invite:
-        "Te invitaron a sumarte al equipo. Elige una contraseña para activar tu cuenta.",
+        "Te han invitado a unirte al equipo. Elige una contraseña para activar tu cuenta.",
       account_exists:
-        "Alguien intentó crear una cuenta con este email, pero ya tienes una. Si fuiste tú, puedes restablecer tu contraseña abajo.",
+        "Alguien ha intentado crear una cuenta con este correo, pero ya tienes una. Si has sido tú, puedes restablecer tu contraseña más abajo.",
     },
     action: {
-      verify_email: "Confirmar email",
+      verify_email: "Confirmar correo",
       reset_password: "Elegir una contraseña nueva",
       staff_invite: "Elegir mi contraseña",
       account_exists: "Restablecer mi contraseña",
     },
-    expires: (when) => `Este enlace funciona durante ${when}.`,
+    expires: (when) => `Este enlace es válido durante ${when}.`,
     ignore: {
-      verify_email: "Si no creaste esta cuenta, ignora este mensaje.",
-      reset_password: "Si no lo pediste, ignora este mensaje: tu contraseña no cambia.",
+      verify_email: "Si no has creado esta cuenta, ignora este mensaje.",
+      reset_password: "Si no lo has pedido, ignora este mensaje: tu contraseña no cambiará.",
       staff_invite: "Si no esperabas esta invitación, ignora este mensaje.",
-      account_exists: "Si no fuiste tú, ignora este mensaje: no cambió nada.",
+      account_exists: "Si no has sido tú, ignora este mensaje: no ha cambiado nada.",
     },
     minutes: (n) => `${n} ${n === 1 ? "minuto" : "minutos"}`,
     hours: (n) => `${n} ${n === 1 ? "hora" : "horas"}`,
@@ -177,13 +177,14 @@ export function localeFromRequest(request: Request | undefined, fallback: Locale
     const [name, ...rest] = part.trim().split("=");
     if (name === COOKIE_NAME) {
       const value = rest.join("=");
+      if (value === "es-AR") return "es-ES";
       if ((LOCALES as readonly string[]).includes(value)) return value as Locale;
     }
   }
   const accept = request.headers.get("accept-language")?.toLowerCase() ?? "";
   for (const entry of accept.split(",")) {
     const tag = entry.split(";")[0]?.trim() ?? "";
-    if (tag.startsWith("es")) return "es-AR";
+    if (tag.startsWith("es")) return "es-ES";
     if (tag.startsWith("en")) return "en";
   }
   return fallback;

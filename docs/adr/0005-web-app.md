@@ -49,7 +49,7 @@ Tailwind v4 tokens live in CSS (`src/styles/tokens.css`): color roles for light 
 
 ### i18n
 
-`en` (default) and a complete neutral, professional `es-AR` catalog, typed so a missing key is a compile error and parity (keys and placeholders) is asserted by a test. The locale comes from a cookie, else `Accept-Language`, is persisted by the switcher, and sets `<html lang>`. Dates, times, durations and money go through `Intl` in the salon's timezone and currency (`src/lib/format.ts`); the salon timezone comes from `GET /salon`, and visitors in another timezone get an explicit note.
+`en` (default) and a complete professional Spain Spanish `es-ES` catalog, typed so a missing key is a compile error and parity (keys and placeholders) is asserted by a test. The locale comes from a cookie, else `Accept-Language`, is persisted by the switcher, and sets `<html lang>`. Dates, times, durations and money go through `Intl` in the salon's timezone and currency (`src/lib/format.ts`); the salon timezone comes from `GET /salon`, and visitors in another timezone get an explicit note.
 
 ### Testing
 

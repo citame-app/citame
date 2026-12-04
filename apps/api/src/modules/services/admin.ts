@@ -138,7 +138,7 @@ export async function createService(
         throw new DomainError("not_found", "An assigned professional is unavailable");
     }
     const parent = input.catalog?.kind === "variant" ? targets[0] : undefined;
-    const currency = input.currency ?? targets[0]?.currency ?? "ARS";
+    const currency = input.currency ?? targets[0]?.currency ?? "EUR";
     if (input.catalog?.kind === "addon" && targets.some((r) => r.currency !== currency))
       throw new DomainError(
         "validation_error",

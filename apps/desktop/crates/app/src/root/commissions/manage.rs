@@ -57,7 +57,7 @@ fn input(value: &str, cx: &mut Context<Root>) -> Entity<TextField> {
 }
 
 fn rate(value: u16, locale: Locale) -> String {
-    let decimal = if locale == Locale::EsAr { ',' } else { '.' };
+    let decimal = if locale == Locale::Es { ',' } else { '.' };
     format!("{}{decimal}{:02}", value / 100, value % 100)
 }
 

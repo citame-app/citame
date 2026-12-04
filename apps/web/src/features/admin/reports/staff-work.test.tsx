@@ -54,7 +54,7 @@ test("a staff work report switches periods and exports the visible days", async 
   const { queryClient } = renderApp(
     <StaffWorkReport staffId={staffId} range={report.selected} onDownload={download} />,
     {
-      locale: "es-AR",
+      locale: "es-ES",
     },
   );
   expect(await screen.findByRole("table", { name: "Fechas seleccionadas" })).toBeInTheDocument();

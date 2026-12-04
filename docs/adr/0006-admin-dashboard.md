@@ -68,7 +68,7 @@ The weekly editor supports several ranges per day, copy-to-days, and the same va
 
 ### i18n
 
-All copy goes through the existing catalogs, split per area under `src/i18n/messages/admin/` (each file holds its `en` and neutral `es-AR` side by side, the type system enforces the same keys, and the existing parity test covers the union). Dates, times, durations, money and percentages use `Intl` in the salon timezone.
+All copy goes through the existing catalogs, split per area under `src/i18n/messages/admin/` (each file holds its `en` and Spain Spanish `es-ES` side by side, the type system enforces the same keys, and the existing parity test covers the union). Dates, times, durations, money and percentages use `Intl` in the salon timezone.
 
 ### Testing
 

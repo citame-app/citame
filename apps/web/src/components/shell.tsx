@@ -40,7 +40,7 @@ export function ThemeToggle({
   );
 }
 
-const LOCALE_LABEL: Record<Locale, string> = { en: "English", "es-AR": "Español" };
+const LOCALE_LABEL: Record<Locale, string> = { en: "English", "es-ES": "Español" };
 
 export function LocaleSwitch({
   locale,

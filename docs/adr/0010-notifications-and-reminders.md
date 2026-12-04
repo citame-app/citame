@@ -71,7 +71,7 @@ Scheduling is **exactly-once** (unique key). Sending is **at-least-once with an 
 
 ### Preferences, consent and opt-out
 
-- `client_profile.locale` (`en` or `es-AR`, null = salon default `NOTIFY_DEFAULT_LOCALE`) chooses the template language.
+- `client_profile.locale` (`en` or `es-ES`, null = salon default `NOTIFY_DEFAULT_LOCALE`) chooses the template language.
 - `notification_preference(client, channel, category, enabled)` with two categories: **transactional** (confirmation, cancellation, rescheduled: messages about a booking the client made) and **reminder**. Defaults: email on for both, **SMS off** (switching it on is the consent to be texted).
 - **Unsubscribe:** reminder emails carry a signed link, `v1.<payload>.<HMAC-SHA256>` over `{clientId, channel}` keyed from `BETTER_AUTH_SECRET`, no expiry (an unsubscribe link must keep working), able only to switch reminders off. `GET /notifications/opt-out?token=` only describes (mail scanners and link previews prefetch URLs, so a GET must never change anything); the web page confirms with a button (`POST`). The `List-Unsubscribe` header plus `List-Unsubscribe-Post: List-Unsubscribe=One-Click` (RFC 8058) points at `/api/notifications/opt-out?token=` and the POST accepts the token in the query string. Rotating `BETTER_AUTH_SECRET` invalidates links already sent.
 - Transactional messages have no unsubscribe link (they are service messages) but the client can switch them off in the account.

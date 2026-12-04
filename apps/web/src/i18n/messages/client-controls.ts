@@ -20,7 +20,7 @@ export const clientControlsEn = {
     "This profile changed elsewhere. Your draft is preserved; reload the current controls before saving.",
   "crm.reload": "Reload client controls",
 } as const;
-export const clientControlsEsAR: Record<keyof typeof clientControlsEn, string> = {
+export const clientControlsEsES: Record<keyof typeof clientControlsEn, string> = {
   "crm.controls": "Etiquetas y acceso a reservas",
   "crm.tags": "Etiquetas del cliente",
   "crm.tagsError": "Usa hasta 20 etiquetas distintas de 1 a 40 caracteres, separadas por comas.",
@@ -37,7 +37,7 @@ export const clientControlsEsAR: Record<keyof typeof clientControlsEn, string> =
   "crm.save": "Guardar controles del cliente",
   "crm.saved": "Controles del cliente guardados",
   "crm.error":
-    "No pudimos guardar. Revisa las etiquetas y el motivo, o recarga si otra persona ha cambiado el perfil.",
+    "No hemos podido guardar. Revisa las etiquetas y el motivo, o recarga si otra persona ha cambiado el perfil.",
   "crm.stale":
     "Este perfil ha cambiado en otro lugar. Conservamos tu borrador; recarga los controles actuales antes de guardar.",
   "crm.reload": "Recargar controles del cliente",

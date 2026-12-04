@@ -28,7 +28,7 @@ import appCss from "~/styles/app.css?url";
 
 const FALLBACK_SALON = {
   name: "Sisters of Beauty",
-  timezone: "America/Argentina/Buenos_Aires",
+  timezone: "Europe/Madrid",
   slotGranularityMinutes: 15,
   minNoticeMinutes: 60,
   maxDaysAhead: 60,

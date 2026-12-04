@@ -48,6 +48,7 @@ struct RegisterForm {
     command: Option<CashCommand>,
     saving: bool,
     error: Option<String>,
+    _subscriptions: Vec<Subscription>,
 }
 
 impl RegisterForm {
@@ -118,21 +119,50 @@ impl Root {
         }).detach();
     }
 
-    fn choose_cash_action(&mut self, action: Action, cx: &mut Context<Self>) {
+    fn choose_cash_action(&mut self, action: Action, window: &mut Window, cx: &mut Context<Self>) {
+        if !matches!(&self.overlay, Overlay::Cash(RegisterDesk::Ready(view)) if view.form.is_none())
+        {
+            return;
+        }
+        let amount_placeholder = self.t(Key::CashAmountPlaceholder);
+        let reason_placeholder = self.t(Key::CashReasonPlaceholder);
+        let amount = cx.new(|cx| TextField::new(amount_placeholder, false, cx));
+        let reason = matches!(action, Action::Move(_))
+            .then(|| cx.new(|cx| TextField::new(reason_placeholder, false, cx)));
+        // Typing the amount and pressing Return confirms, as at any till; edits clear the error.
+        let on_field =
+            |root: &mut Root, _: Entity<TextField>, event: &FieldEvent, cx: &mut Context<Root>| {
+                match event {
+                    FieldEvent::Submit => root.confirm_cash_action(cx),
+                    FieldEvent::Changed => {
+                        if let Overlay::Cash(RegisterDesk::Ready(view)) = &mut root.overlay
+                            && let Some(form) = &mut view.form
+                            && form.error.is_some()
+                            && form.command.is_none()
+                        {
+                            form.error = None;
+                        }
+                        cx.notify();
+                    }
+                    _ => {}
+                }
+            };
+        let mut subscriptions = vec![cx.subscribe(&amount, on_field)];
+        if let Some(reason) = &reason {
+            subscriptions.push(cx.subscribe(reason, on_field));
+        }
+        amount.read(cx).focus(window);
         let Overlay::Cash(RegisterDesk::Ready(view)) = &mut self.overlay else {
             return;
         };
-        if view.form.is_some() {
-            return;
-        }
         view.form = Some(RegisterForm {
             action,
-            amount: cx.new(|cx| TextField::new("EUR", false, cx)),
-            reason: matches!(action, Action::Move(_))
-                .then(|| cx.new(|cx| TextField::new("", false, cx))),
+            amount,
+            reason,
             command: None,
             saving: false,
             error: None,
+            _subscriptions: subscriptions,
         });
         cx.notify();
     }
@@ -239,7 +269,7 @@ impl Root {
                     "walk-in-sale",
                     self.t(Key::WalkInSale),
                     Kind::Primary,
-                    cx.listener(|root, _, _, cx| root.open_walk_in(cx)),
+                    cx.listener(|root, _, window, cx| root.open_walk_in(Some(window), cx)),
                 ))
                 .child(self.button(
                     "cash-sales-history",
@@ -273,7 +303,7 @@ impl Root {
                     None => body.child(self.t(Key::CashNoSession)),
                 };
                 if let Some(form) = &view.form {
-                    body.child(self.render_cash_form(form, online, cx))
+                    body.child(self.render_cash_form(form, view.session.as_ref(), online, cx))
                 } else if !online {
                     body.child(self.t(Key::CashOffline))
                 } else {
@@ -296,8 +326,8 @@ impl Root {
                                     id,
                                     self.t(action.title()),
                                     Kind::Ghost,
-                                    cx.listener(move |root, _, _, cx| {
-                                        root.choose_cash_action(action, cx)
+                                    cx.listener(move |root, _, window, cx| {
+                                        root.choose_cash_action(action, window, cx)
                                     }),
                                 )
                             })),
@@ -397,9 +427,33 @@ impl Root {
     fn render_cash_form(
         &self,
         form: &RegisterForm,
+        session: Option<&CashSession>,
         online: bool,
         cx: &mut Context<Self>,
     ) -> gpui::Div {
+        let typed = parse_reviewed_amount(form.amount.read(cx).text());
+        // While counting the drawer, show at once whether cash is over or short.
+        let difference = session
+            .filter(|_| matches!(form.action, Action::Close))
+            .zip(typed)
+            .map(|(session, counted)| i64::from(counted) - session.expected_cents);
+        let difference_label = difference.map(|cents| match cents.signum() {
+            0 => (self.t(Key::CashBalanced).to_owned(), theme::online()),
+            1 => (
+                i18n::fill(
+                    self.t(Key::CashOver),
+                    &[("amount", &self.amount_label(cents, "EUR"))],
+                ),
+                theme::warn(),
+            ),
+            _ => (
+                i18n::fill(
+                    self.t(Key::CashShort),
+                    &[("amount", &self.amount_label(-cents, "EUR"))],
+                ),
+                theme::conflict_fg(),
+            ),
+        });
         div()
             .flex()
             .flex_col()
@@ -418,10 +472,21 @@ impl Root {
             })
             .when(form.command.is_some(), |view| {
                 view.child(format!(
-                    "{}: {} EUR",
+                    "{}: {}",
                     self.t(form.action.amount_label()),
-                    form.amount.read(cx).text().trim()
+                    typed.map_or_else(
+                        || form.amount.read(cx).text().trim().to_owned(),
+                        |cents| self.amount_label(i64::from(cents), "EUR"),
+                    )
                 ))
+            })
+            .when_some(difference_label, |view, (label, color)| {
+                view.child(
+                    div()
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(color)
+                        .child(label),
+                )
             })
             .when_some(form.error.clone(), |view, error| {
                 view.child(div().text_color(theme::conflict_fg()).child(error))

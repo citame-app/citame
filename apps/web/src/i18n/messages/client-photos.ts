@@ -31,7 +31,7 @@ export const clientPhotosEn = {
     "The stored image will be erased from the active database. Existing backups follow the salon's retention policy. This cannot be undone here.",
   "clientPhotos.removeConfirm": "Permanently remove photo",
 } as const;
-export const clientPhotosEsAR: Record<keyof typeof clientPhotosEn, string> = {
+export const clientPhotosEsES: Record<keyof typeof clientPhotosEn, string> = {
   "clientPhotos.title": "Fotos privadas",
   "clientPhotos.add": "Añadir foto privada",
   "clientPhotos.details": "Detalles de la foto",

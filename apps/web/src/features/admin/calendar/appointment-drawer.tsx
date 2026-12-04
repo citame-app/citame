@@ -132,7 +132,7 @@ function DrawerBody({
   const [override, setOverride] = useState(false);
   const actions = availableActions(role, appointment, now, ownStaffId, !readOnly);
   const totalCents = appointment.services.reduce((sum, s) => sum + s.priceCents, 0);
-  const currency = appointment.services[0]?.currency ?? "ARS";
+  const currency = appointment.services[0]?.currency ?? "EUR";
   const minutes = Math.round(
     (Date.parse(appointment.endsAt) - Date.parse(appointment.startsAt)) / 60_000,
   );

@@ -93,7 +93,7 @@ function ConfirmedView({
   const total =
     appointment.bookingPrice?.totalCents ??
     appointment.services.reduce((sum, s) => sum + s.priceCents, 0);
-  const currency = appointment.services[0]?.currency ?? "ARS";
+  const currency = appointment.services[0]?.currency ?? "EUR";
   const pendingDeposit = appointment.protection?.state === "pending";
   const closed = appointment.status === "cancelled";
 

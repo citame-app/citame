@@ -9218,3 +9218,99 @@ fn native_staff_work_report_matches_cloud_through_the_proxy() {
     );
     assert!(native.selected.to_csv().contains(&format!("{today},")));
 }
+
+#[test]
+#[ignore = "needs the real API, Postgres and Valkey (see README)"]
+fn an_offline_cash_payment_is_registered_once_when_the_connection_returns() {
+    use sob_core::store::offline_payments::{
+        OfflinePaymentState, OfflineTender, ReviewReason, settle_pending,
+    };
+
+    let mut desk = Device::sign_in();
+    let booking = eur_booking(&mut desk, 4550, None);
+    // Start with the register closed.
+    if let Some(open) = desk.transport.current_cash_session().unwrap()
+        && open.closed_at.is_none()
+    {
+        let expected = u32::try_from(open.expected_cents).unwrap();
+        desk.transport
+            .update_cash_session(&CashCommand::close(&open, expected))
+            .unwrap();
+    }
+
+    // Taken while offline.
+    let payment = desk
+        .store
+        .record_offline_payment(&booking.id, OfflineTender::Cash, 4550, Utc::now())
+        .unwrap();
+
+    // Back online with the register closed: kept for the desk, nothing recorded.
+    assert_eq!(
+        settle_pending(&mut desk.store, &*desk.transport).unwrap(),
+        1
+    );
+    let review = desk.store.offline_payment(&payment.id).unwrap().unwrap();
+    assert_eq!(review.state, OfflinePaymentState::Review);
+    assert_eq!(review.reason, Some(ReviewReason::RegisterClosed));
+
+    // The desk opens the register and retries.
+    desk.rest_post("/admin/commerce/cash-sessions", json!({"openingCents": 0}));
+    desk.store.retry_offline_payment(&payment.id).unwrap();
+    assert_eq!(
+        settle_pending(&mut desk.store, &*desk.transport).unwrap(),
+        1
+    );
+    let sent = desk.store.offline_payment(&payment.id).unwrap().unwrap();
+    assert_eq!(sent.state, OfflinePaymentState::Sent);
+    let receipt = sent.checkout_id.clone().unwrap();
+
+    // A resend after a lost answer replays the same payment instead of charging again.
+    let replay = desk.transport.settle_offline_payment(&sent).unwrap();
+    assert_eq!(replay.checkout_id, receipt);
+    assert_eq!(replay.remaining_cents, 0);
+    let web = desk.rest_get(&format!("/admin/commerce/checkouts/{receipt}"));
+    assert_eq!(web["status"], "paid");
+    assert_eq!(web["payments"].as_array().unwrap().len(), 1);
+    assert_eq!(web["payments"][0]["amountCents"], 4550);
+    assert_eq!(web["payments"][0]["method"], "cash");
+    let register = desk.transport.current_cash_session().unwrap().unwrap();
+    assert_eq!(register.expected_cents, 4550);
+    desk.transport
+        .update_cash_session(&CashCommand::close(&register, 4550))
+        .unwrap();
+}
+
+#[test]
+#[ignore = "needs the real API, Postgres and Valkey (see README)"]
+fn a_stale_cancellation_is_merged_with_a_note_written_on_another_device() {
+    let mut desk = Device::sign_in();
+    let booking = eur_booking(&mut desk, 3000, None);
+    let mut web = Device::sign_in();
+    web.sync();
+
+    // The desk cancels while offline; meanwhile the note changes on another device.
+    ops::cancel_appointment(&mut desk.store, &booking.id).unwrap();
+    let reviewed = booking.notes.clone().unwrap_or_default();
+    ops::queue_appointment_notes(
+        &mut web.store,
+        &booking.id,
+        &reviewed,
+        "Written on the web",
+        None,
+    )
+    .unwrap();
+    web.sync();
+    assert_eq!(web.store.outbox_len().unwrap(), 0);
+
+    // Reconnecting merges the cancellation onto the new version instead of asking the desk.
+    desk.sync();
+    assert!(desk.store.conflicts().unwrap().is_empty());
+    assert_eq!(desk.store.outbox_len().unwrap(), 0);
+    let merged = desk.store.appointment(&booking.id).unwrap().unwrap();
+    assert_eq!(merged.status, AppointmentStatus::Cancelled);
+    assert_eq!(merged.notes.as_deref(), Some("Written on the web"));
+    web.sync();
+    let seen = web.store.appointment(&booking.id).unwrap().unwrap();
+    assert_eq!(seen.status, AppointmentStatus::Cancelled);
+    assert_eq!(seen.notes.as_deref(), Some("Written on the web"));
+}

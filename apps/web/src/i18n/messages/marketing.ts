@@ -202,7 +202,7 @@ export const marketingEs: Record<keyof typeof marketingEn, string> = {
   "marketing.emailImageHelp": "Elige un archivo JPEG, PNG o WebP de hasta 15 MB.",
   "marketing.emailImagePreparing": "Preparando imagen…",
   "marketing.emailImageInvalid":
-    "No se pudo abrir la imagen. Prueba con otro archivo JPEG, PNG o WebP.",
+    "No se ha podido abrir la imagen. Prueba con otro archivo JPEG, PNG o WebP.",
   "marketing.emailImageRemove": "Quitar imagen",
   "marketing.compare": "Comparar campañas",
   "marketing.comparisonSelection": "{count} seleccionadas (máximo {max})",
@@ -276,20 +276,21 @@ export const marketingEs: Record<keyof typeof marketingEn, string> = {
   "marketing.testEmailAgain": "Enviar otra prueba",
   "marketing.testEmailSent": "Envío de prueba aceptado. Revisa tu bandeja de entrada.",
   "marketing.testEmailPending": "El envío está pendiente de confirmación.",
-  "marketing.testEmailNotRequested": "El envío de prueba no se inició. Puedes enviarlo ahora.",
+  "marketing.testEmailNotRequested": "El envío de prueba no se ha iniciado. Puedes enviarlo ahora.",
   "marketing.testEmailChanged":
-    "El borrador cambió. Vuelve a abrirlo para probar la versión actual.",
+    "El borrador ha cambiado. Vuelve a abrirlo para probar la versión actual.",
   "marketing.testEmailRejected":
-    "El servidor de correo rechazó la prueba. Revisa su configuración antes de reintentar.",
+    "El servidor de correo ha rechazado la prueba. Revisa su configuración antes de reintentar.",
   "marketing.testEmailFailed":
-    "No se pudo confirmar el envío de prueba. Revisa tu bandeja de entrada antes de reintentar.",
+    "No se ha podido confirmar el envío de prueba. Revisa tu bandeja de entrada antes de reintentar.",
   "marketing.testSms": "Enviar SMS de prueba",
   "marketing.testSmsTarget": "El teléfono de prueba termina en {lastFour}",
   "marketing.testSmsCheck": "Comprobar SMS de prueba",
   "marketing.testSmsAgain": "Enviar otro SMS de prueba",
-  "marketing.testSmsSent": "El proveedor aceptó el SMS de prueba. Revisa el teléfono de prueba.",
+  "marketing.testSmsSent":
+    "El proveedor ha aceptado el SMS de prueba. Revisa el teléfono de prueba.",
   "marketing.testSmsRejected":
-    "El proveedor rechazó el SMS. Revisa su configuración antes de reintentar.",
+    "El proveedor ha rechazado el SMS. Revisa su configuración antes de reintentar.",
   "marketing.testSmsFailed":
     "El SMS de prueba está sin confirmar. Revisa el teléfono antes de reintentar.",
   "marketing.saveDraft": "Guardar borrador",

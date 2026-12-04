@@ -202,6 +202,13 @@ pub(super) fn note_field(text: &str, multiline: bool, cx: &mut Context<Root>) ->
         field
     });
     cx.observe(&field, |_, _, cx| cx.notify()).detach();
+    // Return starts a new line below, as in any text box, instead of doing nothing.
+    cx.subscribe(&field, |root, sender, event, cx| {
+        if matches!(event, FieldEvent::Submit) && !root.split_appointment_note_line(&sender, cx) {
+            root.split_service_note_line(&sender, cx);
+        }
+    })
+    .detach();
     field
 }
 
@@ -277,6 +284,20 @@ impl Root {
     pub(super) fn saving_service_annotations(&self) -> bool {
         matches!(&self.overlay, Overlay::Details(details) if matches!(&details.annotations,
             Some(Annotations::Editing(draft)) if draft.pending.is_some()))
+    }
+
+    fn split_service_note_line(&mut self, sender: &Entity<TextField>, cx: &mut Context<Self>) {
+        let Some(draft) = self.draft() else { return };
+        let Some(index) = draft.lines.iter().position(|line| line == sender) else {
+            return;
+        };
+        if draft.lines.len() > 2000 {
+            return;
+        }
+        let line = note_field("", false, cx);
+        draft.lines.insert(index + 1, line.clone());
+        self.pending_focus = Some(line);
+        cx.notify();
     }
 
     fn draft(&mut self) -> Option<&mut NoteDraft> {

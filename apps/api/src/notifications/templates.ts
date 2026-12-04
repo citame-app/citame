@@ -1,5 +1,5 @@
-export type Locale = "en" | "es-AR";
-export const LOCALES: readonly Locale[] = ["en", "es-AR"];
+export type Locale = "en" | "es-ES";
+export const LOCALES: readonly Locale[] = ["en", "es-ES"];
 export type MessageKind =
   | "confirmation"
   | "reminder_24h"
@@ -98,44 +98,44 @@ const COPY: Record<Locale, Copy> = {
     },
     smsStop: "Reply STOP to opt out.",
   },
-  "es-AR": {
+  "es-ES": {
     subject: {
-      confirmation: (d) => `Turno confirmado: ${d}`,
-      reminder_24h: (d) => `Recordatorio: tu turno es ${d}`,
-      reminder_2h: (d) => `Recordatorio: tu turno es ${d}`,
-      cancellation: (d) => `Turno cancelado: ${d}`,
-      rescheduled: (d) => `Tu turno se movió a ${d}`,
+      confirmation: (d) => `Cita confirmada: ${d}`,
+      reminder_24h: (d) => `Recordatorio: tu cita es ${d}`,
+      reminder_2h: (d) => `Recordatorio: tu cita es ${d}`,
+      cancellation: (d) => `Cita cancelada: ${d}`,
+      rescheduled: (d) => `Tu cita ha cambiado a ${d}`,
     },
     heading: {
-      confirmation: "Tu turno está confirmado",
-      reminder_24h: "Tu próximo turno",
-      reminder_2h: "Tu turno se acerca",
-      cancellation: "Tu turno fue cancelado",
-      rescheduled: "Tu turno cambió de horario",
+      confirmation: "Tu cita está confirmada",
+      reminder_24h: "Tu próxima cita",
+      reminder_2h: "Tu cita es dentro de poco",
+      cancellation: "Tu cita se ha cancelado",
+      rescheduled: "Tu cita ha cambiado de hora",
     },
     intro: {
       confirmation: "Gracias por reservar con nosotras. Estos son los datos.",
-      reminder_24h: "Te recordamos tu próximo turno.",
-      reminder_2h: "Te recordamos tu próximo turno.",
-      cancellation: "Este turno fue cancelado y no se va a realizar.",
-      rescheduled: "Tu turno tiene un nuevo horario. Estos son los datos actualizados.",
+      reminder_24h: "Te recordamos tu próxima cita.",
+      reminder_2h: "Te recordamos tu próxima cita.",
+      cancellation: "Esta cita se ha cancelado y no se realizará.",
+      rescheduled: "Tu cita tiene un nuevo horario. Estos son los datos actualizados.",
     },
     when: "Cuándo",
     services: "Servicios",
     with: "Con",
     at: "Lugar",
-    manage: "Administrar o cancelar tu turno",
-    reschedule: "Cambiar el horario de tu turno",
-    rebook: "Reservar un turno nuevo",
+    manage: "Gestionar o cancelar tu cita",
+    reschedule: "Cambiar la hora de tu cita",
+    rebook: "Reservar una nueva cita",
     optOut: "Dejar de recibir estos recordatorios",
-    optOutLead: "Recibís este recordatorio porque reservaste un turno con nosotras.",
+    optOutLead: "Recibes este recordatorio porque has reservado una cita con nosotras.",
     transactionalNote: "Este es un mensaje de servicio sobre tu reserva.",
     sms: {
-      confirmation: "{salon}: turno confirmado para {when}.",
-      reminder_24h: "{salon}: recordatorio, tu turno es {when}.",
-      reminder_2h: "{salon}: recordatorio, tu turno es {when}.",
-      cancellation: "{salon}: se canceló tu turno del {when}.",
-      rescheduled: "{salon}: tu turno pasó a {when}.",
+      confirmation: "{salon}: cita confirmada para {when}.",
+      reminder_24h: "{salon}: recordatorio, tu cita es {when}.",
+      reminder_2h: "{salon}: recordatorio, tu cita es {when}.",
+      cancellation: "{salon}: se ha cancelado tu cita del {when}.",
+      rescheduled: "{salon}: tu cita ha cambiado a {when}.",
     },
     smsStop: "Responde STOP para no recibir más mensajes.",
   },

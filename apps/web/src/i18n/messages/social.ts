@@ -66,7 +66,7 @@ export const socialEn = {
   "social.rating": "{rating} / 5",
   "social.priceNote": "Current prices and availability are confirmed when booking.",
 } as const;
-export const socialEsAR: Record<keyof typeof socialEn, string> = {
+export const socialEsES: Record<keyof typeof socialEn, string> = {
   "social.title": "Piezas para redes",
   "social.lead":
     "Prepara una imagen con la identidad del salón y su texto completo a partir de datos actuales. No se publica nada en redes.",

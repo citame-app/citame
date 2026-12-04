@@ -99,7 +99,9 @@ export function CalendarOverview({
                 className={cn("calendar-agenda-date", day === today && "is-today")}
                 onClick={() => onDay(day)}
               >
-                {day === today ? t("calendar.nav.today") : formatDateLong(day, locale)}
+                {day === today
+                  ? t("calendar.nav.today")
+                  : sentenceCase(formatDateLong(day, locale), locale)}
               </button>
               <div className="min-w-0">
                 <div className="calendar-day-summary">
@@ -313,4 +315,9 @@ function WeekRow({
       })}
     </>
   );
+}
+
+/** Upper-case the first letter only: "Viernes, 4 de diciembre", never "Viernes, 4 De Diciembre". */
+function sentenceCase(text: string, locale: string): string {
+  return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
 }

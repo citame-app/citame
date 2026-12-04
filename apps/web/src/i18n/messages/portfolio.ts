@@ -43,7 +43,7 @@ export const portfolioEn = {
   "portfolio.imageError": "The image could not be loaded. Reload to check its current publication.",
   "portfolio.capacity": "{count} of {limit} images stored",
 } as const;
-export const portfolioEsAR: Record<keyof typeof portfolioEn, string> = {
+export const portfolioEsES: Record<keyof typeof portfolioEn, string> = {
   "portfolio.changed":
     "La foto del portfolio ha cambiado o su subida ya existe. Cierra y recarga antes de revisar otro cambio.",
   "portfolio.title": "Portfolio",

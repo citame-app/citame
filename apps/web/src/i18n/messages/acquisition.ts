@@ -38,7 +38,7 @@ export const acquisitionEn = {
   "widget.language": "Widget language",
   "widget.empty": "No treatments are currently available",
 } as const;
-export const acquisitionEsAR: Record<keyof typeof acquisitionEn, string> = {
+export const acquisitionEsES: Record<keyof typeof acquisitionEn, string> = {
   "acquisition.clear": "Borrar selección",
   "acquisition.selectServicesFirst": "Elige los tratamientos antes de seleccionar un profesional.",
   "acquisition.title": "Accesos de reserva",

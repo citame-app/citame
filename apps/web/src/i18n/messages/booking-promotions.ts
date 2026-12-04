@@ -84,7 +84,7 @@ export const bookingPromotionsEs: Record<keyof typeof bookingPromotionsEn, strin
   "peakPrices.reload": "Descartar borrador y cargar la configuración actual",
   "bookingPeak.surcharge": "Recargo de hora punta · {amount}",
   "bookingPeak.changed":
-    "El precio para este horario cambió. Revisa el nuevo importe antes de confirmar.",
+    "El precio para este horario ha cambiado. Revisa el nuevo importe antes de confirmar.",
   "bookingPromotion.discount": "Descuento de la reserva",
   "bookingPromotion.checkAppointments": "Revisar mis citas",
   "bookingPromotion.existingBenefits": "Tus beneficios actuales ya descuentan {amount}.",
@@ -101,7 +101,7 @@ export const bookingPromotionsEs: Record<keyof typeof bookingPromotionsEn, strin
   "bookingPromotion.remove": "Quitar código",
   "bookingPromotion.required": "Revisa este código o quítalo antes de confirmar la reserva.",
   "bookingPromotion.failed":
-    "No se pudo revisar la oferta para esta selección. Comprueba el código, los servicios y el horario y reintenta o quita el código.",
+    "No se ha podido revisar la oferta para esta selección. Comprueba el código, los servicios y el horario y vuelve a intentarlo, o quita el código.",
   "bookingPromotion.quote": "Ahorra {amount} · Total de la reserva {total}",
   "bookingPromotion.reservation":
     "Esta revisión no bloquea la oferta ni el horario. La cita y el descuento se guardan juntos al confirmar.",

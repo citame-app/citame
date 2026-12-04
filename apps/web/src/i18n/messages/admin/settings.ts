@@ -117,7 +117,7 @@ export const settingsEn = {
   "settings.error.maxDays": "Enter a number of days between 1 and 365",
 } as const;
 
-export const settingsEsAR: Record<keyof typeof settingsEn, string> = {
+export const settingsEsES: Record<keyof typeof settingsEn, string> = {
   "settings.title": "Ajustes",
   "settings.lead": "Reglas generales del salón que definen qué pueden reservar los clientes.",
   "settings.search": "Buscar en ajustes",
@@ -143,7 +143,7 @@ export const settingsEsAR: Record<keyof typeof settingsEn, string> = {
   "settings.numbering.exhausted": "Esta serie ha llegado a su límite.",
   "settings.numbering.offline": "Conéctate a Cloud para cambiar la numeración.",
   "settings.numbering.conflict":
-    "El próximo número cambió. Revisa la serie actual antes de guardar.",
+    "El próximo número ha cambiado. Revisa la serie actual antes de guardar.",
   "settings.numbering.review": "Revisar la numeración actual",
   "settings.media.title": "Imágenes del centro",
   "settings.media.help":
@@ -164,10 +164,11 @@ export const settingsEsAR: Record<keyof typeof settingsEn, string> = {
   "settings.media.removeBody": "Elimina esta imagen de la ficha y sus borradores.",
   "settings.media.save": "Guardar borrador de imagen",
   "settings.media.saved": "Imagen actualizada",
-  "settings.media.error": "No se pudo guardar la imagen. Revisa el archivo e inténtalo de nuevo.",
+  "settings.media.error":
+    "No se ha podido guardar la imagen. Revisa el archivo e inténtalo de nuevo.",
   "settings.media.conflict":
     "La ficha o sus imágenes cambiaron. Revisa la última versión antes de guardar.",
-  "settings.media.missing": "La imagen anterior se eliminó.",
+  "settings.media.missing": "La imagen anterior se ha eliminado.",
   "settings.media.keepNew": "Conservar como imagen nueva",
   "settings.media.review": "Conservar el borrador y revisar la versión actual",
   "settings.profile.description": "Descripción",
@@ -212,7 +213,7 @@ export const settingsEsAR: Record<keyof typeof settingsEn, string> = {
     "Introduce solo los datos de contacto que quieras mostrar. Guarda con la publicación desactivada para conservar un borrador privado o retirar la ficha.",
   "settings.profile.review": "Cargar la última versión y revisar el borrador",
   "settings.profile.conflict":
-    "La configuración del centro cambió. Carga la última versión y revisa tu borrador antes de guardar.",
+    "La configuración del centro ha cambiado. Carga la última versión y revisa tu borrador antes de guardar.",
   "settings.profile.invalid": "Revisa el valor y el formato de este campo.",
   "settings.profile.unavailable": "El servidor conectado aún no admite la ficha del centro.",
   "home.business.title": "Sobre el centro",
@@ -220,7 +221,7 @@ export const settingsEsAR: Record<keyof typeof settingsEn, string> = {
   "home.business.shop": "Tienda online",
   "settings.timezone": "Zona horaria",
   "settings.timezone.hint":
-    "Todos los horarios de la aplicación se muestran en esta zona. Cambiarla no mueve turnos en el tiempo, solo cómo se leen.",
+    "Todos los horarios de la aplicación se muestran en esta zona. Cambiarla no mueve las citas en el tiempo, solo cómo se leen.",
   "settings.granularity": "Intervalo de horarios",
   "settings.granularity.option": "{minutes} minutos",
   "settings.granularity.hint": "Los horarios de inicio se ofrecen con este intervalo.",
@@ -232,8 +233,8 @@ export const settingsEsAR: Record<keyof typeof settingsEn, string> = {
   "settings.save": "Guardar ajustes",
   "settings.saved": "Ajustes guardados",
   "settings.saveFailed": "No se pudieron guardar los ajustes",
-  "settings.error.name": "Ingresa el nombre del salón",
+  "settings.error.name": "Introduce el nombre del centro",
   "settings.error.timezone": "Elige una zona horaria válida",
-  "settings.error.minNotice": "Ingresa cero o más minutos (máximo 43200)",
-  "settings.error.maxDays": "Ingresa una cantidad de días entre 1 y 365",
+  "settings.error.minNotice": "Introduce cero o más minutos (máximo 43200)",
+  "settings.error.maxDays": "Introduce un número de días entre 1 y 365",
 };

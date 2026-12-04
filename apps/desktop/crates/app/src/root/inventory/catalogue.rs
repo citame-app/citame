@@ -499,7 +499,7 @@ fn format_valuation(
     if let Ok(value) = i64::try_from(value) {
         return Some(i18n::amount_label(locale, value, &valuation.currency));
     }
-    let decimal = if locale == Locale::EsAr { ',' } else { '.' };
+    let decimal = if locale == Locale::Es { ',' } else { '.' };
     Some(format!(
         "{}{}{:02} {}",
         value / 100,

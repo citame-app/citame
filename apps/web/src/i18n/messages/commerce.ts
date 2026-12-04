@@ -124,7 +124,7 @@ export const commerceEn = {
   "commerce.refundSucceeded": "Refund confirmed by bank",
   "commerce.refundNotSent": "Refund not completed by bank",
 } as const;
-export const commerceEsAR: Record<keyof typeof commerceEn, string> = {
+export const commerceEsES: Record<keyof typeof commerceEn, string> = {
   "admin.nav.commerce": "Ventas y caja",
   "commerce.title": "Ventas y caja",
   "commerce.lead": "Gestiona cobros, comprobantes y el cierre de caja.",
@@ -157,7 +157,7 @@ export const commerceEsAR: Record<keyof typeof commerceEn, string> = {
   "commerce.visit.back": "Volver a la visita",
   "commerce.visit.externallySettled": "Ya liquidado fuera de Citame",
   "commerce.visit.prepareError":
-    "No se pudo preparar la visita. Comprueba tus permisos y revisa los cargos importados.",
+    "No se ha podido preparar la visita. Comprueba tus permisos y revisa los cargos importados.",
   "commerce.visit.recorded": "Pago de la visita registrado · {amount}",
   "commerce.visit.recordedPart": "{amount} registrado",
   "commerce.visit.noPayment":
@@ -168,7 +168,7 @@ export const commerceEsAR: Record<keyof typeof commerceEn, string> = {
   "commerce.visit.storageError":
     "Este navegador no pudo guardar los datos del reintento. Habilita el almacenamiento del sitio antes de registrar el pago.",
   "commerce.visit.changed":
-    "Se rechazó el pago. Revisa los importes y el estado de caja antes de volver a registrarlo.",
+    "Se ha rechazado el pago. Revisa los importes y el estado de la caja antes de volver a registrarlo.",
   "commerce.visit.reconnect": "Vuelve a conectarte para continuar con el pago.",
   "commerce.visit.reload": "Revisar saldos actuales",
   "commerce.visit.recording": "Registrando el pago de la visita…",
@@ -182,16 +182,16 @@ export const commerceEsAR: Record<keyof typeof commerceEn, string> = {
   "commerce.originalBankUnavailable":
     "No se puede abrir la orden bancaria seleccionada. Revisa el historial del recibo.",
   "commerce.resumeBankError":
-    "No se pudo abrir este pago. Comprueba su estado antes de reintentar.",
+    "No se ha podido abrir este pago. Comprueba su estado antes de reintentar.",
   "commerce.bankHelp": "Introducirás los datos de pago en la página segura del banco.",
   "commerce.testMode": "Modo de pruebas — no es un pago real",
   "commerce.unavailable": "El pago online todavía no está disponible. Contacta con el salón.",
   "commerce.pending": "El pago está pendiente de confirmación del banco. No vuelvas a pagar.",
-  "commerce.declined": "El banco no aprobó el pago. Puedes probar otro método.",
+  "commerce.declined": "El banco no ha aprobado el pago. Puedes probar con otro método.",
   "commerce.review": "El salón debe revisar el resultado del banco. No vuelvas a pagar.",
   "commerce.amountError": "Introduce un importe mayor que cero y que no supere el saldo pendiente.",
   "commerce.paymentError":
-    "No pudimos registrar el pago. Comprueba su estado antes de intentarlo de nuevo.",
+    "No hemos podido registrar el pago. Comprueba su estado antes de intentarlo de nuevo.",
   "commerce.details": "Ver comprobante",
   "commerce.print": "Imprimir comprobante",
   "commerce.history": "Historial de pagos",
@@ -216,8 +216,9 @@ export const commerceEsAR: Record<keyof typeof commerceEn, string> = {
   "commerce.openRegister": "Abrir caja",
   "commerce.closeRegister": "Cerrar y conciliar",
   "commerce.registerError":
-    "No pudimos actualizar la caja. Revisa su estado actual e inténtalo de nuevo.",
-  "commerce.cashChanged": "Cambió el efectivo esperado. Revisa el saldo y vuelve a contar la caja.",
+    "No hemos podido actualizar la caja. Revisa su estado actual e inténtalo de nuevo.",
+  "commerce.cashChanged":
+    "Ha cambiado el efectivo esperado. Revisa el saldo y vuelve a contar la caja.",
   "commerce.movements": "Movimientos de caja",
   "commerce.deposit": "Añadir efectivo",
   "commerce.withdrawal": "Retirar efectivo",
@@ -233,7 +234,7 @@ export const commerceEsAR: Record<keyof typeof commerceEn, string> = {
   "commerce.refundDone": "Devolución registrada",
   "commerce.refundReview":
     "El resultado del banco es incierto. Compruébalo en el portal bancario y concílialo antes de reintentar.",
-  "commerce.refundFailed": "El banco rechazó esta devolución.",
+  "commerce.refundFailed": "El banco ha rechazado esta devolución.",
   "commerce.refundCancelled": "Reserva de devolución cancelada",
   "commerce.cancelRefund": "Cancelar reserva de devolución",
   "commerce.cancelRefundHelp":

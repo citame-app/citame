@@ -116,8 +116,9 @@ async function prepare(
     .orderBy(asc(appointmentService.position));
   if (!settings) return { skip: "salon_not_configured" };
 
-  const locale: Locale = LOCALES.includes(client.locale as Locale)
-    ? (client.locale as Locale)
+  const stored = client.locale === "es-AR" ? "es-ES" : client.locale;
+  const locale: Locale = LOCALES.includes(stored as Locale)
+    ? (stored as Locale)
     : config.defaultLocale;
   const optOutToken =
     category === "reminder" && row.channel !== "sms"

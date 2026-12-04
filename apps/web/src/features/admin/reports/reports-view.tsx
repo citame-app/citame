@@ -128,7 +128,7 @@ export function ReportsView({
   const report = showClients || denied ? undefined : query.data;
   const hasOccupancy = report ? hasOccupancyMinutes(report.perStaff) : false;
   const canExportSummary = report && (report.totals.appointments > 0 || hasOccupancy);
-  const currency = report?.currency ?? "ARS";
+  const currency = report?.currency ?? "EUR";
   const money = (cents: number) => formatMoney(cents, currency, locale);
   const day = (date: string) => formatDateWithYear(date, locale);
 

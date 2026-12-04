@@ -825,7 +825,7 @@ impl Root {
                     (Some(Answer::Text(text)), _) => Some(text.clone()),
                     (Some(Answer::Number(number)), _) => {
                         let text = number.to_string();
-                        Some(if self.locale == Locale::EsAr {
+                        Some(if self.locale == Locale::Es {
                             text.replace('.', ",")
                         } else {
                             text

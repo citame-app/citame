@@ -43,7 +43,7 @@ export const clientTransferEn = {
   "clientTransfer.exported_one": "Downloaded {count} client.",
   "clientTransfer.exported_other": "Downloaded {count} clients.",
 } as const;
-export const clientTransferEsAR: Record<keyof typeof clientTransferEn, string> = {
+export const clientTransferEsES: Record<keyof typeof clientTransferEn, string> = {
   "clientTransfer.open": "Importar clientes",
   "clientTransfer.source": "Archivo y contenido CSV",
   "clientTransfer.selectAll": "Seleccionar todas las fichas nuevas",
