@@ -286,7 +286,11 @@ export function PointOfSale({
               <div className="pos-catalog-list">
                 {(catalog.isPending && tab !== "products") ||
                 (products.isPending && (tab === "quick" || tab === "products")) ? (
-                  <Skeleton className="pos-catalog-loading" />
+                  <div className="pos-item-grid" aria-hidden="true">
+                    {Array.from({ length: 6 }, (_, index) => (
+                      <Skeleton key={index} className="pos-catalog-item" />
+                    ))}
+                  </div>
                 ) : (
                   <>
                     {tab !== "products" && (

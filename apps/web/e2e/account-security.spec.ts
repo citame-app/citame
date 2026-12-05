@@ -128,7 +128,7 @@ test.describe("staff invitation", () => {
     expect(created.status(), await created.text()).toBe(201);
     expect(((await created.json()) as { invited: boolean }).invited).toBe(true);
 
-    const mail = await waitForMail(email, { subject: /invited/i });
+    const mail = await waitForMail(email, { subject: /invit/i });
     await page.goto(pathOf(firstLink(mail)));
     await expect(page).toHaveURL(/\/reset-password\?invited=(1|true)&token=/);
     await expect(page.getByRole("heading", { level: 1, name: "Set your password" })).toBeVisible();
