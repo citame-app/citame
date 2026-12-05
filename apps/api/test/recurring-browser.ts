@@ -217,7 +217,7 @@ app.post("/__recurring-fixture/billing", async (c) => {
   if (body.advance) {
     const anchor = new Date(
       Temporal.Instant.from(now.toISOString())
-        .toZonedDateTimeISO("America/Argentina/Buenos_Aires")
+        .toZonedDateTimeISO("Europe/Madrid")
         .subtract({ months: 1 }).epochMilliseconds,
     );
     await database.db

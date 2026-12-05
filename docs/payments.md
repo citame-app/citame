@@ -7,7 +7,7 @@ Current implementation serves one Sisters of Beauty location. It never takes car
 1. Obtain the merchant/FUC, terminal and signing key from the bank. Use the bank-provided key; do not invent a key or use the public fixtures in the unit tests.
 2. Set `PAYMENT_PROVIDER=redsys`, `REDSYS_MERCHANT_CODE`, `REDSYS_TERMINAL`, `REDSYS_SECRET_KEY` and `REDSYS_ENVIRONMENT=test`. The API also accepts `REDSYS_SECRET_KEY_FILE` for a mounted secret in a custom deployment. Keep secrets out of the web build and version control.
 3. Set the existing public web origin (`PUBLIC_URL` in production Compose). The callback is `<origin>/api/payments/redsys/notify`. The browser returns to `<origin>/payments/<order>`. Bank callbacks need a publicly reachable HTTPS deployment; localhost fixtures do not establish real bank connectivity.
-4. Configure and review EUR catalog prices deliberately. The sample catalog uses ARS; changing currency is not an exchange-rate conversion. An EUR terminal must never charge an ARS price as EUR implicitly.
+4. Configure and review EUR catalog prices deliberately. The sample catalog is in EUR; changing currency is not an exchange-rate conversion. An EUR terminal must never charge an ARS price as EUR implicitly.
 5. Enable `REDSYS_BIZUM_ENABLED=true` only after Bizum is activated on that terminal. Card/Bizum remain unavailable while the provider is disabled.
 6. Complete the bank's test/approval procedure with its own test credentials before switching `REDSYS_ENVIRONMENT=live`. Live configuration requires HTTPS.
 

@@ -60,7 +60,7 @@ test.describe("clients", () => {
     await signInAs(page, OWNER_EMAIL, `/admin/clients?q=${encodeURIComponent(client.name)}`);
     await page.getByRole("button", { name: client.name }).first().click();
     await page.getByRole("button", { name: "Profile", exact: true }).click();
-    await page.getByLabel("Phone").fill("+54 9 11 5555-1234");
+    await page.getByLabel("Phone").fill("+34 600 555 123");
     await page.getByLabel("Private notes").fill("Prefers the window chair");
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect(page.getByText("Client updated")).toBeVisible();
@@ -265,7 +265,7 @@ test.describe("reports", () => {
       "2",
     );
     await expect(tiles.getByText("Revenue").locator("xpath=following-sibling::dd")).toHaveText(
-      /40,000/,
+      /€68/,
     );
     await expect(tiles.getByText("No-show rate").locator("xpath=following-sibling::dd")).toHaveText(
       "33%",
@@ -276,13 +276,13 @@ test.describe("reports", () => {
       ? top
       : page.getByRole("list", { name: "Top services" });
     await expect(topScope).toContainText("Haircut");
-    await expect(topScope).toContainText("30,000");
+    await expect(topScope).toContainText("€50");
     await expect(topScope).toContainText("Blow dry");
-    await expect(topScope).toContainText("10,000");
+    await expect(topScope).toContainText("€18");
 
     const figure = page.getByRole("figure", { name: "Revenue per day" });
     await figure.getByRole("button", { name: "Show data table" }).click();
-    await expect(figure.getByRole("table").getByRole("cell", { name: /40,000/ })).toBeVisible();
+    await expect(figure.getByRole("table").getByRole("cell", { name: /€68/ })).toBeVisible();
 
     const download = page.waitForEvent("download");
     await page.getByRole("button", { name: "Export CSV" }).click();
@@ -292,10 +292,10 @@ test.describe("reports", () => {
     expect(csv.split("\r\n")[0]).toBe(
       "date,appointments,booked,completed,cancelled,no_show,revenue,currency",
     );
-    expect(csv).toContain(`${past},3,0,2,0,1,40000.00,ARS`);
-    expect(csv).toContain("Haircut,2,30000.00,ARS");
-    expect(csv).toContain("Blow dry,1,10000.00,ARS");
-    expect(csv).toContain("Stylist A,3,2,1,0.3333,40000.00,ARS");
+    expect(csv).toContain(`${past},3,0,2,0,1,68.00,EUR`);
+    expect(csv).toContain("Haircut,2,50.00,EUR");
+    expect(csv).toContain("Blow dry,1,18.00,EUR");
+    expect(csv).toContain("Stylist A,3,2,1,0.3333,68.00,EUR");
   });
 
   test("an empty period shows a clear empty state", async ({ page }) => {

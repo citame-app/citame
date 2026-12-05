@@ -239,7 +239,7 @@ for (const scheme of ["light", "dark"] as const)
         });
         expect(cancelled.status(), await cancelled.text()).toBe(200);
         const day = new Intl.DateTimeFormat("sv-SE", {
-          timeZone: "America/Argentina/Buenos_Aires",
+          timeZone: "Europe/Madrid",
         }).format(new Date(visit.startsAt));
         const freedStart = visit.startsAt;
         visit = undefined;
@@ -281,7 +281,7 @@ for (const scheme of ["light", "dark"] as const)
         await localized.screenshot({ path: info.outputPath("booking-promotion-report-es.png") });
 
         const paymentDate = new Intl.DateTimeFormat("sv-SE", {
-          timeZone: "America/Argentina/Buenos_Aires",
+          timeZone: "Europe/Madrid",
         }).format(new Date(recordedPayment.updatedAt ?? recordedPayment.createdAt));
         const itemName = `Office_${code}_${"W".repeat(56)}`;
         const itemReceipt = await owner.post("/api/admin/commerce/checkouts", {
@@ -481,7 +481,7 @@ for (const scheme of ["light", "dark"] as const)
         const marginsEs = page.getByRole(mobile ? "list" : "table", {
           name: "Margen directo por cita",
         });
-        await expect(marginsEs.getByText(/EUR\s*55/)).toBeVisible();
+        await expect(marginsEs.getByText(/55\s*€/)).toBeVisible();
         await expectNoHorizontalScroll(page);
         await expectNoSeriousA11yViolations(page, `appointment margins ES ${scheme}`);
         await marginsEs.screenshot({ path: info.outputPath("appointment-profitability-es.png") });

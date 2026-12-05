@@ -15,7 +15,7 @@ test.describe("language", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "es-ES");
     await page.goto("/book");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Elige tus servicios");
-    await expect(page.getByText(/15\.000\s?ARS/).first()).toBeVisible();
+    await expect(page.getByText(/25(,00)?\s?€/).first()).toBeVisible();
     await expectNoSeriousA11yViolations(page, "es-ES booking");
   });
 
@@ -76,7 +76,8 @@ test.describe("offline", () => {
 });
 
 test.describe("timezones", () => {
-  test.use({ timezoneId: "Europe/Madrid" });
+  // The salon is in Madrid, so the visitor's device sits elsewhere.
+  test.use({ timezoneId: "America/New_York" });
   test("a visitor in another timezone is told times are salon time", async ({ page }) => {
     await page.goto("/book?services=0198f5a0-7b1c-7000-8000-000000000101&staff=any");
     await expect(page).toHaveURL(/\/book\/time|\/book\/professional|\/book/);
@@ -85,7 +86,7 @@ test.describe("timezones", () => {
     await page.getByRole("button", { name: "Continue" }).click();
     await page.getByRole("radio", { name: "Any available professional" }).check();
     await page.getByRole("button", { name: "Continue" }).click();
-    await expect(page.getByText(/Your device is set to Europe\/Madrid/)).toBeVisible();
-    await expect(page.getByText(/salon time \(America\/Argentina\/Buenos Aires\)/)).toBeVisible();
+    await expect(page.getByText(/Your device is set to America\/New York/)).toBeVisible();
+    await expect(page.getByText(/salon time \(Europe\/Madrid\)/)).toBeVisible();
   });
 });

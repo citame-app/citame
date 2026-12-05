@@ -10,41 +10,41 @@ import { salonSettings, service, serviceStaff, staffProfile, workingHours } from
 const id = (n: number) => `0198f5a0-7b1c-7000-8000-${n.toString(16).padStart(12, "0")}`;
 
 const SERVICES = [
-  { id: id(0x101), name: "Haircut", durationMinutes: 45, bufferMinutes: 15, priceCents: 1_500_000 },
+  { id: id(0x101), name: "Haircut", durationMinutes: 45, bufferMinutes: 15, priceCents: 2_500 },
   {
     id: id(0x102),
     name: "Blow dry",
     durationMinutes: 30,
     bufferMinutes: 10,
-    priceCents: 1_000_000,
+    priceCents: 1_800,
   },
   {
     id: id(0x103),
     name: "Hair color",
     durationMinutes: 90,
     bufferMinutes: 15,
-    priceCents: 4_500_000,
+    priceCents: 5_500,
   },
   {
     id: id(0x104),
     name: "Manicure",
     durationMinutes: 45,
     bufferMinutes: 10,
-    priceCents: 1_200_000,
+    priceCents: 1_800,
   },
   {
     id: id(0x105),
     name: "Pedicure",
     durationMinutes: 60,
     bufferMinutes: 10,
-    priceCents: 1_600_000,
+    priceCents: 2_800,
   },
   {
     id: id(0x106),
     name: "Eyebrow shaping",
     durationMinutes: 20,
     bufferMinutes: 5,
-    priceCents: 600_000,
+    priceCents: 1_000,
   },
 ] as const;
 
@@ -62,7 +62,7 @@ export async function seedSampleData(db: Database): Promise<void> {
       .values({
         id: 1,
         name: "Sisters of Beauty",
-        timezone: "America/Argentina/Buenos_Aires",
+        timezone: "Europe/Madrid",
         slotGranularityMinutes: 15,
         minNoticeMinutes: 60,
         maxDaysAhead: 60,
@@ -71,8 +71,7 @@ export async function seedSampleData(db: Database): Promise<void> {
 
     await tx
       .insert(service)
-      // The sample catalogue stays in ARS: the browser suites assert these demo prices.
-      .values(SERVICES.map((s) => ({ ...s, currency: "ARS", description: null })))
+      .values(SERVICES.map((s) => ({ ...s, currency: "EUR", description: null })))
       .onConflictDoNothing();
 
     await tx

@@ -59,7 +59,7 @@ export function AppointmentActions({
   role,
   ownStaffId,
   now,
-  timeZone = "America/Argentina/Buenos_Aires",
+  timeZone = "Europe/Madrid",
   onChanged,
   layout = "row",
   readOnly = false,

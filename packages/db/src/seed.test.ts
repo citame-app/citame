@@ -38,7 +38,7 @@ test("seeds generic sample data for the salon", async () => {
   expect(c.hours).toBeGreaterThanOrEqual(10);
 
   const [settings] = await t.db.select().from(salonSettings);
-  expect(settings?.timezone).toBe("America/Argentina/Buenos_Aires");
+  expect(settings?.timezone).toBe("Europe/Madrid");
   expect(settings?.name).toBe("Sisters of Beauty");
 });
 

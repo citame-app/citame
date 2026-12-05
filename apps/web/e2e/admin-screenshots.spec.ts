@@ -147,7 +147,7 @@ test.describe("admin screenshots", () => {
         baseURL,
         locale: "en",
         colorScheme,
-        timezoneId: "America/Argentina/Buenos_Aires",
+        timezoneId: "Europe/Madrid",
       });
       await context.clock.setFixedTime(fixedAt);
       const p = await context.newPage();

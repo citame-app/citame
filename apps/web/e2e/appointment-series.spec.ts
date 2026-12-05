@@ -3,7 +3,7 @@ import { RECURRING_FIXTURE as fixture } from "../../api/test/recurring-values";
 import { expectNoHorizontalScroll, STYLIST_A } from "./admin-helpers";
 import { expectNoSeriousA11yViolations, signInThroughUi } from "./helpers";
 
-const timezone = "America/Argentina/Buenos_Aires";
+const timezone = "Europe/Madrid";
 const nextMonday = () => {
   let date = Temporal.Now.plainDateISO(timezone).add({ days: 7 });
   while (date.dayOfWeek !== 1) date = date.add({ days: 1 });
