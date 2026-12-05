@@ -4,11 +4,11 @@
  * The desktop picks the folder up when it is built.
  */
 import { z } from "zod";
-import arena from "../themes/arena.json";
-import carbon from "../themes/carbon.json";
-import citame from "../themes/citame.json";
-import medianoche from "../themes/medianoche.json";
-import salvia from "../themes/salvia.json";
+import arena from "../themes/arena.json" with { type: "json" };
+import carbon from "../themes/carbon.json" with { type: "json" };
+import citame from "../themes/citame.json" with { type: "json" };
+import medianoche from "../themes/medianoche.json" with { type: "json" };
+import salvia from "../themes/salvia.json" with { type: "json" };
 
 export const THEME_FONTS = ["nunito-sans", "lora", "inter", "playfair-display"] as const;
 export type ThemeFont = (typeof THEME_FONTS)[number];
