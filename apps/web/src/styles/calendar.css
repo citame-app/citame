@@ -13,7 +13,8 @@
   border-left: 3px solid var(--service-color, hsl(var(--service-hue, 18) 53% 48%));
 }
 /* Calendar-specific viewport geometry; the shared admin shell lives in admin.css. */
-.admin-shell[data-section="calendar"] {
+/* Keyed on the content, so margins change in the same frame as the page they belong to. */
+.admin-shell:has(.calendar-workbench) {
   max-width: none;
 }
 .calendar-account-trigger {
@@ -30,7 +31,7 @@
   color: var(--fg);
   border: 1px solid var(--border);
 }
-.admin-shell[data-section="calendar"] .admin-workspace {
+.admin-shell:has(.calendar-workbench) .admin-workspace {
   padding: 0;
 }
 .calendar-workbench {

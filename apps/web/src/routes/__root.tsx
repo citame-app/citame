@@ -245,6 +245,8 @@ function Chrome({
         />
       )}
       <main
+        // The discovery pages have a taller header: replace the node instead of sliding it.
+        key={["/", "/reviews", "/portfolio"].includes(pathname) ? "discovery" : "plain"}
         id="main"
         ref={mainRef}
         tabIndex={-1}

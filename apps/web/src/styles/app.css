@@ -187,7 +187,9 @@ main#main:not([data-area="admin"]):not([data-area="widget"]) {
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    /* Not a near-zero duration: with `transition-property: all` as the default, that delays every
+       style change by a frame, margins and padding included, which paints a stale layout. */
+    transition: none !important;
     scroll-behavior: auto !important;
   }
 }
