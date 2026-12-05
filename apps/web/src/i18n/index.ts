@@ -3,7 +3,7 @@ import { esES } from "./messages/es-ES";
 
 export const LOCALES = ["en", "es-ES"] as const;
 export type Locale = (typeof LOCALES)[number];
-export const DEFAULT_LOCALE: Locale = "en";
+export const DEFAULT_LOCALE: Locale = "es-ES";
 export const LOCALE_COOKIE = "sob_locale";
 
 const catalogs: Record<Locale, Record<MessageKey, string>> = { en, "es-ES": esES };
@@ -70,7 +70,7 @@ export function resolveLocale({
   const fromCookie = parseLocaleCookie(cookie);
   if (fromCookie) return fromCookie;
   const preferred = acceptLanguage?.split(",")[0]?.trim().toLowerCase() ?? "";
-  if (preferred.startsWith("es")) return "es-ES";
+  if (preferred.startsWith("en")) return "en";
   return DEFAULT_LOCALE;
 }
 

@@ -129,7 +129,7 @@ describe("rate-limited renders", () => {
     expect(response.headers.get("cache-control")).toBe("private, no-store");
     expect(response.headers.get("content-type")).toContain("text/html");
     const body = await response.text();
-    expect(body).toContain("Too many attempts");
+    expect(body).toContain("Demasiados intentos");
     expect(body).not.toContain("boom");
   });
 
@@ -200,7 +200,7 @@ describe("rate-limited renders", () => {
     const response = await get(handler, "/account");
     expect(response.status).toBe(429);
     expect(response.headers.get("content-type")).toContain("text/html");
-    expect(await response.text()).toContain("Too many attempts");
+    expect(await response.text()).toContain("Demasiados intentos");
   });
 
   test("two visitors rendering at once never see each other's rate-limit state", async () => {

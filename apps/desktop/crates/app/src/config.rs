@@ -229,7 +229,7 @@ mod tests {
         assert_eq!(pick(Some("en"), Some("es_ES.UTF-8")), Locale::En);
         assert_eq!(
             Locale::detect(&locale_preference(None, None, || None).unwrap_or_default()),
-            Locale::En
+            Locale::Es
         );
     }
 

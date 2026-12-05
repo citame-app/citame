@@ -12,6 +12,7 @@ describe("loadConfig", () => {
     expect(config.port).toBe(3000);
     expect(config.http).toEqual({ idleTimeoutSeconds: 30, maxRequestBodyBytes: 1_048_576 });
     expect(config.valkeyKeyPrefix).toBe("sob:");
+    expect(config.notifications.defaultLocale).toBe("es-ES");
     expect(config.trustProxy).toBe(false);
     expect(config.auth.trustedOrigins).toEqual([]);
     expect(config.auth.secureCookies).toBe(false);

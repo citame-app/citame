@@ -59,8 +59,8 @@ describe("translator", () => {
 });
 
 describe("locale resolution", () => {
-  test("defaults to en", () => {
-    expect(resolveLocale({})).toBe("en");
+  test("defaults to Spanish", () => {
+    expect(resolveLocale({})).toBe("es-ES");
   });
 
   test("the cookie wins over Accept-Language", () => {
@@ -72,9 +72,10 @@ describe("locale resolution", () => {
     );
   });
 
-  test("any Spanish Accept-Language maps to es-ES, anything else to en", () => {
+  test("an English browser gets English, any other one Spanish", () => {
     expect(resolveLocale({ acceptLanguage: "es-ES,es;q=0.9,en;q=0.8" })).toBe("es-ES");
-    expect(resolveLocale({ acceptLanguage: "fr-FR,fr;q=0.9" })).toBe("en");
+    expect(resolveLocale({ acceptLanguage: "fr-FR,fr;q=0.9" })).toBe("es-ES");
+    expect(resolveLocale({ acceptLanguage: "en-GB,en;q=0.9" })).toBe("en");
   });
 
   test("ignores an unsupported cookie value", () => {

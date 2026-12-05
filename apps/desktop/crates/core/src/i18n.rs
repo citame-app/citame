@@ -3,24 +3,20 @@
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Locale {
-    #[default]
     En,
+    #[default]
     Es,
 }
 
 impl Locale {
     /// Picks a locale from a `LANG`-style value (`es_ES.UTF-8`, `en_US`, ...). Anything that is
-    /// not Spanish is English.
+    /// not English is Spanish.
     pub fn detect(value: &str) -> Self {
         let lang = value.trim().to_ascii_lowercase();
-        if lang == "es"
-            || lang.starts_with("es_")
-            || lang.starts_with("es-")
-            || lang.starts_with("es.")
-        {
-            Self::Es
-        } else {
+        if lang == "en" || ["en_", "en-", "en."].iter().any(|p| lang.starts_with(p)) {
             Self::En
+        } else {
+            Self::Es
         }
     }
 }
@@ -2722,9 +2718,9 @@ mod tests {
         assert_eq!(Locale::detect("es"), Locale::Es);
         assert_eq!(Locale::detect("es-ES"), Locale::Es);
         assert_eq!(Locale::detect("en_US.UTF-8"), Locale::En);
-        assert_eq!(Locale::detect("pt_BR"), Locale::En);
-        assert_eq!(Locale::detect(""), Locale::En);
-        assert_eq!(Locale::default(), Locale::En);
+        assert_eq!(Locale::detect("pt_BR"), Locale::Es);
+        assert_eq!(Locale::detect(""), Locale::Es);
+        assert_eq!(Locale::default(), Locale::Es);
     }
 
     #[test]

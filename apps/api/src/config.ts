@@ -159,7 +159,7 @@ const envSchema = z.object({
   /** Language of messages for clients without a stored preference: `en` or `es-ES`. */
   NOTIFY_DEFAULT_LOCALE: z
     .enum(["en", "es-ES", "es-AR"])
-    .default("en")
+    .default("es-ES")
     .transform((locale) => (locale === "es-AR" ? "es-ES" : locale)),
   /** Public origin of the web app used in links; defaults to BETTER_AUTH_URL. */
   NOTIFY_PUBLIC_URL: z.union([z.url(), z.literal("").transform(() => undefined)]).optional(),

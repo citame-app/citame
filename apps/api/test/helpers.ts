@@ -75,6 +75,8 @@ export async function setupApiTest(options: SetupOptions = {}): Promise<ApiTest>
     RATE_LIMIT_AUTH_MAX: "100000",
     // Most suites sign clients up and book straight away; the verification suites opt in.
     AUTH_REQUIRE_EMAIL_VERIFICATION: "false",
+    // The suites assert English messages; the product default is Spanish.
+    NOTIFY_DEFAULT_LOCALE: "en",
     ...options.env,
   });
   let nowMs = Date.parse("2026-03-02T12:00:00Z");

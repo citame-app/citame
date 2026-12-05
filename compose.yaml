@@ -98,7 +98,7 @@ services:
       TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
       TWILIO_FROM: ${TWILIO_FROM:-}
       NOTIFY_CAMPAIGN_TEST_SMS_TO: ${NOTIFY_CAMPAIGN_TEST_SMS_TO:-}
-      NOTIFY_DEFAULT_LOCALE: ${NOTIFY_DEFAULT_LOCALE:-en}
+      NOTIFY_DEFAULT_LOCALE: ${NOTIFY_DEFAULT_LOCALE:-es-ES}
       NOTIFY_PUBLIC_URL: ${NOTIFY_PUBLIC_URL:-}
       PORT: "3000"
     # Loopback only: with TRUST_PROXY=true anything that reaches the API directly could spoof
@@ -148,7 +148,7 @@ services:
       TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
       TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
       TWILIO_FROM: ${TWILIO_FROM:-}
-      NOTIFY_DEFAULT_LOCALE: ${NOTIFY_DEFAULT_LOCALE:-en}
+      NOTIFY_DEFAULT_LOCALE: ${NOTIFY_DEFAULT_LOCALE:-es-ES}
       NOTIFY_PUBLIC_URL: ${NOTIFY_PUBLIC_URL:-}
 
   # Local mail catcher for development: SMTP on 1025, inbox UI on http://localhost:8025.
