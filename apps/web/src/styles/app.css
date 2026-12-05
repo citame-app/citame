@@ -46,6 +46,49 @@
   }
 }
 
+/*
+ * Stand-ins shown until the web fonts arrive, sized to the same metrics (computed from
+ * @capsizecss/metrics) so text does not re-wrap and push the page when they swap.
+ */
+@font-face {
+  font-family: "Nunito Sans Fallback";
+  src: local("Arial"), local("Liberation Sans"), local("Arimo");
+  size-adjust: 101.39%;
+  ascent-override: 99.71%;
+  descent-override: 34.82%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Nunito Sans Fallback Android";
+  src: local("Roboto");
+  size-adjust: 101.61%;
+  ascent-override: 99.49%;
+  descent-override: 34.74%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Lora Fallback";
+  src: local("Times New Roman"), local("Liberation Serif"), local("Tinos");
+  size-adjust: 115.2%;
+  ascent-override: 87.33%;
+  descent-override: 23.78%;
+  line-gap-override: 0%;
+}
+
+/* ---- Layout stability (e2e/layout-stability.spec.ts) ---- */
+html {
+  /* A scrollbar that appears or disappears must not move the page sideways. */
+  scrollbar-gutter: stable;
+}
+/* The footer stays below the fold while a page is still loading its content. */
+main#main:not([data-area="admin"]):not([data-area="widget"]) {
+  min-height: 100svh;
+}
+/* An outgoing tab panel stays mounted for a frame: never lay it out beside the incoming one. */
+[role="tabpanel"][inert] {
+  display: none;
+}
+
 @theme inline {
   --color-canvas: var(--bg);
   --color-surface: var(--surface);
@@ -70,8 +113,9 @@
   --color-scrim: var(--scrim);
 
   --font-sans:
-    "Nunito Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-display: "Lora Variable", ui-serif, "Iowan Old Style", Georgia, serif;
+    "Nunito Sans Variable", "Nunito Sans Fallback", "Nunito Sans Fallback Android", ui-sans-serif,
+    system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Lora Variable", "Lora Fallback", ui-serif, "Iowan Old Style", Georgia, serif;
 
   --radius-sm: 0.5rem;
   --radius-md: 0.75rem;

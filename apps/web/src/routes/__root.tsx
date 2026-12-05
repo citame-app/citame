@@ -21,6 +21,7 @@ import { createTranslator, DEFAULT_LOCALE, type Locale } from "~/i18n";
 import { I18nProvider } from "~/i18n/react";
 import { buildCsp, isWhatsAppSettingsPath } from "~/lib/csp";
 import { salonQuery } from "~/lib/queries";
+import { useRenderedPathname } from "~/lib/rendered-pathname";
 import { pageMeta } from "~/lib/seo";
 import type { Theme } from "~/lib/theme";
 import { bootstrapQuery, publicBootstrapQuery } from "~/server/request";
@@ -129,7 +130,7 @@ export const Route = createRootRouteWithContext<{
 });
 
 function RootDocument({ children }: { children: ReactNode }) {
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const pathname = useRenderedPathname();
   const inAdmin = pathname === "/admin" || pathname.startsWith("/admin/");
   const state = useRouterState({ select: (s) => s.matches[0]?.context }) as
     | { locale?: Locale; theme?: "light" | "dark" }
@@ -210,7 +211,7 @@ function Chrome({
   onThemeChange: (theme: Theme) => void;
 }) {
   const mainRef = useRef<HTMLElement>(null);
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const pathname = useRenderedPathname();
   const firstRender = useRef(true);
   const inAdmin = pathname === "/admin" || pathname.startsWith("/admin/");
   const inWidget = pathname === "/widget";
@@ -248,13 +249,15 @@ function Chrome({
         ref={mainRef}
         tabIndex={-1}
         data-area={
-          inAdmin
-            ? "admin"
-            : pathname.startsWith("/account")
-              ? "account"
-              : pathname.startsWith("/book")
-                ? "booking"
-                : "public"
+          inWidget
+            ? "widget"
+            : inAdmin
+              ? "admin"
+              : pathname.startsWith("/account")
+                ? "account"
+                : pathname.startsWith("/book")
+                  ? "booking"
+                  : "public"
         }
         className="flex-1 outline-none"
       >

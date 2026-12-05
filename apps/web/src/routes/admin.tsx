@@ -1,12 +1,6 @@
 import type { MeResponse } from "@sob/contracts";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  createFileRoute,
-  Outlet,
-  redirect,
-  useRouter,
-  useRouterState,
-} from "@tanstack/react-router";
+import { createFileRoute, Outlet, redirect, useRouter } from "@tanstack/react-router";
 import { useCallback } from "react";
 import { adminGuard, sectionOfPath } from "~/features/admin/nav";
 import { adminHead } from "~/features/admin/route-head";
@@ -15,6 +9,7 @@ import { calendarScope, clearCalendarInbox } from "~/lib/admin-queries";
 import { ApiError } from "~/lib/api/client";
 import { api } from "~/lib/api/instance";
 import { resolveAccess } from "~/lib/auth/access";
+import { useRenderedPathname } from "~/lib/rendered-pathname";
 import { clearWaitlist } from "~/lib/waitlist-queries";
 import { bootstrapQuery } from "~/server/request";
 
@@ -45,7 +40,7 @@ export const Route = createFileRoute("/admin")({
 
 function AdminLayout() {
   const { session } = Route.useRouteContext();
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const pathname = useRenderedPathname();
   const accountId = session?.user.id;
   const router = useRouter();
   const queryClient = useQueryClient();

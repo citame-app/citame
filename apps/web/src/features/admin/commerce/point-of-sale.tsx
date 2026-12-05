@@ -280,87 +280,94 @@ export function PointOfSale({
                     : `pos.${tab === "quick" ? "services" : tab}`,
                 )}
               </h2>
-              {catalog.isPending && tab !== "products" ? (
-                <Skeleton className="h-40" />
-              ) : catalog.isError && tab !== "products" ? (
+              {catalog.isError && tab !== "products" ? (
                 <ErrorState error={catalog.error} onRetry={() => void catalog.refetch()} />
               ) : null}
               <div className="pos-catalog-list">
-                {tab !== "products" && (
-                  <div className="pos-item-grid">
-                    {(tab === "quick" ? visibleServices.slice(0, 12) : visibleServices).map(
-                      serviceButton,
-                    )}
-                  </div>
-                )}
-                {(tab === "products" || tab === "quick") && (
+                {(catalog.isPending && tab !== "products") ||
+                (products.isPending && (tab === "quick" || tab === "products")) ? (
+                  <Skeleton className="pos-catalog-loading" />
+                ) : (
                   <>
-                    {tab === "quick" && (
-                      <h2 className="pos-catalog-heading">{t("pos.products")}</h2>
-                    )}
-                    {products.isPending ? (
-                      <Skeleton className="h-24" />
-                    ) : products.isError ? (
-                      <ErrorState error={products.error} onRetry={() => void products.refetch()} />
-                    ) : (
+                    {tab !== "products" && (
                       <div className="pos-item-grid">
-                        {products.data.products.map((product) => (
-                          <button
-                            className="pos-catalog-item"
-                            type="button"
-                            key={product.id}
-                            disabled={
-                              (product.sellableAvailable ?? product.available) < 1 || draftLocked
-                            }
-                            onClick={() =>
-                              add({
-                                key: `product:${product.id}`,
-                                kind: "product",
-                                id: product.id,
-                                name: product.name,
-                                priceCents: product.priceCents,
-                                available: product.sellableAvailable ?? product.available,
-                              })
-                            }
-                          >
-                            <span className="pos-item-name">{product.name}</span>
-                            <span className="pos-item-detail">
-                              {product.sku} ·{" "}
-                              {t("pos.available", {
-                                count: product.sellableAvailable ?? product.available,
-                              })}
-                            </span>
-                            <strong>{formatMoney(product.priceCents, "EUR", locale)}</strong>
-                          </button>
-                        ))}
+                        {(tab === "quick" ? visibleServices.slice(0, 12) : visibleServices).map(
+                          serviceButton,
+                        )}
                       </div>
                     )}
-                    {products.isSuccess && products.data.pagination.total > 100 && (
-                      <div className="mt-3 flex justify-between gap-2">
-                        <Button
-                          variant="secondary"
-                          disabled={productPage === 1}
-                          onClick={() => setProductPage(productPage - 1)}
-                        >
-                          {t("table.previous")}
-                        </Button>
-                        <Button
-                          variant="secondary"
-                          disabled={productPage * 100 >= products.data.pagination.total}
-                          onClick={() => setProductPage(productPage + 1)}
-                        >
-                          {t("table.next")}
-                        </Button>
-                      </div>
+                    {(tab === "products" || tab === "quick") && (
+                      <>
+                        {tab === "quick" && (
+                          <h2 className="pos-catalog-heading">{t("pos.products")}</h2>
+                        )}
+                        {products.isError ? (
+                          <ErrorState
+                            error={products.error}
+                            onRetry={() => void products.refetch()}
+                          />
+                        ) : (
+                          <div className="pos-item-grid">
+                            {products.data?.products.map((product) => (
+                              <button
+                                className="pos-catalog-item"
+                                type="button"
+                                key={product.id}
+                                disabled={
+                                  (product.sellableAvailable ?? product.available) < 1 ||
+                                  draftLocked
+                                }
+                                onClick={() =>
+                                  add({
+                                    key: `product:${product.id}`,
+                                    kind: "product",
+                                    id: product.id,
+                                    name: product.name,
+                                    priceCents: product.priceCents,
+                                    available: product.sellableAvailable ?? product.available,
+                                  })
+                                }
+                              >
+                                <span className="pos-item-name">{product.name}</span>
+                                <span className="pos-item-detail">
+                                  {product.sku} ·{" "}
+                                  {t("pos.available", {
+                                    count: product.sellableAvailable ?? product.available,
+                                  })}
+                                </span>
+                                <strong>{formatMoney(product.priceCents, "EUR", locale)}</strong>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                        {products.isSuccess && products.data.pagination.total > 100 && (
+                          <div className="mt-3 flex justify-between gap-2">
+                            <Button
+                              variant="secondary"
+                              disabled={productPage === 1}
+                              onClick={() => setProductPage(productPage - 1)}
+                            >
+                              {t("table.previous")}
+                            </Button>
+                            <Button
+                              variant="secondary"
+                              disabled={productPage * 100 >= products.data.pagination.total}
+                              onClick={() => setProductPage(productPage + 1)}
+                            >
+                              {t("table.next")}
+                            </Button>
+                          </div>
+                        )}
+                      </>
                     )}
+                    {tab !== "quick" &&
+                      (tab === "products"
+                        ? products.isSuccess && products.data.products.length === 0
+                        : catalog.isSuccess && visibleServices.length === 0) && (
+                        <p className="pos-catalog-empty">{t("pos.noItems")}</p>
+                      )}
                   </>
                 )}
-                {tab !== "quick" &&
-                  (tab === "products"
-                    ? products.isSuccess && products.data.products.length === 0
-                    : catalog.isSuccess && visibleServices.length === 0) && (
-                    <p className="pos-catalog-empty">{t("pos.noItems")}</p>
-                  )}
               </div>
             </>
           )}

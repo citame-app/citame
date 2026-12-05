@@ -85,7 +85,7 @@ export function StaffView({
           canManageAccounts={permissions.manageAccounts}
           onOpenMember={(member) => onSearchChange({ member, tab: search.tab })}
         />
-        {permissions.manageAccounts && (
+        {permissions.manageAccounts && !staff.isPending && (
           <UnlinkedAccountRoles
             onOpenMember={(member) => onSearchChange({ member, tab: search.tab })}
           />

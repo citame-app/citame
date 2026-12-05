@@ -76,6 +76,10 @@
   flex-direction: column;
   padding: 1.25rem;
 }
+/* Tall enough that what follows the catalogue starts below the fold while it loads. */
+.pos-catalog-loading {
+  min-height: 70svh;
+}
 .pos-catalog-list {
   min-height: 0;
   overflow-y: auto;
