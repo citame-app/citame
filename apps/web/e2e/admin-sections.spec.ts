@@ -374,6 +374,8 @@ test.describe("settings", () => {
 test.describe("preferences and layout", () => {
   test("the language switch translates the dashboard", async ({ page }) => {
     await signInAs(page, OWNER_EMAIL, "/admin/calendar");
+    // The address changes before the dashboard replaces the previous screen.
+    await expect(page.getByRole("heading", { level: 1, name: "Calendar" })).toBeVisible();
     await switchLocale(page, "Español");
     await expect(page.getByRole("heading", { level: 1, name: "Agenda" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Añadir a la agenda" })).toBeVisible();
