@@ -5,6 +5,7 @@ import { acquisitionEn } from "./acquisition";
 import { adminEn } from "./admin";
 import { bookingPromotionsEn } from "./booking-promotions";
 import { bookingProtectionEn } from "./booking-protection";
+import { clientCareEn } from "./client-care";
 import { clientControlsEn } from "./client-controls";
 import { clientMergeEn } from "./client-merge";
 import { clientPhotosEn } from "./client-photos";
@@ -60,6 +61,7 @@ export const en = {
   ...bookingProtectionEn,
   ...clientControlsEn,
   ...clientMergeEn,
+  ...clientCareEn,
   ...clientPhotosEn,
   ...clientTransferEn,
   ...passesEn,

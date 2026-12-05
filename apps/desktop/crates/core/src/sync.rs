@@ -446,6 +446,7 @@ pub fn pull_all(store: &mut Store, transport: &dyn Transport) -> Result<PullRepo
         }
     };
     for (supported, projection) in [
+        (true, BackfillProjection::Care),
         (client_groups_supported, BackfillProjection::ClientGroups),
         (
             booked_resource_ids_supported,
@@ -466,6 +467,8 @@ pub fn pull_all(store: &mut Store, transport: &dyn Transport) -> Result<PullRepo
 
 #[derive(Clone, Copy)]
 enum BackfillProjection {
+    /// Care records the account could not read before (see `store::care`).
+    Care,
     ClientGroups,
     BookedResources,
     AppointmentDeposits,
@@ -481,6 +484,7 @@ fn backfill_projection(
 ) -> Result<(), SyncError> {
     loop {
         let since = match projection {
+            BackfillProjection::Care => store.care_backfill_cursor()?,
             BackfillProjection::ClientGroups => store.client_groups_cursor()?,
             BackfillProjection::BookedResources => store.booked_resources_cursor()?,
             BackfillProjection::AppointmentDeposits => store.appointment_deposit_cursor()?,
@@ -488,6 +492,7 @@ fn backfill_projection(
         let Some(since) = since else { break };
         let page = transport.pull(since, PULL_PAGE).map_err(classify)?;
         let (supported, label) = match projection {
+            BackfillProjection::Care => (page.care, "care record"),
             BackfillProjection::ClientGroups => (page.client_groups, "client groups"),
             BackfillProjection::BookedResources => (page.booked_resource_ids, "booked resources"),
             BackfillProjection::AppointmentDeposits => {
@@ -505,6 +510,12 @@ fn backfill_projection(
             )));
         }
         report.changes += match projection {
+            BackfillProjection::Care => store.apply_care_backfill_page(
+                &page.changes,
+                page.next_cursor,
+                page.has_more,
+                generation,
+            )?,
             BackfillProjection::ClientGroups => {
                 store.apply_client_group_page(&page.changes, page.next_cursor, generation)?
             }

@@ -1,5 +1,8 @@
 import {
   type AdminClient,
+  bodyMarkInputSchema,
+  careItemDeleteQuerySchema,
+  careProfileInputSchema,
   clientControlsInputSchema,
   clientExportQuerySchema,
   clientImportInputSchema,
@@ -12,6 +15,7 @@ import {
   clientPhotoUploadSchema,
   createClientRequestSchema,
   idSchema,
+  iplSessionInputSchema,
   updateClientRequestSchema,
 } from "@sob/contracts";
 import { Hono } from "hono";
@@ -27,6 +31,14 @@ import {
   listClients,
   updateClient,
 } from "./admin";
+import {
+  readClientCare,
+  removeBodyMark,
+  removeIplSession,
+  saveBodyMark,
+  saveCareProfile,
+  saveIplSession,
+} from "./care";
 import { getClientControls, updateClientControls } from "./controls";
 import { clientDuplicates } from "./duplicates";
 import { mergeClients, previewClientMerge } from "./merge";
@@ -157,6 +169,83 @@ export function clientAdminRoutes({ db, now = () => new Date(), booksyConsultati
       return c.json(
         await clientDuplicates(db, parseOrThrow(idSchema, c.req.param("id")), c.get("principal")),
       );
+    })
+    .get("/:id/care", async (c) => {
+      c.header("cache-control", "private, no-store");
+      return c.json(
+        await readClientCare(db, parseOrThrow(idSchema, c.req.param("id")), c.get("principal")),
+      );
+    })
+    .put("/:id/care/profile", async (c) => {
+      const id = parseOrThrow(idSchema, c.req.param("id"));
+      const { expectedUpdatedAt, ...input } = parseOrThrow(
+        careProfileInputSchema,
+        await readJson(c),
+      );
+      await saveCareProfile(db, id, input, c.get("principal"), {
+        mode: "checked",
+        at: now(),
+        expectedUpdatedAt,
+      });
+      c.header("cache-control", "private, no-store");
+      return c.json(await readClientCare(db, id, c.get("principal")));
+    })
+    .put("/:id/care/marks/:markId", async (c) => {
+      const id = parseOrThrow(idSchema, c.req.param("id"));
+      const { expectedUpdatedAt, ...input } = parseOrThrow(bodyMarkInputSchema, await readJson(c));
+      await saveBodyMark(
+        db,
+        id,
+        parseOrThrow(idSchema, c.req.param("markId")),
+        input,
+        c.get("principal"),
+        { mode: "checked", at: now(), expectedUpdatedAt },
+      );
+      c.header("cache-control", "private, no-store");
+      return c.json(await readClientCare(db, id, c.get("principal")));
+    })
+    .delete("/:id/care/marks/:markId", async (c) => {
+      const id = parseOrThrow(idSchema, c.req.param("id"));
+      const { updatedAt } = parseOrThrow(careItemDeleteQuerySchema, c.req.query());
+      await removeBodyMark(
+        db,
+        id,
+        parseOrThrow(idSchema, c.req.param("markId")),
+        c.get("principal"),
+        { mode: "checked", at: now(), expectedUpdatedAt: updatedAt },
+      );
+      c.header("cache-control", "private, no-store");
+      return c.json(await readClientCare(db, id, c.get("principal")));
+    })
+    .put("/:id/care/ipl/:sessionId", async (c) => {
+      const id = parseOrThrow(idSchema, c.req.param("id"));
+      const { expectedUpdatedAt, ...input } = parseOrThrow(
+        iplSessionInputSchema,
+        await readJson(c),
+      );
+      await saveIplSession(
+        db,
+        id,
+        parseOrThrow(idSchema, c.req.param("sessionId")),
+        input,
+        c.get("principal"),
+        { mode: "checked", at: now(), expectedUpdatedAt },
+      );
+      c.header("cache-control", "private, no-store");
+      return c.json(await readClientCare(db, id, c.get("principal")));
+    })
+    .delete("/:id/care/ipl/:sessionId", async (c) => {
+      const id = parseOrThrow(idSchema, c.req.param("id"));
+      const { updatedAt } = parseOrThrow(careItemDeleteQuerySchema, c.req.query());
+      await removeIplSession(
+        db,
+        id,
+        parseOrThrow(idSchema, c.req.param("sessionId")),
+        c.get("principal"),
+        { mode: "checked", at: now(), expectedUpdatedAt: updatedAt },
+      );
+      c.header("cache-control", "private, no-store");
+      return c.json(await readClientCare(db, id, c.get("principal")));
     })
     .get("/:id/photos", async (c) => {
       c.header("cache-control", "private, no-store");

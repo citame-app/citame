@@ -925,6 +925,13 @@
       "when": 1795600100000,
       "tag": "0131_service_currency_eur",
       "breakpoints": true
+    },
+    {
+      "idx": 132,
+      "version": "7",
+      "when": 1795600200000,
+      "tag": "0132_client_care",
+      "breakpoints": true
     }
   ]
 }

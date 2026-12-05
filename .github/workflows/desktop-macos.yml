@@ -11,6 +11,7 @@ on:
     paths:
       - "apps/desktop/**"
       - "apps/web/public/icon-512.png"
+      - "apps/web/public/models/**"
       - "scripts/*desktop-macos*.sh"
       - "scripts/verify-desktop-startup.sh"
       - "scripts/release.ts"

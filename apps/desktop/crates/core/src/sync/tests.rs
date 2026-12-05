@@ -100,6 +100,8 @@ fn empty_pull(since: i64, _limit: u32) -> Result<PullResponse, TransportError> {
         viewer_write_inventory: None,
         portfolio_uploads: None,
         viewer_read_inventory: None,
+        care: None,
+        care_editable: None,
         head_seq: since,
     })
 }
@@ -734,6 +736,8 @@ fn page(from: i64, n: i64, has_more: bool) -> PullResponse {
             viewer_write_inventory: None,
             portfolio_uploads: None,
             viewer_read_inventory: None,
+            care: None,
+            care_editable: None,
         head_seq: 6,
     }
 }
@@ -888,6 +892,8 @@ fn client_visibility_change_purges_the_previous_replica_and_keeps_the_outbox() {
                 viewer_write_inventory: None,
                 portfolio_uploads: None,
                 viewer_read_inventory: None,
+                care: None,
+                care_editable: None,
             })
         }),
     );
@@ -962,6 +968,8 @@ fn tombstones_in_a_pull_remove_local_rows() {
                 viewer_write_inventory: None,
                 portfolio_uploads: None,
                 viewer_read_inventory: None,
+                care: None,
+                care_editable: None,
                 head_seq: 3,
             })
         }),
@@ -1048,6 +1056,8 @@ fn a_server_that_says_has_more_without_progress_cannot_spin_the_client() {
                 viewer_write_inventory: None,
                 portfolio_uploads: None,
                 viewer_read_inventory: None,
+                care: None,
+                care_editable: None,
                 head_seq: 9,
             })
         }),
@@ -1090,6 +1100,8 @@ fn empty_pages_that_still_advance_the_cursor_are_followed() {
                 viewer_write_inventory: None,
                 portfolio_uploads: None,
                 viewer_read_inventory: None,
+                care: None,
+                care_editable: None,
                 head_seq: 15,
             })
         }),
@@ -1248,6 +1260,8 @@ fn offline_create_then_reconnect_applies_and_clears_the_pending_flag() {
                 viewer_write_inventory: None,
                 portfolio_uploads: None,
                 viewer_read_inventory: None,
+                care: None,
+                care_editable: None,
                 head_seq: 4,
             })
         }),

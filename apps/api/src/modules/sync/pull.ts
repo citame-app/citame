@@ -32,6 +32,7 @@ import { DomainError } from "../../errors";
 import { calendarBadges } from "../appointments/context";
 import { loadSnapshots, toAppointment } from "../appointments/service";
 import { appointmentDepositStatus } from "../booking-protection/value";
+import { careDocuments } from "../clients/care";
 import { groupName } from "../clients/groups";
 import { compatibleBillingReasons } from "../commerce/appointment-billing";
 import { giftReplicaScope } from "../gift-cards/service";
@@ -185,6 +186,11 @@ async function loadVisible(
           updatedAt: r.updatedAt.toISOString(),
         });
       }
+      break;
+    }
+    case "client_care": {
+      if (!permissions.clients) break;
+      for (const [id, care] of await careDocuments(db, ids)) put(id, care);
       break;
     }
     case "service": {
@@ -363,6 +369,8 @@ export async function pullChanges(
         refresh.add(topic.data);
       continue;
     }
+    // Care records reach only replicas that ask for them, with client directory access.
+    if (row.entity === "client_care" && (query.care !== "1" || !permissions.clients)) continue;
     const key = `${row.entity}\u0000${row.rowId}`;
     latest.delete(key);
     latest.set(key, row);
@@ -495,6 +503,9 @@ export async function pullChanges(
     appointmentDepositStatus: true,
     giftCardsScope: giftReplicaScope(principal),
     ...(query.clientGroups && permissions.clients ? { clientGroups: true as const } : {}),
+    ...(query.care === "1" && permissions.clients
+      ? { care: true as const, careEditable: permissions.editClients }
+      : {}),
     viewerRole: principal.role === "owner" ? "owner" : "staff",
     viewerEditCatalogue: permissions.editCatalog,
     viewerEditCalendar: permissions.editCalendar,

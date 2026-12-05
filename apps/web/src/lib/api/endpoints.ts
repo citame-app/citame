@@ -8,9 +8,11 @@ import {
   appointmentContextSchema,
   appointmentSchema,
   availabilityResponseSchema,
+  type BodyMarkInput,
   type BooksyContextImport,
   booksyContextReviewSchema,
   type CalendarQuery,
+  type CareProfileInput,
   type ClientControlsInput,
   type ClientImportInput,
   type ClientListQuery,
@@ -26,6 +28,7 @@ import {
   calendarAppointmentSchema,
   calendarResponseSchema,
   changeRoleResponseSchema,
+  clientCareResponseSchema,
   clientControlsSchema,
   clientDetailResponseSchema,
   clientDuplicatesSchema,
@@ -44,6 +47,7 @@ import {
   emailDeliverySettingsSchema,
   emailDeliveryTestReceiptSchema,
   type InventoryNumberingSeries,
+  type IplSessionInput,
   inventoryNumberingSnapshotSchema,
   inventoryNumberingStateSchema,
   listAdminServicesResponseSchema,
@@ -271,6 +275,7 @@ export function createEndpoints(client: ApiClient) {
             whatsappSettings: "1",
             resourceCatalogue: "1",
             combinationCatalogue: "1",
+            care: "1",
           },
           signal,
           cache: "no-store",
@@ -368,6 +373,21 @@ export function createEndpoints(client: ApiClient) {
           client.post("/admin/clients/merge/preview", input, clientMergePreviewSchema),
         merge: (input: ClientMergeInput) =>
           client.post("/admin/clients/merge", input, clientMergeSchema),
+        care: (id: string) => client.get(`/admin/clients/${id}/care`, clientCareResponseSchema),
+        saveCareProfile: (id: string, input: CareProfileInput) =>
+          client.put(`/admin/clients/${id}/care/profile`, input, clientCareResponseSchema),
+        saveBodyMark: (id: string, markId: string, input: BodyMarkInput) =>
+          client.put(`/admin/clients/${id}/care/marks/${markId}`, input, clientCareResponseSchema),
+        removeBodyMark: (id: string, markId: string, updatedAt: string) =>
+          client.delete(`/admin/clients/${id}/care/marks/${markId}`, clientCareResponseSchema, {
+            query: { updatedAt },
+          }),
+        saveIplSession: (id: string, sessionId: string, input: IplSessionInput) =>
+          client.put(`/admin/clients/${id}/care/ipl/${sessionId}`, input, clientCareResponseSchema),
+        removeIplSession: (id: string, sessionId: string, updatedAt: string) =>
+          client.delete(`/admin/clients/${id}/care/ipl/${sessionId}`, clientCareResponseSchema, {
+            query: { updatedAt },
+          }),
         photos: (id: string) => client.get(`/admin/clients/${id}/photos`, clientPhotosSchema),
         uploadPhoto: (id: string, input: ClientPhotoUpload) =>
           client.post(`/admin/clients/${id}/photos`, input, clientPhotoSchema),

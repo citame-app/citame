@@ -21,6 +21,8 @@ use crate::sync::{CATALOG_COLORS_CACHED, CatalogColors};
 
 pub mod backup;
 mod calendar_notices;
+mod care;
+pub(crate) use care::CareAccess;
 pub mod gift_cache;
 mod gift_purchase;
 pub mod offline_payments;
@@ -261,6 +263,7 @@ const MIRROR_TABLES: &[&str] = &[
     "time_off",
     "salon_settings",
     "appointment",
+    "client_care",
 ];
 
 pub struct Store {
@@ -288,6 +291,7 @@ struct PullMetadata<'a> {
     inventory_read_access: Option<bool>,
     portfolio_uploads: bool,
     gift_cards_scope: Option<&'a str>,
+    care: Option<CareAccess>,
 }
 
 /// What `apply_push_results` did.
@@ -333,6 +337,7 @@ fn apply_change(tx: &Transaction, c: &RawChange, alert: bool) -> Result<()> {
         "date_shift",
         "time_off",
         "salon_settings",
+        "client_care",
     ];
     if !KNOWN.contains(&c.entity.as_str()) {
         // Forward compatibility: a newer server may announce entities this build does not know.
@@ -407,6 +412,7 @@ fn upsert(tx: &Transaction, c: &RawChange, alert: bool) -> Result<()> {
             }
             calendar_notices::apply(tx, &a.id, notice)?;
         }
+        "client_care" => Store::upsert_care_at(tx, id, &c.data)?,
         "client" => {
             let v: Client = parse(&c.data, "client", id)?;
             upsert_json(tx, "client", id, &serde_json::to_string(&v)?)?;
@@ -549,6 +555,7 @@ impl Store {
             }
         }
         conn.execute_batch(offline_payments::SCHEMA)?;
+        conn.execute_batch(care::SCHEMA)?;
         let reviewed_generation = Self::generation_at(&conn)?;
         Ok(Self {
             conn,
@@ -1366,6 +1373,7 @@ impl Store {
                 inventory_read_access: page.viewer_read_inventory.or(page.viewer_write_inventory),
                 portfolio_uploads: page.portfolio_uploads.unwrap_or(false),
                 gift_cards_scope: page.gift_cards_scope.as_deref(),
+                care: Some(CareAccess::from_page(page.care, page.care_editable)),
             },
         )
     }
@@ -1418,6 +1426,9 @@ impl Store {
         }
         if let Some(allowed) = metadata.inventory_read_access {
             Self::apply_inventory_read_access_at(&tx, allowed)?;
+        }
+        if let Some(access) = metadata.care {
+            Self::apply_care_access_at(&tx, access)?;
         }
         if let Some(allowed) = metadata.inventory_access {
             Self::apply_inventory_access_at(&tx, allowed)?;
@@ -1645,7 +1656,7 @@ impl Store {
             tx.execute(&format!("DELETE FROM {t}"), [])?;
         }
         tx.execute(
-            "DELETE FROM meta WHERE key IN ('cursor','client_groups_cursor','booked_resources_cursor','appointment_deposit_cursor','calendar_snapshot_complete','resource_pool_catalogue','peak_price_snapshot',?1,?2,?3,?4) OR key LIKE 'live_view:%' OR key LIKE 'reviewed_service_resources:%'",
+            "DELETE FROM meta WHERE key IN ('cursor','client_groups_cursor','booked_resources_cursor','appointment_deposit_cursor','calendar_snapshot_complete','resource_pool_catalogue','peak_price_snapshot','care_access','care_cursor',?1,?2,?3,?4) OR key LIKE 'live_view:%' OR key LIKE 'reviewed_service_resources:%'",
             [CATALOG_COLORS_CACHED, SALON_CONFIGURATION_CACHE, SALON_CONFIGURATION_ACK, SALON_CONFIGURATION_UNAVAILABLE],
         )?;
         Self::forget_combinations_at(tx)?;
@@ -2516,7 +2527,10 @@ impl Store {
     }
 
     fn keeps_calendar_projection(tx: &Transaction, entry: &OutboxEntry) -> Result<bool> {
-        if entry.kind.starts_with("appointment.") || entry.kind.starts_with("time_off.") {
+        if entry.kind.starts_with("appointment.")
+            || entry.kind.starts_with("time_off.")
+            || entry.kind.starts_with("care.")
+        {
             return Ok(true);
         }
         if entry.kind != "client.create" {

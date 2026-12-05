@@ -5,6 +5,7 @@ import { acquisitionEsES } from "./acquisition";
 import { adminEsES } from "./admin";
 import { bookingPromotionsEs } from "./booking-promotions";
 import { bookingProtectionEsES } from "./booking-protection";
+import { clientCareEsES } from "./client-care";
 import { clientControlsEsES } from "./client-controls";
 import { clientMergeEs } from "./client-merge";
 import { clientPhotosEsES } from "./client-photos";
@@ -63,6 +64,7 @@ export const esES: Record<MessageKey, string> = {
   ...bookingProtectionEsES,
   ...clientControlsEsES,
   ...clientMergeEs,
+  ...clientCareEsES,
   ...clientPhotosEsES,
   ...clientTransferEsES,
   ...passesEsES,
@@ -118,7 +120,7 @@ export const esES: Record<MessageKey, string> = {
   "nav.signOut": "Cerrar sesión",
   "footer.tagline": "Peluquería, uñas y cejas con cita previa.",
   "footer.timezone": "Horarios en {timezone}",
-  "notFound.title": "No encontramos esa página",
+  "notFound.title": "No hemos encontrado esta página",
   "notFound.body": "Es posible que el enlace esté roto o que la página se haya movido.",
   "notFound.home": "Volver al inicio",
   "seo.home.description":

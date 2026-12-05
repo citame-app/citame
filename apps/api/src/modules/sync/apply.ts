@@ -29,6 +29,13 @@ import {
   updateAppointment,
 } from "../appointments/service";
 import { updateClient } from "../clients/admin";
+import {
+  removeBodyMark,
+  removeIplSession,
+  saveBodyMark,
+  saveCareProfile,
+  saveIplSession,
+} from "../clients/care";
 import { saveInventoryBrandLogo } from "../inventory/brand-logo";
 import {
   reorderInventoryClassifications,
@@ -434,6 +441,31 @@ export async function applyMutation(
       assertNewer(current.updatedAt, at);
       await updateSalonSettings(db, mutation.payload, actor);
       await db.update(salonSettings).set({ updatedAt: at }).where(eq(salonSettings.id, 1));
+      return;
+    }
+    case "care.profile": {
+      const { clientId, ...input } = mutation.payload;
+      await saveCareProfile(db, clientId, input, principal, { mode: "latest", at });
+      return;
+    }
+    case "care.mark_save": {
+      const { clientId, id, ...input } = mutation.payload;
+      await saveBodyMark(db, clientId, id, input, principal, { mode: "latest", at });
+      return;
+    }
+    case "care.mark_delete": {
+      const { clientId, id } = mutation.payload;
+      await removeBodyMark(db, clientId, id, principal, { mode: "latest", at });
+      return;
+    }
+    case "care.ipl_save": {
+      const { clientId, id, ...input } = mutation.payload;
+      await saveIplSession(db, clientId, id, input, principal, { mode: "latest", at });
+      return;
+    }
+    case "care.ipl_delete": {
+      const { clientId, id } = mutation.payload;
+      await removeIplSession(db, clientId, id, principal, { mode: "latest", at });
       return;
     }
   }

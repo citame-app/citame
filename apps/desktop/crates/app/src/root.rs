@@ -51,6 +51,7 @@ mod visit_payment;
 use calendar_overview::CalendarMode;
 mod cash;
 mod checkout;
+mod client_care;
 mod combination_booking;
 mod combinations;
 mod connection;
@@ -637,6 +638,22 @@ impl Root {
             Some("reports-no-show") => {
                 self.open_outcome_report(sob_core::reports::Outcome::NoShow, cx)
             }
+            Some(view) if view.starts_with("care:") => {
+                let id = view.trim_start_matches("care:").to_owned();
+                self.open_directory(cx);
+                let name = calendar::directory_clients(&self.svc.store)
+                    .ok()
+                    .and_then(|directory| {
+                        directory
+                            .clients
+                            .into_iter()
+                            .find(|client| client.id == id)
+                            .map(|client| client.name)
+                    })
+                    .unwrap_or_default();
+                self.open_client_care((id, name), cx);
+                self.redraw_client_care_sharp(window, cx);
+            }
             Some("conflicts") => {
                 self.overlay = Overlay::Conflicts {
                     editing: None,
@@ -1106,6 +1123,7 @@ impl Root {
         self.services = catalogue.into_iter().filter(|s| s.active).collect();
         self.refresh_open_waitlist_scope();
         self.reload_directory();
+        self.refresh_client_care(false, cx);
         self.reload_marketing_invitation_contacts();
         self.refresh_client_controls(cx);
         self.reload_team_shifts();
@@ -3204,6 +3222,7 @@ impl Root {
             Overlay::Combinations(_) => self.close_combinations(cx),
             Overlay::StaffAccess(_) => self.close_staff_access(cx),
             Overlay::AccountRoles(_) => self.close_account_roles(cx),
+            Overlay::Directory(desk) if desk.care.is_some() => self.close_client_care(cx),
             Overlay::Directory(desk) if desk.intake.is_some() => self.back_record(cx),
             Overlay::Directory(desk) if desk.has_controls() => self.back_client_controls(cx),
             Overlay::ReviewModeration(desk) => {
@@ -4659,6 +4678,7 @@ impl Root {
                 | sob_core::inventory_classifications::REORDER => Key::InventoryClassifications,
                 sob_core::warehouses::TRANSFER => Key::InventoryWarehouseTransfer,
                 sob_core::warehouses::ADJUST => Key::InventoryWarehouseAdjust,
+                kind if kind.starts_with("care.") => Key::CareTitle,
                 _ => Key::ConflictOther,
             });
             let when = c

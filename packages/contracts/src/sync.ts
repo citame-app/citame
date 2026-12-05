@@ -2,6 +2,12 @@ import { z } from "zod";
 import { appointmentSchema, createAppointmentBaseSchema } from "./appointments";
 import { appointmentDepositStatusSchema } from "./booking-protection";
 import { booksyBillingCapabilitiesSchema, calendarAppointmentSchema } from "./calendar";
+import {
+  bodyMarkInputSchema,
+  careProfileInputSchema,
+  clientCareSchema,
+  iplSessionInputSchema,
+} from "./care";
 import { clientEmailChangeSchema } from "./clients";
 import { idSchema, instantSchema, LIMITS, localDateSchema, syncGenerationSchema } from "./common";
 import { dateShiftRangesSchema } from "./date-shifts";
@@ -70,6 +76,8 @@ export const syncEntitySchema = z.enum([
   "date_shift",
   "time_off",
   "salon_settings",
+  /** One per client: care profile, body marks and IPL sessions (only with `care=1`). */
+  "client_care",
 ]);
 export type SyncEntity = z.infer<typeof syncEntitySchema>;
 
@@ -178,6 +186,36 @@ const clientUpdate = z.object({
       path: ["name"],
     }),
 });
+
+/** Care record edits: last writer wins per item, an older edit is dropped without a conflict. */
+const careProfileSet = z.object({
+  ...envelope,
+  kind: z.literal("care.profile"),
+  payload: careProfileInputSchema.omit({ expectedUpdatedAt: true }).extend({ clientId: idSchema }),
+});
+
+const careMarkSave = z.object({
+  ...envelope,
+  kind: z.literal("care.mark_save"),
+  payload: bodyMarkInputSchema
+    .omit({ expectedUpdatedAt: true })
+    .extend({ clientId: idSchema, id: idSchema }),
+});
+
+const careIplSave = z.object({
+  ...envelope,
+  kind: z.literal("care.ipl_save"),
+  payload: iplSessionInputSchema
+    .omit({ expectedUpdatedAt: true })
+    .extend({ clientId: idSchema, id: idSchema }),
+});
+
+const careRemove = <K extends string>(kind: K) =>
+  z.object({
+    ...envelope,
+    kind: z.literal(kind),
+    payload: z.object({ clientId: idSchema, id: idSchema }),
+  });
 
 const timeOffCreate = z.object({
   ...envelope,
@@ -446,6 +484,11 @@ export const syncMutationSchema = z.discriminatedUnion("kind", [
   brandLogo,
   staffUpdate,
   settingsUpdate,
+  careProfileSet,
+  careMarkSave,
+  careRemove("care.mark_delete"),
+  careIplSave,
+  careRemove("care.ipl_delete"),
 ]);
 export type SyncMutation = z.infer<typeof syncMutationSchema>;
 export type SyncMutationKind = SyncMutation["kind"];
@@ -557,6 +600,8 @@ export const syncPullQuerySchema = z.object({
   inventoryAccess: z.literal("1").optional(),
   ...booksyBillingCapabilitiesSchema.shape,
   clientGroups: z.literal("1").optional(),
+  /** Include `client_care` changes (callers with client directory access). */
+  care: z.literal("1").optional(),
 });
 export type SyncPullQuery = z.infer<typeof syncPullQuerySchema>;
 
@@ -663,6 +708,7 @@ const upsertChangeSchema = z.discriminatedUnion("entity", [
   upsert("date_shift", syncDateShiftSchema),
   upsert("time_off", syncTimeOffSchema),
   upsert("salon_settings", syncSalonSettingsSchema),
+  upsert("client_care", clientCareSchema),
 ]);
 
 /**
@@ -739,6 +785,10 @@ export const syncPullResponseSchema = z.object({
     .optional(),
   /** Confirms the requested client groups projection for callers with directory access. */
   clientGroups: z.literal(true).optional(),
+  /** Confirms the requested care records for callers with client directory access. */
+  care: z.literal(true).optional(),
+  /** Whether the caller may change care records (client editing permission). */
+  careEditable: z.boolean().optional(),
   /** Confirms that the booked-resource projection carries stable resource IDs. */
   bookedResourceIds: z.literal(true).optional(),
   appointmentDepositStatus: z.literal(true).optional(),

@@ -33,6 +33,7 @@ import { Transactions } from "../commerce/transactions";
 import { describeProblem } from "../problems";
 import { UnsavedGuard } from "../unsaved-guard";
 import { useNow } from "../use-now";
+import { ClientCare } from "./care/client-care";
 import { ClientControlsEditor } from "./client-controls";
 import { ClientMerge } from "./client-merge";
 import { ClientPhotos } from "./client-photos";
@@ -85,6 +86,7 @@ export function ClientDetail({
   const [photosDirty, setPhotosDirty] = useState(false);
   const [intakeDirty, setIntakeDirty] = useState(false);
   const [privacyDirty, setPrivacyDirty] = useState(false);
+  const [careDirty, setCareDirty] = useState(false);
   const [mergeDirty, setMergeDirty] = useState(false);
 
   const client = query.data?.client;
@@ -266,6 +268,7 @@ export function ClientDetail({
           photosDirty ||
           intakeDirty ||
           privacyDirty ||
+          careDirty ||
           mergeDirty
         }
       />
@@ -326,6 +329,7 @@ export function ClientDetail({
       <nav className="commerce-section-nav" aria-label={client.name}>
         {[
           { value: "appointments", label: t("admin.nav.calendar") },
+          { value: "care", label: t("care.tab") },
           { value: "profile", label: t("pos.profile") },
           { value: "photos", label: t("clientPhotos.title") },
           { value: "documents", label: t("pos.documents") },
@@ -521,12 +525,24 @@ export function ClientDetail({
               controlsDirty ||
               photosDirty ||
               intakeDirty ||
+              careDirty ||
               privacyDirty
             }
             onDirtyChange={setMergeDirty}
           />
         )}
       </div>
+      {visited.has("care") && (
+        <fieldset hidden={tab !== "care"} disabled={isAlias || mergeDirty} className="min-w-0">
+          <ClientCare
+            clientId={clientId}
+            appointments={appointments}
+            timeZone={timeZone}
+            today={localDateOf(now.toISOString(), timeZone)}
+            onDirtyChange={setCareDirty}
+          />
+        </fieldset>
+      )}
       {visited.has("photos") && (
         <fieldset hidden={tab !== "photos"} disabled={isAlias || mergeDirty}>
           <ClientPhotos clientId={clientId} onDirtyChange={setPhotosDirty} />

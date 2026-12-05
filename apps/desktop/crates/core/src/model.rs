@@ -556,6 +556,11 @@ pub struct PullResponse {
     pub portfolio_uploads: Option<bool>,
     #[serde(default)]
     pub viewer_read_inventory: Option<bool>,
+    /// Client care records were included (`care=1` and client directory access).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub care: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub care_editable: Option<bool>,
 }
 
 /// A mutation exactly as sent in `POST /sync/push`.

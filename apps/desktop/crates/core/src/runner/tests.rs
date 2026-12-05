@@ -84,6 +84,8 @@ impl Transport for Scripted {
             viewer_write_inventory: None,
             portfolio_uploads: None,
             viewer_read_inventory: None,
+            care: None,
+            care_editable: None,
             head_seq: 5,
         })
     }

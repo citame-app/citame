@@ -57,6 +57,7 @@ const shared: Record<SyncEntity | SyncLiveView, readonly (readonly string[])[]> 
     report,
     ["waitlist"],
   ],
+  client_care: [["client-care"]],
   service: [
     ...calendar,
     ["admin", "services"],

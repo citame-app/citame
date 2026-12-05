@@ -17,6 +17,7 @@ pub(super) struct Directory {
     financial_scope_request: Option<Arc<()>>,
     pub(super) sales_history: Option<transactions::History>,
     pub(super) intake: Option<intake_record::Desk>,
+    pub(super) care: Option<client_care::Desk>,
     controls: Option<controls::Desk>,
     error: Option<String>,
 }
@@ -70,6 +71,7 @@ impl Root {
             financial_scope_request: None,
             sales_history: None,
             intake: None,
+            care: None,
             controls: None,
             error: None,
         }));
@@ -300,6 +302,9 @@ impl Root {
         viewport: gpui::Size<gpui::Pixels>,
         cx: &mut Context<Self>,
     ) -> gpui::Div {
+        if let Some(care) = &desk.care {
+            return self.render_client_care(care, viewport, cx);
+        }
         if let Some(record) = &desk.intake {
             return self.render_intake_record(record, viewport, cx);
         }
@@ -351,7 +356,25 @@ impl Root {
                         .child(self.directory_field(Key::DirectoryNotes, form.notes.clone()))
                         .when_some(form.previous.as_ref(), |body, client| {
                             let subject = (client.id.clone(), client.name.clone());
-                            body.child(self.directory_button(
+                            let care_subject = subject.clone();
+                            body.when(
+                                self.svc.store.care_access().ok().flatten().is_some(),
+                                |body| {
+                                    body.child(
+                                        self.directory_button(
+                                            "directory-care",
+                                            self.t(Key::CareTitle),
+                                            Kind::Ghost,
+                                            cx.listener(move |root, _, window, cx| {
+                                                root.open_client_care(care_subject.clone(), cx);
+                                                root.redraw_client_care_sharp(window, cx);
+                                            }),
+                                        )
+                                        .debug_selector(|| "directory-care".to_owned()),
+                                    )
+                                },
+                            )
+                            .child(self.directory_button(
                                 "directory-intake",
                                 self.t(Key::RecordHistory),
                                 Kind::Ghost,

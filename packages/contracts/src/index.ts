@@ -18,6 +18,7 @@ export * from "./booking-promotions";
 export * from "./booking-protection";
 export * from "./booksy-transfer";
 export * from "./calendar";
+export * from "./care";
 export * from "./client-controls";
 export * from "./client-details";
 export * from "./client-merge";
