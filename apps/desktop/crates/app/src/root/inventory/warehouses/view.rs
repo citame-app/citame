@@ -367,7 +367,7 @@ impl Root {
                         div()
                             .px_3()
                             .py_2()
-                            .rounded_md()
+                            .rounded(crate::theme::radius_md())
                             .border_1()
                             .border_color(theme::line())
                             .child(details)

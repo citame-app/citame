@@ -125,7 +125,7 @@ impl Root {
                     .flex_col()
                     .gap_2()
                     .p_3()
-                    .rounded_lg()
+                    .rounded(crate::theme::radius_lg())
                     .border_1()
                     .border_color(theme::line())
                     .bg(theme::panel())

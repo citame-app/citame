@@ -79,13 +79,14 @@ impl Root {
                     .flex()
                     .flex_col()
                     .gap_3()
-                    .rounded_lg()
+                    .rounded(crate::theme::radius_lg())
                     .border_1()
                     .border_color(theme::line())
                     .bg(theme::panel())
                     .child(
                         div()
                             .text_xl()
+                            .font_family(crate::theme::display_font())
                             .font_weight(FontWeight::BOLD)
                             .child(self.t(Key::ServerUrl)),
                     )

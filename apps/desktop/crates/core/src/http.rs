@@ -2692,6 +2692,18 @@ impl Transport for HttpTransport {
         })
     }
 
+    fn appearance(&self) -> Option<String> {
+        #[derive(serde::Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Appearance {
+            theme_id: String,
+        }
+        let response = self.get(&self.agent, "/me/appearance", None).ok()?;
+        read_response::<Appearance>(response, false)
+            .ok()
+            .map(|appearance| appearance.theme_id)
+    }
+
     fn owner_salon_configuration(&self) -> Option<ReviewedSalonConfiguration> {
         let owner = self.session.read().ok()?.as_ref()?.role == "owner";
         owner.then(|| self.salon_configuration().ok()).flatten()

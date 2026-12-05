@@ -743,7 +743,7 @@ impl Root {
                     .justify_between()
                     .gap_2()
                     .p_2()
-                    .rounded_md()
+                    .rounded(crate::theme::radius_md())
                     .bg(theme::bg())
                     .child(format!(
                         "{date} · {}–{}",
@@ -884,6 +884,7 @@ impl Root {
                     div()
                         .flex_none()
                         .text_xl()
+                        .font_family(crate::theme::display_font())
                         .font_weight(FontWeight::BOLD)
                         .child(self.t(if form.recurrence.is_some() {
                             Key::SeriesReview

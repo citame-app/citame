@@ -538,7 +538,7 @@ impl Root {
                         div()
                             .flex_none()
                             .px_1()
-                            .rounded_sm()
+                            .rounded(crate::theme::radius_sm())
                             .bg(theme::panel())
                             .child(self.t(Key::TimeOff)),
                     )
@@ -619,7 +619,7 @@ impl Root {
                             .flex_col()
                             .gap_1()
                             .p_3()
-                            .rounded_md()
+                            .rounded(crate::theme::radius_md())
                             .bg(theme::conflict_bg())
                             .child(self.label(Key::TimeOffSaved))
                             .child(div().text_sm().child(format!(

@@ -63,4 +63,5 @@ export * from "./staff";
 export * from "./staff-capacity";
 export * from "./stamps";
 export * from "./sync";
+export * from "./themes";
 export * from "./waitlist";

@@ -354,7 +354,7 @@ impl Root {
                             .flex_1()
                             .min_w(px(145.))
                             .p_3()
-                            .rounded_md()
+                            .rounded(crate::theme::radius_md())
                             .border_1()
                             .border_color(theme::line())
                             .child(
@@ -413,7 +413,7 @@ impl Root {
                     row.rate_basis_points % 100
                 );
                 div()
-                    .rounded_md()
+                    .rounded(crate::theme::radius_md())
                     .border_1()
                     .border_color(theme::line())
                     .p_3()
@@ -455,7 +455,7 @@ impl Root {
             })
             .children(statement.payouts.iter().map(|row| {
                 div()
-                    .rounded_md()
+                    .rounded(crate::theme::radius_md())
                     .border_1()
                     .border_color(theme::line())
                     .p_3()

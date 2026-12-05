@@ -380,7 +380,7 @@ impl Root {
                         .flex_col()
                         .gap_1()
                         .p_3()
-                        .rounded_md()
+                        .rounded(crate::theme::radius_md())
                         .bg(theme::conflict_bg())
                         .child(self.label(Key::AppointmentNoteCurrent))
                         .child(div().text_sm().child(if saved.is_empty() {

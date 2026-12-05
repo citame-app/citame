@@ -996,7 +996,7 @@ impl Root {
                         div()
                             .flex_1()
                             .min_w(px(120.))
-                            .rounded_md()
+                            .rounded(crate::theme::radius_md())
                             .border_1()
                             .border_color(theme::line())
                             .p_3()
@@ -1069,7 +1069,7 @@ impl Root {
                         .id("report-table")
                         .debug_selector(|| "report-table".to_string())
                         .overflow_x_scroll()
-                        .rounded_md()
+                        .rounded(crate::theme::radius_md())
                         .border_1()
                         .border_color(theme::line())
                         .child(
@@ -1143,7 +1143,7 @@ impl Root {
                     div()
                         .id("staff-occupancy-grid")
                         .overflow_x_scroll()
-                        .rounded_md()
+                        .rounded(crate::theme::radius_md())
                         .border_1()
                         .border_color(theme::line())
                         .child(

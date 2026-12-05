@@ -842,7 +842,7 @@ impl Root {
                             .flex_col()
                             .gap_2()
                             .p_3()
-                            .rounded_md()
+                            .rounded(crate::theme::radius_md())
                             .bg(theme::conflict_bg())
                             .child(self.label(Key::AppointmentNoteCurrent))
                             .child(div().text_sm().child(if draft.saved_note().is_empty() {

@@ -435,7 +435,7 @@ impl Render for TextField {
             .h(px(36.))
             .w_full()
             .px_3()
-            .rounded_md()
+            .rounded(crate::theme::radius_md())
             .border_1()
             .border_color(if focused {
                 theme::accent()

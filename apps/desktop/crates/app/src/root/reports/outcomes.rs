@@ -318,7 +318,7 @@ impl Root {
                 .id("outcomes-table")
                 .debug_selector(|| "outcomes-table".to_string())
                 .overflow_x_scroll()
-                .rounded_md()
+                .rounded(crate::theme::radius_md())
                 .border_1()
                 .border_color(theme::line())
                 .child(

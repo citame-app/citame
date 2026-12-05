@@ -991,7 +991,7 @@ impl Root {
                     .map(|(key, value)| {
                         div()
                             .p_2()
-                            .rounded_md()
+                            .rounded(crate::theme::radius_md())
                             .border_1()
                             .border_color(theme::line())
                             .child(self.label(key))

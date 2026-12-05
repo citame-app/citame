@@ -1,0 +1,71 @@
+{
+  "id": "citame",
+  "name": {
+    "es": "Citame",
+    "en": "Citame"
+  },
+  "fonts": {
+    "display": "lora",
+    "text": "nunito-sans",
+    "baseSize": 16,
+    "displayWeight": 400
+  },
+  "radius": {
+    "sm": 4,
+    "md": 6,
+    "lg": 8,
+    "xl": 12
+  },
+  "light": {
+    "bg": "#fbf8f5",
+    "surface": "#ffffff",
+    "surfaceSunken": "#f3eee9",
+    "border": "#e6dfd8",
+    "borderStrong": "#857b73",
+    "fg": "#2c2325",
+    "fgMuted": "#65585c",
+    "accent": "#8f3c50",
+    "accentHover": "#763043",
+    "accentFg": "#ffffff",
+    "accentText": "#8f3c50",
+    "accentSoft": "#f6e8ea",
+    "accentSoftFg": "#743143",
+    "ring": "#8f3c50",
+    "dangerSoft": "#fce8e6",
+    "dangerFg": "#8c1d18",
+    "successSoft": "#e5f3ea",
+    "successFg": "#1d5c36",
+    "warningSoft": "#fdf0d5",
+    "warningFg": "#6b4800",
+    "rail": "#222326",
+    "railFg": "#ced0d1",
+    "railMuted": "#ced0d1",
+    "railActive": "#343539"
+  },
+  "dark": {
+    "bg": "#171214",
+    "surface": "#211a1d",
+    "surfaceSunken": "#120d0f",
+    "border": "#3a2f34",
+    "borderStrong": "#8f8085",
+    "fg": "#f3ecee",
+    "fgMuted": "#c4b8bd",
+    "accent": "#e0a0b6",
+    "accentHover": "#ecb6c8",
+    "accentFg": "#2a1019",
+    "accentText": "#eab0c3",
+    "accentSoft": "#3a2430",
+    "accentSoftFg": "#f3c9d6",
+    "ring": "#e0a0b6",
+    "dangerSoft": "#43211f",
+    "dangerFg": "#ffb4ab",
+    "successSoft": "#1c3426",
+    "successFg": "#8fd6a9",
+    "warningSoft": "#3b2f12",
+    "warningFg": "#f1c76b",
+    "rail": "#222326",
+    "railFg": "#ced0d1",
+    "railMuted": "#ced0d1",
+    "railActive": "#343539"
+  }
+}

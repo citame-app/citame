@@ -207,7 +207,7 @@ impl gpui::Render for WindowControlTooltip {
         div()
             .px_2()
             .py_1()
-            .rounded_md()
+            .rounded(crate::theme::radius_md())
             .bg(theme::panel())
             .text_color(theme::text())
             .text_sm()

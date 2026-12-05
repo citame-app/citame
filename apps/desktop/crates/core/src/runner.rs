@@ -182,6 +182,14 @@ impl RunnerCore {
                     &mut self.store,
                     &*self.transport,
                 );
+                if let Some(theme) = self.transport.appearance()
+                    && self
+                        .store
+                        .get_meta(sync::THEME_META)
+                        .is_ok_and(|saved| saved.as_deref() != Some(&theme))
+                {
+                    let _ = self.store.set_meta(sync::THEME_META, &theme);
+                }
                 self.backoff.reset();
                 self.update(|s| {
                     s.connectivity = Connectivity::Online;

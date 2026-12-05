@@ -23,6 +23,7 @@ import { buildCsp, isWhatsAppSettingsPath } from "~/lib/csp";
 import { salonQuery } from "~/lib/queries";
 import { useRenderedPathname } from "~/lib/rendered-pathname";
 import { pageMeta } from "~/lib/seo";
+import { skinOf } from "~/lib/skin";
 import type { Theme } from "~/lib/theme";
 import { bootstrapQuery, publicBootstrapQuery } from "~/server/request";
 import appCss from "~/styles/app.css?url";
@@ -71,6 +72,7 @@ export const Route = createRootRouteWithContext<{
     return {
       locale: bootstrap.locale,
       theme: bootstrap.theme,
+      themeId: bootstrap.session?.themeId,
       session: bootstrap.session,
       salon,
     };
@@ -88,8 +90,7 @@ export const Route = createRootRouteWithContext<{
         { name: "page-type", content: "place" },
         { name: "site-kind", content: "other" },
         { name: "page-kind", content: "place" },
-        { name: "theme-color", content: "#fbf8f5", media: "(prefers-color-scheme: light)" },
-        { name: "theme-color", content: "#171214", media: "(prefers-color-scheme: dark)" },
+        ...themeColors((match.context as { themeId?: string }).themeId),
         ...pageMeta({
           title: salon.name,
           description: t("seo.home.description", { name: salon.name }),
@@ -129,16 +130,28 @@ export const Route = createRootRouteWithContext<{
   component: RootLayout,
 });
 
+/** Browser chrome follows the page background. */
+function themeColors(themeId: string | undefined) {
+  const { theme, skin } = skinOf(themeId, undefined);
+  if (skin) return [{ name: "theme-color", content: (theme.light ?? theme.dark)?.bg }];
+  return [
+    { name: "theme-color", content: theme.light?.bg, media: "(prefers-color-scheme: light)" },
+    { name: "theme-color", content: theme.dark?.bg, media: "(prefers-color-scheme: dark)" },
+  ];
+}
+
 function RootDocument({ children }: { children: ReactNode }) {
   const pathname = useRenderedPathname();
   const inAdmin = pathname === "/admin" || pathname.startsWith("/admin/");
   const state = useRouterState({ select: (s) => s.matches[0]?.context }) as
-    | { locale?: Locale; theme?: "light" | "dark" }
+    | { locale?: Locale; theme?: "light" | "dark"; themeId?: string }
     | undefined;
+  const appearance = skinOf(state?.themeId, state?.theme);
   return (
     <html
       lang={state?.locale ?? DEFAULT_LOCALE}
-      data-theme={state?.theme}
+      data-theme={appearance.mode}
+      data-skin={appearance.skin}
       data-type={inAdmin ? "software" : "place"}
       data-radius="soft"
       data-buttons="block"
@@ -158,7 +171,8 @@ function RootDocument({ children }: { children: ReactNode }) {
 }
 
 function RootLayout() {
-  const { locale, theme, session, salon } = Route.useRouteContext();
+  const { locale, theme, themeId, session, salon } = Route.useRouteContext();
+  const appearance = skinOf(themeId, theme);
   const router = useRouter();
   const queryClient = useQueryClient();
 
@@ -183,7 +197,8 @@ function RootLayout() {
           salonName={salon.name}
           timeZone={salon.timezone}
           session={session}
-          theme={theme}
+          theme={appearance.mode}
+          fixedTheme={appearance.fixedMode}
           locale={locale}
           onLocaleChange={changeLocale}
           onThemeChange={changeTheme}
@@ -198,6 +213,7 @@ function Chrome({
   timeZone,
   session,
   theme,
+  fixedTheme,
   locale,
   onLocaleChange,
   onThemeChange,
@@ -206,6 +222,7 @@ function Chrome({
   timeZone: string;
   session: Parameters<typeof Header>[0]["session"];
   theme: Parameters<typeof Header>[0]["theme"];
+  fixedTheme: boolean;
   locale: Locale;
   onLocaleChange: (locale: Locale) => void;
   onThemeChange: (theme: Theme) => void;
@@ -239,6 +256,7 @@ function Chrome({
           salonName={salonName}
           session={session}
           theme={theme}
+          fixedTheme={fixedTheme}
           locale={locale}
           onLocaleChange={onLocaleChange}
           onThemeChange={onThemeChange}

@@ -571,7 +571,7 @@ impl Root {
                 body = body.child(
                     div()
                         .p_2()
-                        .rounded_md()
+                        .rounded(crate::theme::radius_md())
                         .bg(theme::bg())
                         .child(label)
                         .when_some(item.peak_surcharge_cents, |step, surcharge| {
@@ -761,6 +761,7 @@ impl Root {
                 .child(
                     div()
                         .text_xl()
+                        .font_family(crate::theme::display_font())
                         .font_weight(FontWeight::BOLD)
                         .child(self.t(Key::VisitReview)),
                 )

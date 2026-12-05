@@ -364,7 +364,7 @@ impl Root {
             .p_3()
             .border_1()
             .border_color(theme::line())
-            .rounded_lg()
+            .rounded(crate::theme::radius_lg())
             .child(
                 div()
                     .font_weight(FontWeight::SEMIBOLD)

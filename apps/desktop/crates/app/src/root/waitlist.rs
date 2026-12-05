@@ -833,7 +833,7 @@ impl Root {
                             let expired = row.requested_date < today;
                             div()
                                 .p_3()
-                                .rounded_lg()
+                                .rounded(crate::theme::radius_lg())
                                 .bg(theme::accent_soft())
                                 .flex()
                                 .flex_col()
@@ -1071,7 +1071,7 @@ impl Root {
             .p_3()
             .border_1()
             .border_color(theme::line())
-            .rounded_lg()
+            .rounded(crate::theme::radius_lg())
             .flex()
             .flex_col()
             .gap_2()

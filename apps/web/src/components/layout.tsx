@@ -27,6 +27,7 @@ export function Header({
   salonName,
   session,
   theme,
+  fixedTheme = false,
   locale,
   onLocaleChange,
   onThemeChange,
@@ -40,6 +41,8 @@ export function Header({
   salonName: string;
   session: MeResponse | null;
   theme: Theme | undefined;
+  /** The chosen theme has one palette, so there is nothing to switch. */
+  fixedTheme?: boolean;
   locale: Locale;
   onLocaleChange: (locale: Locale) => void;
   onThemeChange: (theme: Theme) => void;
@@ -82,11 +85,14 @@ export function Header({
                     {salonName}
                   </Link>
                   <LocaleSwitch locale={locale} onChange={onLocaleChange} />
+                  <Link to="/account/profile" hash="appearance" className="text-sm">
+                    {t("appearance.title")}
+                  </Link>
                   <div className="flex items-center justify-between">
                     <Link to="/admin/calendar" className="text-sm">
                       {t("nav.dashboard")}
                     </Link>
-                    <ThemeToggle initial={theme} onChange={onThemeChange} />
+                    {!fixedTheme && <ThemeToggle initial={theme} onChange={onThemeChange} />}
                   </div>
                 </Popover.Popup>
               </Popover.Positioner>
@@ -152,7 +158,7 @@ export function Header({
             </Link>
           )}
           <LocaleSwitch locale={locale} onChange={onLocaleChange} />
-          <ThemeToggle initial={theme} onChange={onThemeChange} />
+          {!fixedTheme && <ThemeToggle initial={theme} onChange={onThemeChange} />}
           {session ? (
             <Link
               to={staff ? "/admin/calendar" : "/account"}

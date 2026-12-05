@@ -6,7 +6,7 @@
   padding: 0.25rem;
   overflow-x: auto;
   border: 1px solid var(--border);
-  border-radius: 0.75rem;
+  border-radius: calc(0.75rem * var(--radius-scale, 1));
   background: var(--surface);
   scrollbar-width: thin;
 }
@@ -14,7 +14,7 @@
   flex: none;
   min-height: 2.75rem;
   padding: 0.6rem 1rem;
-  border-radius: 0.5rem;
+  border-radius: calc(0.5rem * var(--radius-scale, 1));
   color: var(--fg-muted);
   font-size: 0.8125rem;
   font-weight: 650;
@@ -34,7 +34,7 @@
   min-height: 33rem;
   overflow: hidden;
   border: 1px solid var(--border);
-  border-radius: 0.875rem;
+  border-radius: calc(0.875rem * var(--radius-scale, 1));
   background: var(--surface);
 }
 .pos-mobile-basket {
@@ -53,7 +53,7 @@
   min-height: 2.75rem;
   margin-bottom: 0.25rem;
   padding: 0.65rem 0.75rem;
-  border-radius: 0.5rem;
+  border-radius: calc(0.5rem * var(--radius-scale, 1));
   text-align: left;
   font-size: 0.8125rem;
   font-weight: 650;
@@ -105,7 +105,7 @@
   gap: 0.25rem;
   padding: 1rem;
   border: 1px solid var(--border);
-  border-radius: 0.75rem;
+  border-radius: calc(0.75rem * var(--radius-scale, 1));
   text-align: left;
   font-size: 0.8125rem;
   transition:
@@ -161,7 +161,7 @@
   gap: 0.75rem;
   padding: 0.75rem;
   border: 1px dashed var(--border-strong);
-  border-radius: 0.75rem;
+  border-radius: calc(0.75rem * var(--radius-scale, 1));
   text-align: left;
   font-size: 0.8125rem;
 }
@@ -264,7 +264,7 @@
 .pos-keypad button {
   min-height: 3.75rem;
   border: 1px solid var(--border);
-  border-radius: 0.625rem;
+  border-radius: calc(0.625rem * var(--radius-scale, 1));
   background: var(--bg);
   font-size: 1.25rem;
   font-weight: 650;
@@ -280,7 +280,7 @@
   gap: 1rem;
   padding: 0.75rem;
   text-align: left;
-  border-radius: 0.5rem;
+  border-radius: calc(0.5rem * var(--radius-scale, 1));
 }
 .pos-client-result:hover {
   background: var(--surface-sunken);
@@ -310,7 +310,7 @@
 .commerce-transaction-group {
   overflow: hidden;
   border: 1px solid var(--border);
-  border-radius: 0.875rem;
+  border-radius: calc(0.875rem * var(--radius-scale, 1));
   background: var(--surface);
 }
 .commerce-transaction-group h3 {
@@ -357,7 +357,7 @@
 }
 .commerce-transaction-status {
   padding: 0.25rem 0.625rem;
-  border-radius: 0.375rem;
+  border-radius: calc(0.375rem * var(--radius-scale, 1));
   background: var(--accent-soft);
   color: var(--accent-soft-fg);
   font-size: 0.75rem;

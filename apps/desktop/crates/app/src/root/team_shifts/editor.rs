@@ -821,7 +821,7 @@ impl Root {
                     .flex_col()
                     .gap_1()
                     .when(copy, |row| {
-                        row.rounded_md()
+                        row.rounded(crate::theme::radius_md())
                             .border_1()
                             .border_color(theme::line())
                             .p_2()

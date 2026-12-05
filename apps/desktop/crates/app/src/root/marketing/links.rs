@@ -518,7 +518,7 @@ impl Root {
         div()
             .border_1()
             .border_color(theme::line())
-            .rounded_lg()
+            .rounded(crate::theme::radius_lg())
             .p_3()
             .flex()
             .flex_col()

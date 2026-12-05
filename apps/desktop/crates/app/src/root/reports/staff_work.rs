@@ -118,7 +118,7 @@ impl Root {
             .overflow_x_scroll()
             .border_1()
             .border_color(theme::line())
-            .rounded_md()
+            .rounded(crate::theme::radius_md())
             .child(
                 div()
                     .min_w(px(680.))

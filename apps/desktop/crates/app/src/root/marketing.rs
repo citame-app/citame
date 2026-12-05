@@ -955,6 +955,7 @@ impl Root {
                 .child(
                     div()
                         .text_xl()
+                        .font_family(crate::theme::display_font())
                         .font_weight(FontWeight::BOLD)
                         .child(self.t(Key::CloudMarketing)),
                 )
@@ -1156,7 +1157,7 @@ impl Root {
                     .flex_col()
                     .gap_1()
                     .p_2()
-                    .rounded_md()
+                    .rounded(crate::theme::radius_md())
                     .border_1()
                     .border_color(theme::line())
                     .child(campaign.name.clone())
@@ -1274,7 +1275,7 @@ impl Root {
                                 .min_w(px(240.))
                                 .gap_2()
                                 .p_3()
-                                .rounded_md()
+                                .rounded(crate::theme::radius_md())
                                 .border_1()
                                 .border_color(theme::line())
                                 .child(
@@ -1463,7 +1464,7 @@ impl Root {
                         )));
                     body = body.child(
                         div()
-                            .rounded_md()
+                            .rounded(crate::theme::radius_md())
                             .border_1()
                             .border_color(theme::line())
                             .p_3()
@@ -1527,7 +1528,7 @@ impl Root {
             body = body.child(
                 div()
                     .p_3()
-                    .rounded_lg()
+                    .rounded(crate::theme::radius_lg())
                     .border_1()
                     .border_color(theme::accent())
                     .flex()

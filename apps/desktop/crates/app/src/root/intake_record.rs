@@ -697,7 +697,7 @@ impl Root {
                                 .gap_2()
                                 .border_1()
                                 .border_color(theme::line())
-                                .rounded_md()
+                                .rounded(crate::theme::radius_md())
                                 .p_2()
                                 .child(
                                     div()
@@ -842,7 +842,7 @@ impl Root {
                     .p_2()
                     .border_1()
                     .border_color(theme::line())
-                    .rounded_md()
+                    .rounded(crate::theme::radius_md())
                     .child(
                         div()
                             .font_weight(FontWeight::SEMIBOLD)
@@ -964,7 +964,7 @@ impl Root {
                         .p_2()
                         .border_1()
                         .border_color(theme::line())
-                        .rounded_md()
+                        .rounded(crate::theme::radius_md())
                         .child(form.definition.title.clone())
                         .when(form.definition.allow_team_responses && online, |row| {
                             row.child(

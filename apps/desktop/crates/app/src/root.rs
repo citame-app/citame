@@ -503,6 +503,7 @@ impl Root {
         let start_date = config.start_date;
         let start_view = config.start_view.clone();
         let svc = Services::open(config).expect("open the local database");
+        apply_saved_theme(&svc.store);
         let tz = calendar::salon_tz(&svc.store).unwrap_or(Tz::UTC);
         let pending_local_today =
             start_date.is_none() && svc.store.salon_settings().ok().flatten().is_none();
@@ -953,6 +954,7 @@ impl Root {
         // Capture the version before reading the view. A sync commit during the reads must
         // still trigger a refresh on the next tick.
         self.data_version = self.svc.store.data_version().ok();
+        apply_saved_theme(&self.svc.store);
         let Ok(access) = self.svc.store.refresh_reviewed_calendar_access() else {
             self.calendar_access_unreadable = true;
             self.calendar_read_failed = true;
@@ -1974,7 +1976,7 @@ impl Root {
             .justify_center()
             .h(px(34.))
             .px_3()
-            .rounded_md()
+            .rounded(crate::theme::radius_md())
             .border_1()
             .border_color(border)
             .bg(bg)
@@ -2072,13 +2074,14 @@ impl Root {
                     .flex()
                     .flex_col()
                     .gap_3()
-                    .rounded_lg()
+                    .rounded(crate::theme::radius_lg())
                     .border_1()
                     .border_color(theme::line())
                     .bg(theme::panel())
                     .child(
                         div()
                             .text_xl()
+                            .font_family(crate::theme::display_font())
                             .font_weight(FontWeight::BOLD)
                             .text_color(theme::accent())
                             .child(t(Key::AppTitle)),
@@ -2282,6 +2285,7 @@ impl Root {
             .child(
                 div()
                     .text_lg()
+                    .font_family(theme::display_font())
                     .font_weight(FontWeight::BOLD)
                     .text_color(theme::accent())
                     .mr_2()
@@ -2456,19 +2460,21 @@ impl Root {
                 })
                 .focus(|style| style.border_color(theme::accent())),
             )
-            .child(
-                nav(self.button(
-                    "toggle-theme",
-                    self.t(if theme::is_dark() {
-                        Key::ThemeLight
-                    } else {
-                        Key::ThemeDark
-                    }),
-                    Kind::Ghost,
-                    cx.listener(|this, _, _, cx| this.set_theme(!theme::is_dark(), cx)),
-                ))
-                .text_color(theme::muted()),
-            )
+            .when(theme::can_toggle(), |d| {
+                d.child(
+                    nav(self.button(
+                        "toggle-theme",
+                        self.t(if theme::is_dark() {
+                            Key::ThemeLight
+                        } else {
+                            Key::ThemeDark
+                        }),
+                        Kind::Ghost,
+                        cx.listener(|this, _, _, cx| this.set_theme(!theme::is_dark(), cx)),
+                    ))
+                    .text_color(theme::muted()),
+                )
+            })
             .when(!self.svc.config.api_url_locked, |d| {
                 d.child(
                     nav(self.button(
@@ -2627,7 +2633,7 @@ impl Root {
             .px_2()
             .py_1()
             .overflow_hidden()
-            .rounded_md()
+            .rounded(crate::theme::radius_md())
             .border_l_4()
             .border_color(edge)
             .bg(bg)
@@ -2875,7 +2881,7 @@ impl Root {
                             .mt(px(-9.))
                             .right(px(2.))
                             .px_1()
-                            .rounded_sm()
+                            .rounded(crate::theme::radius_sm())
                             .bg(theme::conflict_fg())
                             .text_color(theme::conflict_bg())
                             .text_xs()
@@ -3351,7 +3357,7 @@ impl Root {
                     .flex()
                     .flex_col()
                     .gap_3()
-                    .rounded_lg()
+                    .rounded(crate::theme::radius_lg())
                     .border_1()
                     .border_color(theme::line())
                     .bg(theme::panel())
@@ -3741,7 +3747,7 @@ impl Root {
                 .flex_col()
                 .gap_2()
                 .p_3()
-                .rounded_lg()
+                .rounded(crate::theme::radius_lg())
                 .border_1()
                 .border_color(theme::line())
                 .bg(theme::bg())
@@ -3887,6 +3893,7 @@ impl Root {
                     div()
                         .flex_none()
                         .text_xl()
+                        .font_family(crate::theme::display_font())
                         .font_weight(FontWeight::BOLD)
                         .child(self.t(Key::NewAppointment)),
                 )
@@ -3959,7 +3966,7 @@ impl Root {
             .min_h(px(44.))
             .px_2()
             .py_1()
-            .rounded_md()
+            .rounded(crate::theme::radius_md())
             .border_1()
             .border_color(if selected {
                 theme::accent()
@@ -4741,7 +4748,7 @@ impl Root {
                 .flex_col()
                 .gap_2()
                 .p_3()
-                .rounded_md()
+                .rounded(crate::theme::radius_md())
                 .border_1()
                 .border_color(theme::conflict_fg())
                 .bg(theme::conflict_bg())
@@ -5260,6 +5267,12 @@ impl Root {
     }
 }
 
+/// The theme chosen on the web travels with the replica, so it also applies offline.
+fn apply_saved_theme(store: &sob_core::store::Store) {
+    let saved = store.get_meta(sob_core::sync::THEME_META).ok().flatten();
+    theme::set_theme(saved.as_deref().unwrap_or(theme::DEFAULT_ID));
+}
+
 impl Render for Root {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         if let Some(field) = self.pending_focus.take() {
@@ -5479,8 +5492,10 @@ impl Render for Root {
                 }
             }
         };
+        window.set_rem_size(theme::base_size());
         div()
             .size_full()
+            .font_family(theme::text_font())
             .track_focus(&self.focus)
             .flex()
             .flex_col()
@@ -6108,6 +6123,29 @@ mod tests {
                 else { assert!(root.date == before || root.date == after, "first synced catalog should open local today"); }
             }).unwrap();
         }
+    }
+
+    #[gpui::test]
+    async fn the_synced_theme_applies_on_reload_and_hides_the_light_switch(
+        cx: &mut TestAppContext,
+    ) {
+        let (_d, win) = open(cx);
+        win.update(cx, |root, _, cx| {
+            root.svc
+                .store
+                .set_meta(sob_core::sync::THEME_META, "medianoche")
+                .unwrap();
+            root.reload(cx);
+            assert_eq!(theme::active().id, "medianoche");
+            assert!(theme::is_dark() && !theme::can_toggle());
+            root.svc
+                .store
+                .set_meta(sob_core::sync::THEME_META, theme::DEFAULT_ID)
+                .unwrap();
+            root.reload(cx);
+            assert!(theme::can_toggle());
+        })
+        .unwrap();
     }
 
     #[gpui::test]

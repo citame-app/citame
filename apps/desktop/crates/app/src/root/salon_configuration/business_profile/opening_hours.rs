@@ -245,7 +245,7 @@ impl Root {
                     .gap_2()
                     .border_1()
                     .border_color(theme::line())
-                    .rounded_md()
+                    .rounded(crate::theme::radius_md())
                     .p_2()
                     .child(div().text_sm().child(self.t(Key::OpeningDate)))
                     .child(entry.date.clone())

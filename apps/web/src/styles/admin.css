@@ -78,7 +78,7 @@ main[data-area="admin"] {
 /* Controls share the calendar's 44px targets, compact labels and restrained corners. */
 :root:has(main[data-area="admin"]) :is(.btn, .app-tabs [role="tab"]) {
   min-height: 2.75rem;
-  border-radius: 0.625rem;
+  border-radius: calc(0.625rem * var(--radius-scale, 1));
   font-size: 0.8125rem;
   font-weight: 650;
 }
@@ -93,7 +93,7 @@ main[data-area="admin"] {
 
 :root:has(main[data-area="admin"])
   :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea) {
-  border-radius: 0.625rem;
+  border-radius: calc(0.625rem * var(--radius-scale, 1));
 }
 
 :root:has(main[data-area="admin"]) :is(input, select, textarea, button, a):focus-visible {
@@ -113,13 +113,13 @@ main[data-area="admin"] {
 .admin-shell .app-tabs {
   gap: 0.25rem;
   padding: 0.25rem;
-  border-radius: 0.75rem;
+  border-radius: calc(0.75rem * var(--radius-scale, 1));
   background: var(--surface);
 }
 
 .admin-shell .app-tabs [role="tab"] {
   flex: none;
-  border-radius: 0.5rem;
+  border-radius: calc(0.5rem * var(--radius-scale, 1));
   padding-right: 1rem;
   padding-left: 1rem;
 }
@@ -135,13 +135,13 @@ main[data-area="admin"] {
 }
 
 .admin-shell .section-index a {
-  border-radius: 0.625rem;
+  border-radius: calc(0.625rem * var(--radius-scale, 1));
   font-size: 0.8125rem;
 }
 
 .admin-shell :is(section, form, details, ul, li, article, fieldset, figure, div).border.bg-surface {
   border-color: var(--border);
-  border-radius: 0.875rem;
+  border-radius: calc(0.875rem * var(--radius-scale, 1));
   box-shadow: none;
 }
 
@@ -161,23 +161,23 @@ main[data-area="admin"] {
 .admin-shell .reports-toolbar fieldset {
   gap: 0.25rem;
   padding: 0.25rem;
-  border-radius: 0.75rem;
+  border-radius: calc(0.75rem * var(--radius-scale, 1));
 }
 
 .admin-shell .reports-toolbar fieldset > span > span {
-  border-radius: 0.5rem;
+  border-radius: calc(0.5rem * var(--radius-scale, 1));
   font-size: 0.8125rem;
   font-weight: 650;
 }
 
 .admin-shell .empty-state {
-  border-radius: 0.875rem;
+  border-radius: calc(0.875rem * var(--radius-scale, 1));
 }
 
 .admin-shell .settings-editor > section {
   padding: 1.25rem;
   border: 1px solid var(--border);
-  border-radius: 0.875rem;
+  border-radius: calc(0.875rem * var(--radius-scale, 1));
   background: var(--surface);
 }
 
@@ -191,7 +191,7 @@ main[data-area="admin"] {
   }
 
   .admin-shell .admin-sidebar {
-    background: #222326;
+    background: var(--rail);
   }
 
   .admin-shell .admin-sidebar nav {
@@ -208,13 +208,13 @@ main[data-area="admin"] {
     justify-content: center;
     min-height: 2.75rem;
     padding: 0;
-    border-radius: 0.625rem;
-    color: #ced0d1;
+    border-radius: calc(0.625rem * var(--radius-scale, 1));
+    color: var(--rail-fg);
   }
 
   .admin-shell .admin-sidebar nav > a:hover {
-    background: #343539;
-    color: white;
+    background: var(--rail-active);
+    color: var(--rail-fg);
   }
 
   .admin-shell .admin-sidebar nav > a[aria-current="page"] {
@@ -233,8 +233,8 @@ main[data-area="admin"] {
     display: grid;
     height: 5.25rem;
     place-items: center;
-    background: #222326;
-    color: white;
+    background: var(--rail);
+    color: var(--rail-fg);
     font-size: 2rem;
     font-weight: 850;
     letter-spacing: -0.1em;
@@ -308,7 +308,7 @@ main[data-area="admin"] {
   min-width: 0;
   padding: 0.5rem;
   border: 1px solid var(--border);
-  border-radius: 0.875rem;
+  border-radius: calc(0.875rem * var(--radius-scale, 1));
   background: var(--surface);
   align-self: start;
 }
@@ -323,7 +323,7 @@ main[data-area="admin"] {
   text-align: left;
   font-size: 0.8125rem;
   font-weight: 650;
-  border-radius: 0.5rem;
+  border-radius: calc(0.5rem * var(--radius-scale, 1));
   overflow-wrap: anywhere;
 }
 .catalog-directory-categories :is(button, .settings-section-link):hover {
@@ -358,7 +358,7 @@ main[data-area="admin"] {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   border: 1px solid var(--border);
-  border-radius: 0.875rem;
+  border-radius: calc(0.875rem * var(--radius-scale, 1));
   background: var(--surface);
   padding: 1.25rem;
   gap: 1rem;
@@ -393,7 +393,7 @@ main[data-area="admin"] {
   overflow-y: auto;
   padding: 1rem;
   border: 1px solid var(--border);
-  border-radius: 0.875rem;
+  border-radius: calc(0.875rem * var(--radius-scale, 1));
   background: var(--surface);
   scrollbar-width: thin;
 }
@@ -407,7 +407,7 @@ main[data-area="admin"] {
   min-height: 4.5rem;
   padding: 0.75rem 0.5rem;
   border-bottom: 1px solid var(--border);
-  border-radius: 0.5rem;
+  border-radius: calc(0.5rem * var(--radius-scale, 1));
 }
 .client-directory a:hover,
 .client-directory a[aria-current="page"] {
@@ -448,7 +448,7 @@ main[data-area="admin"] {
   padding: 1.5rem;
   text-align: left;
   border: 1px solid var(--border);
-  border-radius: 0.875rem;
+  border-radius: calc(0.875rem * var(--radius-scale, 1));
   background: var(--surface);
   transition:
     background-color 120ms,
@@ -496,7 +496,7 @@ main[data-area="admin"] {
   min-width: 0;
   padding: 1.25rem;
   border: 1px solid var(--border);
-  border-radius: 0.875rem;
+  border-radius: calc(0.875rem * var(--radius-scale, 1));
   background: var(--surface);
 }
 .care-alert {
@@ -505,7 +505,7 @@ main[data-area="admin"] {
   padding: 1rem 1.25rem;
   border: 1px solid color-mix(in srgb, var(--danger-fg) 35%, transparent);
   border-left-width: 4px;
-  border-radius: 0.875rem;
+  border-radius: calc(0.875rem * var(--radius-scale, 1));
   background: var(--danger-soft);
   color: var(--danger-fg);
 }
@@ -540,7 +540,7 @@ main[data-area="admin"] {
   width: 100%;
   padding: 0.75rem 0.875rem;
   border: 1px solid var(--border);
-  border-radius: 0.75rem;
+  border-radius: calc(0.75rem * var(--radius-scale, 1));
   background: var(--surface);
   text-align: left;
 }

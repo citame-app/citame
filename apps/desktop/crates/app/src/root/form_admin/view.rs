@@ -148,7 +148,7 @@ impl Root {
                     .justify_between()
                     .gap_2()
                     .border_1()
-                    .rounded_md()
+                    .rounded(crate::theme::radius_md())
                     .border_color(theme::line())
                     .p_2()
                     .child(
@@ -509,7 +509,7 @@ impl Root {
             .flex_col()
             .gap_2()
             .p_3()
-            .rounded_md()
+            .rounded(crate::theme::radius_md())
             .border_1()
             .border_color(theme::line())
             .child(
@@ -753,7 +753,7 @@ impl Root {
             .flex()
             .flex_col()
             .gap_1()
-            .rounded_md()
+            .rounded(crate::theme::radius_md())
             .border_1()
             .border_color(theme::line())
             .p_2()

@@ -1,5 +1,10 @@
-import type { UpdateProfileRequest } from "@sob/contracts";
-import { clientProfile, type Database, user } from "@sob/db";
+import {
+  type Appearance,
+  DEFAULT_THEME_ID,
+  findTheme,
+  type UpdateProfileRequest,
+} from "@sob/contracts";
+import { clientProfile, type Database, user, userAppearance } from "@sob/db";
 import { eq } from "drizzle-orm";
 import type { Principal } from "../../auth/principal";
 import { DomainError } from "../../errors";
@@ -42,4 +47,27 @@ export async function updateProfile(
       }
     }
   });
+}
+
+/** A theme that no longer ships falls back to the default instead of breaking the page. */
+export async function getAppearance(db: Database, principal: Principal): Promise<Appearance> {
+  const [row] = await db
+    .select({ themeId: userAppearance.themeId })
+    .from(userAppearance)
+    .where(eq(userAppearance.userId, principal.userId));
+  return { themeId: findTheme(row?.themeId)?.id ?? DEFAULT_THEME_ID };
+}
+
+export async function saveAppearance(
+  db: Database,
+  principal: Principal,
+  { themeId }: Appearance,
+): Promise<void> {
+  await db
+    .insert(userAppearance)
+    .values({ userId: principal.userId, themeId })
+    .onConflictDoUpdate({
+      target: userAppearance.userId,
+      set: { themeId, updatedAt: new Date() },
+    });
 }

@@ -13,6 +13,7 @@ struct Scripted {
     push_attempts: Mutex<Vec<Instant>>,
     pulls: AtomicUsize,
     cursor_after: i64,
+    theme: Mutex<Option<String>>,
 }
 
 impl Scripted {
@@ -22,6 +23,7 @@ impl Scripted {
             push_attempts: Mutex::new(Vec::new()),
             pulls: 0.into(),
             cursor_after: 5,
+            theme: Mutex::new(None),
         })
     }
     fn failing(e: TransportError) -> Arc<Self> {
@@ -35,6 +37,9 @@ impl Scripted {
 }
 
 impl Transport for Scripted {
+    fn appearance(&self) -> Option<String> {
+        self.theme.lock().unwrap().clone()
+    }
     fn push(&self, req: &PushRequest) -> Result<PushResponse, TransportError> {
         self.push_attempts.lock().unwrap().push(Instant::now());
         if let Some(e) = self.fail_with.lock().unwrap().clone() {
@@ -248,4 +253,19 @@ fn the_worker_syncs_on_start_on_wake_and_stops_cleanly() {
         t.pulls.load(Ordering::SeqCst) > pulls_before
     });
     runner.stop();
+}
+
+#[test]
+fn the_chosen_theme_is_kept_for_offline_use() {
+    let cloud = Scripted::healthy();
+    *cloud.theme.lock().unwrap() = Some("medianoche".into());
+    let (mut core, _status) = core_with(cloud.clone(), 0);
+    core.run_cycle();
+    let saved = |core: &RunnerCore| core.store.get_meta(sync::THEME_META).unwrap();
+    assert_eq!(saved(&core).as_deref(), Some("medianoche"));
+
+    // A server that cannot answer keeps the last choice.
+    *cloud.theme.lock().unwrap() = None;
+    core.run_cycle();
+    assert_eq!(saved(&core).as_deref(), Some("medianoche"));
 }

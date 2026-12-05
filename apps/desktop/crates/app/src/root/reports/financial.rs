@@ -77,7 +77,7 @@ impl Root {
                         div()
                             .flex_1()
                             .min_w(px(180.))
-                            .rounded_md()
+                            .rounded(crate::theme::radius_md())
                             .border_1()
                             .border_color(theme::line())
                             .p_3()
@@ -306,7 +306,7 @@ impl Root {
                         .gap_2()
                         .children(forecast.totals.iter().map(|total| {
                             div()
-                                .rounded_md()
+                                .rounded(crate::theme::radius_md())
                                 .border_1()
                                 .border_color(theme::line())
                                 .p_2()
@@ -322,7 +322,7 @@ impl Root {
                         }))
                         .child(
                             div()
-                                .rounded_md()
+                                .rounded(crate::theme::radius_md())
                                 .border_1()
                                 .border_color(theme::line())
                                 .p_2()
@@ -440,7 +440,7 @@ impl Root {
         values: [(Key, String); N],
     ) -> gpui::Div {
         div()
-            .rounded_md()
+            .rounded(crate::theme::radius_md())
             .border_1()
             .border_color(theme::line())
             .p_3()

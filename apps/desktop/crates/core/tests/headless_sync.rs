@@ -9314,3 +9314,30 @@ fn a_stale_cancellation_is_merged_with_a_note_written_on_another_device() {
     assert_eq!(seen.status, AppointmentStatus::Cancelled);
     assert_eq!(seen.notes.as_deref(), Some("Written on the web"));
 }
+
+#[test]
+#[ignore = "needs the real API, Postgres and Valkey (see README)"]
+fn the_theme_chosen_on_the_web_reaches_the_native_replica() {
+    let device = Device::sign_in();
+    let choose = |theme: &str| {
+        ureq::put(&format!("{}/me/appearance", device.base))
+            .header("Cookie", &device.cookie)
+            .header("Content-Type", "application/json")
+            .send(json!({ "themeId": theme }).to_string())
+            .unwrap();
+    };
+    choose("medianoche");
+    assert_eq!(device.transport.appearance().as_deref(), Some("medianoche"));
+
+    // The same path the app runs: a sync cycle keeps the choice in the replica.
+    let store = Store::open(&device.path).unwrap();
+    let status: SharedStatus = Default::default();
+    let mut core = RunnerCore::new(store, device.transport.clone(), status);
+    core.run_cycle();
+    let saved = Store::open(&device.path)
+        .unwrap()
+        .get_meta(sync::THEME_META)
+        .unwrap();
+    choose("citame");
+    assert_eq!(saved.as_deref(), Some("medianoche"));
+}

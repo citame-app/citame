@@ -6,6 +6,9 @@
 @import "./calendar.css";
 @import "./admin.css";
 @import "./commerce.css";
+@import "@fontsource-variable/inter/wght.css";
+@import "@fontsource-variable/playfair-display/wght.css";
+@import "./themes.css";
 
 /* Snapshot only the workspace. The navigation rails, header and fixed controls stay live. */
 @media (prefers-reduced-motion: no-preference) {

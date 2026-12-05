@@ -356,7 +356,7 @@ impl Root {
                 .join(", ");
             div()
                 .p_3()
-                .rounded_md()
+                .rounded(crate::theme::radius_md())
                 .bg(theme::bg())
                 .flex()
                 .flex_col()

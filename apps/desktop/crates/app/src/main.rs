@@ -134,6 +134,9 @@ fn main() {
     let application = gpui_kit::platform::application();
     application.run(move |cx: &mut App| {
         install_menus(config.locale, cx);
+        if let Err(error) = cx.text_system().add_fonts(theme::fonts()) {
+            eprintln!("could not load the theme fonts: {error}");
+        }
         let bounds = Bounds::centered(None, size(px(1280.), px(800.)), cx);
         let title = t(config.locale, Key::AppTitle);
         // The front desk keeps Citame as its main window: on a Mac it opens zoomed to the screen.

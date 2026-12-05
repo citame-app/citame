@@ -94,7 +94,7 @@ impl Root {
             .flex_col()
             .gap_1()
             .p_3()
-            .rounded_md()
+            .rounded(crate::theme::radius_md())
             .border_1()
             .border_color(theme::line())
             .bg(theme::accent_soft())

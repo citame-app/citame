@@ -24,6 +24,10 @@
   --accent-soft: #f6e8ea;
   --accent-soft-fg: #743143;
   --ring: #8f3c50;
+  --rail: #222326;
+  --rail-fg: #ced0d1;
+  --rail-muted: #ced0d1;
+  --rail-active: #343539;
 
   --danger-soft: #fce8e6;
   --danger-fg: #8c1d18;
@@ -58,6 +62,10 @@
     --accent-soft: #3a2430;
     --accent-soft-fg: #f3c9d6;
     --ring: #e0a0b6;
+    --rail: #222326;
+    --rail-fg: #ced0d1;
+    --rail-muted: #ced0d1;
+    --rail-active: #343539;
 
     --danger-soft: #43211f;
     --danger-fg: #ffb4ab;
@@ -92,6 +100,10 @@
   --accent-soft: #3a2430;
   --accent-soft-fg: #f3c9d6;
   --ring: #e0a0b6;
+  --rail: #222326;
+  --rail-fg: #ced0d1;
+  --rail-muted: #ced0d1;
+  --rail-active: #343539;
 
   --danger-soft: #43211f;
   --danger-fg: #ffb4ab;

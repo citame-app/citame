@@ -322,7 +322,7 @@ impl Root {
                     .unwrap_or_else(|| self.t(Key::TimeOff));
                 Some(
                     div()
-                        .rounded_md()
+                        .rounded(crate::theme::radius_md())
                         .px_2()
                         .py_1()
                         .bg(theme::line_soft())

@@ -217,7 +217,7 @@ impl Root {
                 .flex()
                 .items_center()
                 .justify_center()
-                .rounded_md()
+                .rounded(crate::theme::radius_md())
                 .bg(theme::panel())
                 .border_1()
                 .border_color(theme::accent())

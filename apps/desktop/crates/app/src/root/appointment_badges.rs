@@ -142,7 +142,7 @@ impl Render for BadgeTooltip {
         div()
             .px_2()
             .py_1()
-            .rounded_md()
+            .rounded(crate::theme::radius_md())
             .border_1()
             .border_color(theme::line())
             .bg(theme::panel())

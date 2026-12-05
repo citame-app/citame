@@ -18,6 +18,8 @@ export const meResponseSchema = z.object({
   clientId: idSchema.nullable(),
   /** Phone on the booking profile; null for accounts without one. */
   phone: z.string().nullable(),
+  /** The chosen theme, so the first paint already uses it. */
+  themeId: z.string().optional(),
 });
 export type MeResponse = z.infer<typeof meResponseSchema>;
 

@@ -401,7 +401,7 @@ impl Root {
                             .flex_col()
                             .gap_2()
                             .p_3()
-                            .rounded_md()
+                            .rounded(crate::theme::radius_md())
                             .border_1()
                             .border_color(theme::line())
                             .child(match block {
@@ -576,7 +576,7 @@ impl Root {
                         .child(preview_message(text)),
                     EmailBlock::Booking { label } => div().flex().child(
                         div()
-                            .rounded_md()
+                            .rounded(crate::theme::radius_md())
                             .px_3()
                             .py_2()
                             .border_1()

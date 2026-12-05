@@ -15,6 +15,8 @@ pub const PUSH_BATCH: usize = 100;
 // Leave headroom below the server's default one-MiB request limit.
 const PUSH_JSON_BYTES: usize = 900 * 1024;
 pub const PULL_PAGE: u32 = 200;
+/// Replica key of the theme the signed-in person chose.
+pub const THEME_META: &str = "appearance_theme";
 pub type CatalogColors = BTreeMap<String, String>;
 pub(crate) const CATALOG_COLORS_CACHED: &str = "catalog_colors_cached";
 
@@ -57,6 +59,11 @@ pub struct CatalogueSnapshots {
 pub trait Transport: Send + Sync {
     fn push(&self, request: &PushRequest) -> Result<PushResponse, TransportError>;
     fn pull(&self, since: i64, limit: u32) -> Result<PullResponse, TransportError>;
+
+    /// The theme chosen by the signed-in person, when the server can say.
+    fn appearance(&self) -> Option<String> {
+        None
+    }
 
     fn owner_salon_configuration(&self) -> Option<crate::http::ReviewedSalonConfiguration> {
         None

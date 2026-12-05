@@ -49,7 +49,7 @@ impl Render for ClassificationDragLabel {
         div()
             .px_3()
             .py_2()
-            .rounded_md()
+            .rounded(crate::theme::radius_md())
             .bg(theme::accent_soft())
             .child(self.0.clone())
     }
@@ -533,7 +533,7 @@ impl Root {
             .cursor_grab()
             .px_2()
             .py_1()
-            .rounded_md()
+            .rounded(crate::theme::radius_md())
             .border_1()
             .border_color(theme::line())
             .focus(|style| style.border_color(theme::accent()))

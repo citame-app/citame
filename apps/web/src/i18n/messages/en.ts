@@ -3,6 +3,7 @@ import { accountSecurityEn } from "./account-security";
 import { accountingEn } from "./accounting";
 import { acquisitionEn } from "./acquisition";
 import { adminEn } from "./admin";
+import { appearanceEn } from "./appearance";
 import { bookingPromotionsEn } from "./booking-promotions";
 import { bookingProtectionEn } from "./booking-protection";
 import { clientCareEn } from "./client-care";
@@ -34,6 +35,7 @@ import { timingEn } from "./timing";
 import { waitlistEn } from "./waitlist";
 /** English is the source catalog: its keys define what every other catalog must provide. */
 export const en = {
+  ...appearanceEn,
   ...emailDeliveryEn,
   ...integrationsEn,
   "whatsapp.disconnectTitle": "Disconnect {phone}?",

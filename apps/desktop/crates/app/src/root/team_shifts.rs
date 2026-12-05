@@ -577,7 +577,7 @@ impl Root {
             .flex_col()
             .min_h_0()
             .min_w_0()
-            .rounded_lg()
+            .rounded(crate::theme::radius_lg())
             .border_1()
             .border_color(theme::line())
             .child(titles)
@@ -626,7 +626,7 @@ impl Root {
             })
             .children(day.absences.iter().map(|absence| {
                 div()
-                    .rounded_md()
+                    .rounded(crate::theme::radius_md())
                     .px_2()
                     .py_1()
                     .text_xs()

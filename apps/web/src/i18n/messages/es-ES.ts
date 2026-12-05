@@ -3,6 +3,7 @@ import { accountSecurityEsES } from "./account-security";
 import { accountingEsES } from "./accounting";
 import { acquisitionEsES } from "./acquisition";
 import { adminEsES } from "./admin";
+import { appearanceEs } from "./appearance";
 import { bookingPromotionsEs } from "./booking-promotions";
 import { bookingProtectionEsES } from "./booking-protection";
 import { clientCareEsES } from "./client-care";
@@ -36,6 +37,7 @@ import { waitlistEsES } from "./waitlist";
 
 /** Professional Spanish for Spain (es-ES). */
 export const esES: Record<MessageKey, string> = {
+  ...appearanceEs,
   ...emailDeliveryEs,
   ...integrationsEs,
   "whatsapp.disconnectTitle": "¿Desconectar {phone}?",

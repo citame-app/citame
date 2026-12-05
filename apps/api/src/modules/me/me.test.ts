@@ -88,3 +88,31 @@ describe("PATCH /me", () => {
     expect(meResponseSchema.parse(await ok.json()).user.name).toBe("The Owner");
   });
 });
+
+describe("/me/appearance", () => {
+  const read = async (cookie?: string) => json(t.app, "/me/appearance", "GET", undefined, cookie);
+
+  test("starts on the default theme and remembers each person's choice", async () => {
+    expect(await (await read(client.cookie)).json()).toEqual({ themeId: "citame" });
+
+    const saved = await json(
+      t.app,
+      "/me/appearance",
+      "PUT",
+      { themeId: "medianoche" },
+      client.cookie,
+    );
+    expect(saved.status).toBe(200);
+    expect(await (await read(client.cookie)).json()).toEqual({ themeId: "medianoche" });
+    expect(await (await read(owner.cookie)).json()).toEqual({ themeId: "citame" });
+
+    await json(t.app, "/me/appearance", "PUT", { themeId: "salvia" }, client.cookie);
+    expect(await (await read(client.cookie)).json()).toEqual({ themeId: "salvia" });
+  });
+
+  test("refuses unknown themes and visitors", async () => {
+    const unknown = await json(t.app, "/me/appearance", "PUT", { themeId: "x" }, client.cookie);
+    expect(unknown.status).toBe(400);
+    expect((await read()).status).toBe(401);
+  });
+});

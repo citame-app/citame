@@ -1,12 +1,14 @@
 import {
   type AdvanceInventoryNumbering,
   type ApiKeyInput,
+  type Appearance,
   type AppointmentContextUpdate,
   type AppointmentListQuery,
   adminClientSchema,
   adminServiceSchema,
   adminStaffSchema,
   apiKeyListSchema,
+  appearanceSchema,
   appointmentContextSchema,
   appointmentSchema,
   availabilityResponseSchema,
@@ -245,6 +247,7 @@ export function createEndpoints(client: ApiClient) {
       revoke: (id: string) =>
         client.delete(`/me/desktop-devices/${encodeURIComponent(id)}`, z.null()),
     },
+    saveAppearance: (choice: Appearance) => client.put("/me/appearance", choice, appearanceSchema),
     updateProfile: (request: UpdateProfileRequest) =>
       client.patch("/me", request, meResponseSchema),
     notificationPreferences: {
