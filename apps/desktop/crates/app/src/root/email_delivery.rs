@@ -346,7 +346,7 @@ impl Root {
             .id("email-delivery-scroll")
             .max_h((viewport.height - px(68.)).max(px(100.)))
             .min_h_0()
-            .flex_shrink()
+            .flex_shrink_1()
             .overflow_y_scroll()
             .flex()
             .flex_col()

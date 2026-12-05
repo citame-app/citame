@@ -10,7 +10,7 @@ impl Root {
         self.login.server.update(cx, |field, cx| {
             field.set_text(&self.svc.config.api_url, cx);
         });
-        self.login.server.read(cx).focus(window);
+        self.login.server.read(cx).handle().focus(window, cx);
         cx.notify();
     }
 

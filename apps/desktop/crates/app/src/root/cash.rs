@@ -151,7 +151,7 @@ impl Root {
         if let Some(reason) = &reason {
             subscriptions.push(cx.subscribe(reason, on_field));
         }
-        amount.read(cx).focus(window);
+        amount.read(cx).handle().focus(window, cx);
         let Overlay::Cash(RegisterDesk::Ready(view)) = &mut self.overlay else {
             return;
         };

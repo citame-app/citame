@@ -537,8 +537,8 @@ impl Root {
             .border_1()
             .border_color(theme::line())
             .focus(|style| style.border_color(theme::accent()))
-            .on_mouse_down(gpui::MouseButton::Left, move |_, window, _| {
-                focus.focus(window)
+            .on_mouse_down(gpui::MouseButton::Left, move |_, window, cx| {
+                focus.focus(window, cx)
             })
             .on_key_down(
                 cx.listener(move |root, event: &gpui::KeyDownEvent, window, cx| {

@@ -1404,7 +1404,7 @@ mod tests {
         assert!(content.bottom() < px(450.));
         assert!(warning.bottom() < table.top());
         assert!(table.bottom() > content.bottom());
-        cx.simulate_event(gpui::ScrollWheelEvent {
+        cx.simulate_event(gpui::ScrollEvent {
             position: content.center(),
             delta: gpui::ScrollDelta::Lines(gpui::point(0., -6.)),
             ..Default::default()

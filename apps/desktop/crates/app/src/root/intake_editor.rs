@@ -313,7 +313,7 @@ impl Root {
                         };
                         multiline.remaining_lines.set(remaining);
                         let line = answer_line("", "", Some(multiline), cx);
-                        line.text.read(cx).focus(window);
+                        line.text.read(cx).handle().focus(window, cx);
                         field.lines.push(line);
                     }
                     FieldChange::RemoveLine(index) => {

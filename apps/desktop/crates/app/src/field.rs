@@ -99,8 +99,12 @@ impl TextField {
         self.scroll = px(0.);
         cx.notify();
     }
-    pub fn focus(&self, window: &mut Window) {
-        window.focus(&self.focus);
+    /// An owned handle, so callers can focus the field while it is borrowed from the app.
+    pub fn handle(&self) -> FocusHandle {
+        self.focus.clone()
+    }
+    pub fn focus(&self, window: &mut Window, cx: &mut gpui::App) {
+        window.focus(&self.focus, cx);
     }
     fn selection(&self) -> Range<usize> {
         self.anchor.min(self.cursor)..self.anchor.max(self.cursor)
@@ -280,9 +284,9 @@ impl TextField {
             "enter" if self.marked.is_none() => cx.emit(FieldEvent::Submit),
             "tab" => {
                 if extend {
-                    window.focus_prev();
+                    window.focus_prev(cx);
                 } else {
-                    window.focus_next();
+                    window.focus_next(cx);
                 }
             }
             _ => return, // Printable input is delivered exactly once by the platform input handler.
@@ -406,7 +410,7 @@ impl Render for TextField {
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(|this, event: &gpui::MouseDownEvent, window, cx| {
-                    this.focus(window);
+                    this.focus(window, cx);
                     this.selecting = true;
                     let index = this.index_at(event.position);
                     this.move_cursor(index, event.modifiers.shift, cx);
@@ -514,6 +518,8 @@ impl Render for TextField {
                         let _ = line.paint(
                             point(bounds.left() - scroll, bounds.top()),
                             window.line_height(),
+                            gpui::TextAlign::Left,
+                            None,
                             window,
                             cx,
                         );
@@ -591,11 +597,17 @@ mod tests {
             })
             .unwrap();
     }
-    fn key(field: &mut TextField, key: &str, window: &mut Window, cx: &mut Context<TextField>) {
+    fn key(
+        field: &mut TextField,
+        key: &'static str,
+        window: &mut Window,
+        cx: &mut Context<TextField>,
+    ) {
         field.key_down(
             &KeyDownEvent {
                 keystroke: Keystroke::parse(key).unwrap(),
                 is_held: false,
+                prefer_character_input: false,
             },
             window,
             cx,
@@ -669,7 +681,7 @@ mod tests {
     ) {
         let window = cx.add_window(|window, cx| {
             let field = TextField::new("Name", false, cx);
-            field.focus(window);
+            field.focus(window, cx);
             field
         });
         cx.run_until_parked();

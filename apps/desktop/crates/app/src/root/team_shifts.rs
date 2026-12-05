@@ -737,7 +737,7 @@ mod tests {
             .expect("professional name");
         let cell = cx.debug_bounds("team-shifts-cell-0-1").expect("shift cell");
         let scroll = |cx: &mut gpui::VisualTestContext, delta| {
-            cx.simulate_event(gpui::ScrollWheelEvent {
+            cx.simulate_event(gpui::ScrollEvent {
                 position: cell.center(),
                 delta: gpui::ScrollDelta::Lines(delta),
                 ..Default::default()

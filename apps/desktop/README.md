@@ -6,12 +6,11 @@ Offline-first front-desk client in Rust: a GPUI app over a GUI-free core crate. 
 apps/desktop
   crates/core   sob-core: SQLite store + outbox, sync engine, runner, HTTP/SSE, auth, calendar model, i18n
   crates/app    sob-desktop: GPUI shell (login, day/week/month/list calendar, booking, conflicts, sync status, light/dark theme)
-  vendor/xattr  one-line patch so gpui compiles on current Linux toolchains (see the ADR)
 ```
 
 ## Build and run
 
-The workspace pins Rust 1.98.1. macOS builds require Xcode with the Metal compiler. The core needs only a C compiler (bundled SQLite). The GPUI crate also needs the Linux graphics stack: Wayland or X11 client libraries, `xkbcommon(-x11)`, `fontconfig`, `freetype`, a Vulkan loader, `openssl` and `zstd` headers, and `cmake`/`pkg-config`. On Debian or Ubuntu (the package list Zed documents; verified here only in the sense that all of these were already installed when the app was built and run):
+The workspace pins Rust 1.100.1. macOS builds require Xcode with the Metal compiler. The core needs only a C compiler (bundled SQLite). The GPUI crate also needs the Linux graphics stack: Wayland or X11 client libraries, `xkbcommon(-x11)`, `fontconfig`, `freetype`, a Vulkan loader, `openssl` and `zstd` headers, and `cmake`/`pkg-config`. On Debian or Ubuntu (the package list Zed documents; verified here only in the sense that all of these were already installed when the app was built and run):
 
 ```bash
 sudo apt install build-essential cmake pkg-config libasound2-dev libfontconfig-dev libwayland-dev \

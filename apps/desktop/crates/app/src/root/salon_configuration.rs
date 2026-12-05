@@ -616,7 +616,7 @@ impl Root {
             .flex_col()
             .gap_2()
             .min_h(px(0.))
-            .flex_shrink()
+            .flex_shrink_1()
             .when(editor.profile.is_some(), |view| {
                 view.child(
                     div().flex().flex_wrap().gap_2().children(
@@ -667,7 +667,7 @@ impl Root {
             .flex_col()
             .gap_2()
             .min_h(px(0.))
-            .flex_shrink()
+            .flex_shrink_1()
             .overflow_y_scroll()
             .children(LABELS.iter().zip(&editor.inputs).map(|(label, input)| {
                 div()

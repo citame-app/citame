@@ -64,7 +64,7 @@ About 95 percent are MIT, Apache-2.0 or dual-licensed MIT/Apache-2.0 (including 
 | CDLA-Permissive-2.0                                                                  | `webpki-roots`                     | Data license, permissive.                                                                                                                        |
 | `(MIT OR Apache-2.0) AND NCSA`                                                       | `libfuzzer-sys`                    | Fuzzing harness crate that appears in the lock file; whether it reaches the shipped binary was not checked (it is a test-only crate by purpose). |
 
-There is one vendored crate, `apps/desktop/vendor/xattr`, carrying a one-line compile patch ([ADR 0008](adr/0008-desktop-client.md)); its upstream license (MIT OR Apache-2.0) applies.
+No crates are vendored; the former `xattr` patch went away with [ADR 0030](adr/0030-gpui-kit-and-gpui-pre.md).
 
 ### Container images
 

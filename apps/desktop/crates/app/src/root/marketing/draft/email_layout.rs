@@ -615,7 +615,7 @@ mod tests {
         let viewport = cx.debug_bounds("marketing-body").unwrap();
         let center = cx.debug_bounds(selector).unwrap().center();
         if center.y < viewport.top() || center.y > viewport.bottom() {
-            cx.simulate_event(gpui::ScrollWheelEvent {
+            cx.simulate_event(gpui::ScrollEvent {
                 position: viewport.center(),
                 delta: gpui::ScrollDelta::Pixels(gpui::point(
                     px(0.),

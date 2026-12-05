@@ -976,7 +976,7 @@ impl Root {
                             && draft.lines.len() <= 2000
                         {
                             let line = note_field("", false, cx);
-                            line.read(cx).focus(window);
+                            line.read(cx).handle().focus(window, cx);
                             draft.lines.push(line);
                             cx.notify();
                         }

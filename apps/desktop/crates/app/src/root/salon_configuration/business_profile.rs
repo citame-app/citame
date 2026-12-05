@@ -365,7 +365,7 @@ impl Root {
             .flex_col()
             .gap_2()
             .min_h(px(0.))
-            .flex_shrink()
+            .flex_shrink_1()
             .overflow_y_scroll()
             .child(
                 div()
@@ -548,7 +548,8 @@ mod tests {
                 profile.description.lines[0]
                     .input
                     .read(cx)
-                    .focus(native_window);
+                    .handle()
+                    .focus(native_window, cx);
             })
             .unwrap();
         cx.run_until_parked();

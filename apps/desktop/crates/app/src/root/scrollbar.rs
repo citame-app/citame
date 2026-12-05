@@ -44,8 +44,8 @@ impl Scrollbar {
         let viewport = self.handle.bounds();
         let max = self.handle.max_offset();
         let (track, range) = match axis {
-            Axis::Horizontal => (viewport.size.width, max.width),
-            Axis::Vertical => (viewport.size.height, max.height),
+            Axis::Horizontal => (viewport.size.width, max.x),
+            Axis::Vertical => (viewport.size.height, max.y),
         };
         if range <= px(0.) || track <= px(0.) {
             return None;

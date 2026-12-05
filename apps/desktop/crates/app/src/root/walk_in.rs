@@ -213,7 +213,7 @@ impl Root {
         let search = cx.new(|cx| TextField::new(self.t(Key::SaleSearch), false, cx));
         // Staff start a sale by typing what was sold, so the search is ready for input.
         if let Some(window) = window {
-            search.read(cx).focus(window);
+            search.read(cx).handle().focus(window, cx);
         }
         let zero = self.amount_label(0, "EUR");
         let discount = cx.new(|cx| TextField::new(zero.clone(), false, cx));

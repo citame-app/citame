@@ -356,8 +356,7 @@ impl Root {
                 };
                 let scroll = &this.resource_calendar.horizontal_scroll;
                 let mut offset = scroll.offset();
-                offset.x =
-                    (offset.x + px(80.) * direction).clamp(-scroll.max_offset().width, px(0.));
+                offset.x = (offset.x + px(80.) * direction).clamp(-scroll.max_offset().x, px(0.));
                 scroll.set_offset(offset);
                 cx.stop_propagation();
                 cx.notify();

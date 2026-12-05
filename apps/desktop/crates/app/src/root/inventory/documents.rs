@@ -269,14 +269,10 @@ impl Panel {
         }
         self.request = None;
         self.notice = None;
-        if self.editor.take().is_some()
+        !(self.editor.take().is_some()
             || self.detail.take().is_some()
             || self.order.take().is_some()
-            || self.order_conflict.take().is_some()
-        {
-            return false;
-        }
-        true
+            || self.order_conflict.take().is_some())
     }
 
     fn list_request(&self, cx: &App) -> Request {

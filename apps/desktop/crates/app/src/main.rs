@@ -33,14 +33,14 @@ fn install_menus(locale: Locale, cx: &mut App) {
             let _ = window.update(cx, |_, window, _| window.minimize_window());
         }
     });
-    let modifier = if cfg!(target_os = "macos") {
-        "cmd"
+    let (quit, minimize) = if cfg!(target_os = "macos") {
+        ("cmd-q", "cmd-m")
     } else {
-        "ctrl"
+        ("ctrl-q", "ctrl-m")
     };
     cx.bind_keys([
-        KeyBinding::new(&format!("{modifier}-q"), Quit, None),
-        KeyBinding::new(&format!("{modifier}-m"), Minimize, None),
+        KeyBinding::new(quit, Quit, None),
+        KeyBinding::new(minimize, Minimize, None),
     ]);
     #[cfg(target_os = "macos")]
     cx.bind_keys([
@@ -50,6 +50,7 @@ fn install_menus(locale: Locale, cx: &mut App) {
     cx.set_menus(vec![
         Menu {
             name: "Citame".into(),
+            disabled: false,
             items: vec![
                 MenuItem::action(t(locale, Key::MenuHideApp), Hide),
                 MenuItem::action(t(locale, Key::MenuHideOthers), HideOthers),
@@ -60,6 +61,7 @@ fn install_menus(locale: Locale, cx: &mut App) {
         },
         Menu {
             name: t(locale, Key::MenuWindow).into(),
+            disabled: false,
             items: vec![MenuItem::action(t(locale, Key::MenuMinimize), Minimize)],
         },
     ]);
@@ -129,7 +131,7 @@ fn main() {
     #[cfg(target_os = "linux")]
     let application = linux_window::open_application();
     #[cfg(not(target_os = "linux"))]
-    let application = gpui::Application::new();
+    let application = gpui_kit::platform::application();
     application.run(move |cx: &mut App| {
         install_menus(config.locale, cx);
         let bounds = Bounds::centered(None, size(px(1280.), px(800.)), cx);
@@ -171,12 +173,12 @@ fn main() {
             linux_window::retry_on_wayland();
             panic!("open the main window: {error:#}");
         }
-        cx.on_window_closed(|cx| {
+        cx.on_window_closed(|cx, _| {
             if cx.windows().is_empty() {
                 // The X11 close callback still holds the platform client borrow.
                 // Quit on the next foreground turn after the callback releases it.
                 cx.spawn(async |cx| {
-                    let _ = cx.update(|cx| {
+                    cx.update(|cx| {
                         if cx.windows().is_empty() {
                             cx.quit();
                         }

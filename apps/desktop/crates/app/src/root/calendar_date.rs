@@ -57,7 +57,7 @@ impl Root {
             }
             _ => {}
         });
-        input.read(cx).focus(window);
+        input.read(cx).handle().focus(window, cx);
         self.overlay = Overlay::CalendarDate(DatePicker {
             month: self.date.with_day(1).unwrap_or(self.date),
             input,

@@ -130,7 +130,7 @@ impl Root {
         }
         let note = appointment.notes.as_deref().unwrap_or_default();
         let draft = Draft::new(note, note, None, cx);
-        draft.lines[0].read(cx).focus(window);
+        draft.lines[0].read(cx).handle().focus(window, cx);
         if let Overlay::Details(details) = &mut self.overlay {
             details.note_draft = Some(draft);
         }
@@ -455,7 +455,7 @@ impl Root {
                         && draft.lines.len() <= ops::APPOINTMENT_NOTES_LIMIT
                     {
                         let line = appointment_note_field("", cx);
-                        line.read(cx).focus(window);
+                        line.read(cx).handle().focus(window, cx);
                         draft.lines.push(line);
                         cx.notify();
                     }

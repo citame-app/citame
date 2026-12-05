@@ -19,6 +19,8 @@ The protocol shapes are written by hand in `model.rs` (the server's source of tr
 
 ### GPUI: `gpui = "=0.2.2"` from crates.io, not a git SHA
 
+Superseded by [ADR 0030](0030-gpui-kit-and-gpui-pre.md).
+
 PLAN.md assumed a git dependency pinned to a Zed commit. Today `gpui` is published on crates.io, so the dependency is the exact version `=0.2.2` and `Cargo.lock` (committed) pins its checksum. That is a stronger pin than a SHA (no 1 GB+ git checkout of the Zed monorepo, reproducible from the registry). Trade-off: crates.io releases lag Zed's `main`, so newer GPUI features arrive later; revisit when a needed API is missing.
 
 `gpui-component` (widget library) is not used. Its published versions track different GPUI revisions, and v1 needs only buttons, chips, one text field and a grid, which are about 150 lines here.

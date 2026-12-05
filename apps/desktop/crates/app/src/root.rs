@@ -601,7 +601,7 @@ impl Root {
             root.validate_saved(saved, cx);
             root.open_start_view(start_view.as_deref(), window, cx);
         } else if server_editor {
-            server.read(cx).focus(window);
+            server.read(cx).handle().focus(window, cx);
         }
         cx.spawn(async move |this, cx| {
             loop {
@@ -1307,7 +1307,7 @@ impl Root {
             }
         });
         // Reception usually books by name or phone first, so the search is ready for typing.
-        client_search.read(cx).focus(window);
+        client_search.read(cx).handle().focus(window, cx);
         self.overlay = Overlay::New(Box::new(NewForm {
             date: self.date,
             minutes: default_booking_minutes(self.calendar_now.with_timezone(&self.tz), self.date),
@@ -2651,7 +2651,7 @@ impl Root {
             .on_click(cx.listener(move |this, _, window, cx| {
                 if matches!(this.overlay, Overlay::None) {
                     this.open_details(&id, cx);
-                    this.focus.focus(window);
+                    this.focus.focus(window, cx);
                 }
             }))
             .child(
@@ -5263,13 +5263,13 @@ impl Root {
 impl Render for Root {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         if let Some(field) = self.pending_focus.take() {
-            field.read(cx).focus(window);
+            field.read(cx).handle().focus(window, cx);
         }
         if matches!(self.screen, Screen::Main)
             && !self.login.server_editor
             && window.focused(cx).is_none()
         {
-            self.focus.focus(window);
+            self.focus.focus(window, cx);
         }
         theme::set_dark(self.theme_override.unwrap_or(matches!(
             window.appearance(),
@@ -5507,9 +5507,9 @@ impl Render for Root {
                     ) || this.checkout_review_mut().is_some())
                 {
                     if event.keystroke.modifiers.shift {
-                        window.focus_prev();
+                        window.focus_prev(cx);
                     } else {
-                        window.focus_next();
+                        window.focus_next(cx);
                     }
                     cx.stop_propagation();
                     return;
@@ -5522,7 +5522,7 @@ impl Render for Root {
                     if !event.is_held {
                         this.dismiss_overlay(cx);
                         if matches!(this.overlay, Overlay::None) {
-                            this.focus.focus(window);
+                            this.focus.focus(window, cx);
                         }
                     }
                     cx.stop_propagation();
@@ -6328,7 +6328,7 @@ mod tests {
                 panic!("expected booking form");
             };
             assert_eq!(form.date, initial + Span::weeks(1));
-            form.client_search.read(cx).focus(window);
+            form.client_search.read(cx).handle().focus(window, cx);
         })
         .unwrap();
         cx.simulate_keystrokes(win.into(), "d w");
@@ -6357,7 +6357,13 @@ mod tests {
             assert!(root.shortcuts_close_focus.is_focused(window));
         })
         .unwrap();
-        gpui::VisualTestContext::from_window(win.into(), cx).simulate_event(gpui::KeyUpEvent {
+        let mut visual = gpui::VisualTestContext::from_window(win.into(), cx);
+        visual.simulate_event(gpui::KeyDownEvent {
+            keystroke: gpui::Keystroke::parse("enter").unwrap(),
+            is_held: false,
+            prefer_character_input: false,
+        });
+        visual.simulate_event(gpui::KeyUpEvent {
             keystroke: gpui::Keystroke::parse("enter").unwrap(),
         });
         cx.simulate_keystrokes(win.into(), "t");
@@ -6376,7 +6382,7 @@ mod tests {
             let Overlay::New(form) = &root.overlay else {
                 panic!("expected booking form");
             };
-            form.client_search.read(cx).focus(window);
+            form.client_search.read(cx).handle().focus(window, cx);
         })
         .unwrap();
         cx.simulate_keystrokes(win.into(), "escape");
@@ -6403,7 +6409,7 @@ mod tests {
         });
 
         let close = cx.debug_bounds("calendar-details-close").unwrap();
-        cx.simulate_event(gpui::ScrollWheelEvent {
+        cx.simulate_event(gpui::ScrollEvent {
             position: point,
             delta: gpui::ScrollDelta::Lines(gpui::point(0., 12.)),
             ..Default::default()
@@ -6603,7 +6609,7 @@ mod tests {
         let footer = cx.debug_bounds("new-appointment-footer").unwrap();
         assert!(list.bottom() <= footer.top());
         assert!(footer.bottom() <= panel.bottom() && panel.bottom() < px(690.));
-        cx.simulate_event(gpui::ScrollWheelEvent {
+        cx.simulate_event(gpui::ScrollEvent {
             position: list.center(),
             delta: gpui::ScrollDelta::Lines(gpui::point(0., -6.)),
             ..Default::default()
@@ -6684,7 +6690,7 @@ mod tests {
             .debug_bounds("calendar-head-0")
             .expect("professional heading");
         let hour = cx.debug_bounds("calendar-hour-12").unwrap();
-        cx.simulate_event(gpui::ScrollWheelEvent {
+        cx.simulate_event(gpui::ScrollEvent {
             position: gpui::point(px(350.), px(400.)),
             delta: gpui::ScrollDelta::Lines(gpui::point(0., -12.)),
             ..Default::default()
@@ -6700,7 +6706,7 @@ mod tests {
             after.origin.y - before.origin.y
         );
         let rail = cx.debug_bounds("calendar-hour-rail").unwrap();
-        cx.simulate_event(gpui::ScrollWheelEvent {
+        cx.simulate_event(gpui::ScrollEvent {
             position: gpui::point(rail.left() + px(10.), px(420.)),
             delta: gpui::ScrollDelta::Lines(gpui::point(0., 12.)),
             ..Default::default()
@@ -6736,8 +6742,8 @@ mod tests {
         cx.run_until_parked();
         root.update(cx, |root, _| {
             let handle = &root.vertical_scroll.handle;
-            assert!(handle.max_offset().height > px(100.));
-            assert_eq!(handle.offset().y, -handle.max_offset().height);
+            assert!(handle.max_offset().y > px(100.));
+            assert_eq!(handle.offset().y, -handle.max_offset().y);
         });
     }
 
@@ -6753,7 +6759,7 @@ mod tests {
         let before = cx.debug_bounds("calendar-head-6").expect("Sunday heading");
         let hour = cx.debug_bounds("calendar-hour-12").unwrap();
         assert!(before.right() > px(800.));
-        cx.simulate_event(gpui::ScrollWheelEvent {
+        cx.simulate_event(gpui::ScrollEvent {
             position: gpui::point(px(400.), px(400.)),
             delta: gpui::ScrollDelta::Pixels(gpui::point(px(-600.), px(0.))),
             ..Default::default()
@@ -7226,7 +7232,7 @@ mod tests {
             let (_, end) = appointment_bounds(item, root.date, root.tz);
             let first = root.visible_hours(view).0;
             let offset = px(end - first as f32 * HOUR_PX + 8.);
-            assert!(scroll.max_offset().height >= offset);
+            assert!(scroll.max_offset().y >= offset);
             scroll.set_offset(gpui::point(px(0.), -offset));
             cx.notify();
         });

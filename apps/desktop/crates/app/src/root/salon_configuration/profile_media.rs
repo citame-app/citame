@@ -686,7 +686,7 @@ mod tests {
         let scroll = cx.debug_bounds("profile-image-scroll").unwrap();
         let before = cx.debug_bounds("profile-image-back").unwrap();
         assert!(before.bottom() > scroll.bottom());
-        cx.simulate_event(gpui::ScrollWheelEvent {
+        cx.simulate_event(gpui::ScrollEvent {
             position: scroll.center(),
             delta: gpui::ScrollDelta::Lines(gpui::point(0., -100.)),
             ..Default::default()

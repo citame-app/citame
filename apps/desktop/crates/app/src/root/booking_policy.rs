@@ -392,7 +392,7 @@ impl Root {
         div()
             .id("booking-policy-scroll")
             .min_h(px(0.))
-            .flex_shrink()
+            .flex_shrink_1()
             .overflow_y_scroll()
             .flex()
             .flex_col()

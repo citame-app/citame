@@ -448,7 +448,7 @@ mod tests {
         let cell = cx
             .debug_bounds("team-calendar-open-2026-03-09-01a1d81e-0000-7000-8000-000000000001")
             .unwrap();
-        cx.simulate_event(gpui::ScrollWheelEvent {
+        cx.simulate_event(gpui::ScrollEvent {
             position: cell.center(),
             delta: gpui::ScrollDelta::Lines(gpui::point(-4., 0.)),
             ..Default::default()
@@ -498,7 +498,7 @@ mod tests {
         let viewport = cx.debug_bounds("team-calendar-rows").unwrap();
         let mut cell = cx.debug_bounds(selector).unwrap();
         if cell.bottom() > viewport.bottom() {
-            cx.simulate_event(gpui::ScrollWheelEvent {
+            cx.simulate_event(gpui::ScrollEvent {
                 position: viewport.center(),
                 delta: gpui::ScrollDelta::Pixels(gpui::point(
                     px(0.),

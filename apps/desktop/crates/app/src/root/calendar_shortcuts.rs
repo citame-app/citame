@@ -89,7 +89,7 @@ impl Root {
 
     pub(super) fn open_calendar_shortcuts(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.overlay = Overlay::CalendarShortcuts;
-        self.shortcuts_close_focus.focus(window);
+        self.shortcuts_close_focus.focus(window, cx);
         cx.notify();
     }
 
@@ -141,12 +141,12 @@ impl Root {
                     let size = handle.bounds().size;
                     let max = handle.max_offset();
                     if horizontal {
-                        offset.x = (offset.x + size.width * direction).clamp(-max.width, px(0.));
+                        offset.x = (offset.x + size.width * direction).clamp(-max.x, px(0.));
                     } else {
-                        offset.y = (offset.y + size.height * direction).clamp(-max.height, px(0.));
+                        offset.y = (offset.y + size.height * direction).clamp(-max.y, px(0.));
                     }
                     handle.set_offset(offset);
-                    self.focus.focus(window);
+                    self.focus.focus(window, cx);
                     cx.notify();
                 }
             }
@@ -226,7 +226,7 @@ impl Root {
         );
         if result.is_err() {
             self.open_details(id, cx);
-            self.focus.focus(window);
+            self.focus.focus(window, cx);
             if matches!(self.overlay, Overlay::None) {
                 self.reload(cx);
             }
@@ -260,7 +260,7 @@ impl Root {
                                 Kind::Ghost,
                                 cx.listener(|this, _, window, cx| {
                                     this.dismiss_overlay(cx);
-                                    this.focus.focus(window);
+                                    this.focus.focus(window, cx);
                                 }),
                             )
                             .track_focus(&self.shortcuts_close_focus)

@@ -10,8 +10,7 @@ use std::ops::Sub;
 use std::rc::Rc;
 
 use gpui::{
-    Bounds, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point,
-    ScrollWheelEvent,
+    Bounds, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, ScrollEvent,
 };
 use sob_core::body::render::{self as body_render, Camera, Palette, Pin};
 use sob_core::body::{BodyType, Mesh, Region, Vec3};
@@ -496,7 +495,7 @@ impl Root {
         }
     }
 
-    fn care_scroll(&mut self, event: &ScrollWheelEvent, window: &Window, cx: &mut Context<Self>) {
+    fn care_scroll(&mut self, event: &ScrollEvent, window: &Window, cx: &mut Context<Self>) {
         let delta = f32::from(event.delta.pixel_delta(px(16.)).y);
         if delta.abs() < 0.5 {
             return;
@@ -1485,7 +1484,7 @@ impl Root {
                             cx.notify();
                         }),
                     )
-                    .on_scroll_wheel(cx.listener(|root, event: &ScrollWheelEvent, window, cx| {
+                    .on_scroll(cx.listener(|root, event: &ScrollEvent, window, cx| {
                         root.care_scroll(event, window, cx)
                     })),
             )

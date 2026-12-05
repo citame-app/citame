@@ -592,7 +592,7 @@ impl Root {
         let body = div()
             .id("record-keyboard")
             .tab_group()
-            .flex().flex_col().min_h_0().flex_shrink().gap_3()
+            .flex().flex_col().min_h_0().flex_shrink_1().gap_3()
             .when(desk.subject_missing, |body| body.child(self.t(Key::RecordSubjectUnavailable)))
             .child(div().text_lg().font_weight(FontWeight::BOLD).child(self.t(Key::RecordHistory)))
             .child(div().text_sm().text_color(theme::muted()).child(desk.client_name.clone()))
@@ -603,7 +603,7 @@ impl Root {
             .when_some(desk.notice, |body, key| body.child(div().text_sm().child(self.t(key))))
             .child(
                 div().id(scroll_id).debug_selector(move || scroll_id.to_owned())
-                    .min_h_0().flex_shrink().overflow_y_scroll().child(content),
+                    .min_h_0().flex_shrink_1().overflow_y_scroll().child(content),
             )
             .when(!busy, |body| body.child(
                 div().id("record-footer").debug_selector(|| "record-footer".to_owned())
@@ -1120,6 +1120,11 @@ mod tests {
         });
         cx.run_until_parked();
         cx.simulate_keystrokes("tab");
+        cx.simulate_event(gpui::KeyDownEvent {
+            keystroke: gpui::Keystroke::parse("enter").unwrap(),
+            is_held: false,
+            prefer_character_input: false,
+        });
         cx.simulate_event(gpui::KeyUpEvent {
             keystroke: gpui::Keystroke::parse("enter").unwrap(),
         });

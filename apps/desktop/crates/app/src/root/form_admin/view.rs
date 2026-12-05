@@ -71,7 +71,7 @@ impl Root {
                         .id(scroll_id)
                         .debug_selector(move || scroll_id.to_owned())
                         .min_h(px(0.))
-                        .flex_shrink()
+                        .flex_shrink_1()
                         .overflow_y_scroll()
                         .child(content),
                 )
