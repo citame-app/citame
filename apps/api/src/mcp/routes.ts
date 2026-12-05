@@ -6,6 +6,8 @@ import { isManagementScope, MCP_SCOPES } from "@sob/contracts";
 import { Hono, type MiddlewareHandler } from "hono";
 import type { AppDeps } from "../app";
 import type { Auth } from "../auth/auth";
+import { apiKeyFrom, verifyApiKey } from "../integrations/keys";
+import { registerIntegrationTools, VOICE_INSTRUCTIONS } from "../integrations/mcp-tools";
 import { createManagementRouter, registerManagementTools } from "./management";
 import { registerTools } from "./tools";
 import { BearerError, createTokenVerifier } from "./verify";
@@ -80,23 +82,34 @@ export function mcpRoutes(deps: AppDeps, auth: Auth) {
 
   app.all("/", async (c) => {
     c.header("Cache-Control", "no-store");
-    let identity: Awaited<ReturnType<typeof verifier.verify>>;
-    try {
-      identity = await verifier.verify(c.req.header("authorization"));
-      if (
-        !identity.scopes.some(
-          (s) => s.startsWith("mcp:") || s === "schedule:read" || isManagementScope(s),
-        )
-      ) {
-        throw new BearerError("insufficient_scope", "The token carries no MCP scope");
-      }
-    } catch (error) {
-      if (!(error instanceof BearerError)) throw error;
-      const status = error.code === "insufficient_scope" ? 403 : 401;
-      return c.json({ error: error.code, error_description: error.message }, status, {
-        "WWW-Authenticate": challenge(metadataUrl, error),
+    // Voice platforms (Vapi, xAI) send a static key instead of signing a person in.
+    const secret = apiKeyFrom(c.req.header("authorization"));
+    const key = secret ? await verifyApiKey(db, secret, now()) : null;
+    if (secret && !key)
+      return c.json({ error: "invalid_token", error_description: "Unknown or revoked key" }, 401, {
+        "WWW-Authenticate": challenge(
+          metadataUrl,
+          new BearerError("invalid_token", "Unknown or revoked key"),
+        ),
       });
-    }
+    let identity: Awaited<ReturnType<typeof verifier.verify>> | null = null;
+    if (!key)
+      try {
+        identity = await verifier.verify(c.req.header("authorization"));
+        if (
+          !identity.scopes.some(
+            (s) => s.startsWith("mcp:") || s === "schedule:read" || isManagementScope(s),
+          )
+        ) {
+          throw new BearerError("insufficient_scope", "The token carries no MCP scope");
+        }
+      } catch (error) {
+        if (!(error instanceof BearerError)) throw error;
+        const status = error.code === "insufficient_scope" ? 403 : 401;
+        return c.json({ error: error.code, error_description: error.message }, status, {
+          "WWW-Authenticate": challenge(metadataUrl, error),
+        });
+      }
 
     if (c.req.method !== "POST") {
       return c.json({ error: "method_not_allowed" }, 405, { Allow: "POST" });
@@ -126,18 +139,27 @@ export function mcpRoutes(deps: AppDeps, auth: Auth) {
 
     const server = new McpServer(
       { name: "sisters-of-beauty", version: "1.0.0" },
-      { instructions: INSTRUCTIONS },
+      { instructions: key ? VOICE_INSTRUCTIONS : INSTRUCTIONS },
     );
-    const context = {
-      db,
-      principal: identity.principal,
-      scopes: identity.scopes,
-      now,
-      onBooking: (outcome: string) => metrics?.booking.inc({ source: "mcp", outcome }),
-      via: { channel: "mcp" as const, clientId: identity.clientId },
-    };
-    registerTools(server, context);
-    registerManagementTools(server, context, management);
+    if (key) {
+      registerIntegrationTools(server, {
+        db,
+        key,
+        now: now(),
+        caller: c.req.header("x-customer-number"),
+      });
+    } else if (identity) {
+      const context = {
+        db,
+        principal: identity.principal,
+        scopes: identity.scopes,
+        now,
+        onBooking: (outcome: string) => metrics?.booking.inc({ source: "mcp", outcome }),
+        via: { channel: "mcp" as const, clientId: identity.clientId },
+      };
+      registerTools(server, context);
+      registerManagementTools(server, context, management);
+    }
     const transport = new WebStandardStreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
       enableJsonResponse: true,
@@ -149,8 +171,8 @@ export function mcpRoutes(deps: AppDeps, auth: Auth) {
         parsedBody,
         authInfo: {
           token: "redacted",
-          clientId: identity.clientId,
-          scopes: identity.scopes,
+          clientId: identity?.clientId ?? `api-key:${key?.id}`,
+          scopes: identity?.scopes ?? key?.scopes ?? [],
           resource: new URL(resource),
         },
       });

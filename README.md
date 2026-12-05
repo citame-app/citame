@@ -117,6 +117,8 @@ Errors look like `{ "error": { "code", "message" } }` with codes `validation_err
 
 ## MCP server and OAuth 2.1
 
+Integrations without a person behind them (a phone assistant such as Vapi or Grok voice, a website, an automation) use an owner-managed API key against `<origin>/api/integrations/v1` or the same `/mcp`: prices, free times, booking and cancelling under the online booking rules. See [the integration guide](docs/integrations.md).
+
 AI assistants connect to `<origin>/mcp` over stateless Streamable HTTP. The API issues audience-bound OAuth 2.1 tokens through authorization code with mandatory PKCE `S256`, web consent and rotating refresh tokens. Assistants can book appointments and use centre management tools for the calendar, waitlist, clients, team, catalogue, stock, sales, cash, loyalty, notifications and settings. Staff tools require explicit scopes and use the same permissions as the web API. Each user can revoke access under **My account → Profile → Connected apps**. See the [connection guide and tool catalogue](docs/mcp.md) and [OAuth and MCP decisions](docs/adr/0009-oauth-and-mcp.md).
 
 Tests: `apps/api/src/oauth` (flow, PKCE, refresh rotation, CORS, rate limits, audit), `apps/api/src/mcp` (authorization matrix, booking rules, concurrency, token expiry, and an end-to-end test that runs the official MCP TypeScript SDK client against a live server through discovery, registration, PKCE and tool calls) in a dedicated `sob_test_mcp*` database, and `apps/web/e2e/oauth-consent.spec.ts` for the browser leg.

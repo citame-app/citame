@@ -16,6 +16,7 @@ import { dateShiftsEn } from "./date-shifts";
 import { emailDeliveryEn } from "./email-delivery";
 import { giftCardsEn } from "./gift-cards";
 import { intakeEn } from "./intake";
+import { integrationsEn } from "./integrations";
 import { inventoryEn } from "./inventory";
 import { loyaltyEn } from "./loyalty";
 import { marketingEn } from "./marketing";
@@ -34,6 +35,7 @@ import { waitlistEn } from "./waitlist";
 /** English is the source catalog: its keys define what every other catalog must provide. */
 export const en = {
   ...emailDeliveryEn,
+  ...integrationsEn,
   "whatsapp.disconnectTitle": "Disconnect {phone}?",
   "whatsapp.disconnectDescription":
     "This stops pending WhatsApp notifications from Citame. The delivery history remains available.",

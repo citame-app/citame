@@ -10,6 +10,7 @@ import { verifyExistingOAuthSigningKey } from "./auth/signing-readiness";
 import type { AppConfig } from "./config";
 import { DomainError } from "./errors";
 import { errorBody, respondError } from "./http";
+import { apiKeyAdminRoutes, integrationRoutes } from "./integrations/routes";
 import { mcpRoutes } from "./mcp/routes";
 import { createTokenVerifier } from "./mcp/verify";
 import { accountingRoutes } from "./modules/accounting/routes";
@@ -442,6 +443,12 @@ export function createApp(input: AppDeps): App {
   app.route("/admin/notifications", notificationAdminRoutes(deps));
   app.route("/admin/email-delivery", emailDeliveryRoutes(deps, limiter));
   app.route("/admin/whatsapp", whatsappAdminRoutes(deps));
+  app.route("/admin/api-keys", apiKeyAdminRoutes(deps));
+  app.use(
+    "/integrations/*",
+    rateLimit({ limiter, scope: "integrations", rule: limits.mcp, trustProxy }),
+  );
+  app.route("/integrations/v1", integrationRoutes(deps));
 
   // Public catalog and availability: anonymous visitors browse before they sign up.
   app.route("/salon", salonRoutes(deps));

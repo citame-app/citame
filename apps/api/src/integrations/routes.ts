@@ -1,0 +1,117 @@
+import {
+  apiKeyInputSchema,
+  apiKeyListSchema,
+  createdApiKeySchema,
+  type IntegrationScope,
+  idSchema,
+  integrationAvailabilitySchema,
+  integrationBookingSchema,
+  integrationPhoneSchema,
+  integrationQuoteSchema,
+} from "@sob/contracts";
+import { Hono, type MiddlewareHandler } from "hono";
+import { bodyLimit } from "hono/body-limit";
+import type { AppDeps } from "../app";
+import { requireRole } from "../auth/policy";
+import type { AppEnv } from "../auth/principal";
+import { DomainError } from "../errors";
+import { errorBody, parseOrThrow, readJson } from "../http";
+import { findAvailability } from "../modules/availability/service";
+import { previewPeakSlot } from "../modules/peak-prices/service";
+import { listServices } from "../modules/services/service";
+import { getSalonSettings } from "../modules/settings/service";
+import { listStaff } from "../modules/staff/service";
+import {
+  apiKeyFrom,
+  createApiKey,
+  type IntegrationKey,
+  listApiKeys,
+  revokeApiKey,
+  verifyApiKey,
+} from "./keys";
+import { bookForCaller, cancelForCaller, upcomingAppointments } from "./service";
+
+/** Owner-only key management, behind the normal dashboard session. */
+export function apiKeyAdminRoutes({ db, now = () => new Date() }: AppDeps) {
+  return new Hono<AppEnv>()
+    .use("*", async (c, next) => {
+      requireRole(c.get("principal"), "owner");
+      c.header("Cache-Control", "private, no-store");
+      await next();
+    })
+    .get("/", async (c) => c.json(apiKeyListSchema.parse({ keys: await listApiKeys(db) })))
+    .post("/", bodyLimit({ maxSize: 4096 }), async (c) => {
+      const input = parseOrThrow(apiKeyInputSchema, await readJson(c));
+      const created = await createApiKey(db, c.get("principal").userId, input);
+      return c.json(createdApiKeySchema.parse(created), 201);
+    })
+    .delete("/:id", async (c) => {
+      const id = parseOrThrow(idSchema, c.req.param("id"));
+      await revokeApiKey(db, c.get("principal").userId, id, now());
+      return c.body(null, 204);
+    });
+}
+
+type KeyEnv = { Variables: { apiKey: IntegrationKey } };
+
+export async function catalog(db: AppDeps["db"]) {
+  const [services, staff, settings] = await Promise.all([
+    listServices(db),
+    listStaff(db),
+    getSalonSettings(db),
+  ]);
+  return { salon: settings.name, timezone: settings.timezone, services, staff };
+}
+
+/** REST for integrations: `Authorization: Bearer ctm_…`. Cookies are never read here. */
+export function integrationRoutes({ db, now = () => new Date() }: AppDeps) {
+  const app = new Hono<KeyEnv>();
+  app.use("*", async (c, next) => {
+    c.header("Cache-Control", "private, no-store");
+    const secret = apiKeyFrom(c.req.header("authorization"));
+    const key = secret ? await verifyApiKey(db, secret, now()) : null;
+    if (!key) return c.json(errorBody("unauthorized", "A valid API key is required"), 401);
+    c.set("apiKey", key);
+    await next();
+  });
+  const scope =
+    (needed: IntegrationScope): MiddlewareHandler<KeyEnv> =>
+    async (c, next) => {
+      if (!c.get("apiKey").scopes.includes(needed))
+        throw new DomainError("forbidden", `This key lacks the "${needed}" permission`);
+      await next();
+    };
+  const limit = bodyLimit({ maxSize: 8192 });
+  const context = (key: IntegrationKey, caller?: string) => ({ db, key, now: now(), caller });
+
+  return app
+    .get("/services", scope("catalog:read"), async (c) => c.json(await catalog(db)))
+    .get("/availability", scope("catalog:read"), async (c) => {
+      const query = c.req.query();
+      const input = parseOrThrow(integrationAvailabilitySchema, {
+        ...query,
+        serviceIds: (query.serviceIds ?? "").split(",").filter(Boolean),
+      });
+      return c.json(await findAvailability(db, input, now()));
+    })
+    .post("/quote", scope("catalog:read"), limit, async (c) => {
+      const input = parseOrThrow(integrationQuoteSchema, await readJson(c));
+      return c.json(await previewPeakSlot(db, input.serviceIds, input.startsAt, true));
+    })
+    .get("/appointments", scope("bookings:read"), async (c) => {
+      const ctx = context(c.get("apiKey"), c.req.header("x-customer-number"));
+      return c.json({ appointments: await upcomingAppointments(ctx, c.req.query("phone")) });
+    })
+    .post("/appointments", scope("bookings:write"), limit, async (c) => {
+      const input = parseOrThrow(integrationBookingSchema, await readJson(c));
+      const ctx = context(c.get("apiKey"), c.req.header("x-customer-number"));
+      const result = await bookForCaller(ctx, input);
+      return c.json(result, result.replayed ? 200 : 201);
+    })
+    .post("/appointments/:id/cancel", scope("bookings:write"), limit, async (c) => {
+      const id = parseOrThrow(idSchema, c.req.param("id"));
+      const { phone } = parseOrThrow(integrationPhoneSchema, await readJson(c));
+      const ctx = context(c.get("apiKey"), c.req.header("x-customer-number"));
+      return c.json({ appointment: await cancelForCaller(ctx, id, phone) });
+    });
+}

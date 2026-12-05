@@ -2,6 +2,8 @@
 
 The API is also a [Model Context Protocol](https://modelcontextprotocol.io) server. An assistant signs in as a real user through OAuth 2.1, and everything it does is limited by that user's role. Design and threat model: [ADR 0009](adr/0009-oauth-and-mcp.md).
 
+This guide is about assistants that act for a signed-in person. For systems without one (a phone assistant, a website), use an [API key](integrations.md) on the same `/mcp`.
+
 ## Endpoints
 
 With `BETTER_AUTH_URL=https://salon.example` (the public origin of the web app):

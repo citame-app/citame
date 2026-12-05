@@ -17,6 +17,7 @@ import { emailDeliveryEs } from "./email-delivery";
 import type { MessageKey } from "./en";
 import { giftCardsEsES } from "./gift-cards";
 import { intakeEsES } from "./intake";
+import { integrationsEs } from "./integrations";
 import { inventoryEsES } from "./inventory";
 import { loyaltyEsES } from "./loyalty";
 import { marketingEs } from "./marketing";
@@ -36,6 +37,7 @@ import { waitlistEsES } from "./waitlist";
 /** Professional Spanish for Spain (es-ES). */
 export const esES: Record<MessageKey, string> = {
   ...emailDeliveryEs,
+  ...integrationsEs,
   "whatsapp.disconnectTitle": "¿Desconectar {phone}?",
   "whatsapp.disconnectDescription":
     "Esto detiene los avisos pendientes de WhatsApp en Citame. El historial de entregas seguirá disponible.",

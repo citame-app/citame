@@ -1,10 +1,12 @@
 import {
   type AdvanceInventoryNumbering,
+  type ApiKeyInput,
   type AppointmentContextUpdate,
   type AppointmentListQuery,
   adminClientSchema,
   adminServiceSchema,
   adminStaffSchema,
+  apiKeyListSchema,
   appointmentContextSchema,
   appointmentSchema,
   availabilityResponseSchema,
@@ -40,6 +42,7 @@ import {
   clientMergeSchema,
   clientPhotoSchema,
   clientPhotosSchema,
+  createdApiKeySchema,
   desktopDevicesSchema,
   desktopSalonSettingsSchema,
   type EmailDeliveryInput,
@@ -323,6 +326,11 @@ export function createEndpoints(client: ApiClient) {
         client.post("/admin/accounts/lookup", { email }, unlinkedAccountReviewSchema),
       setUnlinkedAccountRole: (input: ReviewedUnlinkedRoleInput) =>
         client.put("/admin/accounts/role/reviewed", input, changeRoleResponseSchema),
+      apiKeys: {
+        list: (signal?: AbortSignal) => client.get("/admin/api-keys", apiKeyListSchema, { signal }),
+        create: (input: ApiKeyInput) => client.post("/admin/api-keys", input, createdApiKeySchema),
+        revoke: (id: string) => client.delete(`/admin/api-keys/${id}`, z.null()),
+      },
       emailDelivery: {
         get: (signal?: AbortSignal) =>
           client.get("/admin/email-delivery", emailDeliverySettingsSchema, { signal }),

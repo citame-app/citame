@@ -33,6 +33,7 @@ export * from "./errors";
 export * from "./gift-cards";
 export * from "./gift-offers";
 export * from "./intake";
+export * from "./integrations";
 export * from "./inventory";
 export * from "./inventory-classification";
 export * from "./inventory-numbering";

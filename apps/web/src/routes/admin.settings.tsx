@@ -6,6 +6,7 @@ import { adminHead } from "~/features/admin/route-head";
 import { BookingPolicyForm } from "~/features/admin/settings/booking-policy-form";
 import { BusinessProfileForm } from "~/features/admin/settings/business-profile-form";
 import { EmailDelivery } from "~/features/admin/settings/email-delivery-form";
+import { Integrations } from "~/features/admin/settings/integrations";
 import { InventoryNumbering } from "~/features/admin/settings/inventory-numbering";
 import { ProfileMediaEditor } from "~/features/admin/settings/profile-media-editor";
 import { SettingsView } from "~/features/admin/settings/settings-view";
@@ -52,6 +53,12 @@ const sections = {
     "emailDelivery.gmailPassword",
     "emailDelivery.gmailHint",
     "emailDelivery.resendKey",
+  ],
+  integrations: [
+    "integrations.title",
+    "integrations.lead",
+    "integrations.rest",
+    "integrations.mcp",
   ],
   numbering: [
     "settings.numbering.title",
@@ -192,6 +199,9 @@ function SettingsPage() {
           </div>
           <div id="email-delivery" hidden={section !== "email"} className="settings-section">
             {visited.has("email") && session && <EmailDelivery email={session.user.email} />}
+          </div>
+          <div id="integrations" hidden={section !== "integrations"} className="settings-section">
+            {visited.has("integrations") && <Integrations />}
           </div>
           <div
             id="inventory-numbering"
