@@ -73,6 +73,22 @@ impl ReportQuery {
         )
     }
 
+    pub(crate) fn client_ranking_path(&self, sort: RankingSort, page: u32) -> String {
+        self.url(
+            "/admin/reports/client-ranking",
+            false,
+            &[("sort", sort.value()), ("page", &page.to_string())],
+        )
+    }
+
+    pub(crate) fn client_ranking_export_path(&self, sort: RankingSort) -> String {
+        self.url(
+            "/admin/reports/client-ranking/export",
+            false,
+            &[("sort", sort.value())],
+        )
+    }
+
     fn url(&self, path: &str, include_currency: bool, extra: &[(&str, &str)]) -> String {
         let mut query = form_urlencoded::Serializer::new(String::new());
         query.append_pair("from", &self.from.to_string());
@@ -120,6 +136,44 @@ pub struct OutcomeRow {
     pub client: Option<String>,
     pub staff: String,
     pub services: Vec<String>,
+}
+
+/// Order of the client ranking: net collections or completed visits.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum RankingSort {
+    #[default]
+    Spend,
+    Visits,
+}
+
+impl RankingSort {
+    pub fn value(self) -> &'static str {
+        match self {
+            Self::Spend => "spend",
+            Self::Visits => "visits",
+        }
+    }
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ClientRankingPage {
+    pub rows: Vec<ClientRankingRow>,
+    pub total: u64,
+    pub page: u32,
+    pub page_size: u32,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ClientRankingRow {
+    pub rank: u32,
+    pub client_id: String,
+    pub name: String,
+    pub visits: u64,
+    pub net_cents: i64,
+    pub average_cents: Option<i64>,
+    pub last_visit: Option<chrono::NaiveDate>,
 }
 
 #[derive(Debug, Deserialize)]

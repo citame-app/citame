@@ -23,6 +23,7 @@ import { api } from "~/lib/api/instance";
 import { formatDateWithYear, formatMoney, localDateOf } from "~/lib/format";
 import { useNow } from "../use-now";
 import { AppointmentOutcomes } from "./appointment-outcomes";
+import { ClientRanking } from "./client-ranking";
 import {
   ClientReportView,
   clientCollectionsReportCsv,
@@ -395,22 +396,25 @@ export function ReportsView({
         ) : clients.isError ? (
           <ErrorState error={clients.error} onRetry={() => void clients.refetch()} />
         ) : (
-          <ClientReportView
-            report={clients.data}
-            onExportGroups={() => {
-              const groups = clients.data?.groups;
-              if (groups?.length) downloadCsv(clientGroupReportCsv(groups), "client-groups");
-            }}
-            onExportFrequency={() => {
-              const frequency = clients.data?.frequency;
-              if (frequency) downloadCsv(clientFrequencyReportCsv(frequency), "client-frequency");
-            }}
-            onExportCollections={() => {
-              const collections = clients.data?.topCollections;
-              if (collections?.length)
-                downloadCsv(clientCollectionsReportCsv(collections), "client-net-collections");
-            }}
-          />
+          <>
+            <ClientReportView
+              report={clients.data}
+              onExportGroups={() => {
+                const groups = clients.data?.groups;
+                if (groups?.length) downloadCsv(clientGroupReportCsv(groups), "client-groups");
+              }}
+              onExportFrequency={() => {
+                const frequency = clients.data?.frequency;
+                if (frequency) downloadCsv(clientFrequencyReportCsv(frequency), "client-frequency");
+              }}
+              onExportCollections={() => {
+                const collections = clients.data?.topCollections;
+                if (collections?.length)
+                  downloadCsv(clientCollectionsReportCsv(collections), "client-net-collections");
+              }}
+            />
+            <ClientRanking filters={scoped} />
+          </>
         ))}
       {!showClients && !problem && query.isPending && (
         <div role="status" aria-label={t("admin.loading")} className="space-y-4">

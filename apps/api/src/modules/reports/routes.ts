@@ -1,6 +1,7 @@
 import {
   canViewBusinessOverview,
   permissionsFor,
+  reportClientRankingQuerySchema,
   reportOutcomesQuerySchema,
   reportQuerySchema,
   reportStaffWorkQuerySchema,
@@ -11,6 +12,7 @@ import type { AppDeps } from "../../app";
 import { authorizeClientAccess, authorizeReportQuery, requirePermission } from "../../auth/policy";
 import type { AppEnv } from "../../auth/principal";
 import { parseOrThrow } from "../../http";
+import { reportClientRanking, reportClientRankingCsv } from "./client-ranking";
 import { reportClients } from "./clients";
 import { reportOutcomes, reportOutcomesCsv } from "./outcomes";
 import { reportSummary } from "./service";
@@ -51,6 +53,24 @@ export function reportRoutes({ db, now = () => new Date() }: AppDeps) {
       const query = parseOrThrow(reportQuerySchema, c.req.query());
       const scoped = authorizeReportQuery(principal, query);
       return c.json(await reportClients(db, scoped), 200, { "Cache-Control": "private, no-store" });
+    })
+    .get("/client-ranking", async (c) => {
+      const principal = c.get("principal");
+      requirePermission(principal, "financialReports");
+      authorizeClientAccess(principal);
+      const query = parseOrThrow(reportClientRankingQuerySchema, c.req.query());
+      const scoped = authorizeReportQuery(principal, query);
+      return c.json(await reportClientRanking(db, { ...query, ...scoped }), 200, {
+        "Cache-Control": "private, no-store",
+      });
+    })
+    .on(["GET", "HEAD"], "/client-ranking/export", async (c) => {
+      const principal = c.get("principal");
+      requirePermission(principal, "financialReports");
+      authorizeClientAccess(principal);
+      const query = parseOrThrow(reportClientRankingQuerySchema, c.req.query());
+      const scoped = authorizeReportQuery(principal, query);
+      return reportClientRankingCsv(db, { ...query, ...scoped }, c.req.method === "HEAD");
     })
     .get("/outcomes", async (c) => {
       const query = parseOrThrow(reportOutcomesQuerySchema, c.req.query());

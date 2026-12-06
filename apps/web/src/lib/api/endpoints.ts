@@ -80,6 +80,7 @@ import {
   type ReviewedStaffAccessInput,
   type ReviewedStaffRoleInput,
   type ReviewedUnlinkedRoleInput,
+  reportClientRankingSchema,
   reportClientsSchema,
   reportOutcomesPageSchema,
   reportStaffWorkSchema,
@@ -478,6 +479,13 @@ export function createEndpoints(client: ApiClient) {
         client.get("/admin/reports/staff-work", reportStaffWorkSchema, { query, signal }),
       clientReport: (query: { from: string; to: string; staffId?: string }) =>
         client.get("/admin/reports/clients", reportClientsSchema, { query }),
+      clientRanking: (query: {
+        from: string;
+        to: string;
+        staffId?: string;
+        sort: "spend" | "visits";
+        page: number;
+      }) => client.get("/admin/reports/client-ranking", reportClientRankingSchema, { query }),
       reportOutcomes: (query: ReportOutcomesQuery) =>
         client.get("/admin/reports/outcomes", reportOutcomesPageSchema, { query }),
       settings: {

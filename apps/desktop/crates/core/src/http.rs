@@ -1985,6 +1985,31 @@ impl HttpTransport {
         )
     }
 
+    pub fn report_client_ranking(
+        &self,
+        query: &ReportQuery,
+        sort: crate::reports::RankingSort,
+        page: u32,
+    ) -> Result<crate::reports::ClientRankingPage, TransportError> {
+        read_response(
+            self.get(
+                &self.agent,
+                &query.client_ranking_path(sort, page),
+                Some("application/json"),
+            )?,
+            false,
+        )
+    }
+
+    pub fn write_report_client_ranking_csv(
+        &self,
+        query: &ReportQuery,
+        sort: crate::reports::RankingSort,
+        output: &mut impl std::io::Write,
+    ) -> Result<(), TransportError> {
+        self.write_csv(&query.client_ranking_export_path(sort), output)
+    }
+
     pub fn write_report_outcomes_csv(
         &self,
         query: &ReportQuery,

@@ -9,6 +9,7 @@ mod clients;
 mod financial;
 mod outcomes;
 mod profitability;
+mod ranking;
 mod staff_work;
 
 use sob_core::reports::financial::{AppointmentProfitability, FinancialReport};
@@ -121,6 +122,7 @@ pub(super) struct Desk {
     export_pending: bool,
     export_notice: Option<Key>,
     outcomes: outcomes::Desk,
+    ranking: ranking::Desk,
 }
 
 fn occupancy_label(rate: Option<f64>) -> String {
@@ -209,6 +211,7 @@ impl Root {
             export_pending: false,
             export_notice: None,
             outcomes: outcomes::Desk::default(),
+            ranking: ranking::Desk::default(),
         }));
         self.submit_report(cx);
     }
@@ -239,6 +242,7 @@ impl Root {
             desk.profitability_report = None;
             desk.profitability_draft = None;
             desk.outcomes.reset_page();
+            desk.ranking.reset_page();
             desk.error = Some(Key::ReportRange);
             cx.notify();
             return;
@@ -262,6 +266,7 @@ impl Root {
             desk.item_page = 0;
             desk.forecast_page = 0;
             desk.outcomes.reset_page();
+            desk.ranking.reset_page();
         }
         desk.submitted = Some(query);
         self.load_report(self.status.cursor, cx);
@@ -387,7 +392,10 @@ impl Root {
                         desk.summary = Some(*summary);
                         root.refresh_outcome_page(cx);
                     }
-                    Ok(ReportData::Clients(report)) => desk.client_report = Some(report),
+                    Ok(ReportData::Clients(report)) => {
+                        desk.client_report = Some(report);
+                        root.refresh_ranking_page(cx);
+                    }
                     Ok(ReportData::Financial(report)) => {
                         desk.can_view_profitability = report.appointment_profitability;
                         desk.financial_report = Some(*report);
@@ -406,6 +414,7 @@ impl Root {
                         desk.can_view_profitability = false;
                         desk.can_view_financial_reports = false;
                         desk.outcomes.reset_page();
+                        desk.ranking.reset_page();
                         desk.error = Some(Key::ReportRestricted);
                     }
                     Err(TransportError::Offline(_)) => {
@@ -729,6 +738,9 @@ impl Root {
                     .when(desk.mode == ReportMode::Clients, |view| {
                         view.when_some(desk.client_report.as_ref(), |view, report| {
                             view.child(self.render_client_report(desk, report, cx))
+                                .when(desk.can_view_financial_reports, |view| {
+                                    view.child(self.render_client_ranking(desk, cx))
+                                })
                         })
                     })
                     .when(desk.mode == ReportMode::Financial, |view| {
