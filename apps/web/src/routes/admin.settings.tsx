@@ -9,6 +9,7 @@ import { EmailDelivery } from "~/features/admin/settings/email-delivery-form";
 import { HomeVisitZonesPanel } from "~/features/admin/settings/home-visit-zones";
 import { Integrations } from "~/features/admin/settings/integrations";
 import { InventoryNumbering } from "~/features/admin/settings/inventory-numbering";
+import { LowStockAlertsPanel } from "~/features/admin/settings/low-stock-alerts";
 import { ProfileMediaEditor } from "~/features/admin/settings/profile-media-editor";
 import { SettingsView } from "~/features/admin/settings/settings-view";
 import { UnsavedGuard } from "~/features/admin/unsaved-guard";
@@ -67,6 +68,7 @@ const sections = {
     "settings.numbering.orders",
     "settings.numbering.receipts",
   ],
+  stockAlerts: ["inventory.alerts.title", "inventory.alerts.enabled"],
   homeVisits: [
     "homeVisit.zones.title",
     "homeVisit.zones.postcodes",
@@ -224,6 +226,9 @@ function SettingsPage() {
             className="settings-section"
           >
             {visited.has("numbering") && <InventoryNumbering />}
+          </div>
+          <div id="stock-alerts" hidden={section !== "stockAlerts"} className="settings-section">
+            {visited.has("stockAlerts") && <LowStockAlertsPanel />}
           </div>
           <div id="home-visits" hidden={section !== "homeVisits"} className="settings-section">
             {visited.has("homeVisits") && <HomeVisitZonesPanel />}

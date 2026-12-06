@@ -63,6 +63,21 @@ describe("renderAuthEmail", () => {
   });
 });
 
+test("low-stock alerts list the products, escape them and carry no expiry", () => {
+  const email = renderAuthEmail({
+    kind: "low_stock",
+    locale: "es-ES",
+    salonName: "Salón",
+    url: "https://salon.example/admin/commerce?view=inventory&inventoryTab=stock",
+    expiresInMinutes: 60,
+    details: ["Champú <reparador>: 1 disponibles (mínimo 2)"],
+  });
+  expect(email.subject).toBe("Stock bajo en Salón");
+  expect(email.text).toContain("- Champú <reparador>: 1 disponibles (mínimo 2)");
+  expect(email.html).toContain("<li>Champú &lt;reparador&gt;: 1 disponibles (mínimo 2)</li>");
+  expect(email.text).not.toContain("válido durante");
+});
+
 describe("localeFromRequest", () => {
   const req = (headers: Record<string, string>) => new Request("http://x/", { headers });
 

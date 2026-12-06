@@ -266,3 +266,9 @@ export const stockLedgerSchema = z.object({
   hasNewer: z.boolean().optional(),
 });
 export type StockLedgerQuery = z.infer<typeof stockLedgerQuerySchema>;
+
+/** Salon-wide switch for the low-stock emails sent to the owner and managers. */
+export const lowStockAlertSettingsSchema = z.object({ enabled: z.boolean() }).strict();
+export type LowStockAlertSettings = z.infer<typeof lowStockAlertSettingsSchema>;
+export const lowStockAlertStateSchema = z.object({ enabled: z.boolean(), canManage: z.boolean() });
+export type LowStockAlertState = z.infer<typeof lowStockAlertStateSchema>;

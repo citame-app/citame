@@ -146,6 +146,15 @@ export const inventoryEn = {
     "Existing receipts keep this supplier. The supplier will be unavailable for new stock receipts.",
   "inventory.suppliers.back": "Back to suppliers",
   "inventory.title": "Inventory",
+  "inventory.alerts.title": "Stock alerts",
+  "inventory.alerts.lead":
+    "When a sale or use leaves a product at or below its minimum, Citame emails the owner and managers a summary every few minutes. Each product is announced once until it is restocked above the minimum.",
+  "inventory.alerts.enabled": "Email low-stock alerts",
+  "inventory.alerts.hint":
+    "New products, minimum changes and reactivations never send an alert. Products that drop while this is off are not sent later.",
+  "inventory.alerts.readOnly": "Only the owner can change this setting.",
+  "inventory.alerts.on": "Stock alerts turned on",
+  "inventory.alerts.off": "Stock alerts turned off",
   "inventory.report.title": "Stock summary for these filters",
   "inventory.report.products": "Products",
   "inventory.report.onHand": "On hand",
@@ -418,6 +427,15 @@ export const inventoryEsES: Record<keyof typeof inventoryEn, string> = {
     "Los albaranes existentes conservan este proveedor. No se podrá seleccionar en nuevos albaranes.",
   "inventory.suppliers.back": "Volver a proveedores",
   "inventory.title": "Inventario",
+  "inventory.alerts.title": "Avisos de stock",
+  "inventory.alerts.lead":
+    "Cuando una venta o un consumo deja un producto en su stock mínimo o por debajo, Citame envía cada pocos minutos un resumen por correo a la propiedad y a los encargados. Cada producto se avisa una vez hasta que se repone por encima del mínimo.",
+  "inventory.alerts.enabled": "Enviar avisos de stock bajo por correo",
+  "inventory.alerts.hint":
+    "Los productos nuevos, los cambios de mínimo y las reactivaciones no generan avisos. Los productos que bajen mientras esté desactivado no se avisarán después.",
+  "inventory.alerts.readOnly": "Solo la propiedad del centro puede cambiar este ajuste.",
+  "inventory.alerts.on": "Avisos de stock activados",
+  "inventory.alerts.off": "Avisos de stock desactivados",
   "inventory.report.title": "Resumen de existencias con estos filtros",
   "inventory.report.products": "Productos",
   "inventory.report.onHand": "Existencias físicas",

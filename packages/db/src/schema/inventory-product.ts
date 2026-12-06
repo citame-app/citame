@@ -8,6 +8,7 @@ import {
   numeric,
   pgTable,
   text,
+  timestamp,
   unique,
   uuid,
 } from "drizzle-orm/pg-core";
@@ -43,6 +44,10 @@ export const retailProduct = pgTable(
     stockReserved: integer().notNull().default(0),
     stockAllocated: integer().notNull().default(0),
     lowStockThreshold: integer().notNull().default(0),
+    /** Set by a trigger while the product is active with available stock at or below the threshold. */
+    lowStockSince: timestamp({ withTimezone: true }),
+    /** When owners and managers were emailed about the current low-stock period. */
+    lowStockAlertedAt: timestamp({ withTimezone: true }),
     version: integer().notNull().default(1),
     createdBy: text().references(() => user.id, { onDelete: "set null" }),
     idempotencyKey: text().notNull(),
@@ -56,6 +61,9 @@ export const retailProduct = pgTable(
     index("retail_product_category_id_idx").on(t.categoryId),
     index("retail_product_subcategory_id_idx").on(t.subcategoryId),
     index("retail_product_brand_id_idx").on(t.brandId),
+    index("retail_product_low_stock_pending_idx")
+      .on(t.lowStockSince)
+      .where(sql`${t.lowStockSince} is not null and ${t.lowStockAlertedAt} is null`),
     check(
       "retail_product_stock_valid",
       sql`${t.stockOnHand} between 0 and 999999999 and ${t.stockReserved} between 0 and ${t.stockOnHand} and ${t.lowStockThreshold} between 0 and 999999999 and ${t.version} > 0`,

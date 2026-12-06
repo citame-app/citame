@@ -13,6 +13,7 @@ export interface AuthMailRequest {
   locale: Locale;
   expiresInMinutes: number;
   idempotencyKey: string;
+  details?: string[];
 }
 
 export interface AuthMailer {

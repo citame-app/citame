@@ -18,6 +18,8 @@ export const salonSettings = pgTable(
     reminderFirstLeadMinutes: integer().default(1440),
     /** Lead of the second reminder, in minutes; null disables it. */
     reminderSecondLeadMinutes: integer().default(120),
+    /** Email owners and managers when products cross their minimum stock. */
+    lowStockAlerts: boolean().notNull().default(true),
     businessProfile: jsonb().$type<Record<string, unknown>>().notNull().default({}),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

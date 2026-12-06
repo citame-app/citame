@@ -9,6 +9,8 @@ import {
   inventoryClassificationSchema,
   inventoryFacetsSchema,
   inventoryReportSchema,
+  type LowStockAlertSettings,
+  lowStockAlertStateSchema,
   type ProductPhotoInput,
   type ProductQuery,
   type PurchaseOrderCommand,
@@ -68,8 +70,14 @@ export const inventoryExportHref = (filters: Partial<ProductQuery>) =>
 export const stockLedgerExportHref = (filters: Partial<StockLedgerFilters>) =>
   inventoryDownloadHref("movements", filters);
 
+export const lowStockAlertsKey = ["admin", "inventory", "alerts"] as const;
+
 export function inventoryEndpoints(client: ApiClient) {
   return {
+    lowStockAlerts: (signal?: AbortSignal) =>
+      client.get("/admin/inventory/alerts", lowStockAlertStateSchema, { signal }),
+    setLowStockAlerts: (input: LowStockAlertSettings) =>
+      client.put("/admin/inventory/alerts", input, lowStockAlertStateSchema),
     classifications: (signal?: AbortSignal) =>
       client.get("/admin/inventory/classifications", inventoryClassificationListSchema, { signal }),
     saveBrandLogo: (id: string, body: InventoryBrandLogoInput) =>

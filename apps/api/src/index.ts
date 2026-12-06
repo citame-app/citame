@@ -7,6 +7,7 @@ import { startMaintenance } from "./maintenance";
 import { startBookingExpiry } from "./modules/booking-protection/runtime";
 import { startCalendarImport } from "./modules/calendar-import/runtime";
 import { startFiscalInvoicing } from "./modules/fiscal/runtime";
+import { startLowStockAlerts } from "./modules/inventory/low-stock-alerts";
 import { startInventoryExpiry } from "./modules/inventory/runtime";
 import { startMembershipBilling } from "./modules/passes/runtime";
 import { startRewardsExpiry } from "./modules/rewards/runtime";
@@ -39,6 +40,7 @@ try {
   process.exit(1);
 }
 const inventoryExpiry = startInventoryExpiry(db);
+const lowStockAlerts = startLowStockAlerts({ db, config });
 const bookingExpiry = startBookingExpiry(db);
 const rewardsExpiry = startRewardsExpiry(db);
 const waitlist = startWaitlist(db);
@@ -86,6 +88,7 @@ async function shutdown(signal: string) {
       notifications?.stop(),
       maintenance?.stop(),
       inventoryExpiry.stop(),
+      lowStockAlerts.stop(),
       bookingExpiry.stop(),
       rewardsExpiry.stop(),
       waitlist.stop(),

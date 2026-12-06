@@ -11,7 +11,8 @@ export type AuthEmailKind =
   | "reset_password"
   | "staff_invite"
   | "account_exists"
-  | "new_message";
+  | "new_message"
+  | "low_stock";
 
 export interface AuthEmailData {
   kind: AuthEmailKind;
@@ -20,6 +21,8 @@ export interface AuthEmailData {
   /** The single action link. For `account_exists` it points at the password reset page. */
   url: string;
   expiresInMinutes: number;
+  /** Plain lines listed under the body, such as the products of a low-stock alert. */
+  details?: string[];
 }
 
 export interface RenderedAuthEmail {
@@ -49,6 +52,7 @@ const COPY: Record<Locale, Copy> = {
       staff_invite: (s) => `You have been invited to ${s}`,
       account_exists: (s) => `You already have an account at ${s}`,
       new_message: (s) => `New message from ${s}`,
+      low_stock: (s) => `Low stock at ${s}`,
     },
     heading: {
       verify_email: "Confirm your email address",
@@ -56,6 +60,7 @@ const COPY: Record<Locale, Copy> = {
       staff_invite: "Set up your account",
       account_exists: "You already have an account",
       new_message: "You have a new message",
+      low_stock: "Some products are running low",
     },
     body: {
       verify_email: "Thanks for signing up. Confirm this address to finish creating your account.",
@@ -67,6 +72,8 @@ const COPY: Record<Locale, Copy> = {
         "Someone tried to create an account with this email address, but you already have one. If it was you, you can reset your password below.",
       new_message:
         "There is a new message in your conversation. Sign in to read it and reply; for your privacy, emails never include its text.",
+      low_stock:
+        "These products have reached their minimum stock. Available units exclude those held by open sales.",
     },
     action: {
       verify_email: "Confirm email address",
@@ -74,6 +81,7 @@ const COPY: Record<Locale, Copy> = {
       staff_invite: "Set my password",
       account_exists: "Reset my password",
       new_message: "Read the message",
+      low_stock: "Review stock",
     },
     expires: (when) => `This link works for ${when}.`,
     ignore: {
@@ -83,6 +91,8 @@ const COPY: Record<Locale, Copy> = {
       staff_invite: "If you were not expecting this invitation, you can ignore this message.",
       account_exists: "If it was not you, you can ignore this message: nothing has changed.",
       new_message: "You get at most one of these notices every 15 minutes.",
+      low_stock:
+        "Each product is announced once until it is restocked above its minimum. These emails can be turned off in Settings → Stock alerts.",
     },
     minutes: (n) => `${n} ${n === 1 ? "minute" : "minutes"}`,
     hours: (n) => `${n} ${n === 1 ? "hour" : "hours"}`,
@@ -96,6 +106,7 @@ const COPY: Record<Locale, Copy> = {
       staff_invite: (s) => `Te han invitado a ${s}`,
       account_exists: (s) => `Ya tienes una cuenta en ${s}`,
       new_message: (s) => `Mensaje nuevo de ${s}`,
+      low_stock: (s) => `Stock bajo en ${s}`,
     },
     heading: {
       verify_email: "Confirma tu correo",
@@ -103,6 +114,7 @@ const COPY: Record<Locale, Copy> = {
       staff_invite: "Configura tu cuenta",
       account_exists: "Ya tienes una cuenta",
       new_message: "Tienes un mensaje nuevo",
+      low_stock: "Hay productos con poco stock",
     },
     body: {
       verify_email:
@@ -115,6 +127,8 @@ const COPY: Record<Locale, Copy> = {
         "Alguien ha intentado crear una cuenta con este correo, pero ya tienes una. Si has sido tú, puedes restablecer tu contraseña más abajo.",
       new_message:
         "Hay un mensaje nuevo en tu conversación. Inicia sesión para leerlo y responder; por privacidad, los correos nunca incluyen su texto.",
+      low_stock:
+        "Estos productos han llegado a su stock mínimo. Las unidades disponibles no incluyen las reservadas en ventas abiertas.",
     },
     action: {
       verify_email: "Confirmar correo",
@@ -122,6 +136,7 @@ const COPY: Record<Locale, Copy> = {
       staff_invite: "Elegir mi contraseña",
       account_exists: "Restablecer mi contraseña",
       new_message: "Leer el mensaje",
+      low_stock: "Revisar el stock",
     },
     expires: (when) => `Este enlace es válido durante ${when}.`,
     ignore: {
@@ -130,6 +145,8 @@ const COPY: Record<Locale, Copy> = {
       staff_invite: "Si no esperabas esta invitación, ignora este mensaje.",
       account_exists: "Si no has sido tú, ignora este mensaje: no ha cambiado nada.",
       new_message: "Recibirás como mucho uno de estos avisos cada 15 minutos.",
+      low_stock:
+        "Cada producto se avisa una vez hasta que se repone por encima del mínimo. Estos correos se pueden desactivar en Ajustes → Avisos de stock.",
     },
     minutes: (n) => `${n} ${n === 1 ? "minuto" : "minutos"}`,
     hours: (n) => `${n} ${n === 1 ? "hora" : "horas"}`,
@@ -155,12 +172,17 @@ function duration(c: Copy, minutes: number): string {
 export function renderAuthEmail(d: AuthEmailData): RenderedAuthEmail {
   const c = COPY[d.locale];
   const subject = c.subject[d.kind](d.salonName);
-  const expiry = d.kind === "new_message" ? "" : c.expires(duration(c, d.expiresInMinutes));
+  const expiry =
+    d.kind === "new_message" || d.kind === "low_stock"
+      ? ""
+      : c.expires(duration(c, d.expiresInMinutes));
+  const details = d.details ?? [];
   const text = [
     c.heading[d.kind],
     "",
     c.body[d.kind],
     "",
+    ...(details.length ? [...details.map((line) => `- ${line}`), ""] : []),
     `${c.action[d.kind]}: ${d.url}`,
     "",
     ...(expiry ? [expiry] : []),
@@ -176,7 +198,7 @@ export function renderAuthEmail(d: AuthEmailData): RenderedAuthEmail {
 <p style="margin:0 0 8px;font-size:14px;color:#555">${esc(d.salonName)}</p>
 <h1 style="font-size:22px;margin:0 0 12px">${esc(c.heading[d.kind])}</h1>
 <p>${esc(c.body[d.kind])}</p>
-<p style="margin:24px 0"><a href="${esc(d.url)}" style="display:inline-block;background:#7a2e5a;color:#ffffff;padding:12px 20px;border-radius:6px;text-decoration:none;font-weight:600">${esc(c.action[d.kind])}</a></p>
+${details.length ? `<ul>${details.map((line) => `<li>${esc(line)}</li>`).join("")}</ul>\n` : ""}<p style="margin:24px 0"><a href="${esc(d.url)}" style="display:inline-block;background:#7a2e5a;color:#ffffff;padding:12px 20px;border-radius:6px;text-decoration:none;font-weight:600">${esc(c.action[d.kind])}</a></p>
 <p style="font-size:14px;color:#555">${esc(c.linkFallback)}<br><a href="${esc(d.url)}" style="color:#7a2e5a;word-break:break-all">${esc(d.url)}</a></p>
 <p style="font-size:14px;color:#555">${expiry ? `${esc(expiry)} ` : ""}${esc(c.ignore[d.kind])}</p>
 </main>

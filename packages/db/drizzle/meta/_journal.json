@@ -1009,6 +1009,13 @@
       "when": 1795900960000,
       "tag": "0143_home_visits",
       "breakpoints": true
+    },
+    {
+      "idx": 144,
+      "version": "7",
+      "when": 1796000000000,
+      "tag": "0144_low_stock_alerts",
+      "breakpoints": true
     }
   ]
 }

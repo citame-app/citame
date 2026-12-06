@@ -4,6 +4,7 @@ import {
   inventoryBrandLogoInputSchema,
   inventoryClassificationInputSchema,
   inventoryClassificationReorderSchema,
+  lowStockAlertSettingsSchema,
   productExportQuerySchema,
   productFiltersSchema,
   productPhotoInputSchema,
@@ -36,6 +37,7 @@ import {
   saveInventoryClassification,
 } from "./classifications";
 import { exportStockLedger, inventoryFacets, stockLedger } from "./ledger";
+import { getLowStockAlerts, setLowStockAlerts } from "./low-stock-alerts";
 import { getPurchaseOrder, listPurchaseOrders, writePurchaseOrder } from "./orders";
 import { readProductPhoto, saveProductPhoto } from "./photo";
 import {
@@ -74,6 +76,16 @@ export function inventoryRoutes(deps: AppDeps) {
         requirePermission(c.get("principal"), "writeInventory");
       await next();
     })
+    .get("/alerts", async (c) => c.json(await getLowStockAlerts(deps.db, c.get("principal"))))
+    .put("/alerts", async (c) =>
+      c.json(
+        await setLowStockAlerts(
+          deps.db,
+          parseOrThrow(lowStockAlertSettingsSchema, await readJson(c)),
+          c.get("principal"),
+        ),
+      ),
+    )
     .get("/classifications", async (c) =>
       c.json(await listInventoryClassifications(deps.db, c.get("principal"), generation), 200, {
         "Cache-Control": "private, no-store",
