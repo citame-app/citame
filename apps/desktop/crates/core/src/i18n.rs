@@ -1523,6 +1523,12 @@ keys! {
     Inventory => ("Inventory", "Inventario"),
     InventorySearch => ("Product name, SKU or barcode", "Nombre, SKU o código de barras"),
     InventoryFind => ("Search", "Buscar"),
+    InventoryAddLowStock => ("Add low-stock products", "Añadir productos con stock bajo"),
+    InventoryLowStockAdded => (
+        "Low-stock products added with the units to reach their target. Review the quantities.",
+        "Productos con stock bajo añadidos con las unidades hasta el objetivo. Revisa las cantidades."
+    ),
+    InventoryNoLowStock => ("No other products are low on stock.", "No hay más productos con stock bajo."),
     InventoryActive => ("Active only", "Solo activos"),
     InventoryOnlyArchived => ("Archived only", "Solo archivados"),
     InventoryAllProducts => ("All products", "Todos los productos"),

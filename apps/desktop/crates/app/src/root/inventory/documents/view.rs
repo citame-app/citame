@@ -905,6 +905,19 @@ impl Root {
                         .flex()
                         .flex_col()
                         .gap_2()
+                        .when(
+                            draft_order && online && !busy && form.lines.len() < MAX_LINES,
+                            |column| {
+                                column.child(self.button(
+                                    "order-add-low-stock",
+                                    self.t(Key::InventoryAddLowStock),
+                                    Kind::Ghost,
+                                    cx.listener(|root, _, _, cx| {
+                                        root.request_document(Request::LowStock, cx)
+                                    }),
+                                ))
+                            },
+                        )
                         .child(self.label(Key::InventoryProductName))
                         .child(
                             div()

@@ -43,6 +43,7 @@ import { InventoryReceipts } from "./inventory-receipts";
 import { InventorySuppliers } from "./inventory-suppliers";
 import { centsInput, inputCents } from "./money";
 import { ProductPhoto, ProductPhotoEditor } from "./product-photo";
+import { reorderQuantity } from "./reorder";
 import { StockAdjustment } from "./stock-adjustment";
 
 const InventoryWarehouses = lazy(async () => {
@@ -537,7 +538,10 @@ export function InventoryView({
                       <p>{t("inventory.reserved", { count: p.stockReserved })}</p>
                     </div>
                     {p.lowStock && (
-                      <p className="font-medium text-danger-fg">{t("inventory.low")}</p>
+                      <p className="font-medium text-danger-fg">
+                        {t("inventory.low")} ·{" "}
+                        {t("inventory.reorder", { count: reorderQuantity(p) })}
+                      </p>
                     )}
                     <Button
                       variant="secondary"

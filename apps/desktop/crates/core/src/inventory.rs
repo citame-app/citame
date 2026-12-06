@@ -371,6 +371,26 @@ pub struct Product {
     pub can_manage: bool,
 }
 
+impl Product {
+    /// Units to order for a low-stock product: up to its target stock, or one above the
+    /// minimum when it has no target. Never less than one; mirrors the web suggestion.
+    pub fn reorder_quantity(&self) -> u32 {
+        let goal = self
+            .target_stock
+            .unwrap_or_else(|| self.low_stock_threshold.saturating_add(1));
+        goal.saturating_sub(self.available).max(1)
+    }
+
+    /// Active products at or below their minimum, the whole first page for a suggested order.
+    pub fn low_stock_query() -> ProductQuery {
+        ProductQuery {
+            low_stock: true,
+            page_size: ProductPageSize::Hundred,
+            ..ProductQuery::new("", false).expect("an empty search is valid")
+        }
+    }
+}
+
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ProductPage {
@@ -536,6 +556,35 @@ impl Pagination {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn suggested_orders_fill_up_to_the_target_or_just_above_the_minimum() {
+        let mut product: Product = serde_json::from_value(serde_json::json!({
+            "id": "0198f5a0-7b1c-7000-8000-000000000a01",
+            "name": "Repair shampoo",
+            "sku": "SHAMPOO",
+            "stockOnHand": 1,
+            "stockReserved": 0,
+            "available": 1,
+            "unitLabel": "unit",
+            "priceCents": 1500,
+            "targetStock": 10,
+            "lowStockThreshold": 2,
+            "lowStock": true,
+            "currency": "EUR",
+            "active": true,
+            "version": 1
+        }))
+        .unwrap();
+        assert_eq!(product.reorder_quantity(), 9);
+        product.target_stock = None;
+        assert_eq!(product.reorder_quantity(), 2);
+        product.target_stock = Some(0);
+        assert_eq!(product.reorder_quantity(), 1);
+        let query = Product::low_stock_query();
+        assert!(query.path(1).contains("lowStock=true"));
+        assert!(query.path(1).ends_with("pageSize=100"));
+    }
 
     #[test]
     fn product_export_shares_filters_and_order_without_page_limits() {

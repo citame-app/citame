@@ -25,6 +25,7 @@ import { useDebounced } from "../use-debounced";
 import type { InventoryNavigation } from "./inventory-navigation";
 import { InventoryPickerPager, OrderReceiptEditor, orderReceiptKey } from "./inventory-receipts";
 import { orderRequests, type PendingOrder, receiptRequests } from "./inventory-requests";
+import { reorderQuantity } from "./reorder";
 
 type Editor = { id: string; generation: string; order?: PurchaseOrder };
 const statuses = purchaseOrderStatusSchema.options;
@@ -480,6 +481,7 @@ function OrderEditor({
   const [supplierPage, setSupplierPage] = useState(1);
   const [productSearch, setProductSearch] = useState("");
   const [invalid, setInvalid] = useState(false);
+  const [suggested, setSuggested] = useState<number | null>(null);
   const [dirty, setDirty] = useState(false);
   const [leave, setLeave] = useState(false);
   const supplierTerm = useDebounced(supplierSearch.trim(), 200);
@@ -494,6 +496,26 @@ function OrderEditor({
     queryKey: ["inventory", "order-products", productTerm],
     queryFn: () => api().inventory.list({ search: productTerm, active: "active", pageSize: 15 }),
     enabled: Boolean(productTerm) && (online || busy),
+  });
+  const suggest = useMutation({
+    mutationFn: () => api().inventory.list({ lowStock: true, active: "active", pageSize: 100 }),
+    onSuccess: ({ products: low }) => {
+      const room = MAX_PURCHASE_ORDER_LINES - lines.length;
+      const added = low
+        .filter((item) => !lines.some((line) => line.productId === item.id))
+        .slice(0, Math.max(0, room))
+        .map((item) => ({
+          productId: item.id,
+          name: item.name,
+          sku: item.sku,
+          quantity: String(reorderQuantity(item)),
+        }));
+      if (added.length) {
+        setLines((current) => [...current, ...added]);
+        setDirty(true);
+      }
+      setSuggested(added.length);
+    },
   });
   const stale =
     initial &&
@@ -588,6 +610,25 @@ function OrderEditor({
         />
         {lines.length < MAX_PURCHASE_ORDER_LINES && (
           <>
+            <div className="space-y-1">
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={!online || busy || suggest.isPending}
+                onClick={() => suggest.mutate()}
+              >
+                {t("inventory.orders.addLow")}
+              </Button>
+              <p className="text-sm text-muted">{t("inventory.orders.addLowHint")}</p>
+              <p role="status" className="text-sm">
+                {suggested === null
+                  ? ""
+                  : suggested
+                    ? t("inventory.orders.addedLow", { count: suggested })
+                    : t("inventory.orders.noLow")}
+              </p>
+              {suggest.isError && <ErrorState error={suggest.error} />}
+            </div>
             <TextField
               label={t("inventory.search")}
               value={productSearch}

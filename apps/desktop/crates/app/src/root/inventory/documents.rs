@@ -64,6 +64,7 @@ enum Request {
     },
     Order(Uuid),
     Products(ProductQuery, u32),
+    LowStock,
     Product(Uuid),
     ReviewDelivery(DeliveryReviewRequest),
 }
@@ -77,6 +78,7 @@ enum Response {
     Orders(PurchaseOrderPage),
     Order(Uuid, Option<ReviewedDocument<PurchaseOrder>>),
     Products(ProductPage),
+    LowStock(ProductPage),
     Product(Box<Product>),
     Delivery(DeliveryReview),
 }
@@ -109,6 +111,9 @@ impl Request {
             Self::Products(query, page) => {
                 api.inventory_products(&query, page).map(Response::Products)
             }
+            Self::LowStock => api
+                .inventory_products(&Product::low_stock_query(), 1)
+                .map(Response::LowStock),
             Self::Product(id) => api
                 .inventory_product(id)
                 .map(Box::new)
@@ -714,6 +719,7 @@ impl Root {
                     form.product_page = Some(rows);
                 }
             }
+            Response::LowStock(rows) => self.add_low_stock_products(rows, cx),
             Response::Product(product)
                 if product.inventory_generation.as_deref() == generation.as_deref()
                     && product.can_manage
@@ -751,6 +757,38 @@ impl Root {
             id: product.id,
             current: Some(product),
             quantity: cx.new(|cx| text_input("1", "", cx)),
+        });
+        cx.notify();
+    }
+
+    /// Adds every low-stock product missing from the order, with the units to reach its target.
+    fn add_low_stock_products(&mut self, page: ProductPage, cx: &mut Context<Self>) {
+        let Some(panel) = self.document_panel() else {
+            return;
+        };
+        let Some(Editor::Receipt(form)) = &mut panel.editor else {
+            return;
+        };
+        let mut added = 0;
+        for product in page.products.into_iter().filter(|product| product.active) {
+            if form.lines.len() >= MAX_LINES {
+                break;
+            }
+            if form.lines.iter().any(|line| line.id == product.id) {
+                continue;
+            }
+            let quantity = product.reorder_quantity().to_string();
+            form.lines.push(LineEdit {
+                id: product.id,
+                current: Some(product),
+                quantity: cx.new(|cx| text_input(&quantity, "", cx)),
+            });
+            added += 1;
+        }
+        panel.notice = Some(if added > 0 {
+            Key::InventoryLowStockAdded
+        } else {
+            Key::InventoryNoLowStock
         });
         cx.notify();
     }
