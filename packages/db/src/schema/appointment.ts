@@ -12,6 +12,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { clientProfile } from "./client";
+import { clientFamilyMember } from "./family";
 import { createdAt, deletedAt, primaryId, timestamptz, updatedAt } from "./helpers";
 import { service } from "./service";
 import { serviceCombination } from "./service-combination";
@@ -52,6 +53,10 @@ export const appointment = pgTable(
     notes: text(),
     requestedStaffId: uuid().references(() => staffProfile.id),
     customerComment: text(),
+    /** Who receives the service when the client booked for a family member or friend. */
+    attendeeId: uuid().references(() => clientFamilyMember.id, { onDelete: "set null" }),
+    /** Name of the attendee when the appointment was booked; survives edits and archiving. */
+    attendeeName: text(),
     sourceBusinessMessage: text(),
     workWindows: jsonb().$type<{ offsetMinutes: number; endOffsetMinutes: number }[]>(),
     /** Optimistic-concurrency counter, incremented on every update. */
@@ -71,6 +76,10 @@ export const appointment = pgTable(
       )`,
     ),
     check("appointment_ends_after_starts", sql`${t.endsAt} > ${t.startsAt}`),
+    check(
+      "appointment_attendee_valid",
+      sql`(${t.attendeeId} is null or ${t.attendeeName} is not null) and (${t.attendeeName} is null or length(btrim(${t.attendeeName})) between 1 and 120)`,
+    ),
     index("appointment_staff_starts_idx").on(t.staffId, t.startsAt),
     index("appointment_client_idx").on(t.clientId),
     index("appointment_visit_group_idx")

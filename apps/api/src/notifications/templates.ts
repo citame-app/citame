@@ -23,6 +23,8 @@ export interface MessageData {
   version: number;
   services: string[];
   staffName: string;
+  /** Family member or friend the client booked for; absent when it is for the client. */
+  attendeeName?: string;
   appointmentId: string;
   manageUrl: string;
   rescheduleUrl: string;
@@ -44,6 +46,7 @@ interface Copy {
   intro: Record<MessageKind, string>;
   when: string;
   services: string;
+  for: string;
   with: string;
   at: string;
   manage: string;
@@ -81,6 +84,7 @@ const COPY: Record<Locale, Copy> = {
     },
     when: "When",
     services: "Services",
+    for: "For",
     with: "With",
     at: "Where",
     manage: "Manage or cancel your appointment",
@@ -122,6 +126,7 @@ const COPY: Record<Locale, Copy> = {
     },
     when: "Cuándo",
     services: "Servicios",
+    for: "Para",
     with: "Con",
     at: "Lugar",
     manage: "Gestionar o cancelar tu cita",
@@ -189,6 +194,7 @@ export function renderEmail(d: MessageData): RenderedEmail {
     "",
     `${c.when}: ${when}`,
     `${c.services}: ${services}`,
+    ...(d.attendeeName ? [`${c.for}: ${d.attendeeName}`] : []),
     `${c.with}: ${d.staffName}`,
     `${c.at}: ${d.salonName}`,
     "",
@@ -228,7 +234,7 @@ export function renderEmail(d: MessageData): RenderedEmail {
 <table role="presentation" style="border-collapse:collapse;margin:16px 0">
 ${row(c.when, when)}
 ${row(c.services, services)}
-${row(c.with, d.staffName)}
+${d.attendeeName ? `${row(c.for, d.attendeeName)}\n` : ""}${row(c.with, d.staffName)}
 ${row(c.at, d.salonName)}
 </table>
 ${actions}

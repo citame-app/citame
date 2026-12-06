@@ -121,6 +121,7 @@ import type { ApiClient } from "./client";
 import { combinationEndpoints } from "./combination-endpoints";
 import { commerceEndpoints } from "./commerce-endpoints";
 import { dateShiftEndpoints } from "./date-shift-endpoints";
+import { familyEndpoints } from "./family-endpoints";
 import { giftCardEndpoints } from "./gift-card-endpoints";
 import { intakeEndpoints } from "./intake-endpoints";
 import { inventoryEndpoints } from "./inventory-endpoints";
@@ -179,6 +180,7 @@ export function createEndpoints(client: ApiClient) {
     reviews: reviewEndpoints(client),
     portfolio: portfolioEndpoints(client),
     instagram: instagramEndpoints(client),
+    family: familyEndpoints(client),
     messages: messageEndpoints(client),
     intake: intakeEndpoints(client),
     commerce: commerceEndpoints(client),

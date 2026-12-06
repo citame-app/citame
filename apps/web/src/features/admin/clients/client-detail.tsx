@@ -18,6 +18,7 @@ import { TextAreaField } from "~/components/ui/select-field";
 import { Sheet } from "~/components/ui/sheet";
 import { ErrorState, Skeleton } from "~/components/ui/states";
 import { useToast } from "~/components/ui/toast";
+import { FamilyManager } from "~/features/family/family";
 import { IntakeRecord } from "~/features/intake/record";
 import { MarketingConsent } from "~/features/marketing/consent";
 import { useI18n } from "~/i18n/react";
@@ -491,6 +492,12 @@ export function ClientDetail({
 
           <ClientControlsEditor clientId={clientId} onDirtyChange={setControlsDirty} />
         </fieldset>
+
+        {permissions.clients && (
+          <div className="max-w-xl">
+            <FamilyManager scope={{ clientId }} editable={permissions.editClients} />
+          </div>
+        )}
 
         {identity && (
           <details className="max-w-xl rounded-xl border border-line bg-surface p-4">

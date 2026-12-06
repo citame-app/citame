@@ -25,6 +25,7 @@ import { bookingActions, bookingStore } from "~/features/booking/store";
 import { BookingSummary } from "~/features/booking/summary";
 import { useBooking } from "~/features/booking/use-booking";
 import { VisitReview } from "~/features/booking/visit-review";
+import { AttendeePicker } from "~/features/family/family";
 import { BookingForms, useBookingForms } from "~/features/intake/booking-forms";
 import { useI18n } from "~/i18n/react";
 import { ApiError, NetworkError, ResponseShapeError } from "~/lib/api/client";
@@ -75,6 +76,7 @@ function SingleReviewStep() {
   const queryClient = useQueryClient();
   const { session } = Route.useRouteContext();
   const notes = useStore(bookingStore, (state) => state.notes);
+  const [attendeeId, setAttendeeId] = useState("");
   const authRef = useRef<HTMLElement>(null);
   const { search, selectedServices, totals, salon } = booking;
   const [acceptedTotal, setAcceptedTotal] = useState<number | null>(null);
@@ -173,6 +175,7 @@ function SingleReviewStep() {
         serviceQuotes: acceptedServiceQuotes(selectedServices),
         startsAt: search.slot,
         notes: notes.trim() || undefined,
+        ...(isClient && attendeeId ? { attendeeId } : {}),
         protectionAcceptedTotalCents: acceptedTotal ?? undefined,
         protectionAcceptedVersion: policy.data?.enabled
           ? (acceptedVersion ?? undefined)
@@ -446,6 +449,15 @@ function SingleReviewStep() {
               {t("booking.review.staff.link")}
             </Link>
           </div>
+        )}
+
+        {isClient && (
+          <AttendeePicker
+            scope="own"
+            value={attendeeId}
+            onChange={setAttendeeId}
+            disabled={confirm.isPending || uncertain}
+          />
         )}
 
         <div>

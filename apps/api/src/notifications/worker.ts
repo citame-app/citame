@@ -134,6 +134,7 @@ async function prepare(
     version: appt.version,
     services: services.map((s) => s.name),
     staffName: staff?.name ?? "",
+    ...(appt.attendeeName ? { attendeeName: appt.attendeeName } : {}),
     appointmentId: appt.id,
     manageUrl: `${config.publicUrl}/account`,
     rescheduleUrl: `${config.publicUrl}/account/appointments/${appt.id}/reschedule`,

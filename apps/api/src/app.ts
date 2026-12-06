@@ -31,6 +31,7 @@ import {
   commerceClientRoutes,
   paymentNotificationRoutes,
 } from "./modules/commerce/routes";
+import { clientFamilyRoutes, staffFamilyRoutes } from "./modules/family/routes";
 import { giftCardRoutes, publicGiftOfferRoutes } from "./modules/gift-cards/routes";
 import { inventoryRoutes } from "./modules/inventory/routes";
 import {
@@ -412,6 +413,7 @@ export function createApp(input: AppDeps): App {
     "/me/messages",
     clientMessageRoutes(deps, () => auth.mailer.notifyQueued()),
   );
+  app.route("/me/family", clientFamilyRoutes(deps));
   app.route("/me/waitlist", waitlistClientRoutes(deps));
   app.route("/me/intake", intakeSelfRoutes(deps));
   app.route("/me/reviews", reviewSelfRoutes(deps));
@@ -445,6 +447,7 @@ export function createApp(input: AppDeps): App {
   app.route("/me/gift-cards", giftCardRoutes(deps));
   app.route("/admin/services", serviceAdminRoutes(deps));
   app.route("/admin/time-clock", timeClockRoutes(deps));
+  app.route("/admin/client-family", staffFamilyRoutes(deps));
   app.route(
     "/admin/messages",
     staffMessageRoutes(deps, () => auth.mailer.notifyQueued()),

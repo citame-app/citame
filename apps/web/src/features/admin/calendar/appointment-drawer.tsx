@@ -12,6 +12,7 @@ import { BookingProtectionNotice } from "~/features/booking/protection";
 import { SeriesVisits } from "~/features/booking/series-visits";
 import { priceLabel, totalPriceLabel } from "~/features/booking/service-price";
 import { SlotPicker } from "~/features/booking/slot-picker";
+import { AttendeeLine } from "~/features/family/family";
 import { useI18n } from "~/i18n/react";
 import { calendarEntryQueryKey, clientDetailQuery } from "~/lib/admin-queries";
 import { api } from "~/lib/api/instance";
@@ -211,6 +212,11 @@ function DrawerBody({
       {appointment.protection && (
         <BookingProtectionNotice protection={appointment.protection} mode="admin" role={role} />
       )}
+      <AttendeeLine
+        attendee={appointment.attendee}
+        clientName={appointment.clientName}
+        className="font-medium"
+      />
       <div className="flex items-center gap-2">
         <StatusBadge status={appointment.status} />
       </div>

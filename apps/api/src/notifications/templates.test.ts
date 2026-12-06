@@ -32,6 +32,13 @@ describe("renderEmail", () => {
     expect(html).toContain('lang="es-ES"');
   });
 
+  test("names the family member the client booked for, and nobody otherwise", () => {
+    const booked = renderEmail(data({ locale: "es-ES", attendeeName: "Marta <3" }));
+    expect(booked.text).toContain("Para: Marta <3");
+    expect(booked.html).toContain("Marta &lt;3");
+    expect(renderEmail(data({ locale: "es-ES" })).text).not.toContain("Para:");
+  });
+
   test("includes services, staff, salon and the manage links", () => {
     const { text, html } = renderEmail(data());
     for (const part of ["Haircut", "Color", "Ana", "Sisters of Beauty", "/account"]) {

@@ -243,6 +243,15 @@ pub struct BookedResource {
     pub quantity: u32,
 }
 
+/// Who receives the service when the client booked for a family member or friend.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AppointmentAttendee {
+    #[serde(default)]
+    pub id: Option<String>,
+    pub name: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Appointment {
@@ -259,6 +268,8 @@ pub struct Appointment {
     pub client_id: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub client_name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attendee: Option<AppointmentAttendee>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deposit_status: Option<AppointmentDepositStatus>,
     pub starts_at: DateTime<Utc>,
@@ -735,5 +746,40 @@ impl Conflict {
         matches!(self.kind.as_str(), "time_off.update" | "time_off.delete")
             && self.reason == "conflict"
             && self.payload.get("expectedUpdatedAt").is_some()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn payload(attendee: serde_json::Value) -> serde_json::Value {
+        serde_json::json!({
+            "id": "a", "staffId": "s", "clientId": "c", "attendee": attendee,
+            "startsAt": "2026-03-09T12:00:00Z", "endsAt": "2026-03-09T13:00:00Z",
+            "status": "booked", "notes": null, "version": 1, "services": [],
+            "createdAt": "2026-03-01T12:00:00Z", "updatedAt": "2026-03-01T12:00:00Z"
+        })
+    }
+
+    #[test]
+    fn appointments_booked_for_someone_else_keep_the_attendee() {
+        let booked: Appointment =
+            serde_json::from_value(payload(serde_json::json!({ "id": "m", "name": "Marta" })))
+                .unwrap();
+        assert_eq!(
+            booked.attendee,
+            Some(AppointmentAttendee {
+                id: Some("m".into()),
+                name: "Marta".into()
+            })
+        );
+        // An archived and later deleted person leaves only the name.
+        let orphan: Appointment =
+            serde_json::from_value(payload(serde_json::json!({ "id": null, "name": "Rosa" })))
+                .unwrap();
+        assert_eq!(orphan.attendee.map(|a| a.name).as_deref(), Some("Rosa"));
+        let own: Appointment = serde_json::from_value(payload(serde_json::Value::Null)).unwrap();
+        assert_eq!(own.attendee, None);
     }
 }

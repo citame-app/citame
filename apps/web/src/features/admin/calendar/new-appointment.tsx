@@ -24,6 +24,7 @@ import {
 import { createBookingIntent } from "~/features/booking/intent";
 import { BookingPeakPrice, useBookingPeakPrice } from "~/features/booking/peak-price";
 import { acceptedServiceQuotes } from "~/features/booking/quotes";
+import { AttendeePicker } from "~/features/family/family";
 import { BookingForms, useBookingForms } from "~/features/intake/booking-forms";
 import { useI18n } from "~/i18n/react";
 import { adminStaffQuery, clientsQuery } from "~/lib/admin-queries";
@@ -128,6 +129,7 @@ function AppointmentDraft({
     override: true,
   });
   const [waiver, setWaiver] = useState("");
+  const [attendeeId, setAttendeeId] = useState("");
   const [intent] = useState(() => createBookingIntent());
   const [date, setDate] = useState(initial.date);
   const [time, setTime] = useState(hhmm(initial.minutesOfDay));
@@ -286,6 +288,9 @@ function AppointmentDraft({
         ...(peak.data.review ? { peakPriceReview: peak.data.review } : {}),
         ...(peak.data.combination ? { combination: peak.data.combination } : {}),
         ...buildWalkInRequest({ ...values, startsAt }),
+        ...(values.clientMode === "existing" && values.clientId && attendeeId
+          ? { attendeeId }
+          : {}),
         serviceQuotes: acceptedServiceQuotes(chosen),
         ...(waiver.trim() ? { protectionWaiverReason: waiver.trim() } : {}),
       };
@@ -494,6 +499,7 @@ function AppointmentDraft({
                 onChange={(e) => {
                   setSearch(e.target.value);
                   set("clientId", "");
+                  setAttendeeId("");
                 }}
                 error={errorText("client")}
                 autoComplete="off"
@@ -503,6 +509,17 @@ function AppointmentDraft({
                   {t("walkin.client.selected", { name: pickedName })}
                 </p>
               )}
+              {values.clientId &&
+                cadence === "none" &&
+                permissionsFor(role, accessPreset).clients && (
+                  <AttendeePicker
+                    key={values.clientId}
+                    scope={{ clientId: values.clientId }}
+                    selfLabel={pickedName}
+                    value={attendeeId}
+                    onChange={setAttendeeId}
+                  />
+                )}
               {debounced.length >= 1 && clients.data && (
                 <fieldset className="space-y-1">
                   <legend className="sr-only">{t("walkin.client.results")}</legend>
@@ -521,6 +538,7 @@ function AppointmentDraft({
                         onChange={() => {
                           set("clientId", client.id);
                           setPickedName(client.name);
+                          setAttendeeId("");
                         }}
                       />
                       <span>

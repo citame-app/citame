@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ThemePicker } from "~/features/account/appearance";
 import { ProfileForm } from "~/features/account/profile-form";
 import { UnsavedGuard } from "~/features/admin/unsaved-guard";
+import { FamilyManager } from "~/features/family/family";
 import { IntakeRecord } from "~/features/intake/record";
 import { OAuthConnections } from "~/features/oauth/connections";
 import { DesktopDevices } from "~/features/oauth/desktop-devices";
@@ -55,6 +56,11 @@ function ProfilePage() {
       <div className="mt-8" id="connected-apps">
         <OAuthConnections key={session.user.id} userId={session.user.id} />
       </div>
+      {session.user.role === "client" && session.clientId && (
+        <div className="mt-8" id="family">
+          <FamilyManager scope="own" />
+        </div>
+      )}
       {session.user.role === "client" && session.clientId && (
         <div className="mt-8">
           <IntakeRecord onDirtyChange={setIntakeDirty} />

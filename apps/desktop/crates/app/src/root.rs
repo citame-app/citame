@@ -2689,7 +2689,12 @@ impl Root {
                             .min_w_0()
                             .font_weight(FontWeight::SEMIBOLD)
                             .truncate()
-                            .child(SharedString::from(item.client_name.clone())),
+                            .child(SharedString::from(
+                                item.appointment
+                                    .attendee
+                                    .as_ref()
+                                    .map_or_else(|| item.client_name.clone(), |a| a.name.clone()),
+                            )),
                     )
                     .when(indicators.iter().any(Option::is_some), |d| {
                         d.child(
@@ -4196,7 +4201,16 @@ impl Root {
             .child(
                 div()
                     .font_weight(FontWeight::SEMIBOLD)
-                    .child(SharedString::from(client)),
+                    .child(SharedString::from(client.clone())),
+            )
+            .when_some(
+                current.as_ref().and_then(|a| a.attendee.as_ref()),
+                |d, attendee| {
+                    d.child(div().text_sm().child(SharedString::from(i18n::fill(
+                        self.t(Key::AppointmentForBookedBy),
+                        &[("name", &attendee.name), ("client", &client)],
+                    ))))
+                },
             )
             .child(
                 div()

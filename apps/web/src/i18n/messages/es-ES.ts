@@ -16,6 +16,7 @@ import { commerceEsES } from "./commerce";
 import { dateShiftsEsES } from "./date-shifts";
 import { emailDeliveryEs } from "./email-delivery";
 import type { MessageKey } from "./en";
+import { familyEsES } from "./family";
 import { giftCardsEsES } from "./gift-cards";
 import { intakeEsES } from "./intake";
 import { integrationsEs } from "./integrations";
@@ -62,6 +63,7 @@ export const esES: Record<MessageKey, string> = {
   ...timingEs,
   ...socialEsES,
   ...acquisitionEsES,
+  ...familyEsES,
   ...messagesEsES,
   ...portfolioEsES,
   ...reputationEsES,

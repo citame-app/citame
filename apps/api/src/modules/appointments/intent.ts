@@ -15,6 +15,7 @@ export function appointmentIntentFingerprint(request: CreateAppointmentRequest):
           ? `\ncombination:${request.combination.id}:${request.combination.version}:${request.combination.reviewHash}`
           : "") +
         (request.peakPriceReview ? `\npeak-price:${request.peakPriceReview}` : "") +
+        (request.attendeeId ? `\nattendee:${request.attendeeId}` : "") +
         (request.promotion
           ? `\npromotion:${request.promotion.code}:${request.promotion.reviewHash}`
           : ""),

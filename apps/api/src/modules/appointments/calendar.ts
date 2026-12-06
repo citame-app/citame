@@ -262,6 +262,7 @@ async function hydrateCalendarRows(
       id: row.id,
       staffId: row.staffId,
       clientId: row.clientId,
+      ...(row.attendeeName ? { attendee: { id: row.attendeeId, name: row.attendeeName } } : {}),
       startsAt: row.startsAt.toISOString(),
       endsAt: row.endsAt.toISOString(),
       status: row.status,

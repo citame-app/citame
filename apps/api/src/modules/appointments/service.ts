@@ -54,6 +54,7 @@ import {
 import { assertClientCanBook } from "../clients/controls";
 import { prepareBookingIntake, recordBookingIntake } from "../clients/intake-booking";
 import { refreshAppointmentCheckout } from "../commerce/service";
+import { resolveAttendee } from "../family/service";
 import { assertPeakReview, quotePeakSlot } from "../peak-prices/service";
 import { reassignAppointmentResources, reserveResources } from "../resources/reservations";
 import { applyBookingPromotion } from "../rewards/booking";
@@ -96,6 +97,7 @@ export function toAppointment(
     id: row.id,
     staffId: row.staffId,
     clientId: row.clientId,
+    ...(row.attendeeName ? { attendee: { id: row.attendeeId, name: row.attendeeName } } : {}),
     startsAt: row.startsAt.toISOString(),
     endsAt: row.endsAt.toISOString(),
     status: row.status,
@@ -266,6 +268,7 @@ export async function createAppointment(
       });
       const clientId = await resolveClient(tx, request, options.desktopReviewed === true);
       await assertClientCanBook(tx, clientId, true);
+      const attendee = await resolveAttendee(tx, clientId, request.attendeeId);
       const intake = await prepareBookingIntake(
         tx,
         request,
@@ -281,6 +284,7 @@ export async function createAppointment(
           id: request.id,
           staffId: request.staffId,
           clientId,
+          ...(attendee ? { attendeeId: attendee.id, attendeeName: attendee.name } : {}),
           startsAt,
           endsAt,
           notes: request.notes,
@@ -350,6 +354,7 @@ export async function createAppointment(
               : {}),
             staffId: row.staffId,
             clientId: row.clientId,
+            ...(row.attendeeId ? { attendeeId: row.attendeeId } : {}),
             startsAt: row.startsAt.toISOString(),
             endsAt: row.endsAt.toISOString(),
             serviceIds: services.map((s) => s.id),

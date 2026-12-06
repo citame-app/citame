@@ -6,6 +6,7 @@ import { AppointmentCheckout } from "~/features/admin/commerce/appointment-check
 import { BookingProtectionNotice } from "~/features/booking/protection";
 import { SeriesVisits } from "~/features/booking/series-visits";
 import { priceLabel, totalPriceLabel } from "~/features/booking/service-price";
+import { AttendeeLine } from "~/features/family/family";
 import { useI18n } from "~/i18n/react";
 import { cn } from "~/lib/cn";
 import { formatDateLong, formatMoney, formatTime, localDateOf } from "~/lib/format";
@@ -70,6 +71,7 @@ export function AppointmentCard({
         </div>
         <Badge tone={statusTone(appointment.status)}>{statusLabel}</Badge>
       </div>
+      <AttendeeLine attendee={appointment.attendee} className="mt-2 font-medium" />
 
       <ul className="mt-4 space-y-1">
         {appointment.services.map((service, index) => (

@@ -200,7 +200,7 @@ export function ResourceCalendar({
                     return (
                       appointment && (
                         <button key={id} type="button" onClick={() => onOpen(appointment)}>
-                          {appointment.clientName}
+                          {appointment.attendee?.name ?? appointment.clientName}
                         </button>
                       )
                     );

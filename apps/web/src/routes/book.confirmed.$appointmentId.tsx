@@ -10,6 +10,7 @@ import { buildIcs, icsFileName } from "~/features/booking/ics";
 import { BookingProtectionNotice } from "~/features/booking/protection";
 import { priceLabel, totalPriceLabel } from "~/features/booking/service-price";
 import { bookingStore } from "~/features/booking/store";
+import { AttendeeLine } from "~/features/family/family";
 import { createTranslator } from "~/i18n";
 import { useI18n } from "~/i18n/react";
 import { formatDateLong, formatMoney, formatTime, localDateOf } from "~/lib/format";
@@ -179,6 +180,7 @@ function ConfirmedView({
               </div>
             )}
           </dl>
+          <AttendeeLine attendee={appointment.attendee} className="mt-4 font-medium" />
           <ul className="mt-5 divide-y divide-line border-t border-line">
             {appointment.services.map((service, index) => (
               <li

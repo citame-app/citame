@@ -284,6 +284,7 @@ fn overlay_calendar_outbox(
                         staff_id,
                         client_id,
                         client_name,
+                        attendee: None,
                         deposit_status: None,
                         starts_at,
                         ends_at: starts_at + Duration::minutes(block),
