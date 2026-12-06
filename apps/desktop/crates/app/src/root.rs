@@ -6917,6 +6917,7 @@ mod tests {
                     ends_at: "2026-03-09T19:00:00Z".parse().unwrap(),
                     reason: Some("Original block".into()),
                     updated_at: T0.parse().unwrap(),
+                    external: false,
                 };
                 let change =
                     |seq, row: &TimeOff| up(seq, "time_off", &row.id, serde_json::json!(row));
@@ -6973,6 +6974,7 @@ mod tests {
                     ends_at: "2026-03-09T20:00:00Z".parse().unwrap(),
                     reason: Some("Cloud reason".into()),
                     updated_at: "2026-03-09T09:01:00Z".parse().unwrap(),
+                    external: false,
                 };
                 let store = &mut root.svc.store;
                 store

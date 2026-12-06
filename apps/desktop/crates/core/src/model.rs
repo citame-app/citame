@@ -493,6 +493,9 @@ pub struct TimeOff {
     pub ends_at: DateTime<Utc>,
     pub reason: Option<String>,
     pub updated_at: DateTime<Utc>,
+    /// Busy time copied from the staff member's own calendar; it is changed only there.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub external: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

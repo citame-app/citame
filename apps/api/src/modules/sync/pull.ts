@@ -276,6 +276,7 @@ async function loadVisible(
           startsAt: r.startsAt.toISOString(),
           endsAt: r.endsAt.toISOString(),
           reason: r.reason,
+          ...(r.externalCalendarId ? { external: true } : {}),
           updatedAt: r.updatedAt.toISOString(),
         });
       }

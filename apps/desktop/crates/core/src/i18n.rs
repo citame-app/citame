@@ -2356,6 +2356,7 @@ keys! {
     TimeOffListEmpty => ("There are no blocks in this view.", "No hay bloqueos en esta vista."),
     TimeOff => ("Time off", "Franja bloqueada"),
     EditTimeOff => ("Edit block", "Editar franja"),
+    ImportedTimeOff => ("Imported calendar · change it there", "Calendario importado · cámbiala allí"),
     DeleteTimeOff => ("Remove block", "Quitar bloqueo"),
     ConfirmDeleteTimeOff => ("Confirm removal", "Confirmar retirada"),
     TimeOffStarts => ("Starts (YYYY-MM-DD HH:MM)", "Inicio (AAAA-MM-DD HH:MM)"),

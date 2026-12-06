@@ -142,6 +142,8 @@ export const timeOffSchema = z.object({
   startsAt: instantSchema,
   endsAt: instantSchema,
   reason: z.string().nullable(),
+  /** Busy time copied from an external calendar; it can only be changed there. */
+  external: z.literal(true).optional(),
 });
 export type TimeOff = z.infer<typeof timeOffSchema>;
 

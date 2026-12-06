@@ -91,6 +91,11 @@ pub fn create_time_off(
 }
 
 fn verify_block(store: &Store, expected: &TimeOff) -> Result<()> {
+    if expected.external {
+        return Err(CoreError::Invalid(
+            "This busy time comes from an imported calendar; change it in that calendar.".into(),
+        ));
+    }
     verify_time_off_scope(store, &expected.staff_id)?;
     let Some(block) = effective_time_off(store, expected.starts_at, expected.ends_at)?
         .into_iter()

@@ -89,10 +89,20 @@ export function TimeOffPanel({ staffId, editable }: { staffId: string; editable:
           {entries.map((entry) => (
             <li key={entry.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
               <div className="min-w-0 flex-1">
-                <p className="font-medium">{entry.reason ?? t("timeoff.title")}</p>
-                <p className="text-sm text-muted">{when(entry)}</p>
+                <p className="font-medium">
+                  {entry.reason ?? t("timeoff.title")}
+                  {entry.external && (
+                    <span className="ml-2 rounded-full bg-sunken px-2 py-0.5 text-xs text-muted">
+                      {t("extcal.badge")}
+                    </span>
+                  )}
+                </p>
+                <p className="text-sm text-muted">
+                  {when(entry)}
+                  {entry.external && ` · ${t("extcal.readOnly")}`}
+                </p>
               </div>
-              {editable && (
+              {editable && !entry.external && (
                 <div className="flex gap-1">
                   <Button
                     variant="ghost"

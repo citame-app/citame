@@ -59,6 +59,8 @@ export interface SetupOptions {
       | "now"
       | "whatsappFetch"
       | "instagramFetch"
+      | "calendarFetch"
+      | "calendarLookup"
       | "emailFetch"
       | "smsFetch"
     >

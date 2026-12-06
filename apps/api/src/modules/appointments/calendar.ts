@@ -152,6 +152,7 @@ export async function getCalendar(
       startsAt: o.startsAt.toISOString(),
       endsAt: o.endsAt.toISOString(),
       reason: o.reason,
+      ...(o.externalCalendarId ? { external: true as const } : {}),
     })),
     workingWindows: workingWindows({
       from,

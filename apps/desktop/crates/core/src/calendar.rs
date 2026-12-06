@@ -744,6 +744,7 @@ pub fn effective_time_off(
                                 ends_at,
                                 reason: str_of(p, "reason"),
                                 updated_at,
+                                external: false,
                             },
                             pending: true,
                         },

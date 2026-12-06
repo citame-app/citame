@@ -30,6 +30,7 @@ export * from "./common";
 export * from "./date-shifts";
 export * from "./email-delivery";
 export * from "./errors";
+export * from "./external-calendars";
 export * from "./family";
 export * from "./gift-cards";
 export * from "./gift-offers";

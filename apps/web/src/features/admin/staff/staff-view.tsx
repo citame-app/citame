@@ -18,6 +18,7 @@ import { ApiError } from "~/lib/api/client";
 import { AccessPanel } from "./access-panel";
 import { CapacityPanel } from "./capacity-panel";
 import { DateShiftEditor } from "./date-shifts";
+import { ExternalCalendars } from "./external-calendars";
 import { HoursEditor } from "./hours-editor";
 import { StaffPortrait, StaffPortraitEditor } from "./staff-portrait";
 import { StaffServices } from "./staff-services";
@@ -182,6 +183,9 @@ export function StaffView({
               permissions.editSchedules || (permissions.editCalendar && member.id === ownStaffId)
             }
           />
+          <div className="mt-8">
+            <ExternalCalendars key={member.id} staffId={member.id} />
+          </div>
         </TabPanel>
       </Tabs>
     </div>

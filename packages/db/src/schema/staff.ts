@@ -108,6 +108,38 @@ export const workingHours = pgTable(
   ],
 );
 
+/**
+ * A staff member's personal calendar (Google, iCloud or any iCal address) whose busy times
+ * become read-only time off. The address is a secret, so it is stored sealed.
+ */
+export const externalCalendar = pgTable(
+  "external_calendar",
+  {
+    id: primaryId(),
+    staffId: uuid()
+      .notNull()
+      .references(() => staffProfile.id),
+    label: text().notNull(),
+    sealedUrl: text().notNull(),
+    /** Host of the address, shown so people recognise the calendar without the secret. */
+    host: text().notNull(),
+    lastSyncedAt: timestamptz(),
+    lastAttemptAt: timestamptz(),
+    lastError: text(),
+    busyCount: integer().notNull().default(0),
+    createdBy: text().references(() => user.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    check(
+      "external_calendar_valid",
+      sql`length(btrim(${t.label})) between 1 and 60 and ${t.busyCount} >= 0`,
+    ),
+    index("external_calendar_staff_idx").on(t.staffId),
+  ],
+);
+
 export const timeOff = pgTable(
   "time_off",
   {
@@ -118,6 +150,8 @@ export const timeOff = pgTable(
     startsAt: timestamptz().notNull(),
     endsAt: timestamptz().notNull(),
     reason: text(),
+    /** Set on busy times copied from an external calendar; they are changed only there. */
+    externalCalendarId: uuid().references(() => externalCalendar.id, { onDelete: "set null" }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
     deletedAt: deletedAt(),
@@ -125,5 +159,8 @@ export const timeOff = pgTable(
   (t) => [
     check("time_off_end_after_start", sql`${t.endsAt} > ${t.startsAt}`),
     index("time_off_staff_idx").on(t.staffId, t.startsAt),
+    index("time_off_external_idx")
+      .on(t.externalCalendarId, t.startsAt)
+      .where(sql`${t.externalCalendarId} is not null and ${t.deletedAt} is null`),
   ],
 );

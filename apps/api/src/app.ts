@@ -19,6 +19,7 @@ import { appointmentsRoutes } from "./modules/appointments/routes";
 import { availabilityRoutes } from "./modules/availability/routes";
 import type { BooksySourceReadModel } from "./modules/booksy-transfer/source-read-model";
 import { booksySourceRoutes } from "./modules/booksy-transfer/source-routes";
+import { calendarImportRoutes } from "./modules/calendar-import/routes";
 import { clientAdminRoutes } from "./modules/clients/admin-routes";
 import {
   intakeAdminRoutes,
@@ -100,6 +101,10 @@ export interface AppDeps {
   whatsappFetch?: typeof fetch;
   /** Instagram Graph and CDN requests of the portfolio import. */
   instagramFetch?: (url: string, init?: RequestInit) => Promise<Response>;
+  /** Downloads of staff members' external calendars (iCal feeds). */
+  calendarFetch?: (url: string, init?: RequestInit) => Promise<Response>;
+  /** Host name resolution used to keep calendar downloads on public addresses. */
+  calendarLookup?: (host: string) => Promise<string[]>;
   emailFetch?: typeof fetch;
   smsFetch?: typeof fetch;
   /** Disables manual provider tests in an isolated local instance. */
@@ -448,6 +453,7 @@ export function createApp(input: AppDeps): App {
   app.route("/admin/services", serviceAdminRoutes(deps));
   app.route("/admin/time-clock", timeClockRoutes(deps));
   app.route("/admin/client-family", staffFamilyRoutes(deps));
+  app.route("/admin/staff-calendars", calendarImportRoutes(deps));
   app.route(
     "/admin/messages",
     staffMessageRoutes(deps, () => auth.mailer.notifyQueued()),

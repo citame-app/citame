@@ -710,6 +710,42 @@ fn appointment_notes_survive_restart_and_keep_the_cloud_note_on_conflict() {
 }
 
 #[test]
+fn busy_times_from_an_imported_calendar_cannot_be_edited_or_removed() {
+    let mut store = seeded();
+    store.set_meta("time_off_scope", ANA).unwrap();
+    let block = TimeOff {
+        id: "01a1d81e-0000-7000-8000-0000000000d9".into(),
+        staff_id: ANA.into(),
+        starts_at: at("2026-03-09T18:30:00Z"),
+        ends_at: at("2026-03-09T19:00:00Z"),
+        reason: Some("Google personal".into()),
+        updated_at: at(T0),
+        external: true,
+    };
+    store
+        .apply_page(&[up(8, "time_off", &block.id, json!(block))], 8)
+        .unwrap();
+    let synced = effective_time_off(&store, block.starts_at, block.ends_at)
+        .unwrap()
+        .into_iter()
+        .find(|b| b.time_off.id == block.id)
+        .unwrap();
+    assert!(synced.time_off.external);
+    assert!(
+        ops::update_time_off(
+            &mut store,
+            &synced.time_off,
+            block.starts_at,
+            block.ends_at,
+            "x"
+        )
+        .is_err()
+    );
+    assert!(ops::delete_time_off(&mut store, &synced.time_off).is_err());
+    assert!(store.outbox(10).unwrap().is_empty());
+}
+
+#[test]
 fn a_rejected_block_edit_keeps_cloud_times_and_retries_only_reviewed_fields() {
     let mut store = seeded();
     store.set_meta("time_off_scope", ANA).unwrap();
@@ -720,6 +756,7 @@ fn a_rejected_block_edit_keeps_cloud_times_and_retries_only_reviewed_fields() {
         ends_at: at("2026-03-09T19:00:00Z"),
         reason: Some("Original".into()),
         updated_at: at(T0),
+        external: false,
     };
     store
         .apply_page(&[up(8, "time_off", &block.id, json!(block))], 8)

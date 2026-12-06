@@ -988,6 +988,13 @@
       "when": 1795900700000,
       "tag": "0140_client_family_members",
       "breakpoints": true
+    },
+    {
+      "idx": 141,
+      "version": "7",
+      "when": 1795900800000,
+      "tag": "0141_external_calendars",
+      "breakpoints": true
     }
   ]
 }

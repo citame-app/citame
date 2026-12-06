@@ -1,0 +1,214 @@
+import { EXTERNAL_CALENDARS_PER_STAFF, type ExternalCalendar } from "@sob/contracts";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { Button } from "~/components/ui/button";
+import { TextField } from "~/components/ui/field";
+import { ErrorState, Skeleton, useOnline } from "~/components/ui/states";
+import { useToast } from "~/components/ui/toast";
+import { useI18n } from "~/i18n/react";
+import { ApiError } from "~/lib/api/client";
+import { externalCalendarsKey } from "~/lib/api/external-calendar-endpoints";
+import { api } from "~/lib/api/instance";
+
+/**
+ * A staff member's own Google or Apple calendars. Their busy times become read-only time off,
+ * so the copies refresh the time-off list, the salon calendar and availability.
+ */
+export function ExternalCalendars({ staffId }: { staffId: string }) {
+  const { t } = useI18n();
+  const online = useOnline();
+  const toast = useToast();
+  const client = useQueryClient();
+  const [adding, setAdding] = useState(false);
+  const list = useQuery({
+    queryKey: externalCalendarsKey(staffId),
+    queryFn: ({ signal }) => api().externalCalendars.list(staffId, signal),
+  });
+  const changed = (
+    data: Awaited<ReturnType<ReturnType<typeof api>["externalCalendars"]["list"]>>,
+  ) => {
+    client.setQueryData(externalCalendarsKey(staffId), data);
+    void client.invalidateQueries({ queryKey: ["admin", "time-off", staffId] });
+    void client.invalidateQueries({ queryKey: ["admin", "calendar"] });
+    void client.invalidateQueries({ queryKey: ["availability"] });
+  };
+  const refresh = useMutation({
+    mutationFn: (id: string) => api().externalCalendars.refresh(staffId, id),
+    onSuccess: changed,
+  });
+  const remove = useMutation({
+    mutationFn: (id: string) => api().externalCalendars.remove(staffId, id),
+    onSuccess: (data) => {
+      changed(data);
+      toast.success(t("extcal.removed"));
+    },
+  });
+  if (list.isPending) return <Skeleton className="h-24" />;
+  if (list.isError) return <ErrorState error={list.error} onRetry={() => void list.refetch()} />;
+  const { calendars, canManage } = list.data;
+  return (
+    <section aria-labelledby="extcal-title" className="space-y-3">
+      <h3 id="extcal-title" className="text-heading">
+        {t("extcal.title")}
+      </h3>
+      <p className="text-sm text-muted">{t("extcal.lead")}</p>
+      {calendars.length === 0 && !adding && <p className="text-muted">{t("extcal.empty")}</p>}
+      <ul className="divide-y divide-line rounded-xl border border-line bg-surface empty:hidden">
+        {calendars.map((calendar) => (
+          <CalendarRow
+            key={calendar.id}
+            calendar={calendar}
+            actions={
+              canManage && (
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant="ghost"
+                    disabled={!online || refresh.isPending}
+                    onClick={() => refresh.mutate(calendar.id)}
+                  >
+                    {t("extcal.refresh")}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    disabled={!online || remove.isPending}
+                    onClick={() => remove.mutate(calendar.id)}
+                  >
+                    {t("extcal.remove")}
+                  </Button>
+                </div>
+              )
+            }
+          />
+        ))}
+      </ul>
+      {refresh.isError && <ErrorState error={refresh.error} />}
+      {remove.isError && <ErrorState error={remove.error} />}
+      {canManage &&
+        (adding ? (
+          <ConnectForm
+            staffId={staffId}
+            onDone={(data) => {
+              setAdding(false);
+              if (data) changed(data);
+            }}
+          />
+        ) : calendars.length < EXTERNAL_CALENDARS_PER_STAFF ? (
+          <Button variant="secondary" onClick={() => setAdding(true)}>
+            {t("extcal.add")}
+          </Button>
+        ) : (
+          <p className="text-sm text-muted">
+            {t("extcal.limit", { count: EXTERNAL_CALENDARS_PER_STAFF })}
+          </p>
+        ))}
+    </section>
+  );
+}
+
+function CalendarRow({
+  calendar,
+  actions,
+}: {
+  calendar: ExternalCalendar;
+  actions: React.ReactNode;
+}) {
+  const { t, locale, timeZone } = useI18n();
+  const when = (value: string) =>
+    new Intl.DateTimeFormat(locale, { dateStyle: "short", timeStyle: "short", timeZone }).format(
+      new Date(value),
+    );
+  return (
+    <li className="space-y-2 p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0">
+          <p className="break-words font-medium">{calendar.label}</p>
+          <p className="break-words text-sm text-muted">
+            {calendar.host} ·{" "}
+            {calendar.lastSyncedAt
+              ? t("extcal.synced", { when: when(calendar.lastSyncedAt), count: calendar.busyCount })
+              : t("extcal.never")}
+          </p>
+        </div>
+        {actions}
+      </div>
+      {calendar.lastError && (
+        <p role="status" className="text-sm text-warning-fg">
+          {t(`extcal.error.${calendar.lastError}`)}
+        </p>
+      )}
+      {calendar.conflicts > 0 && (
+        <p role="status" className="text-sm text-warning-fg">
+          {t("extcal.conflicts", { count: calendar.conflicts })}
+        </p>
+      )}
+    </li>
+  );
+}
+
+function ConnectForm({
+  staffId,
+  onDone,
+}: {
+  staffId: string;
+  onDone: (
+    data?: Awaited<ReturnType<ReturnType<typeof api>["externalCalendars"]["connect"]>>,
+  ) => void;
+}) {
+  const { t } = useI18n();
+  const online = useOnline();
+  const [label, setLabel] = useState("");
+  const [url, setUrl] = useState("");
+  const connect = useMutation({
+    mutationFn: () =>
+      api().externalCalendars.connect(staffId, { label: label.trim(), url: url.trim() }),
+    onSuccess: (data) => onDone(data),
+  });
+  const ready = label.trim().length > 0 && /^(https|webcal):\/\/\S+$/i.test(url.trim());
+  return (
+    <form
+      className="space-y-3 rounded-xl border border-line p-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        connect.mutate();
+      }}
+    >
+      <TextField
+        label={t("extcal.label")}
+        hint={t("extcal.labelHint")}
+        value={label}
+        maxLength={60}
+        onChange={(event) => setLabel(event.target.value)}
+      />
+      <TextField
+        label={t("extcal.url")}
+        hint={t("extcal.urlHint")}
+        type="password"
+        autoComplete="off"
+        spellCheck={false}
+        value={url}
+        maxLength={2000}
+        onChange={(event) => setUrl(event.target.value)}
+      />
+      <ul className="list-disc space-y-1 pl-5 text-sm text-muted">
+        <li>{t("extcal.howGoogle")}</li>
+        <li>{t("extcal.howApple")}</li>
+      </ul>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" disabled={!online || !ready || connect.isPending}>
+          {t("extcal.connect")}
+        </Button>
+        <Button type="button" variant="ghost" onClick={() => onDone()}>
+          {t("extcal.cancel")}
+        </Button>
+      </div>
+      {connect.isError &&
+        (connect.error instanceof ApiError && connect.error.code === "validation_error" ? (
+          <p role="alert" className="text-sm text-danger-fg">
+            {t("extcal.connectFailed")}
+          </p>
+        ) : (
+          <ErrorState error={connect.error} />
+        ))}
+    </form>
+  );
+}

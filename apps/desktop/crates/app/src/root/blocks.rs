@@ -143,7 +143,15 @@ impl Root {
                                             )
                                         }),
                                 )
-                                .when(self.can_manage_block(staff), |d| {
+                                .when(row.external, |d| {
+                                    d.child(
+                                        div()
+                                            .text_xs()
+                                            .text_color(theme::muted())
+                                            .child(self.t(Key::ImportedTimeOff)),
+                                    )
+                                })
+                                .when(self.can_manage_block(staff) && !row.external, |d| {
                                     let row = row.clone();
                                     d.child(self.button(
                                         "edit-block",
@@ -180,6 +188,9 @@ impl Root {
             .iter()
             .filter(|staff| staff.active && self.can_manage_block(staff));
         let staff_id = if let Some(row) = &original {
+            if row.external {
+                return;
+            }
             if !self
                 .staff
                 .iter()
