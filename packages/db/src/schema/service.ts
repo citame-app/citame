@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
+  bigint,
   boolean,
   check,
   index,
@@ -10,7 +11,7 @@ import {
   text,
   uuid,
 } from "drizzle-orm/pg-core";
-import { createdAt, deletedAt, primaryId, updatedAt } from "./helpers";
+import { createdAt, deletedAt, primaryId, timestamptz, updatedAt } from "./helpers";
 
 export const service = pgTable(
   "service",
@@ -97,4 +98,20 @@ export const serviceAddon = pgTable(
     check("service_addon_not_self", sql`${t.addonId}<>${t.serviceId}`),
     index("service_addon_target_idx").on(t.serviceId),
   ],
+);
+
+/** Written only by the `service_price_history_record` trigger (migration 0136). */
+export const servicePriceHistory = pgTable(
+  "service_price_history",
+  {
+    id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    serviceId: uuid()
+      .notNull()
+      .references(() => service.id, { onDelete: "cascade" }),
+    priceCents: integer().notNull(),
+    priceType: text().notNull(),
+    currency: text().notNull(),
+    validFrom: timestamptz().notNull().defaultNow(),
+  },
+  (t) => [index("service_price_history_service_idx").on(t.serviceId, t.validFrom)],
 );

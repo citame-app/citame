@@ -15,7 +15,7 @@ El alcance acordado es la gestión del centro. Se excluyen Boost, la suscripció
 | Diferencia | Estado en Citame |
 | --- | --- |
 | Numeración fiscal de facturas | No existe. Los recibos no son facturas con serie fiscal ni VeriFactu. |
-| Precio mínimo de los 30 días previos en ofertas | No se guarda historial de precios. |
+| Precio mínimo de los 30 días previos en ofertas | Resuelto: las ofertas flash muestran el precio actual y el más bajo de los 30 días anteriores por servicio. [Guía](booking-promotions.md#public-flash-offers) |
 | Importar fotos de Instagram al portafolio | No existe; las fotos se suben desde el dispositivo. |
 | Reservar con Google, Instagram y Facebook | Solo enlaces y botón web. Los botones nativos requieren acuerdos con cada plataforma. |
 | Mensajes entre centro y clientela | No hay chat bidireccional; hay correo, SMS y WhatsApp salientes. Falta cotejarlo con Booksy. |

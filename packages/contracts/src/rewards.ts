@@ -199,6 +199,20 @@ export const publicFlashOfferSchema = z.object({
   endsAt: instantSchema,
   allServices: z.boolean(),
   services: z.array(z.object({ id: idSchema, name: z.string() })),
+  /**
+   * Current price and lowest price of the 30 days before the offer started, per covered
+   * service (Spanish retail law art. 20). `lowestPriceCents` is null without price history.
+   */
+  referencePrices: z
+    .array(
+      z.object({
+        serviceId: idSchema,
+        name: z.string(),
+        priceCents: money,
+        lowestPriceCents: money.nullable(),
+      }),
+    )
+    .default([]),
 });
 export const publicFlashOffersSchema = z.object({ offers: z.array(publicFlashOfferSchema) });
 export type PublicFlashOffer = z.infer<typeof publicFlashOfferSchema>;
