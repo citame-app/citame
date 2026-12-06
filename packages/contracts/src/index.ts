@@ -32,6 +32,7 @@ export * from "./email-delivery";
 export * from "./errors";
 export * from "./external-calendars";
 export * from "./family";
+export * from "./fiscal";
 export * from "./gift-cards";
 export * from "./gift-offers";
 export * from "./instagram";

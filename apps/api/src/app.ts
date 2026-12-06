@@ -33,6 +33,7 @@ import {
   paymentNotificationRoutes,
 } from "./modules/commerce/routes";
 import { clientFamilyRoutes, staffFamilyRoutes } from "./modules/family/routes";
+import { fiscalAdminRoutes, fiscalSelfRoutes } from "./modules/fiscal/routes";
 import { giftCardRoutes, publicGiftOfferRoutes } from "./modules/gift-cards/routes";
 import { inventoryRoutes } from "./modules/inventory/routes";
 import {
@@ -419,6 +420,7 @@ export function createApp(input: AppDeps): App {
     clientMessageRoutes(deps, () => auth.mailer.notifyQueued()),
   );
   app.route("/me/family", clientFamilyRoutes(deps));
+  app.route("/me/fiscal", fiscalSelfRoutes(deps));
   app.route("/me/waitlist", waitlistClientRoutes(deps));
   app.route("/me/intake", intakeSelfRoutes(deps));
   app.route("/me/reviews", reviewSelfRoutes(deps));
@@ -454,6 +456,7 @@ export function createApp(input: AppDeps): App {
   app.route("/admin/time-clock", timeClockRoutes(deps));
   app.route("/admin/client-family", staffFamilyRoutes(deps));
   app.route("/admin/staff-calendars", calendarImportRoutes(deps));
+  app.route("/admin/fiscal", fiscalAdminRoutes(deps));
   app.route(
     "/admin/messages",
     staffMessageRoutes(deps, () => auth.mailer.notifyQueued()),

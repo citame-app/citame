@@ -6,6 +6,7 @@ import { loadConfig } from "./config";
 import { startMaintenance } from "./maintenance";
 import { startBookingExpiry } from "./modules/booking-protection/runtime";
 import { startCalendarImport } from "./modules/calendar-import/runtime";
+import { startFiscalInvoicing } from "./modules/fiscal/runtime";
 import { startInventoryExpiry } from "./modules/inventory/runtime";
 import { startMembershipBilling } from "./modules/passes/runtime";
 import { startRewardsExpiry } from "./modules/rewards/runtime";
@@ -42,6 +43,7 @@ const bookingExpiry = startBookingExpiry(db);
 const rewardsExpiry = startRewardsExpiry(db);
 const waitlist = startWaitlist(db);
 const calendarImport = startCalendarImport(db, config.auth.secret);
+const fiscalInvoicing = startFiscalInvoicing(db);
 
 // Optional in-process notification worker (NOTIFY_WORKER_ENABLED). `bun run worker` runs the same code alone.
 const notifications = startNotificationRuntime({ db, config });
@@ -88,6 +90,7 @@ async function shutdown(signal: string) {
       rewardsExpiry.stop(),
       waitlist.stop(),
       calendarImport.stop(),
+      fiscalInvoicing.stop(),
       membershipBilling?.stop(),
     ]);
     await closeDb();

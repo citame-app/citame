@@ -17,6 +17,7 @@ import { dateShiftsEn } from "./date-shifts";
 import { emailDeliveryEn } from "./email-delivery";
 import { externalCalendarsEn } from "./external-calendars";
 import { familyEn } from "./family";
+import { fiscalEn } from "./fiscal";
 import { giftCardsEn } from "./gift-cards";
 import { intakeEn } from "./intake";
 import { integrationsEn } from "./integrations";
@@ -62,6 +63,7 @@ export const en = {
   ...socialEn,
   ...acquisitionEn,
   ...externalCalendarsEn,
+  ...fiscalEn,
   ...familyEn,
   ...messagesEn,
   ...portfolioEn,

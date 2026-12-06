@@ -123,6 +123,7 @@ import { commerceEndpoints } from "./commerce-endpoints";
 import { dateShiftEndpoints } from "./date-shift-endpoints";
 import { externalCalendarEndpoints } from "./external-calendar-endpoints";
 import { familyEndpoints } from "./family-endpoints";
+import { fiscalEndpoints } from "./fiscal-endpoints";
 import { giftCardEndpoints } from "./gift-card-endpoints";
 import { intakeEndpoints } from "./intake-endpoints";
 import { inventoryEndpoints } from "./inventory-endpoints";
@@ -182,6 +183,7 @@ export function createEndpoints(client: ApiClient) {
     portfolio: portfolioEndpoints(client),
     instagram: instagramEndpoints(client),
     externalCalendars: externalCalendarEndpoints(client),
+    fiscal: fiscalEndpoints(client),
     family: familyEndpoints(client),
     messages: messageEndpoints(client),
     intake: intakeEndpoints(client),

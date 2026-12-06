@@ -11,6 +11,7 @@ import { InventoryNumbering } from "~/features/admin/settings/inventory-numberin
 import { ProfileMediaEditor } from "~/features/admin/settings/profile-media-editor";
 import { SettingsView } from "~/features/admin/settings/settings-view";
 import { UnsavedGuard } from "~/features/admin/unsaved-guard";
+import { FiscalSettingsPanel } from "~/features/fiscal/fiscal-settings";
 import { IntakeAdmin } from "~/features/intake/form-admin";
 import type { MessageKey } from "~/i18n/messages/en";
 import { useI18n } from "~/i18n/react";
@@ -64,6 +65,13 @@ const sections = {
     "settings.numbering.title",
     "settings.numbering.orders",
     "settings.numbering.receipts",
+  ],
+  invoicing: [
+    "fiscal.title",
+    "fiscal.legalName",
+    "fiscal.taxId",
+    "fiscal.series",
+    "fiscal.register",
   ],
   protection: [
     "protection.title",
@@ -209,6 +217,9 @@ function SettingsPage() {
             className="settings-section"
           >
             {visited.has("numbering") && <InventoryNumbering />}
+          </div>
+          <div id="fiscal-invoicing" hidden={section !== "invoicing"} className="settings-section">
+            {visited.has("invoicing") && <FiscalSettingsPanel />}
           </div>
           <div id="booking-policy" hidden={section !== "protection"} className="settings-section">
             {visited.has("protection") && <BookingPolicyForm />}

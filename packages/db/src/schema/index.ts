@@ -16,6 +16,7 @@ export * from "./date-shifts";
 export * from "./desktop-device";
 export * from "./email-delivery";
 export * from "./family";
+export * from "./fiscal";
 export * from "./gift-card";
 export * from "./gift-card-ledger";
 export * from "./gift-offer";

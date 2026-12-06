@@ -12,6 +12,7 @@ import { ConfirmDialog } from "~/components/ui/dialog";
 import { TextField } from "~/components/ui/field";
 import { SelectField } from "~/components/ui/select-field";
 import { ErrorState, Skeleton, useOnline } from "~/components/ui/states";
+import { CheckoutInvoices } from "~/features/fiscal/checkout-invoices";
 import { useI18n } from "~/i18n/react";
 import type { CommerceMode } from "~/lib/api/commerce-endpoints";
 import { api } from "~/lib/api/instance";
@@ -494,6 +495,13 @@ export function CheckoutPanel({
             <RefundStatus key={refund.id} refund={refund} owner={mode === "admin" && canRefund} />
           ))}
         </div>
+      )}
+      {order.fulfilledAt && (
+        <CheckoutInvoices
+          checkoutId={order.id}
+          mode={mode}
+          refundsKey={order.refunds.map((r) => `${r.id}:${r.status}`).join(",")}
+        />
       )}
       <Button variant="secondary" onClick={() => printReceipt(order, locale, t, timeZone)}>
         {t("commerce.print")}

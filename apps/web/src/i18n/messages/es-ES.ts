@@ -18,6 +18,7 @@ import { emailDeliveryEs } from "./email-delivery";
 import type { MessageKey } from "./en";
 import { externalCalendarsEsES } from "./external-calendars";
 import { familyEsES } from "./family";
+import { fiscalEsES } from "./fiscal";
 import { giftCardsEsES } from "./gift-cards";
 import { intakeEsES } from "./intake";
 import { integrationsEs } from "./integrations";
@@ -65,6 +66,7 @@ export const esES: Record<MessageKey, string> = {
   ...socialEsES,
   ...acquisitionEsES,
   ...externalCalendarsEsES,
+  ...fiscalEsES,
   ...familyEsES,
   ...messagesEsES,
   ...portfolioEsES,
