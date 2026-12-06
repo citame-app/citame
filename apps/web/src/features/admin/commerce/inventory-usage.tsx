@@ -1,6 +1,6 @@
 import { type ServiceUsage, serviceUsageQuantitySchema } from "@sob/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Button } from "~/components/ui/button";
 import { TextField } from "~/components/ui/field";
 import { SelectField } from "~/components/ui/select-field";
@@ -10,6 +10,7 @@ import { useI18n } from "~/i18n/react";
 import { api } from "~/lib/api/instance";
 import { serviceUsageKey } from "~/lib/api/inventory-endpoints";
 import { UnsavedGuard } from "../unsaved-guard";
+import { useDebounced } from "../use-debounced";
 
 const MAX_PRODUCTS = 20;
 type Line = { productId: string; name: string; unitLabel: string; quantity: string };
@@ -113,18 +114,24 @@ function UsageEditor({
   const online = useOnline();
   const toast = useToast();
   const client = useQueryClient();
-  const initial = service.products.map(({ active: _, ...item }) => ({
-    ...item,
-    quantity: item.quantity.replace(".", ","),
-  }));
+  // The editor is keyed by service, so the saved lines are read once when it opens.
+  const [initial] = useState<Line[]>(() =>
+    service.products.map(({ active: _, ...item }) => ({
+      ...item,
+      quantity: item.quantity.replace(".", ","),
+    })),
+  );
   const [lines, setLines] = useState<Line[]>(initial);
   const [search, setSearch] = useState("");
-  const dirty = JSON.stringify(lines) !== JSON.stringify(initial);
+  const term = useDebounced(search.trim());
+  const dirty = useMemo(() => JSON.stringify(lines) !== JSON.stringify(initial), [lines, initial]);
   useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
   const found = useQuery({
-    queryKey: ["inventory", "usage-search", search],
-    queryFn: () => api().inventory.list({ search, active: "active", pageSize: 8 }),
-    enabled: search.trim().length > 1,
+    queryKey: ["inventory", "usage-search", term],
+    queryFn: ({ signal }) =>
+      api().inventory.list({ search: term, active: "active", pageSize: 8 }, signal),
+    enabled: term.length > 1,
+    staleTime: 30_000,
   });
   const valid = lines.every((line) => serviceUsageQuantitySchema.safeParse(line.quantity).success);
   const save = useMutation({

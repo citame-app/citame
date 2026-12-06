@@ -166,8 +166,8 @@ export async function sendExpiryAlerts(deps: LowStockAlertDeps): Promise<number>
     }>(sql`
       select l.id, p.name, l.code, l.expires_on::text as expires_on, l.quantity
       from stock_lot l join retail_product p on p.id = l.product_id
-      where l.quantity > 0 and l.expiry_alerted_at is null and p.active
-        and l.expires_on <= ${salonToday(now)}::date + ${EXPIRY_WARNING_DAYS}
+      where l.quantity > 0 and l.expiry_alerted_at is null and l.expires_on is not null
+        and p.active and l.expires_on <= ${salonToday(now)}::date + ${EXPIRY_WARNING_DAYS}
       order by l.expires_on, p.name, l.id
       limit ${BATCH}
       for update of l skip locked`);

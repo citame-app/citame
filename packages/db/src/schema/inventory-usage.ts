@@ -110,6 +110,11 @@ export const stockLot = pgTable(
     index("stock_lot_expiry_idx")
       .on(t.expiresOn)
       .where(sql`${t.quantity} > 0 and ${t.expiresOn} is not null`),
+    index("stock_lot_expiry_pending_idx")
+      .on(t.expiresOn)
+      .where(
+        sql`${t.quantity} > 0 and ${t.expiresOn} is not null and ${t.expiryAlertedAt} is null`,
+      ),
     check(
       "stock_lot_valid",
       sql`(${t.code} is not null or ${t.expiresOn} is not null) and (${t.code} is null or length(btrim(${t.code})) between 1 and 40) and ${t.receivedQuantity} between 1 and 999999999 and ${t.quantity} between 0 and ${t.receivedQuantity}`,

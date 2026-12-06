@@ -18,6 +18,8 @@ ALTER TABLE "stock_lot" ADD CONSTRAINT "stock_lot_receipt_id_stock_receipt_id_fk
 ALTER TABLE "stock_lot" ADD CONSTRAINT "stock_lot_movement_id_stock_movement_id_fk" FOREIGN KEY ("movement_id") REFERENCES "public"."stock_movement"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "stock_lot_product_idx" ON "stock_lot" USING btree ("product_id","expires_on") WHERE "stock_lot"."quantity" > 0;--> statement-breakpoint
 CREATE INDEX "stock_lot_expiry_idx" ON "stock_lot" USING btree ("expires_on") WHERE "stock_lot"."quantity" > 0 and "stock_lot"."expires_on" is not null;--> statement-breakpoint
+-- The expiry sweep only reads lots not announced yet, so announced lots leave this index.
+CREATE INDEX "stock_lot_expiry_pending_idx" ON "stock_lot" USING btree ("expires_on") WHERE "stock_lot"."quantity" > 0 and "stock_lot"."expires_on" is not null and "stock_lot"."expiry_alerted_at" is null;--> statement-breakpoint
 -- Every drop in stock takes units from the lot that expires first, whatever caused it: a sale, salon
 -- use, a count or a completed service. Writing off a specific lot sets sob.lot_taken so the drop
 -- it causes is not taken from a second lot.

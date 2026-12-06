@@ -151,9 +151,10 @@ export function inventoryEndpoints(client: ApiClient) {
       client.get("/admin/inventory/products/report", inventoryReportSchema, {
         query: inventoryParams(filters),
       }),
-    list: (query: Partial<ProductQuery> = {}) =>
+    list: (query: Partial<ProductQuery> = {}, signal?: AbortSignal) =>
       client.get("/admin/inventory/products", productListSchema, {
         query: inventoryParams(query),
+        signal,
       }),
     get: (id: string) =>
       client.get(`/admin/inventory/products/${id}`, reviewedInventoryProductSchema),
