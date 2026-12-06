@@ -23,6 +23,7 @@ import { DomainError } from "../../errors";
 import { closeAppointment, scheduleNewAppointment } from "../../notifications/outbox";
 import { lockScheduling, type Tx } from "../../tx";
 import type { Actor } from "../appointments/service";
+import { travelFeeLine } from "../home-visits/service";
 import { membershipDiscounts } from "../passes/value";
 import { releaseCheckoutReward } from "../rewards/value";
 import { getBookingPolicy } from "./policy";
@@ -243,6 +244,9 @@ export async function createProtection(
       "invalid_state",
       "Review and accept the exact fixed deposit for this variable-price service",
     );
+  // The deposit is worked out on the services; the travel fee is paid with the balance.
+  const travel = request.promotion ? null : travelFeeLine(booking);
+  const travelCents = travel?.unitAmountCents ?? 0;
   let sale = promotionalSale;
   if (!sale) {
     const [created] = await tx
@@ -251,10 +255,10 @@ export async function createProtection(
         appointmentId: booking.id,
         clientId: booking.clientId,
         staffId: booking.staffId,
-        subtotalCents: receiptSubtotalCents,
+        subtotalCents: receiptSubtotalCents + travelCents,
         discountCents,
-        totalCents,
-        status: totalCents === 0 && !pendingPrices ? "paid" : "open",
+        totalCents: totalCents + travelCents,
+        status: totalCents + travelCents === 0 && !pendingPrices ? "paid" : "open",
         createdBy: actor?.userId,
         idempotencyKey: `booking-${booking.id}`,
         requestHash: createHash("sha256").update(`booking:${booking.id}`).digest("hex"),
@@ -280,6 +284,7 @@ export async function createProtection(
         };
       }),
     );
+    if (travel) await tx.insert(checkoutLine).values({ checkoutId: created.id, ...travel });
     sale = created;
   }
   const expiresAt = new Date(

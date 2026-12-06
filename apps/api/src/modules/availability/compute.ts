@@ -9,7 +9,7 @@
  */
 
 import { type DatedWorkingHours, hoursForDate } from "./dated-hours";
-import { createStaffCapacityCalendar, type WorkWindow } from "./work-windows";
+import { createStaffCapacityCalendar, type WorkWindow, withTravel } from "./work-windows";
 
 const MS_PER_MINUTE = 60_000;
 
@@ -48,6 +48,8 @@ export interface AvailabilityInput {
   /** Total minutes to block, see `totalBlockMinutes`. */
   blockMinutes: number;
   workWindows?: WorkWindow[];
+  /** Home visits: travel blocked before and after; slots still start at the arrival time. */
+  travelMinutes?: number;
   staff: StaffAvailabilityInput[];
 }
 
@@ -103,6 +105,7 @@ export function computeAvailability(input: AvailabilityInput): ComputedSlot[] {
   const earliestMs = input.now.getTime() + input.minNoticeMinutes * MS_PER_MINUTE;
   const stepMs = granularityMinutes * MS_PER_MINUTE;
   const blockMs = blockMinutes * MS_PER_MINUTE;
+  const travelMs = (input.travelMinutes ?? 0) * MS_PER_MINUTE;
 
   const slots: ComputedSlot[] = [];
   for (const member of input.staff) {
@@ -110,16 +113,19 @@ export function computeAvailability(input: AvailabilityInput): ComputedSlot[] {
       member.capacity ?? 1,
       member.appointments.map((r) => ({ start: r.start.getTime(), end: r.end.getTime() })),
     );
-    const work = input.workWindows ?? [{ offsetMinutes: 0, endOffsetMinutes: blockMinutes }];
+    const work = withTravel(
+      input.workWindows ?? [{ offsetMinutes: 0, endOffsetMinutes: blockMinutes }],
+      input.travelMinutes ?? 0,
+    );
     for (const hours of hoursForDate(date, member.workingHours, member.datedWorkingHours)) {
       if (hours.weekday !== weekday) continue;
       const { startMs: rangeStart, endMs: rangeEnd } = resolveWorkingRange(date, timeZone, hours);
 
-      for (let start = rangeStart; start + blockMs <= rangeEnd; start += stepMs) {
+      for (let start = rangeStart; start + blockMs + travelMs <= rangeEnd; start += stepMs) {
         const end = start + blockMs;
-        if (start < earliestMs) continue;
+        if (start - travelMs < earliestMs || start - travelMs < rangeStart) continue;
         if (
-          overlaps(start, end, member.timeOff) ||
+          overlaps(start - travelMs, end + travelMs, member.timeOff) ||
           !calendar(
             work.map((w) => ({
               start: start + w.offsetMinutes * 60000,

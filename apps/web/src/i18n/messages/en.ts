@@ -19,6 +19,7 @@ import { externalCalendarsEn } from "./external-calendars";
 import { familyEn } from "./family";
 import { fiscalEn } from "./fiscal";
 import { giftCardsEn } from "./gift-cards";
+import { homeVisitsEn } from "./home-visits";
 import { intakeEn } from "./intake";
 import { integrationsEn } from "./integrations";
 import { inventoryEn } from "./inventory";
@@ -64,6 +65,7 @@ export const en = {
   ...acquisitionEn,
   ...externalCalendarsEn,
   ...fiscalEn,
+  ...homeVisitsEn,
   ...familyEn,
   ...messagesEn,
   ...portfolioEn,

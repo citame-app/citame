@@ -2534,6 +2534,8 @@ keys! {
     ConflictOther => ("Change", "Cambio"),
     UnknownClient => ("Unknown client", "Cliente desconocido"),
     AppointmentForBookedBy => ("For {name} · booked by {client}", "Para {name} · reserva de {client}"),
+    AppointmentHomeVisit => ("Home visit: {address}", "A domicilio: {address}"),
+    AppointmentHomeTravel => ("{zone} · {minutes} min of travel each way", "{zone} · {minutes} min de trayecto en cada sentido"),
     ErrPickService => ("Pick at least one service.", "Elige al menos un servicio."),
     ErrPickClient => ("Pick or add a client.", "Elige o añade un cliente."),
     ErrInvalidLocalStart => ("Choose a start time outside the hour skipped or repeated when the clocks change.", "Elige una hora de inicio fuera de la hora omitida o repetida por el cambio de hora."),

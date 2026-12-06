@@ -20,6 +20,7 @@ import { externalCalendarsEsES } from "./external-calendars";
 import { familyEsES } from "./family";
 import { fiscalEsES } from "./fiscal";
 import { giftCardsEsES } from "./gift-cards";
+import { homeVisitsEsES } from "./home-visits";
 import { intakeEsES } from "./intake";
 import { integrationsEs } from "./integrations";
 import { inventoryEsES } from "./inventory";
@@ -67,6 +68,7 @@ export const esES: Record<MessageKey, string> = {
   ...acquisitionEsES,
   ...externalCalendarsEsES,
   ...fiscalEsES,
+  ...homeVisitsEsES,
   ...familyEsES,
   ...messagesEsES,
   ...portfolioEsES,

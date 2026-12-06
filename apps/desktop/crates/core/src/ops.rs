@@ -284,15 +284,40 @@ fn working_intervals((start, end): Slot, schedule: &[WorkWindow]) -> Vec<Slot> {
         .unwrap_or_else(|| vec![(start, end)])
 }
 
+/// Longest trip to a home visit; neighbours this far away can still reach into a slot.
+const MAX_TRAVEL_MINUTES: i64 = 180;
+
+fn travel_of(appointment: &crate::model::Appointment) -> Duration {
+    Duration::minutes(
+        appointment
+            .home_visit
+            .as_ref()
+            .map_or(0, |visit| visit.travel_minutes.clamp(0, MAX_TRAVEL_MINUTES)),
+    )
+}
+
+/// The trip out joins the first work interval and the trip back the last one.
+fn with_travel(mut intervals: Vec<Slot>, travel: Duration) -> Vec<Slot> {
+    if let Some(first) = intervals.first_mut() {
+        first.0 -= travel;
+    }
+    if let Some(last) = intervals.last_mut() {
+        last.1 += travel;
+    }
+    intervals
+}
+
 fn ensure_local_slot(
     store: &Store,
     staff_id: &str,
     slot: Slot,
     windows: &[WorkWindow],
+    travel: Duration,
     exclude: Option<&str>,
 ) -> Result<()> {
     let (start, end) = slot;
-    if effective_time_off(store, start, end)?
+    let reach = Duration::minutes(MAX_TRAVEL_MINUTES);
+    if effective_time_off(store, start - travel, end + travel)?
         .iter()
         .any(|block| block.time_off.staff_id == staff_id)
     {
@@ -303,19 +328,23 @@ fn ensure_local_slot(
         .into_iter()
         .find(|staff| staff.id == staff_id)
         .ok_or_else(|| CoreError::NotFound(format!("staff member {staff_id}")))?;
-    let existing: Vec<_> = effective_appointments_between(store, start, end)?
-        .into_iter()
-        .filter(|appointment| {
-            appointment.staff_id == staff_id && Some(appointment.id.as_str()) != exclude
-        })
-        .flat_map(|appointment| {
-            working_intervals(
-                (appointment.starts_at, appointment.ends_at),
-                appointment.work_windows.as_deref().unwrap_or_default(),
-            )
-        })
-        .collect();
-    for (work_start, work_end) in working_intervals(slot, windows) {
+    let existing: Vec<_> =
+        effective_appointments_between(store, start - travel - reach, end + travel + reach)?
+            .into_iter()
+            .filter(|appointment| {
+                appointment.staff_id == staff_id && Some(appointment.id.as_str()) != exclude
+            })
+            .flat_map(|appointment| {
+                with_travel(
+                    working_intervals(
+                        (appointment.starts_at, appointment.ends_at),
+                        appointment.work_windows.as_deref().unwrap_or_default(),
+                    ),
+                    travel_of(&appointment),
+                )
+            })
+            .collect();
+    for (work_start, work_end) in with_travel(working_intervals(slot, windows), travel) {
         let mut changes = BTreeMap::new();
         for &(occupied_start, occupied_end) in &existing {
             let overlaps_from = occupied_start.max(work_start);
@@ -686,6 +715,7 @@ pub(crate) fn reviewed_service_terms(
         &new.staff_id,
         (new.starts_at, new.starts_at + Duration::minutes(duration)),
         &service_work_windows(&reviewed),
+        Duration::zero(),
         None,
     )?;
     Ok(ReviewedBookingServices {
@@ -966,6 +996,7 @@ fn queue_reschedule(
         target,
         (start, start + (current.ends_at - current.starts_at)),
         current.work_windows.as_deref().unwrap_or_default(),
+        travel_of(&current),
         Some(id),
     )?;
     let mut p = Map::new();
@@ -1398,6 +1429,7 @@ fn resolve_conflict_in_transaction(
                             staff_id,
                             (starts_at, starts_at + Duration::minutes(duration)),
                             &service_work_windows(&reviewed),
+                            Duration::zero(),
                             Some(&c.entity_id),
                         )?;
                     }

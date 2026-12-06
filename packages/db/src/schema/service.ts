@@ -23,6 +23,8 @@ export const service = pgTable(
     color: text(),
     sortOrder: integer().notNull().default(0),
     onlineBooking: boolean().notNull().default(true),
+    /** Can be performed at the client's home. */
+    homeVisit: boolean().notNull().default(false),
     clientInstructions: text(),
     bookingIntervalMinutes: integer(),
     durationMinutes: integer().notNull(),

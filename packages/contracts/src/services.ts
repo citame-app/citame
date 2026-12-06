@@ -15,6 +15,8 @@ const presentationFields = {
   category: z.string().trim().min(1).max(SERVICE_CATEGORY_MAX_LENGTH).nullable().optional(),
   sortOrder: z.number().int().min(0).max(100000).optional(),
   onlineBooking: z.boolean().optional(),
+  /** Can be performed at the client's home, within a travel zone. */
+  homeVisit: z.boolean().optional(),
   clientInstructions: z.string().trim().max(2000).nullable().optional(),
 };
 

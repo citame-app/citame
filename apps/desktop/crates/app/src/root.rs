@@ -4204,6 +4204,29 @@ impl Root {
                     .child(SharedString::from(client.clone())),
             )
             .when_some(
+                current.as_ref().and_then(|a| a.home_visit.as_ref()),
+                |d, visit| {
+                    d.child(div().text_sm().font_weight(FontWeight::SEMIBOLD).child(
+                        SharedString::from(i18n::fill(
+                            self.t(Key::AppointmentHomeVisit),
+                            &[("address", &format!("{}, {}", visit.address, visit.postcode))],
+                        )),
+                    ))
+                    .child(
+                        div()
+                            .text_sm()
+                            .text_color(theme::muted())
+                            .child(SharedString::from(i18n::fill(
+                                self.t(Key::AppointmentHomeTravel),
+                                &[
+                                    ("zone", &visit.zone_name),
+                                    ("minutes", &visit.travel_minutes.to_string()),
+                                ],
+                            ))),
+                    )
+                },
+            )
+            .when_some(
                 current.as_ref().and_then(|a| a.attendee.as_ref()),
                 |d, attendee| {
                     d.child(div().text_sm().child(SharedString::from(i18n::fill(

@@ -43,6 +43,7 @@ function toAdminService(
     color: row.color,
     sortOrder: row.sortOrder,
     onlineBooking: row.onlineBooking,
+    homeVisit: row.homeVisit,
     clientInstructions: row.clientInstructions,
     bookingIntervalMinutes: row.bookingIntervalMinutes,
     durationMinutes: row.durationMinutes,
@@ -153,6 +154,7 @@ export async function createService(
         category: input.category === undefined ? (parent?.category ?? null) : input.category,
         sortOrder: input.sortOrder ?? 0,
         onlineBooking: input.onlineBooking ?? parent?.onlineBooking ?? true,
+        homeVisit: input.homeVisit ?? parent?.homeVisit ?? false,
         clientInstructions:
           input.clientInstructions === undefined
             ? (parent?.clientInstructions ?? null)
@@ -225,6 +227,7 @@ const EDITABLE = [
   "category",
   "sortOrder",
   "onlineBooking",
+  "homeVisit",
   "clientInstructions",
   "name",
   "description",

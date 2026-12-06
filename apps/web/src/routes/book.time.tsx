@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { buttonClasses } from "~/components/ui/button";
 import { AlertIcon, ClockIcon } from "~/components/ui/icons";
 import { BookingFrame } from "~/features/booking/frame";
+import { PlacePicker } from "~/features/booking/home-visit";
 import { buildDateStrip, timezoneDifference } from "~/features/booking/logic";
 import {
   canEnterStep,
@@ -37,6 +38,7 @@ export const Route = createFileRoute("/book/time")({
     services: search.services,
     staff: search.staff,
     combinationId: search.combinationId,
+    postcode: search.postcode,
   }),
   loader: async ({ context, deps }) => {
     const parsed = parseBookingSearch(deps);
@@ -53,6 +55,7 @@ export const Route = createFileRoute("/book/time")({
               staffId,
               date,
               combinationId: parsed.combinationId,
+              postcode: parsed.postcode,
             }),
           )
           .catch(() => undefined),
@@ -119,8 +122,22 @@ function SingleTimeStep() {
             <span>{t("booking.time.taken")}</span>
           </p>
         )}
+        {!search.combinationId && (
+          <PlacePicker
+            services={selectedServices}
+            postcode={search.postcode}
+            onChange={(postcode) =>
+              booking.go(
+                "time",
+                { ...search, postcode, slot: undefined, slotStaff: undefined },
+                { replace: true },
+              )
+            }
+          />
+        )}
         <SlotPicker
           serviceIds={search.services}
+          postcode={search.postcode}
           combinationId={search.combinationId}
           staffId={staffId}
           dates={dates}

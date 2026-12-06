@@ -35,6 +35,7 @@ export * from "./family";
 export * from "./fiscal";
 export * from "./gift-cards";
 export * from "./gift-offers";
+export * from "./home-visits";
 export * from "./instagram";
 export * from "./intake";
 export * from "./integrations";

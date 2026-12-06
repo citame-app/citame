@@ -503,7 +503,7 @@ export const CalendarGrid = memo(function CalendarGrid(props: CalendarGridProps)
                             ...(entry.color ? { "--service-color": entry.color } : {}),
                           } as CSSProperties
                         }
-                        title={`${formatTime(entry.startsAt, timeZone, locale)}–${formatTime(entry.endsAt, timeZone, locale)} · ${appointment.attendee ? t("family.forBookedBy", { name: appointment.attendee.name, client: appointment.clientName }) : appointment.clientName} · ${entry.services.join(", ")} · ${status}`}
+                        title={`${formatTime(entry.startsAt, timeZone, locale)}–${formatTime(entry.endsAt, timeZone, locale)} · ${appointment.attendee ? t("family.forBookedBy", { name: appointment.attendee.name, client: appointment.clientName }) : appointment.clientName} · ${entry.services.join(", ")}${appointment.homeVisit ? ` · ${t("homeVisit.badge")}: ${appointment.homeVisit.address}` : ""} · ${status}`}
                         onClick={() => {
                           if (suppressClick.current) {
                             suppressClick.current = false;
@@ -558,6 +558,14 @@ export const CalendarGrid = memo(function CalendarGrid(props: CalendarGridProps)
                         <span className="calendar-card-services line-clamp-2">
                           {entry.services.join(", ")}
                         </span>{" "}
+                        {appointment.homeVisit && (
+                          <span className="truncate">
+                            {t("homeVisit.badge")} ·{" "}
+                            {t("homeVisit.travel", {
+                              minutes: appointment.homeVisit.travelMinutes,
+                            })}
+                          </span>
+                        )}
                         {processingLabels.length > 0 && (
                           <span className="truncate">{processingLabels.join(" · ")}</span>
                         )}

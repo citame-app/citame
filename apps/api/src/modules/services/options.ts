@@ -84,6 +84,7 @@ export function publicService(
     category: row.category,
     sortOrder: row.sortOrder,
     onlineBooking: row.onlineBooking,
+    homeVisit: row.homeVisit,
     clientInstructions: row.clientInstructions,
   };
 }

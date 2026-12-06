@@ -2,6 +2,7 @@ import type { AvailabilityQuery, AvailabilityResponse } from "@sob/contracts";
 import { type Database, staffProfile, timeOff, workingHours } from "@sob/db";
 import { and, eq, gt, inArray, isNull, lt } from "drizzle-orm";
 import type { Tx } from "../../tx";
+import { assertHomeServices, quoteHomeVisit } from "../home-visits/service";
 import type { TimedService } from "../resources/reservations";
 import { filterResourceAvailability } from "../resources/reservations";
 import { resolveFixedCombination } from "../services/combination-booking";
@@ -24,6 +25,8 @@ export async function findAvailability(
     staffIds?: string[];
     publicOnlyFixed?: boolean;
     granularityMinutes?: number;
+    /** Travel of an existing home visit being rescheduled. */
+    travelMinutes?: number;
   } = {},
 ): Promise<AvailabilityResponse> {
   const settings = await getSalonSettings(db);
@@ -39,6 +42,15 @@ export async function findAvailability(
   const services =
     options.services ?? fixed?.services ?? (await getBookableServices(db, query.serviceIds));
   if (query.staffId) await assertStaffExists(db, query.staffId);
+  let travelMinutes = options.travelMinutes ?? 0;
+  if (query.postcode) {
+    await assertHomeServices(
+      db,
+      services.map((s) => s.id),
+    );
+    travelMinutes = (await quoteHomeVisit(db, query.postcode)).travelMinutes;
+  }
+  const travelMs = travelMinutes * 60_000;
 
   let staffIds =
     options.staffIds ??
@@ -68,11 +80,18 @@ export async function findAvailability(
         and(
           inArray(timeOff.staffId, staffIds),
           isNull(timeOff.deletedAt),
-          lt(timeOff.startsAt, windowEnd),
-          gt(timeOff.endsAt, windowStart),
+          lt(timeOff.startsAt, new Date(windowEnd.getTime() + travelMs)),
+          gt(timeOff.endsAt, new Date(windowStart.getTime() - travelMs)),
         ),
       ),
-    staffOccupied(db, staffIds, windowStart, windowEnd, now, options.excludeAppointmentId),
+    staffOccupied(
+      db,
+      staffIds,
+      new Date(windowStart.getTime() - travelMs),
+      new Date(windowEnd.getTime() + travelMs),
+      now,
+      options.excludeAppointmentId,
+    ),
     db
       .select({ id: staffProfile.id, capacity: staffProfile.maxConcurrent })
       .from(staffProfile)
@@ -98,6 +117,7 @@ export async function findAvailability(
     now,
     blockMinutes: totalBlockMinutes(services),
     workWindows: serviceWorkWindows(services),
+    travelMinutes,
     staff: members.map(({ id: staffId, capacity }) => ({
       staffId,
       capacity,

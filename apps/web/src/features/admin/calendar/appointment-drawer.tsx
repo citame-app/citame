@@ -7,6 +7,7 @@ import { TextAreaField } from "~/components/ui/select-field";
 import { Sheet } from "~/components/ui/sheet";
 import { Skeleton } from "~/components/ui/states";
 import { useToast } from "~/components/ui/toast";
+import { HomeVisitLine } from "~/features/booking/home-visit";
 import { buildDateStrip } from "~/features/booking/logic";
 import { BookingProtectionNotice } from "~/features/booking/protection";
 import { SeriesVisits } from "~/features/booking/series-visits";
@@ -217,6 +218,7 @@ function DrawerBody({
         clientName={appointment.clientName}
         className="font-medium"
       />
+      <HomeVisitLine visit={appointment.homeVisit} showTravel className="font-medium" />
       <div className="flex items-center gap-2">
         <StatusBadge status={appointment.status} />
       </div>

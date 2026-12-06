@@ -51,6 +51,7 @@ import {
   syncCheckoutGiftRefunds,
   voidCheckoutGifts,
 } from "../gift-cards/value";
+import { travelFeeLine } from "../home-visits/service";
 import {
   consumeReservedInventory,
   loadCheckoutProducts,
@@ -641,6 +642,8 @@ export async function createCheckoutInTransaction(
           taxBasisPoints: 0,
         })),
       );
+    const travel = partial ? null : travelFeeLine(booking);
+    if (travel) lines.push(travel);
   }
   const products = await loadCheckoutProducts(tx, input.lines);
   const services = await checkoutServices(tx, input);

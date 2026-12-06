@@ -9,6 +9,7 @@ import { useToast } from "~/components/ui/toast";
 import { InlineAuth } from "~/features/booking/auth-panel";
 import { matchesFixedCombinationQuote } from "~/features/booking/fixed-combination";
 import { BookingFrame } from "~/features/booking/frame";
+import { HomeAddressField, useHomeVisitQuote } from "~/features/booking/home-visit";
 import { createBookingIntent } from "~/features/booking/intent";
 import { BookingPeakPrice, useBookingPeakPrice } from "~/features/booking/peak-price";
 import { PriceTermsConsent, usePriceTerms } from "~/features/booking/price-terms";
@@ -76,6 +77,7 @@ function SingleReviewStep() {
   const queryClient = useQueryClient();
   const { session } = Route.useRouteContext();
   const notes = useStore(bookingStore, (state) => state.notes);
+  const homeAddress = useStore(bookingStore, (state) => state.homeAddress);
   const [attendeeId, setAttendeeId] = useState("");
   const authRef = useRef<HTMLElement>(null);
   const { search, selectedServices, totals, salon } = booking;
@@ -111,8 +113,16 @@ function SingleReviewStep() {
     !search.combinationId ||
     matchesFixedCombinationQuote(booking.combination, selectedServices, peak.data);
   const peakReady = peak.isSuccess && !peak.isFetching && matchesCombination;
+  const homeQuote = useHomeVisitQuote(search.postcode);
+  const homeReady = !search.postcode || (homeQuote.isSuccess && homeAddress.trim().length >= 5);
   const promotion = useBookingPromotion(
-    isClient && peakReady && !finalPricePending && quotes && search.slot && search.slotStaff
+    isClient &&
+      !search.postcode &&
+      peakReady &&
+      !finalPricePending &&
+      quotes &&
+      search.slot &&
+      search.slotStaff
       ? {
           staffId: search.slotStaff,
           serviceIds: search.services,
@@ -159,6 +169,7 @@ function SingleReviewStep() {
       if (!promotion.ready) throw new Error("Review the current promotion");
       if (!policyAccepted) throw new Error("Review current booking policy");
       if (!intake.ready) throw new Error("Complete the current forms");
+      if (!homeReady) throw new Error("Enter the address of the home visit");
       if (!search.slot || !search.slotStaff) throw new Error("incomplete booking");
       const request = {
         ...intake.payload,
@@ -176,6 +187,9 @@ function SingleReviewStep() {
         startsAt: search.slot,
         notes: notes.trim() || undefined,
         ...(isClient && attendeeId ? { attendeeId } : {}),
+        ...(search.postcode
+          ? { homeVisit: { address: homeAddress.trim(), postcode: search.postcode } }
+          : {}),
         protectionAcceptedTotalCents: acceptedTotal ?? undefined,
         protectionAcceptedVersion: policy.data?.enabled
           ? (acceptedVersion ?? undefined)
@@ -299,7 +313,12 @@ function SingleReviewStep() {
     }
     if (
       uncertain ||
-      (peakReady && policyAccepted && intake.ready && promotion.ready && priceTerms.accepted)
+      (peakReady &&
+        policyAccepted &&
+        intake.ready &&
+        promotion.ready &&
+        priceTerms.accepted &&
+        homeReady)
     )
       confirm.mutate();
   }
@@ -318,7 +337,7 @@ function SingleReviewStep() {
           services={selectedServices}
           combinationName={booking.combination?.name}
           revealHiddenPrices
-          totals={{ ...totals, priceCents: reviewTotal }}
+          totals={{ ...totals, priceCents: reviewTotal + (homeQuote.data?.feeCents ?? 0) }}
           staffName={booking.staffName}
           slot={search.slot ? { startsAt: search.slot } : undefined}
           timeZone={salon.timezone}
@@ -331,7 +350,8 @@ function SingleReviewStep() {
                 !policyAccepted ||
                 !intake.ready ||
                 !promotion.ready ||
-                !priceTerms.accepted))
+                !priceTerms.accepted ||
+                !homeReady))
           }
           onCta={onCta}
         />
@@ -449,6 +469,15 @@ function SingleReviewStep() {
               {t("booking.review.staff.link")}
             </Link>
           </div>
+        )}
+
+        {search.postcode && (
+          <HomeAddressField
+            postcode={search.postcode}
+            value={homeAddress}
+            onChange={bookingActions.setHomeAddress}
+            disabled={confirm.isPending || uncertain}
+          />
         )}
 
         {isClient && (

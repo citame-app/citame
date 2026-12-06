@@ -36,6 +36,7 @@ export const availabilityQuery = (params: AvailabilityParams) =>
       params.appointmentId ?? "new",
       params.combinationId ?? null,
       params.team ?? false,
+      params.postcode ?? null,
     ],
     enabled: params.serviceIds.length > 0,
     queryFn: ({ signal }) => api().availability(params, signal),

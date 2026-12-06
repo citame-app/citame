@@ -20,6 +20,7 @@ export * from "./fiscal";
 export * from "./gift-card";
 export * from "./gift-card-ledger";
 export * from "./gift-offer";
+export * from "./home-visit";
 export * from "./instagram";
 export * from "./intake";
 export * from "./integration";

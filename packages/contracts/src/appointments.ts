@@ -11,6 +11,7 @@ import {
   syncGenerationSchema,
 } from "./common";
 import { appointmentAttendeeSchema } from "./family";
+import { appointmentHomeVisitSchema, homeVisitRequestSchema } from "./home-visits";
 import { intakeBookingShape } from "./intake";
 import { peakPriceReviewSchema } from "./peak-prices";
 import { fixedCombinationReviewSchema } from "./service-combinations";
@@ -65,6 +66,8 @@ export const appointmentSchema = z.object({
   clientId: idSchema,
   /** Set when the client booked for a family member or friend. */
   attendee: appointmentAttendeeSchema.nullable().optional(),
+  /** Set for visits at the client's home; `startsAt` is when the professional arrives. */
+  homeVisit: appointmentHomeVisitSchema.nullable().optional(),
   startsAt: instantSchema,
   endsAt: instantSchema,
   status: appointmentStatusSchema,
@@ -117,6 +120,8 @@ export const createAppointmentBaseSchema = z.object({
   client: inlineClientSchema.optional(),
   /** A family member of the booking client who receives the service. */
   attendeeId: idSchema.optional(),
+  /** Book at the client's home; every service must allow it and the postcode be covered. */
+  homeVisit: homeVisitRequestSchema.optional(),
   notes: z.string().max(LIMITS.notes).optional(),
   /**
    * Staff and owners only: book inside the minimum-notice window. It never bypasses working

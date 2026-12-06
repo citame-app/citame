@@ -21,6 +21,7 @@ import {
   fixedCombinationServices,
   matchesFixedCombinationQuote,
 } from "~/features/booking/fixed-combination";
+import { HomeAddressField, PlacePicker } from "~/features/booking/home-visit";
 import { createBookingIntent } from "~/features/booking/intent";
 import { BookingPeakPrice, useBookingPeakPrice } from "~/features/booking/peak-price";
 import { acceptedServiceQuotes } from "~/features/booking/quotes";
@@ -130,6 +131,8 @@ function AppointmentDraft({
   });
   const [waiver, setWaiver] = useState("");
   const [attendeeId, setAttendeeId] = useState("");
+  const [homePostcode, setHomePostcode] = useState<string | undefined>(undefined);
+  const [homeAddress, setHomeAddress] = useState("");
   const [intent] = useState(() => createBookingIntent());
   const [date, setDate] = useState(initial.date);
   const [time, setTime] = useState(hhmm(initial.minutesOfDay));
@@ -291,6 +294,9 @@ function AppointmentDraft({
         ...(values.clientMode === "existing" && values.clientId && attendeeId
           ? { attendeeId }
           : {}),
+        ...(homePostcode && !combinationId
+          ? { homeVisit: { address: homeAddress.trim(), postcode: homePostcode } }
+          : {}),
         serviceQuotes: acceptedServiceQuotes(chosen),
         ...(waiver.trim() ? { protectionWaiverReason: waiver.trim() } : {}),
       };
@@ -435,7 +441,13 @@ function AppointmentDraft({
             loading={create.isPending || preview.isPending}
             disabled={
               !recoverable &&
-              (!intake.ready || unavailableVisit || (cadence === "none" && peak.isFetching))
+              (!intake.ready ||
+                unavailableVisit ||
+                (cadence === "none" && peak.isFetching) ||
+                (cadence === "none" &&
+                  !combinationId &&
+                  Boolean(homePostcode) &&
+                  homeAddress.trim().length < 5))
             }
             type="submit"
             form={formId}
@@ -693,6 +705,13 @@ function AppointmentDraft({
         )}
         {cadence === "none" && (matchesCombination || peak.isError) && (
           <BookingPeakPrice quote={peak} currency={chosen[0]?.currency ?? "EUR"} />
+        )}
+
+        {cadence === "none" && !combinationId && (
+          <PlacePicker services={chosen} postcode={homePostcode} onChange={setHomePostcode} />
+        )}
+        {cadence === "none" && !combinationId && homePostcode && (
+          <HomeAddressField postcode={homePostcode} value={homeAddress} onChange={setHomeAddress} />
         )}
 
         <TextAreaField

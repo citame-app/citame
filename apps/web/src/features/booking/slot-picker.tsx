@@ -13,6 +13,8 @@ export interface SlotPickerProps {
   appointmentId?: string;
   combinationId?: string;
   serviceIds: string[];
+  /** Home visits: slots leave room for the trip to this postcode. */
+  postcode?: string;
   /** A specific professional, or undefined for "any available". */
   staffId: string | undefined;
   dates: string[];
@@ -30,6 +32,7 @@ export function SlotPicker({
   appointmentId,
   combinationId,
   serviceIds,
+  postcode,
   staffId,
   dates,
   timeZone,
@@ -43,7 +46,7 @@ export function SlotPicker({
   const queryClient = useQueryClient();
   const results = useQueries({
     queries: dates.map((date) =>
-      availabilityQuery({ serviceIds, staffId, date, appointmentId, combinationId }),
+      availabilityQuery({ serviceIds, staffId, date, appointmentId, combinationId, postcode }),
     ),
   });
 

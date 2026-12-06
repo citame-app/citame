@@ -429,6 +429,7 @@ export function ServiceSheet({
     color: service?.color ?? draft?.parent.color ?? "",
     sortOrder: String(service?.sortOrder ?? 0),
     onlineBooking: service?.onlineBooking ?? draft?.parent.onlineBooking ?? true,
+    homeVisit: service?.homeVisit ?? draft?.parent.homeVisit ?? false,
     clientInstructions:
       service?.clientInstructions ??
       (draft?.kind === "variant" ? (draft.parent.clientInstructions ?? "") : ""),
@@ -519,6 +520,9 @@ export function ServiceSheet({
           : {}),
         ...(!presentation.onlineBooking || service?.onlineBooking === false
           ? { onlineBooking: presentation.onlineBooking }
+          : {}),
+        ...(presentation.homeVisit || service?.homeVisit
+          ? { homeVisit: presentation.homeVisit }
           : {}),
         ...(presentation.clientInstructions || service?.clientInstructions
           ? { clientInstructions: presentation.clientInstructions.trim() || null }
@@ -978,6 +982,21 @@ export function ServiceSheet({
                 }
               />
               {t("services.onlineBooking")}
+            </label>
+            <label className="flex min-h-11 items-start gap-3 text-sm">
+              <input
+                type="checkbox"
+                className="mt-1"
+                checked={presentation.homeVisit}
+                aria-describedby={`${kindId}-home-hint`}
+                onChange={(e) => setPresentation((p) => ({ ...p, homeVisit: e.target.checked }))}
+              />
+              <span>
+                <span className="block font-medium">{t("homeVisit.service")}</span>
+                <span id={`${kindId}-home-hint`} className="block text-muted">
+                  {t("homeVisit.serviceHint")}
+                </span>
+              </span>
             </label>
             <TextAreaField
               label={t("services.instructions")}

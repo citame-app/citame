@@ -16,6 +16,9 @@ export function appointmentIntentFingerprint(request: CreateAppointmentRequest):
           : "") +
         (request.peakPriceReview ? `\npeak-price:${request.peakPriceReview}` : "") +
         (request.attendeeId ? `\nattendee:${request.attendeeId}` : "") +
+        (request.homeVisit
+          ? `\nhome:${request.homeVisit.postcode}:${request.homeVisit.address}`
+          : "") +
         (request.promotion
           ? `\npromotion:${request.promotion.code}:${request.promotion.reviewHash}`
           : ""),

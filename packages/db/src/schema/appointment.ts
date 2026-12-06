@@ -14,6 +14,7 @@ import {
 import { clientProfile } from "./client";
 import { clientFamilyMember } from "./family";
 import { createdAt, deletedAt, primaryId, timestamptz, updatedAt } from "./helpers";
+import type { AppointmentHomeVisit } from "./home-visit";
 import { service } from "./service";
 import { serviceCombination } from "./service-combination";
 import { staffProfile } from "./staff";
@@ -58,6 +59,10 @@ export const appointment = pgTable(
     /** Name of the attendee when the appointment was booked; survives edits and archiving. */
     attendeeName: text(),
     sourceBusinessMessage: text(),
+    /** Travel to a home visit, blocked before `startsAt` and after `endsAt` in the agenda. */
+    travelMinutes: integer().notNull().default(0),
+    /** Address and travel fee of a home visit; null for visits at the salon. */
+    homeVisit: jsonb().$type<AppointmentHomeVisit>(),
     workWindows: jsonb().$type<{ offsetMinutes: number; endOffsetMinutes: number }[]>(),
     /** Optimistic-concurrency counter, incremented on every update. */
     version: integer().notNull().default(1),
@@ -76,6 +81,10 @@ export const appointment = pgTable(
       )`,
     ),
     check("appointment_ends_after_starts", sql`${t.endsAt} > ${t.startsAt}`),
+    check(
+      "appointment_home_visit_valid",
+      sql`${t.travelMinutes} between 0 and 180 and (${t.travelMinutes} = 0 or ${t.homeVisit} is not null)`,
+    ),
     check(
       "appointment_attendee_valid",
       sql`(${t.attendeeId} is null or ${t.attendeeName} is not null) and (${t.attendeeName} is null or length(btrim(${t.attendeeName})) between 1 and 120)`,

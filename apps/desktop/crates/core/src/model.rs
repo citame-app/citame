@@ -252,6 +252,18 @@ pub struct AppointmentAttendee {
     pub name: String,
 }
 
+/// A visit at the client's home. `starts_at` is the arrival; the trip out and back is blocked
+/// around it in the professional's agenda.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AppointmentHomeVisit {
+    pub address: String,
+    pub postcode: String,
+    pub zone_name: String,
+    pub fee_cents: i64,
+    pub travel_minutes: i64,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Appointment {
@@ -270,6 +282,8 @@ pub struct Appointment {
     pub client_name: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub attendee: Option<AppointmentAttendee>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub home_visit: Option<AppointmentHomeVisit>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deposit_status: Option<AppointmentDepositStatus>,
     pub starts_at: DateTime<Utc>,

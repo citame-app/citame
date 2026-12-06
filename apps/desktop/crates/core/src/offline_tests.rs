@@ -1508,6 +1508,37 @@ fn pending_bookings_use_the_local_capacity_and_cancellation_releases_it() {
 }
 
 #[test]
+fn offline_bookings_respect_the_trip_to_a_home_visit() {
+    let mut s = seeded();
+    s.apply_page(&[up(8,"appointment",EXISTING,json!({
+      "id":EXISTING,"staffId":ANA,"clientId":LUCIA,
+      "startsAt":"2026-03-09T15:00:00Z","endsAt":"2026-03-09T16:00:00Z",
+      "status":"booked","version":3,"notes":null,"services":[],"createdAt":T0,"updatedAt":T0,
+      "homeVisit":{"address":"Calle Mayor 1","postcode":"28013","zoneName":"Centro","feeCents":1500,"travelMinutes":30}
+    }))],8).unwrap();
+    let visit = effective_appointment(&s, EXISTING).unwrap().unwrap();
+    assert_eq!(
+        visit.home_visit.as_ref().map(|v| v.travel_minutes),
+        Some(30)
+    );
+    let mut booking = new_appt("2026-03-09T14:30:00Z");
+    booking.staff_id = ANA.into();
+    booking.service_ids = vec![DRY.into()];
+    // Ana is on her way between 14:30 and 15:00, and back between 16:00 and 16:30.
+    assert!(matches!(
+        create_appointment(&mut s, booking.clone()),
+        Err(crate::error::CoreError::StaffCapacityExceeded)
+    ));
+    booking.starts_at = at("2026-03-09T16:15:00Z");
+    assert!(matches!(
+        create_appointment(&mut s, booking.clone()),
+        Err(crate::error::CoreError::StaffCapacityExceeded)
+    ));
+    booking.starts_at = at("2026-03-09T16:30:00Z");
+    create_appointment(&mut s, booking).unwrap();
+}
+
+#[test]
 fn the_replica_keeps_the_frozen_processing_gap_available() {
     let mut s = seeded();
     s.apply_page(&[up(8,"appointment",EXISTING,json!({

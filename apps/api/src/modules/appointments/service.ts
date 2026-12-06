@@ -44,6 +44,7 @@ import {
   createStaffCapacityCalendar,
   serviceWorkWindows,
   type WorkWindow,
+  withTravel,
 } from "../availability/work-windows";
 import {
   createProtection,
@@ -55,6 +56,7 @@ import { assertClientCanBook } from "../clients/controls";
 import { prepareBookingIntake, recordBookingIntake } from "../clients/intake-booking";
 import { refreshAppointmentCheckout } from "../commerce/service";
 import { resolveAttendee } from "../family/service";
+import { homeVisitView, resolveHomeVisit } from "../home-visits/service";
 import { assertPeakReview, quotePeakSlot } from "../peak-prices/service";
 import { reassignAppointmentResources, reserveResources } from "../resources/reservations";
 import { applyBookingPromotion } from "../rewards/booking";
@@ -98,6 +100,7 @@ export function toAppointment(
     staffId: row.staffId,
     clientId: row.clientId,
     ...(row.attendeeName ? { attendee: { id: row.attendeeId, name: row.attendeeName } } : {}),
+    ...(row.homeVisit ? { homeVisit: homeVisitView(row) } : {}),
     startsAt: row.startsAt.toISOString(),
     endsAt: row.endsAt.toISOString(),
     status: row.status,
@@ -249,7 +252,12 @@ export async function createAppointment(
           .toString();
         const availability = await findAvailability(
           tx,
-          { date, serviceIds: request.serviceIds, staffId: request.staffId },
+          {
+            date,
+            serviceIds: request.serviceIds,
+            staffId: request.staffId,
+            ...(request.homeVisit ? { postcode: request.homeVisit.postcode } : {}),
+          },
           now,
           fixed ? { services, staffIds: fixed.staffIds } : undefined,
         );
@@ -257,6 +265,18 @@ export async function createAppointment(
           throw new DomainError("validation_error", "Choose a start time offered for this service");
       }
       const endsAt = new Date(startsAt.getTime() + totalBlockMinutes(services) * MS_PER_MINUTE);
+      if (request.homeVisit && (request.promotion || fixed))
+        throw new DomainError(
+          "validation_error",
+          "Online promotions and fixed combinations are booked at the salon",
+        );
+      const home = request.homeVisit
+        ? await resolveHomeVisit(
+            tx,
+            request.homeVisit,
+            services.map((s) => s.id),
+          )
+        : null;
       const noticeOverridden = await assertBookable(tx, {
         staffId: request.staffId,
         startsAt,
@@ -265,6 +285,7 @@ export async function createAppointment(
         override: request.override === true,
         settings,
         workWindows: serviceWorkWindows(services),
+        travelMinutes: home?.travelMinutes ?? 0,
       });
       const clientId = await resolveClient(tx, request, options.desktopReviewed === true);
       await assertClientCanBook(tx, clientId, true);
@@ -287,6 +308,7 @@ export async function createAppointment(
           ...(attendee ? { attendeeId: attendee.id, attendeeName: attendee.name } : {}),
           startsAt,
           endsAt,
+          ...(home ? { homeVisit: home.snapshot, travelMinutes: home.travelMinutes } : {}),
           notes: request.notes,
           ...(fixed ? { combinationId: fixed.review.id, combinationStaffIds: fixed.staffIds } : {}),
           requestedStaffId: request.professionalPreference === "specific" ? request.staffId : null,
@@ -403,23 +425,35 @@ export async function assertBookable(
     override: boolean;
     settings: Awaited<ReturnType<typeof getSalonSettings>>;
     workWindows?: WorkWindow[];
+    /** Home visits: the trip out and back must also fit the agenda and working hours. */
+    travelMinutes?: number;
     excludeAppointmentId?: string;
     preview?: boolean;
   },
 ): Promise<boolean> {
-  const { staffId, startsAt, endsAt, settings } = input;
+  const { staffId, settings } = input;
+  const travelMs = (input.travelMinutes ?? 0) * MS_PER_MINUTE;
+  // Everything below is checked over the whole trip: from departure to return.
+  const startsAt = new Date(input.startsAt.getTime() - travelMs);
+  const endsAt = new Date(input.endsAt.getTime() + travelMs);
   await assertStaffActive(tx, staffId);
   if (!input.preview) await releaseExpiredStaffOffers(tx, [staffId], input.now);
   const [member] = await tx
     .select({ capacity: staffProfile.maxConcurrent })
     .from(staffProfile)
     .where(eq(staffProfile.id, staffId));
-  const work = input.workWindows ?? [
-    { offsetMinutes: 0, endOffsetMinutes: (endsAt.getTime() - startsAt.getTime()) / 60000 },
-  ];
+  const work = withTravel(
+    input.workWindows ?? [
+      {
+        offsetMinutes: 0,
+        endOffsetMinutes: (input.endsAt.getTime() - input.startsAt.getTime()) / 60000,
+      },
+    ],
+    input.travelMinutes ?? 0,
+  );
   const candidate = work.map((w) => ({
-    start: startsAt.getTime() + w.offsetMinutes * 60000,
-    end: startsAt.getTime() + w.endOffsetMinutes * 60000,
+    start: input.startsAt.getTime() + w.offsetMinutes * 60000,
+    end: input.startsAt.getTime() + w.endOffsetMinutes * 60000,
   }));
   const busy = await staffOccupied(
     tx,
@@ -758,6 +792,7 @@ export async function updateAppointment(
           override: request.override === true,
           settings,
           workWindows: current.workWindows ?? undefined,
+          travelMinutes: current.travelMinutes,
           excludeAppointmentId: current.id,
         }));
       const [updated] = await tx

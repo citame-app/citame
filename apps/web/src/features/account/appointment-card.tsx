@@ -3,6 +3,7 @@ import { Badge, statusTone } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { ClockIcon, UserIcon } from "~/components/ui/icons";
 import { AppointmentCheckout } from "~/features/admin/commerce/appointment-checkout";
+import { HomeVisitLine } from "~/features/booking/home-visit";
 import { BookingProtectionNotice } from "~/features/booking/protection";
 import { SeriesVisits } from "~/features/booking/series-visits";
 import { priceLabel, totalPriceLabel } from "~/features/booking/service-price";
@@ -72,6 +73,7 @@ export function AppointmentCard({
         <Badge tone={statusTone(appointment.status)}>{statusLabel}</Badge>
       </div>
       <AttendeeLine attendee={appointment.attendee} className="mt-2 font-medium" />
+      <HomeVisitLine visit={appointment.homeVisit} className="mt-1 text-sm" />
 
       <ul className="mt-4 space-y-1">
         {appointment.services.map((service, index) => (

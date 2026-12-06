@@ -125,6 +125,7 @@ import { externalCalendarEndpoints } from "./external-calendar-endpoints";
 import { familyEndpoints } from "./family-endpoints";
 import { fiscalEndpoints } from "./fiscal-endpoints";
 import { giftCardEndpoints } from "./gift-card-endpoints";
+import { homeVisitEndpoints } from "./home-visit-endpoints";
 import { intakeEndpoints } from "./intake-endpoints";
 import { inventoryEndpoints } from "./inventory-endpoints";
 import { marketingEndpoints } from "./marketing-endpoints";
@@ -171,6 +172,8 @@ export interface AvailabilityParams {
   serviceIds: string[];
   staffId?: string;
   date: string;
+  /** Slots for a home visit to this postcode. */
+  postcode?: string;
 }
 
 type CreateBooking = Omit<CreateAppointmentRequest, "clientId" | "client">;
@@ -184,6 +187,7 @@ export function createEndpoints(client: ApiClient) {
     instagram: instagramEndpoints(client),
     externalCalendars: externalCalendarEndpoints(client),
     fiscal: fiscalEndpoints(client),
+    homeVisits: homeVisitEndpoints(client),
     family: familyEndpoints(client),
     messages: messageEndpoints(client),
     intake: intakeEndpoints(client),
@@ -215,7 +219,15 @@ export function createEndpoints(client: ApiClient) {
         signal,
       }),
     availability: (
-      { serviceIds, staffId, date, appointmentId, combinationId, team }: AvailabilityParams,
+      {
+        serviceIds,
+        staffId,
+        date,
+        appointmentId,
+        combinationId,
+        team,
+        postcode,
+      }: AvailabilityParams,
       signal?: AbortSignal,
     ) =>
       client.get(
@@ -226,7 +238,7 @@ export function createEndpoints(client: ApiClient) {
             : "/availability",
         availabilityResponseSchema,
         {
-          query: { serviceIds: serviceIds.join(","), staffId, date, combinationId },
+          query: { serviceIds: serviceIds.join(","), staffId, date, combinationId, postcode },
           signal,
         },
       ),

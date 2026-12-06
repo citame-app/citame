@@ -16,6 +16,7 @@ import { DomainError } from "../../errors";
 import type { Tx } from "../../tx";
 import { workingWindows } from "../availability/windows";
 import { calendarProtections } from "../booking-protection/value";
+import { homeVisitView } from "../home-visits/service";
 import { calendarResourceOccupancy, calendarResources } from "../resources/reservations";
 import { getSalonSettings } from "../settings/service";
 import { asDatedHours, loadShiftRows } from "../staff/date-hours";
@@ -264,6 +265,7 @@ async function hydrateCalendarRows(
       staffId: row.staffId,
       clientId: row.clientId,
       ...(row.attendeeName ? { attendee: { id: row.attendeeId, name: row.attendeeName } } : {}),
+      ...(row.homeVisit ? { homeVisit: homeVisitView(row) } : {}),
       startsAt: row.startsAt.toISOString(),
       endsAt: row.endsAt.toISOString(),
       status: row.status,

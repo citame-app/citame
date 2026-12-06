@@ -6,6 +6,7 @@ import { PageContainer } from "~/components/pages";
 import { Button, buttonClasses } from "~/components/ui/button";
 import { CalendarIcon, CheckIcon, ClockIcon, DownloadIcon, UserIcon } from "~/components/ui/icons";
 import { ErrorState, Skeleton } from "~/components/ui/states";
+import { HomeVisitLine } from "~/features/booking/home-visit";
 import { buildIcs, icsFileName } from "~/features/booking/ics";
 import { BookingProtectionNotice } from "~/features/booking/protection";
 import { priceLabel, totalPriceLabel } from "~/features/booking/service-price";
@@ -181,6 +182,7 @@ function ConfirmedView({
             )}
           </dl>
           <AttendeeLine attendee={appointment.attendee} className="mt-4 font-medium" />
+          <HomeVisitLine visit={appointment.homeVisit} className="mt-2 font-medium" />
           <ul className="mt-5 divide-y divide-line border-t border-line">
             {appointment.services.map((service, index) => (
               <li

@@ -6,6 +6,7 @@ import { adminHead } from "~/features/admin/route-head";
 import { BookingPolicyForm } from "~/features/admin/settings/booking-policy-form";
 import { BusinessProfileForm } from "~/features/admin/settings/business-profile-form";
 import { EmailDelivery } from "~/features/admin/settings/email-delivery-form";
+import { HomeVisitZonesPanel } from "~/features/admin/settings/home-visit-zones";
 import { Integrations } from "~/features/admin/settings/integrations";
 import { InventoryNumbering } from "~/features/admin/settings/inventory-numbering";
 import { ProfileMediaEditor } from "~/features/admin/settings/profile-media-editor";
@@ -65,6 +66,12 @@ const sections = {
     "settings.numbering.title",
     "settings.numbering.orders",
     "settings.numbering.receipts",
+  ],
+  homeVisits: [
+    "homeVisit.zones.title",
+    "homeVisit.zones.postcodes",
+    "homeVisit.zones.fee",
+    "homeVisit.zones.travel",
   ],
   invoicing: [
     "fiscal.title",
@@ -217,6 +224,9 @@ function SettingsPage() {
             className="settings-section"
           >
             {visited.has("numbering") && <InventoryNumbering />}
+          </div>
+          <div id="home-visits" hidden={section !== "homeVisits"} className="settings-section">
+            {visited.has("homeVisits") && <HomeVisitZonesPanel />}
           </div>
           <div id="fiscal-invoicing" hidden={section !== "invoicing"} className="settings-section">
             {visited.has("invoicing") && <FiscalSettingsPanel />}

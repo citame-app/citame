@@ -35,6 +35,7 @@ import {
 import { clientFamilyRoutes, staffFamilyRoutes } from "./modules/family/routes";
 import { fiscalAdminRoutes, fiscalSelfRoutes } from "./modules/fiscal/routes";
 import { giftCardRoutes, publicGiftOfferRoutes } from "./modules/gift-cards/routes";
+import { homeVisitAdminRoutes, homeVisitPublicRoutes } from "./modules/home-visits/routes";
 import { inventoryRoutes } from "./modules/inventory/routes";
 import {
   clientMarketingRoutes,
@@ -446,6 +447,7 @@ export function createApp(input: AppDeps): App {
   app.route("/admin/portfolio", portfolioAdminRoutes(deps));
   app.route("/benefit-plans", publicPlanRoutes(deps));
   app.route("/gift-offers", publicGiftOfferRoutes(deps));
+  app.route("/home-visits", homeVisitPublicRoutes(deps));
   app.route("/flash-offers", publicFlashOfferRoutes(deps));
   app.route("/admin/benefit-plans", planAdminRoutes(deps));
   app.route("/admin/passes", passRoutes(deps));
@@ -457,6 +459,7 @@ export function createApp(input: AppDeps): App {
   app.route("/admin/client-family", staffFamilyRoutes(deps));
   app.route("/admin/staff-calendars", calendarImportRoutes(deps));
   app.route("/admin/fiscal", fiscalAdminRoutes(deps));
+  app.route("/admin/home-visits", homeVisitAdminRoutes(deps));
   app.route(
     "/admin/messages",
     staffMessageRoutes(deps, () => auth.mailer.notifyQueued()),
