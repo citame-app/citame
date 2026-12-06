@@ -80,6 +80,10 @@ export const passesEn = {
   "passes.manualHelp":
     "Renewal requires a separate purchase and payment. No automatic charge will be made.",
   "passes.discounts": "Member discount: {discount}% on eligible services",
+  "passes.unlimited": "Unlimited visits",
+  "passes.unlimitedHint":
+    "Members pay nothing for the included services while the membership is active.",
+  "passes.unlimitedSummary": "Unlimited visits to the included services",
   "passes.error":
     "Could not save. Check the current terms, buyer, visits and payment state, then retry.",
   "passes.receipt": "Purchase receipt",
@@ -184,6 +188,10 @@ export const passesEsES: Record<keyof typeof passesEn, string> = {
   "passes.manualHelp":
     "Cada renovación requiere una compra y un pago. No se hará ningún cargo automático.",
   "passes.discounts": "Descuento de miembro: {discount}% en servicios incluidos",
+  "passes.unlimited": "Visitas ilimitadas",
+  "passes.unlimitedHint":
+    "Mientras la suscripción esté activa, los servicios incluidos no se cobran.",
+  "passes.unlimitedSummary": "Visitas ilimitadas a los servicios incluidos",
   "passes.error":
     "No hemos podido guardar. Revisa las condiciones actuales, el comprador, las visitas y el estado del pago e inténtalo de nuevo.",
   "passes.receipt": "Comprobante de compra",

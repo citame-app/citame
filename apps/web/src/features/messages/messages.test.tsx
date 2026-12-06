@@ -1,4 +1,5 @@
 import { afterEach, expect, mock, test } from "bun:test";
+import type { Message } from "@sob/contracts";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { renderApp } from "../../../test/render";
@@ -14,7 +15,7 @@ const CLIENT = "0198f5a0-7b1c-7000-8000-000000000301";
 test("the salon opens an unread conversation, marks it read and answers", async () => {
   const requests: { method: string; path: string; body: unknown }[] = [];
   let unread = 1;
-  const messages = [
+  const messages: Message[] = [
     {
       id: "0198f5a0-7b1c-7000-8000-000000000401",
       author: "client",

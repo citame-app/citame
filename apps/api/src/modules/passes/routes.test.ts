@@ -526,6 +526,27 @@ test("membership discounts apply only to eligible services and never change exis
   const existing = await call(owner, `/admin/commerce/checkouts/${s.id}`);
   expect(((await existing.json()) as { totalCents: number }).totalCents).toBe(1600);
 });
+test("an unlimited membership covers every eligible visit of the period at no charge", async () => {
+  await paid({
+    kind: "membership",
+    periodMonths: 1,
+    includedUses: 0,
+    discountBasisPoints: 10000,
+  });
+  for (const day of [1, 2, 3, 4]) {
+    const visit = await sale(
+      must(client.clientId),
+      f.haircutId,
+      new Date(Date.now() + day * 86400000),
+    );
+    expect(visit.totalCents).toBe(0);
+    const stored = await call(owner, `/admin/commerce/checkouts/${visit.id}`);
+    expect(((await stored.json()) as { status: string }).status).toBe("paid");
+  }
+  // Services outside the plan are still charged.
+  const other = await sale(must(client.clientId), f.colorId, new Date(Date.now() + 5 * 86400000));
+  expect(other.totalCents).toBe(2000);
+});
 test("pass commission uses allocated money rather than the higher catalog face value", async () => {
   await call(owner, `/admin/accounting/staff/${f.anaId}/policy`, "PUT", {
     serviceBasisPoints: 5000,

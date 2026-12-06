@@ -65,6 +65,23 @@ beforeEach(() => {
         giftCards: true,
         currency: "EUR",
       });
+    if (path === "/api/admin/services")
+      return Response.json({
+        services: [
+          {
+            id,
+            name: "Haircut",
+            description: null,
+            durationMinutes: 45,
+            bufferMinutes: 15,
+            priceCents: 2000,
+            currency: "EUR",
+            active: true,
+            staffIds: [],
+            version: 1,
+          },
+        ],
+      });
     if (path.endsWith("/benefit-plans")) return Response.json({ plans: [] });
     if (path.endsWith(`/passes/${id}`)) return Response.json(current);
     if (path.endsWith("/periods"))
@@ -116,4 +133,27 @@ test("unpaid periods explain activation instead of promising no expiry", async (
   fireEvent.click(screen.getByRole("button", { name: "View pass" }));
   expect(await screen.findByText("Validity begins after payment.")).toBeInTheDocument();
   expect(screen.queryByText("No expiry date")).toBeNull();
+});
+test("an unlimited membership plan is saved as a full discount on the included services", async () => {
+  renderApp(<PassesView mode="admin" role="owner" kind="membership" />);
+  fireEvent.click(await screen.findByRole("button", { name: "Manage plans" }));
+  fireEvent.click(await screen.findByRole("button", { name: "New plan" }));
+  fireEvent.change(screen.getByLabelText("Plan name"), { target: { value: "Barba libre" } });
+  fireEvent.change(screen.getByLabelText("Price (EUR)"), { target: { value: "30" } });
+  fireEvent.change(screen.getByLabelText("Included visits"), { target: { value: "0" } });
+  expect(screen.getByLabelText("Member discount (%)")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("checkbox", { name: /Unlimited visits/ }));
+  expect(screen.queryByLabelText("Member discount (%)")).toBeNull();
+  fireEvent.click(await screen.findByRole("checkbox", { name: "Haircut" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save plan" }));
+  await waitFor(() =>
+    expect(posts).toContainEqual(
+      expect.objectContaining({
+        kind: "membership",
+        includedUses: 0,
+        discountBasisPoints: 10000,
+        serviceIds: [id],
+      }),
+    ),
+  );
 });

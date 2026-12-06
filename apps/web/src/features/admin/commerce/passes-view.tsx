@@ -243,8 +243,12 @@ function PassDetail({ id, mode, role }: { id: string; mode: CommerceMode; role: 
           {row.clientName}
         </Link>
       )}
-      {row.discountBasisPoints > 0 && (
-        <p>{t("passes.discounts", { discount: row.discountBasisPoints / 100 })}</p>
+      {row.discountBasisPoints >= 10000 ? (
+        <p>{t("passes.unlimitedSummary")}</p>
+      ) : (
+        row.discountBasisPoints > 0 && (
+          <p>{t("passes.discounts", { discount: row.discountBasisPoints / 100 })}</p>
+        )
       )}
       {row.kind === "membership" && (
         <div className="space-y-3 rounded-xl border border-line p-4">
@@ -410,6 +414,7 @@ function PlanEditor({
   const [price, setPrice] = useState(plan ? centsInput(plan.priceCents) : "");
   const [uses, setUses] = useState(String(plan?.includedUses ?? 1));
   const [discount, setDiscount] = useState(String((plan?.discountBasisPoints ?? 0) / 100));
+  const [unlimited, setUnlimited] = useState((plan?.discountBasisPoints ?? 0) >= 10000);
   const [tax, setTax] = useState(String((plan?.taxBasisPoints ?? 0) / 100));
   const [days, setDays] = useState(plan?.validityDays ? String(plan.validityDays) : "");
   const [months, setMonths] = useState(String(plan?.periodMonths ?? 1));
@@ -428,7 +433,7 @@ function PlanEditor({
         kind,
         priceCents: inputCents(price),
         includedUses: Number(uses),
-        discountBasisPoints: kind === "package" ? 0 : inputCents(discount),
+        discountBasisPoints: kind === "package" ? 0 : unlimited ? 10000 : inputCents(discount),
         taxBasisPoints: inputCents(tax),
         serviceIds: services,
         validityDays: kind === "package" && days ? Number(days) : null,
@@ -547,15 +552,32 @@ function PlanEditor({
               change();
             }}
           />
-          <TextField
-            label={t("passes.discount")}
-            inputMode="decimal"
-            value={discount}
-            onChange={(e) => {
-              setDiscount(e.target.value);
-              change();
-            }}
-          />
+          {!unlimited && (
+            <TextField
+              label={t("passes.discount")}
+              inputMode="decimal"
+              value={discount}
+              onChange={(e) => {
+                setDiscount(e.target.value);
+                change();
+              }}
+            />
+          )}
+          <label className="flex min-h-11 items-start gap-3 sm:col-span-2">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={unlimited}
+              onChange={(e) => {
+                setUnlimited(e.target.checked);
+                change();
+              }}
+            />
+            <span>
+              <span className="block font-medium">{t("passes.unlimited")}</span>
+              <span className="block text-sm text-muted">{t("passes.unlimitedHint")}</span>
+            </span>
+          </label>
         </>
       )}
       <fieldset className="space-y-2 sm:col-span-2">

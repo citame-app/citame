@@ -88,8 +88,12 @@ export function BenefitPlanPurchase({
       <p className="text-sm">
         {t("passes.uses")}: {plan.includedUses}
       </p>
-      {plan.discountBasisPoints > 0 && (
-        <p>{t("passes.discounts", { discount: plan.discountBasisPoints / 100 })}</p>
+      {plan.discountBasisPoints >= 10000 ? (
+        <p>{t("passes.unlimitedSummary")}</p>
+      ) : (
+        plan.discountBasisPoints > 0 && (
+          <p>{t("passes.discounts", { discount: plan.discountBasisPoints / 100 })}</p>
+        )
       )}
       {plan.periodMonths && (
         <p className="text-sm">

@@ -21,7 +21,7 @@ El alcance acordado es la gestión del centro. Se excluyen Boost, la suscripció
 | Mensajes entre centro y clientela | Resuelto con chat propio: la clientela escribe desde Mi cuenta › Mensajes y el equipo responde en Web o Desktop, con actualización en tiempo real y aviso por correo sin el texto del mensaje. [Mensajes](messages.md). |
 | Citas a domicilio con zona y desplazamiento | Solo la ficha pública indica el servicio a domicilio. |
 | Reservas para familiares o terceros | No existe. |
-| Bonos de visitas ilimitadas | Solo bonos con número de visitas. |
+| Bonos de visitas ilimitadas | Resuelto: las suscripciones de clientela tienen la opción «Visitas ilimitadas». Mientras el periodo está activo, los servicios incluidos no se cobran y el recibo se cierra solo; el resto de servicios se cobra con normalidad. [Bonos y suscripciones](passes.md). |
 | Importar calendarios de Google o Apple | No existe. |
 | Ranking de clientela y horas trabajadas | El ranking de clientela está en Web y Desktop: ordena a todas las personas con actividad en el período por cobro neto o por visitas realizadas, muestra el ticket medio y la última visita, y se exporta en CSV. Las horas realmente trabajadas salen del [registro de jornada](time-clock.md): cada profesional ficha entrada y salida en Web o Desktop, la gerencia corrige con motivo auditado y el registro se exporta en CSV. |
 | Conciliación de datos de Booksy | Siguen pendientes los saldos, bonos, tarjetas, consentimientos y el paso final de cobro descritos más abajo. |
