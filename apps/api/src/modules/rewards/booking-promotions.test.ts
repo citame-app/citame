@@ -156,17 +156,15 @@ test("public flash offers disclose the lowest price of the 30 days before they s
 
   // The window opens with the price then in force, even if it was set earlier.
   await t.db.delete(servicePriceHistory).where(eq(servicePriceHistory.serviceId, f.haircutId));
-  await t.db
-    .insert(servicePriceHistory)
-    .values([
-      {
-        serviceId: f.haircutId,
-        priceCents: 2500,
-        priceType: "fixed",
-        currency: "EUR",
-        validFrom: at(45),
-      },
-    ]);
+  await t.db.insert(servicePriceHistory).values([
+    {
+      serviceId: f.haircutId,
+      priceCents: 2500,
+      priceType: "fixed",
+      currency: "EUR",
+      validFrom: at(45),
+    },
+  ]);
   const again = publicFlashOffersSchema.parse(await (await call(null, "/flash-offers")).json());
   expect(again.offers[0]?.referencePrices[0]?.lowestPriceCents).toBe(2500);
 });

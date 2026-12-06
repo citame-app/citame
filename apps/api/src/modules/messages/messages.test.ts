@@ -103,7 +103,8 @@ test("emails announce new messages without their text and are throttled", async 
 
 test("clients only see their own thread; staff need client access", async () => {
   await send(client, "/me/messages", "Hola");
-  expect((await (await call(other, "/me/messages")).json()).messages).toEqual([]);
+  const own = (await (await call(other, "/me/messages")).json()) as { messages: unknown[] };
+  expect(own.messages).toEqual([]);
   expect((await call(other, `/admin/messages/${client.clientId}`)).status).toBe(403);
   expect((await send(other, `/admin/messages/${client.clientId}`, "x")).status).toBe(403);
   expect((await call(owner, "/me/messages")).status).toBe(403);

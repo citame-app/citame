@@ -298,7 +298,9 @@ test("ranks clients by net recorded collections in the salon period and staff sc
   const csv = await call(owner, `/admin/reports/client-ranking/export?${RANGE}`);
   expect(csv.status).toBe(200);
   const lines = (await csv.text()).trim().split("\n");
-  expect(lines[0]).toContain('"rank","client_id","client","completed_visits","net_collections_eur"');
+  expect(lines[0]).toContain(
+    '"rank","client_id","client","completed_visits","net_collections_eur"',
+  );
   expect(lines[1]).toContain(`${f.clientId}`);
   expect(lines[1]).toContain("110.00");
   expect((await call(ana, `/admin/reports/client-ranking?${RANGE}`)).status).toBe(403);

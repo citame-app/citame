@@ -47,7 +47,6 @@ function RankingTable({ filters }: { filters: Pick<ReportQuery, "from" | "to" | 
     queryKey: ["admin", "report", "client-ranking", params],
     queryFn: () => api().admin.clientRanking(params),
   });
-  const money = (cents: number) => formatMoney(cents, "EUR", locale);
   const numbers = useMemo(() => new Intl.NumberFormat(locale), [locale]);
   const fields = useMemo(
     () =>
@@ -70,14 +69,14 @@ function RankingTable({ filters }: { filters: Pick<ReportQuery, "from" | "to" | 
         columns.accessor("netCents", {
           header: t("reports.clients.netCollections"),
           enableSorting: false,
-          cell: ({ getValue }) => money(getValue()),
+          cell: ({ getValue }) => formatMoney(getValue(), "EUR", locale),
         }),
         columns.accessor("averageCents", {
           header: t("reports.ranking.average"),
           enableSorting: false,
           cell: ({ getValue }) => {
             const value = getValue();
-            return value === null ? "—" : money(value);
+            return value === null ? "—" : formatMoney(value, "EUR", locale);
           },
         }),
         columns.accessor("lastVisit", {

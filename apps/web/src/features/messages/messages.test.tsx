@@ -12,6 +12,11 @@ afterEach(() => {
 
 const CLIENT = "0198f5a0-7b1c-7000-8000-000000000301";
 
+function InboxHarness() {
+  const [selected, setSelected] = useState<string>();
+  return <MessageInbox selected={selected} onSelect={setSelected} />;
+}
+
 test("the salon opens an unread conversation, marks it read and answers", async () => {
   const requests: { method: string; path: string; body: unknown }[] = [];
   let unread = 1;
@@ -59,11 +64,7 @@ test("the salon opens an unread conversation, marks it read and answers", async 
       return Response.json({ messages, hasEarlier: false, unread });
     return Response.json({});
   }) as unknown as typeof fetch;
-  function Harness() {
-    const [selected, setSelected] = useState<string>();
-    return <MessageInbox selected={selected} onSelect={setSelected} />;
-  }
-  renderApp(<Harness />, { locale: "es-ES" });
+  renderApp(<InboxHarness />, { locale: "es-ES" });
   fireEvent.click(await screen.findByRole("button", { name: /Lucía/ }));
   expect(await screen.findByText("¿Tenéis hueco el sábado?", { selector: "p" })).toBeTruthy();
   await waitFor(() =>

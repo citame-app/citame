@@ -288,6 +288,7 @@ export function PointOfSale({
                 (products.isPending && (tab === "quick" || tab === "products")) ? (
                   <div className="pos-item-grid" aria-hidden="true">
                     {Array.from({ length: 6 }, (_, index) => (
+                      // biome-ignore lint/suspicious/noArrayIndexKey: a fixed row of placeholders
                       <Skeleton key={index} className="pos-catalog-item" />
                     ))}
                   </div>
