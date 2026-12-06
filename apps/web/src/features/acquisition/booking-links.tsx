@@ -12,6 +12,9 @@ import { servicesQuery, staffQuery } from "~/lib/queries";
 import { bookingEntryUrl, bookingWidgetSnippet, bookingWidgetUrl } from "./links";
 import { generateBookingQr } from "./qr";
 
+/** Where to paste the booking link in each platform's own booking button. */
+const CHANNELS = ["google", "instagram", "facebook"] as const;
+
 export function BookingLinks({
   salonName,
   origin,
@@ -250,6 +253,34 @@ export function BookingLinks({
                   className="h-[36rem] w-full rounded-lg border border-line"
                 />
               )}
+            </div>
+            <div className="space-y-4 border-t border-line pt-5">
+              <h2 className="text-heading">{t("acquisition.channels")}</h2>
+              <p className="text-sm text-muted">{t("acquisition.channelsHelp")}</p>
+              <ul className="space-y-4">
+                {CHANNELS.map((channel) => {
+                  const link = ready ? url : "";
+                  return (
+                    <li key={channel} className="space-y-2 rounded-lg border border-line p-4">
+                      <h3 className="font-semibold">{t(`acquisition.channel.${channel}`)}</h3>
+                      <p className="text-sm text-muted">
+                        {t(`acquisition.channelSteps.${channel}`)}
+                      </p>
+                      <p className="break-all font-mono text-sm">{link}</p>
+                      <Button
+                        variant="secondary"
+                        disabled={!link}
+                        onClick={() => void copy(link)}
+                        aria-label={t("acquisition.copyChannel", {
+                          channel: t(`acquisition.channel.${channel}`),
+                        })}
+                      >
+                        {t("acquisition.copy")}
+                      </Button>
+                    </li>
+                  );
+                })}
+              </ul>
             </div>
           </div>
         </div>

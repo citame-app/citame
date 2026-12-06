@@ -18,6 +18,7 @@ import { api } from "~/lib/api/instance";
 import { formatDuration, localDateOf } from "~/lib/format";
 import { salonQuery, servicesQuery, staffQuery } from "~/lib/queries";
 import { pageMeta } from "~/lib/seo";
+import { documentOrigin, jsonLd, salonStructuredData } from "~/lib/structured-data";
 
 export const Route = createFileRoute("/")({
   preloadStaleTime: 0,
@@ -46,9 +47,10 @@ export const Route = createFileRoute("/")({
       };
     },
   },
-  head: ({ match }) => {
+  head: ({ match, loaderData }) => {
     const { locale, salon } = match.context;
     const t = createTranslator(locale);
+    const origin = documentOrigin();
     return {
       meta: pageMeta({
         title: salon.name,
@@ -56,6 +58,23 @@ export const Route = createFileRoute("/")({
         siteName: salon.name,
         locale,
       }),
+      // A data block, never executed: CSP does not need a nonce for it.
+      scripts: origin
+        ? [
+            {
+              type: "application/ld+json",
+              children: jsonLd(
+                salonStructuredData({
+                  origin,
+                  name: salon.name,
+                  profile: loaderData?.profile ?? null,
+                  openingSchedule: loaderData?.openingSchedule,
+                  images: loaderData?.images,
+                }),
+              ),
+            },
+          ]
+        : [],
     };
   },
   pendingComponent: HomeSkeleton,

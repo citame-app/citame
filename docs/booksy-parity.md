@@ -17,7 +17,7 @@ El alcance acordado es la gestión del centro. Se excluyen Boost, la suscripció
 | Numeración fiscal de facturas | No existe. Los recibos no son facturas con serie fiscal ni VeriFactu. |
 | Precio mínimo de los 30 días previos en ofertas | Resuelto: las ofertas flash muestran el precio actual y el más bajo de los 30 días anteriores por servicio. [Guía](booking-promotions.md#public-flash-offers) |
 | Importar fotos de Instagram al portafolio | No existe; las fotos se suben desde el dispositivo. |
-| Reservar con Google, Instagram y Facebook | Solo enlaces y botón web. Los botones nativos requieren acuerdos con cada plataforma. |
+| Reservar con Google, Instagram y Facebook | Resuelto sin integración de socio: Marketing → Enlaces explica cómo poner el enlace en el botón de reserva de cada plataforma y la portada publica datos schema.org con `ReserveAction`. La reserva integrada dentro de Google o Meta exige ser socio. |
 | Mensajes entre centro y clientela | No hay chat bidireccional; hay correo, SMS y WhatsApp salientes. Falta cotejarlo con Booksy. |
 | Citas a domicilio con zona y desplazamiento | Solo la ficha pública indica el servicio a domicilio. |
 | Reservas para familiares o terceros | No existe. |
