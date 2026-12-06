@@ -126,7 +126,7 @@ import { intakeEndpoints } from "./intake-endpoints";
 import { inventoryEndpoints } from "./inventory-endpoints";
 import { marketingEndpoints } from "./marketing-endpoints";
 import { passEndpoints } from "./pass-endpoints";
-import { portfolioEndpoints } from "./portfolio-endpoints";
+import { instagramEndpoints, portfolioEndpoints } from "./portfolio-endpoints";
 import { resourceEndpoints } from "./resource-endpoints";
 import { reviewEndpoints } from "./review-endpoints";
 import { rewardEndpoints } from "./reward-endpoints";
@@ -177,6 +177,7 @@ export function createEndpoints(client: ApiClient) {
     dateShifts: dateShiftEndpoints(client),
     reviews: reviewEndpoints(client),
     portfolio: portfolioEndpoints(client),
+    instagram: instagramEndpoints(client),
     intake: intakeEndpoints(client),
     commerce: commerceEndpoints(client),
     bookingPolicy: bookingPolicyEndpoints(client),

@@ -19,6 +19,7 @@ export * from "./gift-card";
 export * from "./gift-card-ledger";
 export * from "./gift-offer";
 export * from "./intake";
+export * from "./instagram";
 export * from "./integration";
 export * from "./inventory";
 export * from "./inventory-classification";

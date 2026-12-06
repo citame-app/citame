@@ -29,7 +29,9 @@ describe("buildCsp", () => {
     expect(directive(csp, "default-src")).toBe("default-src 'self'");
     expect(directive(csp, "connect-src")).toBe("connect-src 'self'");
     expect(directive(csp, "font-src")).toBe("font-src 'self'");
-    expect(directive(csp, "img-src")).toBe("img-src 'self' data:");
+    expect(directive(csp, "img-src")).toBe(
+      "img-src 'self' data: https://*.cdninstagram.com https://*.fbcdn.net",
+    );
   });
 
   test("style attributes are allowed (React inline styles, chart libraries), style elements need the nonce", () => {

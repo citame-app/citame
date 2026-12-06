@@ -1,4 +1,7 @@
 import {
+  type InstagramImport,
+  instagramConnectionSchema,
+  instagramMediaPageSchema,
   type PortfolioEdit,
   type PortfolioUpload,
   portfolioAdminPhotoSchema,
@@ -30,5 +33,20 @@ export function portfolioEndpoints(client: ApiClient) {
         { version, confirmation: true },
         portfolioRemovedSchema,
       ),
+  };
+}
+
+export function instagramEndpoints(client: ApiClient) {
+  return {
+    status: () => client.get("/admin/portfolio/instagram", instagramConnectionSchema),
+    connect: (accessToken: string) =>
+      client.put("/admin/portfolio/instagram", { accessToken }, instagramConnectionSchema),
+    disconnect: () => client.delete("/admin/portfolio/instagram", instagramConnectionSchema),
+    media: (after?: string) =>
+      client.get("/admin/portfolio/instagram/media", instagramMediaPageSchema, {
+        query: after ? { after } : {},
+      }),
+    import: (input: InstagramImport) =>
+      client.post("/admin/portfolio/instagram/import", input, portfolioAdminPhotoSchema),
   };
 }

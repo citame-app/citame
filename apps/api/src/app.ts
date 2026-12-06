@@ -43,6 +43,7 @@ import { meRoutes } from "./modules/me/routes";
 import { passRoutes, planAdminRoutes, publicPlanRoutes } from "./modules/passes/routes";
 import { peakPriceAdminRoutes, peakPricePreviewRoute } from "./modules/peak-prices/routes";
 import { reportRoutes } from "./modules/reports/routes";
+import { instagramRoutes } from "./modules/reputation/instagram-routes";
 import { portfolioAdminRoutes, portfolioPublicRoutes } from "./modules/reputation/portfolio-routes";
 import {
   reviewAdminRoutes,
@@ -95,6 +96,8 @@ export interface AppDeps {
   booksyNativePreview?: NonNullable<CalendarResponse["importSnapshot"]>;
   paymentGateway?: PaymentGateway | null;
   whatsappFetch?: typeof fetch;
+  /** Instagram Graph and CDN requests of the portfolio import. */
+  instagramFetch?: (url: string, init?: RequestInit) => Promise<Response>;
   emailFetch?: typeof fetch;
   smsFetch?: typeof fetch;
   /** Disables manual provider tests in an isolated local instance. */
@@ -425,6 +428,7 @@ export function createApp(input: AppDeps): App {
   app.route("/admin/waitlist", waitlistAdmin);
   app.route("/admin/resources", resourceRoutes(deps));
   app.route("/admin/reviews", reviewAdminRoutes(deps));
+  app.route("/admin/portfolio/instagram", instagramRoutes(deps));
   app.route("/admin/portfolio", portfolioAdminRoutes(deps));
   app.route("/benefit-plans", publicPlanRoutes(deps));
   app.route("/gift-offers", publicGiftOfferRoutes(deps));

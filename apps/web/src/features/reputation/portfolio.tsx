@@ -12,6 +12,7 @@ import { UnsavedGuard } from "~/features/admin/unsaved-guard";
 import { useI18n } from "~/i18n/react";
 import { api } from "~/lib/api/instance";
 import { servicesQuery } from "~/lib/queries";
+import { InstagramImport } from "./instagram-import";
 import { PortfolioEditor } from "./portfolio-editor";
 
 export function PortfolioImage({
@@ -193,6 +194,7 @@ export function PortfolioAdmin({
           {t("portfolio.capacity", { count: query.data.photos.length, limit: query.data.limit })}
         </p>
       )}
+      {!associatedService && <InstagramImport />}
       {query.isPending && <Skeleton className="h-40" />}
       {query.isError && <ErrorState error={query.error} onRetry={() => void query.refetch()} />}
       {visiblePhotos?.length === 0 && <EmptyState title={t("portfolio.draftsEmpty")} />}

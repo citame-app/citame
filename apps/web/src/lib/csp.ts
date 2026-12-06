@@ -24,7 +24,8 @@ export function buildCsp({ nonce, https }: { nonce: string; https: boolean }): s
     `script-src 'self' 'nonce-${nonce}'`,
     `style-src 'self' 'nonce-${nonce}'`,
     "style-src-attr 'unsafe-inline'",
-    "img-src 'self' data:",
+    // Instagram post previews shown while importing them into the portfolio.
+    "img-src 'self' data: https://*.cdninstagram.com https://*.fbcdn.net",
     "font-src 'self'",
     "connect-src 'self'",
     "manifest-src 'self'",

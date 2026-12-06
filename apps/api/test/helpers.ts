@@ -58,6 +58,7 @@ export interface SetupOptions {
       | "paymentGateway"
       | "now"
       | "whatsappFetch"
+      | "instagramFetch"
       | "emailFetch"
       | "smsFetch"
     >
