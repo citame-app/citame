@@ -244,3 +244,9 @@ export const MegaphoneIcon = (p: IconProps) => (
     <path d="m3 10 15-6v16L3 14zM18 8h2a2 2 0 0 1 0 8h-2M6 15l1 6h4l-2-5" />
   </Icon>
 );
+
+export const ChatIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12Z" />
+  </Icon>
+);

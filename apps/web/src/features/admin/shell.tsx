@@ -4,6 +4,7 @@ import { type ComponentType, type ReactNode, useEffect, useState } from "react";
 import {
   CalendarIcon,
   ChartIcon,
+  ChatIcon,
   ClockIcon,
   CreditCardIcon,
   MegaphoneIcon,
@@ -25,6 +26,7 @@ const ICONS: Record<AdminSection, ComponentType<{ width?: number; height?: numbe
   waitlist: ClockIcon,
   commerce: CreditCardIcon,
   clients: UserIcon,
+  messages: ChatIcon,
   services: ScissorsIcon,
   staff: UsersIcon,
   reports: ChartIcon,

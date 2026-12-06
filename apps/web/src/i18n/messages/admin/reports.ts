@@ -22,7 +22,8 @@ export const reportsEn = {
     "Counts payments recorded in Citame minus completed refunds in the selected dates and professional. Excludes redemptions of gift cards, packages and memberships.",
   "reports.clients.customer": "Client",
   "reports.ranking.title": "Client ranking",
-  "reports.ranking.basis": "Every client with a completed visit or a net collection in the period, under their current profile after merges. Collections exclude stored value redemptions; the average divides them by completed visits.",
+  "reports.ranking.basis":
+    "Every client with a completed visit or a net collection in the period, under their current profile after merges. Collections exclude stored value redemptions; the average divides them by completed visits.",
   "reports.ranking.rank": "Position",
   "reports.ranking.visits": "Completed visits",
   "reports.ranking.average": "Average per visit",
@@ -161,7 +162,8 @@ export const reportsEsES: Record<keyof typeof reportsEn, string> = {
     "Suma los pagos registrados en Citame y resta las devoluciones completadas dentro de las fechas y con el profesional seleccionado. Excluye los canjes de tarjetas regalo, bonos y suscripciones.",
   "reports.clients.customer": "Cliente",
   "reports.ranking.title": "Ranking de clientela",
-  "reports.ranking.basis": "Todas las personas con una visita realizada o un cobro neto en el período, con su ficha actual tras las fusiones. Los cobros excluyen los canjes de saldo; el ticket medio los divide entre las visitas realizadas.",
+  "reports.ranking.basis":
+    "Todas las personas con una visita realizada o un cobro neto en el período, con su ficha actual tras las fusiones. Los cobros excluyen los canjes de saldo; el ticket medio los divide entre las visitas realizadas.",
   "reports.ranking.rank": "Posición",
   "reports.ranking.visits": "Visitas realizadas",
   "reports.ranking.average": "Ticket medio",

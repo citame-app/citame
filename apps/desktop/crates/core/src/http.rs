@@ -1404,6 +1404,55 @@ impl HttpTransport {
         Ok(result.status)
     }
 
+    pub fn message_threads(&self, page: u32) -> Result<crate::messages::Threads, TransportError> {
+        read_response(
+            self.get(
+                &self.agent,
+                &crate::messages::threads_path(page),
+                Some("application/json"),
+            )?,
+            false,
+        )
+    }
+
+    pub fn message_thread(
+        &self,
+        client_id: &str,
+    ) -> Result<crate::messages::MessagePage, TransportError> {
+        read_response(
+            self.get(
+                &self.agent,
+                &format!("/admin/messages/{}", parse_id(client_id)?),
+                Some("application/json"),
+            )?,
+            false,
+        )
+    }
+
+    /// Marks the client's messages read by the salon and returns the conversation.
+    pub fn read_messages(
+        &self,
+        client_id: &str,
+    ) -> Result<crate::messages::MessagePage, TransportError> {
+        self.post_json(
+            &format!("/admin/messages/{}/read", parse_id(client_id)?),
+            &serde_json::json!({}),
+        )
+    }
+
+    /// Sends an answer; `key` makes a retried send store the message once.
+    pub fn reply_message(
+        &self,
+        client_id: &str,
+        body: &str,
+        key: &str,
+    ) -> Result<crate::messages::MessagePage, TransportError> {
+        self.post_json(
+            &format!("/admin/messages/{}", parse_id(client_id)?),
+            &serde_json::json!({ "body": body, "idempotencyKey": parse_id(key)? }),
+        )
+    }
+
     pub fn time_clock_status(&self) -> Result<crate::time_clock::TimeClockStatus, TransportError> {
         read_response(
             self.get(
@@ -2866,7 +2915,7 @@ impl HttpTransport {
         let resp = self.get(
             &self.agent,
             &format!(
-                "/sync/pull?since={since}&limit={limit}{catalog}&reviewRequests=1&portfolio=1&intakeViews=1&bookingPolicy=1&peakPriceViews=1&emailDelivery=1&marketingViews=1&promotionViews=1&loyaltyViews=1&whatsappDesk=1&resourceCatalogue=1&inventoryAccess=1&booksyPaymentReview=1&booksyBalanceReview=1&clientGroups=1&care=1{catalogue_snapshots}"
+                "/sync/pull?since={since}&limit={limit}{catalog}&reviewRequests=1&portfolio=1&intakeViews=1&bookingPolicy=1&peakPriceViews=1&emailDelivery=1&marketingViews=1&promotionViews=1&loyaltyViews=1&whatsappDesk=1&resourceCatalogue=1&inventoryAccess=1&booksyPaymentReview=1&booksyBalanceReview=1&clientGroups=1&care=1&messageViews=1{catalogue_snapshots}"
             ),
             None,
         )?;

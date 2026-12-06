@@ -74,6 +74,11 @@ function AccountLayout() {
                 {t("waitlist.title")}
               </Link>
             )}
+            {session?.user.role === "client" && (
+              <Link to="/account/messages" className={tabClass}>
+                {t("messages.title")}
+              </Link>
+            )}
             <Link to="/account/profile" className={tabClass}>
               {t("account.nav.profile")}
             </Link>

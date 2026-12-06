@@ -22,6 +22,7 @@ import { integrationsEs } from "./integrations";
 import { inventoryEsES } from "./inventory";
 import { loyaltyEsES } from "./loyalty";
 import { marketingEs } from "./marketing";
+import { messagesEsES } from "./messages";
 import { notificationsEsES } from "./notifications";
 import { passesEsES } from "./passes";
 import { portfolioEsES } from "./portfolio";
@@ -61,6 +62,7 @@ export const esES: Record<MessageKey, string> = {
   ...timingEs,
   ...socialEsES,
   ...acquisitionEsES,
+  ...messagesEsES,
   ...portfolioEsES,
   ...reputationEsES,
   ...dateShiftsEsES,

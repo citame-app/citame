@@ -592,6 +592,7 @@ export const syncPullQuerySchema = z.object({
   resourceCatalogue: z.literal("1").optional(),
   resourcePools: z.enum(["full", "delta"]).optional(),
   combinationCatalogue: z.literal("1").optional(),
+  messageViews: z.literal("1").optional(),
   combinations: z.enum(["full", "delta"]).optional(),
   fixedCombinationTerms: z.literal("1").optional(),
   bookingCombinations: z.enum(["full", "delta"]).optional(),
@@ -744,6 +745,7 @@ export const syncLiveViewSchema = z.enum([
   "resource_catalogue",
   "service_combinations",
   "peak_prices",
+  "messages",
 ]);
 export type SyncLiveView = z.infer<typeof syncLiveViewSchema>;
 

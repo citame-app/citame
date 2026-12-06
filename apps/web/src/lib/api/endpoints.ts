@@ -125,6 +125,7 @@ import { giftCardEndpoints } from "./gift-card-endpoints";
 import { intakeEndpoints } from "./intake-endpoints";
 import { inventoryEndpoints } from "./inventory-endpoints";
 import { marketingEndpoints } from "./marketing-endpoints";
+import { messageEndpoints } from "./message-endpoints";
 import { passEndpoints } from "./pass-endpoints";
 import { instagramEndpoints, portfolioEndpoints } from "./portfolio-endpoints";
 import { resourceEndpoints } from "./resource-endpoints";
@@ -178,6 +179,7 @@ export function createEndpoints(client: ApiClient) {
     reviews: reviewEndpoints(client),
     portfolio: portfolioEndpoints(client),
     instagram: instagramEndpoints(client),
+    messages: messageEndpoints(client),
     intake: intakeEndpoints(client),
     commerce: commerceEndpoints(client),
     bookingPolicy: bookingPolicyEndpoints(client),
@@ -285,6 +287,7 @@ export function createEndpoints(client: ApiClient) {
             whatsappSettings: "1",
             resourceCatalogue: "1",
             combinationCatalogue: "1",
+            messageViews: "1",
             care: "1",
           },
           signal,

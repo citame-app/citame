@@ -21,6 +21,7 @@ import { integrationsEn } from "./integrations";
 import { inventoryEn } from "./inventory";
 import { loyaltyEn } from "./loyalty";
 import { marketingEn } from "./marketing";
+import { messagesEn } from "./messages";
 import { notificationsEn } from "./notifications";
 import { passesEn } from "./passes";
 import { portfolioEn } from "./portfolio";
@@ -58,6 +59,7 @@ export const en = {
   ...timingEn,
   ...socialEn,
   ...acquisitionEn,
+  ...messagesEn,
   ...portfolioEn,
   ...reputationEn,
   ...dateShiftsEn,

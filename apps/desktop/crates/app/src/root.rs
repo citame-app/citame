@@ -79,6 +79,7 @@ mod service_assignments;
 mod service_catalog;
 mod settlement;
 use settlement::SettlementMode;
+mod messages;
 mod slots;
 mod staff_access;
 mod staff_portraits;
@@ -386,6 +387,7 @@ enum Overlay {
     OfflinePayments,
     TeamShifts(Box<team_shifts::Desk>),
     TimeClock(Box<time_clock::Desk>),
+    Messages(Box<messages::Desk>),
     StaffPortraits(Box<staff_portraits::Desk>),
     StaffAccess(Box<staff_access::Desk>),
     AccountRoles(Box<account_roles::Desk>),
@@ -914,6 +916,7 @@ impl Root {
             self.refresh_checkout_reward_balance(cx);
             self.refresh_waitlist_if_changed(reconnected, cx);
             self.refresh_review_requests(reconnected, cx);
+            self.refresh_messages(reconnected, cx);
             self.refresh_review_moderation(reconnected, cx);
             self.refresh_staff_portraits(reconnected, cx);
         }
@@ -2412,6 +2415,12 @@ impl Root {
                 ))
                 .debug_selector(|| "team-shifts".to_owned()),
             )
+            .child(nav(self.button(
+                "messages",
+                self.t(Key::Messages),
+                Kind::Ghost,
+                cx.listener(|this, _, _, cx| this.open_messages(cx)),
+            )))
             .child(nav(self.button(
                 "time-clock",
                 self.t(Key::TimeClock),
@@ -5401,6 +5410,9 @@ impl Render for Root {
                         }
                         Overlay::TimeClock(desk) => {
                             Some(self.render_time_clock(desk, content_viewport, cx))
+                        }
+                        Overlay::Messages(desk) => {
+                            Some(self.render_messages(desk, content_viewport, cx))
                         }
                         Overlay::StaffPortraits(desk) => {
                             Some(self.render_staff_portraits(desk, content_viewport, cx))

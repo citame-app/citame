@@ -42,6 +42,7 @@ export * from "./inventory-orders";
 export * from "./inventory-receipts";
 export * from "./inventory-warehouses";
 export * from "./marketing";
+export * from "./messages";
 export * from "./mcp";
 export * from "./notifications";
 export * from "./oauth";

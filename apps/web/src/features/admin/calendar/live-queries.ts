@@ -127,6 +127,7 @@ const shared: Record<SyncEntity | SyncLiveView, readonly (readonly string[])[]> 
   resource_catalogue: [...calendar, ["appointments"], ["admin", "resources"]],
   service_combinations: [["combinations"]],
   peak_prices: [["peak-price-policy"], ["booking-peak-price"]],
+  messages: [["messages"]],
 };
 
 export function liveQueryKeys(changes?: Iterable<SyncEntity | SyncLiveView>) {

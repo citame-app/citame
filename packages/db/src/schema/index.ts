@@ -27,6 +27,7 @@ export * from "./inventory-product";
 export * from "./inventory-receipt";
 export * from "./inventory-warehouse";
 export * from "./marketing";
+export * from "./messages";
 export * from "./notification";
 export * from "./oauth";
 export * from "./pass";

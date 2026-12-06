@@ -40,6 +40,7 @@ import {
   selfMarketingRoutes,
 } from "./modules/marketing/routes";
 import { meRoutes } from "./modules/me/routes";
+import { clientMessageRoutes, staffMessageRoutes } from "./modules/messages/routes";
 import { passRoutes, planAdminRoutes, publicPlanRoutes } from "./modules/passes/routes";
 import { peakPriceAdminRoutes, peakPricePreviewRoute } from "./modules/peak-prices/routes";
 import { reportRoutes } from "./modules/reports/routes";
@@ -407,6 +408,10 @@ export function createApp(input: AppDeps): App {
   app.route("/me", commerceClientRoutes(deps));
   app.route("/me", rewardsClientRoutes(deps));
   app.route("/me", stampClientRoutes(deps));
+  app.route(
+    "/me/messages",
+    clientMessageRoutes(deps, () => auth.mailer.notifyQueued()),
+  );
   app.route("/me/waitlist", waitlistClientRoutes(deps));
   app.route("/me/intake", intakeSelfRoutes(deps));
   app.route("/me/reviews", reviewSelfRoutes(deps));
@@ -440,6 +445,10 @@ export function createApp(input: AppDeps): App {
   app.route("/me/gift-cards", giftCardRoutes(deps));
   app.route("/admin/services", serviceAdminRoutes(deps));
   app.route("/admin/time-clock", timeClockRoutes(deps));
+  app.route(
+    "/admin/messages",
+    staffMessageRoutes(deps, () => auth.mailer.notifyQueued()),
+  );
   app.route("/admin/staff", staffAdminRoutes(deps));
   app.route("/admin/clients", clientAdminRoutes(deps));
   app.route("/admin/clients", intakeClientRoutes(deps));

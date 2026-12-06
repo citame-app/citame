@@ -6,7 +6,12 @@ import { LOCALES, type Locale } from "./templates";
  * (no opt-out) and carry exactly one link. Kept apart from the appointment templates because
  * they have no appointment, and must keep working when none exists.
  */
-export type AuthEmailKind = "verify_email" | "reset_password" | "staff_invite" | "account_exists";
+export type AuthEmailKind =
+  | "verify_email"
+  | "reset_password"
+  | "staff_invite"
+  | "account_exists"
+  | "new_message";
 
 export interface AuthEmailData {
   kind: AuthEmailKind;
@@ -43,12 +48,14 @@ const COPY: Record<Locale, Copy> = {
       reset_password: (s) => `Reset your ${s} password`,
       staff_invite: (s) => `You have been invited to ${s}`,
       account_exists: (s) => `You already have an account at ${s}`,
+      new_message: (s) => `New message from ${s}`,
     },
     heading: {
       verify_email: "Confirm your email address",
       reset_password: "Reset your password",
       staff_invite: "Set up your account",
       account_exists: "You already have an account",
+      new_message: "You have a new message",
     },
     body: {
       verify_email: "Thanks for signing up. Confirm this address to finish creating your account.",
@@ -58,12 +65,15 @@ const COPY: Record<Locale, Copy> = {
         "You have been invited to join the team. Choose a password to activate your account.",
       account_exists:
         "Someone tried to create an account with this email address, but you already have one. If it was you, you can reset your password below.",
+      new_message:
+        "There is a new message in your conversation. Sign in to read it and reply; for your privacy, emails never include its text.",
     },
     action: {
       verify_email: "Confirm email address",
       reset_password: "Choose a new password",
       staff_invite: "Set my password",
       account_exists: "Reset my password",
+      new_message: "Read the message",
     },
     expires: (when) => `This link works for ${when}.`,
     ignore: {
@@ -72,6 +82,7 @@ const COPY: Record<Locale, Copy> = {
         "If you did not ask for this, you can ignore this message: your password stays the same.",
       staff_invite: "If you were not expecting this invitation, you can ignore this message.",
       account_exists: "If it was not you, you can ignore this message: nothing has changed.",
+      new_message: "You get at most one of these notices every 15 minutes.",
     },
     minutes: (n) => `${n} ${n === 1 ? "minute" : "minutes"}`,
     hours: (n) => `${n} ${n === 1 ? "hour" : "hours"}`,
@@ -84,12 +95,14 @@ const COPY: Record<Locale, Copy> = {
       reset_password: (s) => `Restablece tu contraseña de ${s}`,
       staff_invite: (s) => `Te han invitado a ${s}`,
       account_exists: (s) => `Ya tienes una cuenta en ${s}`,
+      new_message: (s) => `Mensaje nuevo de ${s}`,
     },
     heading: {
       verify_email: "Confirma tu correo",
       reset_password: "Restablece tu contraseña",
       staff_invite: "Configura tu cuenta",
       account_exists: "Ya tienes una cuenta",
+      new_message: "Tienes un mensaje nuevo",
     },
     body: {
       verify_email:
@@ -100,12 +113,15 @@ const COPY: Record<Locale, Copy> = {
         "Te han invitado a unirte al equipo. Elige una contraseña para activar tu cuenta.",
       account_exists:
         "Alguien ha intentado crear una cuenta con este correo, pero ya tienes una. Si has sido tú, puedes restablecer tu contraseña más abajo.",
+      new_message:
+        "Hay un mensaje nuevo en tu conversación. Inicia sesión para leerlo y responder; por privacidad, los correos nunca incluyen su texto.",
     },
     action: {
       verify_email: "Confirmar correo",
       reset_password: "Elegir una contraseña nueva",
       staff_invite: "Elegir mi contraseña",
       account_exists: "Restablecer mi contraseña",
+      new_message: "Leer el mensaje",
     },
     expires: (when) => `Este enlace es válido durante ${when}.`,
     ignore: {
@@ -113,6 +129,7 @@ const COPY: Record<Locale, Copy> = {
       reset_password: "Si no lo has pedido, ignora este mensaje: tu contraseña no cambiará.",
       staff_invite: "Si no esperabas esta invitación, ignora este mensaje.",
       account_exists: "Si no has sido tú, ignora este mensaje: no ha cambiado nada.",
+      new_message: "Recibirás como mucho uno de estos avisos cada 15 minutos.",
     },
     minutes: (n) => `${n} ${n === 1 ? "minuto" : "minutos"}`,
     hours: (n) => `${n} ${n === 1 ? "hora" : "horas"}`,
@@ -138,7 +155,7 @@ function duration(c: Copy, minutes: number): string {
 export function renderAuthEmail(d: AuthEmailData): RenderedAuthEmail {
   const c = COPY[d.locale];
   const subject = c.subject[d.kind](d.salonName);
-  const expiry = c.expires(duration(c, d.expiresInMinutes));
+  const expiry = d.kind === "new_message" ? "" : c.expires(duration(c, d.expiresInMinutes));
   const text = [
     c.heading[d.kind],
     "",
@@ -146,7 +163,7 @@ export function renderAuthEmail(d: AuthEmailData): RenderedAuthEmail {
     "",
     `${c.action[d.kind]}: ${d.url}`,
     "",
-    expiry,
+    ...(expiry ? [expiry] : []),
     c.ignore[d.kind],
     "",
     `-- ${d.salonName}`,
@@ -161,7 +178,7 @@ export function renderAuthEmail(d: AuthEmailData): RenderedAuthEmail {
 <p>${esc(c.body[d.kind])}</p>
 <p style="margin:24px 0"><a href="${esc(d.url)}" style="display:inline-block;background:#7a2e5a;color:#ffffff;padding:12px 20px;border-radius:6px;text-decoration:none;font-weight:600">${esc(c.action[d.kind])}</a></p>
 <p style="font-size:14px;color:#555">${esc(c.linkFallback)}<br><a href="${esc(d.url)}" style="color:#7a2e5a;word-break:break-all">${esc(d.url)}</a></p>
-<p style="font-size:14px;color:#555">${esc(expiry)} ${esc(c.ignore[d.kind])}</p>
+<p style="font-size:14px;color:#555">${expiry ? `${esc(expiry)} ` : ""}${esc(c.ignore[d.kind])}</p>
 </main>
 </body>
 </html>`;

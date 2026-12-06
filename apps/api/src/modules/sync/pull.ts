@@ -364,7 +364,8 @@ export async function pullChanges(
           (query.resourceCatalogue === "1" &&
             (permissions.editCatalog || permissions.allCalendars))) &&
         (topic.data !== "service_combinations" ||
-          (query.combinationCatalogue === "1" && permissions.editCatalog))
+          (query.combinationCatalogue === "1" && permissions.editCatalog)) &&
+        (topic.data !== "messages" || (query.messageViews === "1" && permissions.clients))
       )
         refresh.add(topic.data);
       continue;

@@ -18,7 +18,7 @@ El alcance acordado es la gestión del centro. Se excluyen Boost, la suscripció
 | Precio mínimo de los 30 días previos en ofertas | Resuelto: las ofertas flash muestran el precio actual y el más bajo de los 30 días anteriores por servicio. [Guía](booking-promotions.md#public-flash-offers) |
 | Importar fotos de Instagram al portafolio | Resuelto: Reputación › Portafolio › Importar desde Instagram lista las fotos de la cuenta profesional vinculada y las copia como borradores privados. Publicarlas exige la misma confirmación de permiso. [Portafolio](portfolio.md#importar-desde-instagram). |
 | Reservar con Google, Instagram y Facebook | Resuelto sin integración de socio: Marketing → Enlaces explica cómo poner el enlace en el botón de reserva de cada plataforma y la portada publica datos schema.org con `ReserveAction`. La reserva integrada dentro de Google o Meta exige ser socio. |
-| Mensajes entre centro y clientela | No hay chat bidireccional; hay correo, SMS y WhatsApp salientes. Falta cotejarlo con Booksy. |
+| Mensajes entre centro y clientela | Resuelto con chat propio: la clientela escribe desde Mi cuenta › Mensajes y el equipo responde en Web o Desktop, con actualización en tiempo real y aviso por correo sin el texto del mensaje. [Mensajes](messages.md). |
 | Citas a domicilio con zona y desplazamiento | Solo la ficha pública indica el servicio a domicilio. |
 | Reservas para familiares o terceros | No existe. |
 | Bonos de visitas ilimitadas | Solo bonos con número de visitas. |

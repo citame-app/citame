@@ -20,6 +20,7 @@ pub mod inventory;
 pub mod inventory_classifications;
 pub mod inventory_documents;
 pub mod loyalty;
+pub mod messages;
 pub mod model;
 pub mod ops;
 pub mod pkce;
