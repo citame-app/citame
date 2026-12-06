@@ -1404,6 +1404,62 @@ impl HttpTransport {
         Ok(result.status)
     }
 
+    pub fn time_clock_status(&self) -> Result<crate::time_clock::TimeClockStatus, TransportError> {
+        read_response(
+            self.get(
+                &self.agent,
+                crate::time_clock::STATUS_PATH,
+                Some("application/json"),
+            )?,
+            false,
+        )
+    }
+
+    /// Clocks the signed-in professional in or out from Desktop.
+    pub fn punch_time_clock(
+        &self,
+        clock_in: bool,
+        note: &str,
+    ) -> Result<crate::time_clock::TimeEntry, TransportError> {
+        let path = if clock_in {
+            "/admin/time-clock/clock-in"
+        } else {
+            "/admin/time-clock/clock-out"
+        };
+        let note = note.trim();
+        let body = if note.is_empty() {
+            serde_json::json!({ "source": "desktop" })
+        } else {
+            serde_json::json!({ "source": "desktop", "note": note })
+        };
+        self.post_json(path, &body)
+    }
+
+    pub fn time_clock_entries(
+        &self,
+        from: chrono::NaiveDate,
+        to: chrono::NaiveDate,
+        page: u32,
+    ) -> Result<crate::time_clock::TimeClockPage, TransportError> {
+        read_response(
+            self.get(
+                &self.agent,
+                &crate::time_clock::entries_path(from, to, page),
+                Some("application/json"),
+            )?,
+            false,
+        )
+    }
+
+    pub fn write_time_clock_csv(
+        &self,
+        from: chrono::NaiveDate,
+        to: chrono::NaiveDate,
+        output: &mut impl std::io::Write,
+    ) -> Result<(), TransportError> {
+        self.write_csv(&crate::time_clock::export_path(from, to), output)
+    }
+
     pub fn inventory_products(
         &self,
         query: &ProductQuery,

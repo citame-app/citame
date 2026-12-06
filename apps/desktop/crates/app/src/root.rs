@@ -84,6 +84,7 @@ mod staff_access;
 mod staff_portraits;
 mod team_calendar;
 mod team_shifts;
+mod time_clock;
 mod transactions;
 mod unpaid;
 mod waitlist;
@@ -384,6 +385,7 @@ enum Overlay {
     Backups(Box<backups::Desk>),
     OfflinePayments,
     TeamShifts(Box<team_shifts::Desk>),
+    TimeClock(Box<time_clock::Desk>),
     StaffPortraits(Box<staff_portraits::Desk>),
     StaffAccess(Box<staff_access::Desk>),
     AccountRoles(Box<account_roles::Desk>),
@@ -2410,6 +2412,12 @@ impl Root {
                 ))
                 .debug_selector(|| "team-shifts".to_owned()),
             )
+            .child(nav(self.button(
+                "time-clock",
+                self.t(Key::TimeClock),
+                Kind::Ghost,
+                cx.listener(|this, _, _, cx| this.open_time_clock(cx)),
+            )))
             .child(nav(self.button(
                 "staff-portraits",
                 self.t(Key::StaffPortraits),
@@ -5390,6 +5398,9 @@ impl Render for Root {
                         }
                         Overlay::TeamShifts(desk) => {
                             Some(self.render_team_shifts(desk, content_viewport, cx))
+                        }
+                        Overlay::TimeClock(desk) => {
+                            Some(self.render_time_clock(desk, content_viewport, cx))
                         }
                         Overlay::StaffPortraits(desk) => {
                             Some(self.render_staff_portraits(desk, content_viewport, cx))

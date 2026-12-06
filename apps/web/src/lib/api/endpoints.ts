@@ -132,6 +132,7 @@ import { reviewEndpoints } from "./review-endpoints";
 import { rewardEndpoints } from "./reward-endpoints";
 import { schedulingPolicyEndpoints } from "./scheduling-policy-endpoints";
 import { seriesEndpoints } from "./series-endpoints";
+import { timeClockEndpoints } from "./time-clock-endpoints";
 import { visitEndpoints } from "./visit-endpoints";
 import { waitlistEndpoints } from "./waitlist-endpoints";
 
@@ -188,6 +189,7 @@ export function createEndpoints(client: ApiClient) {
     passes: passEndpoints(client),
     rewards: rewardEndpoints(client),
     resources: resourceEndpoints(client),
+    timeClock: timeClockEndpoints(client),
     appointmentSeries: seriesEndpoints(client),
     visits: visitEndpoints(client),
     waitlist: waitlistEndpoints(client),

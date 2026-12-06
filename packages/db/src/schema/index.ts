@@ -43,4 +43,5 @@ export * from "./staff";
 export * from "./staff-reservation";
 export * from "./stamps";
 export * from "./sync";
+export * from "./time-clock";
 export * from "./waitlist";

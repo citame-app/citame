@@ -7,6 +7,7 @@ import { ResourcesPanel } from "~/features/admin/resources/resources-panel";
 import { adminHead } from "~/features/admin/route-head";
 import { StaffView, validateStaffSearch } from "~/features/admin/staff/staff-view";
 import { TeamShifts } from "~/features/admin/staff/team-shifts";
+import { TimeClock } from "~/features/admin/staff/time-clock";
 import { useI18n } from "~/i18n/react";
 import { adminServicesQuery } from "~/lib/admin-queries";
 
@@ -25,7 +26,8 @@ function StaffPage() {
   const section =
     (search.section === "resources" && permissions.editCatalog) ||
     (search.section === "commissions" && permissions.commerce) ||
-    search.section === "shifts"
+    search.section === "shifts" ||
+    search.section === "time"
       ? search.section
       : "employees";
   const services = useQuery({
@@ -45,6 +47,7 @@ function StaffPage() {
           [
             "employees",
             "shifts",
+            "time",
             ...(permissions.editCatalog ? ["resources"] : []),
             ...(permissions.commerce ? ["commissions"] : []),
           ] as const
@@ -69,9 +72,11 @@ function StaffPage() {
                 ? "pos.employees"
                 : value === "shifts"
                   ? "shifts.title"
-                  : value === "resources"
-                    ? "pos.resources"
-                    : "accounting.commissions",
+                  : value === "time"
+                    ? "timeClock.title"
+                    : value === "resources"
+                      ? "pos.resources"
+                      : "accounting.commissions",
             )}
           </button>
         ))}
@@ -95,6 +100,7 @@ function StaffPage() {
           actorUserId={session.user.id}
         />
       )}
+      {section === "time" && <TimeClock />}
       {section === "resources" && permissions.editCatalog && (
         <ResourcesPanel services={services.data ?? []} />
       )}

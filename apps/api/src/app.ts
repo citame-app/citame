@@ -62,6 +62,7 @@ import { settingsAdminRoutes } from "./modules/settings/admin-routes";
 import { salonRoutes } from "./modules/settings/routes";
 import { staffAdminRoutes } from "./modules/staff/admin-routes";
 import { staffRoutes } from "./modules/staff/routes";
+import { timeClockRoutes } from "./modules/staff/time-clock-routes";
 import { createSyncHub } from "./modules/sync/hub";
 import { headSeq } from "./modules/sync/pull";
 import { syncRoutes } from "./modules/sync/routes";
@@ -434,6 +435,7 @@ export function createApp(input: AppDeps): App {
   app.route("/admin/gift-cards", giftCardRoutes(deps));
   app.route("/me/gift-cards", giftCardRoutes(deps));
   app.route("/admin/services", serviceAdminRoutes(deps));
+  app.route("/admin/time-clock", timeClockRoutes(deps));
   app.route("/admin/staff", staffAdminRoutes(deps));
   app.route("/admin/clients", clientAdminRoutes(deps));
   app.route("/admin/clients", intakeClientRoutes(deps));

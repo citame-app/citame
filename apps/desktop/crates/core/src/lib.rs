@@ -38,6 +38,7 @@ pub mod staff_portrait_image;
 pub mod store;
 pub mod sync;
 pub mod team_shifts;
+pub mod time_clock;
 pub mod waitlist;
 pub mod warehouses;
 
