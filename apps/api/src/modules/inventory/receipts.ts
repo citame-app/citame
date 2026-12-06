@@ -253,6 +253,7 @@ export async function receiveStockDocument(
         sku: product.sku,
         quantity: line.quantity,
         unitCostCents: product.costCents,
+        ...(line.lot ? { lot: line.lot } : {}),
       });
     }
     const warehouseName = input.warehouseId
@@ -288,6 +289,7 @@ export async function receiveStockDocument(
           quantity: line.quantity,
           version: line.version,
           generation,
+          ...(line.lot ? { lot: line.lot } : {}),
           reason: `#${receipt.number} · ${receipt.receivedOn}`,
           idempotencyKey: receipt.id,
         },

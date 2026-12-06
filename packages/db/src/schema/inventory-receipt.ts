@@ -134,6 +134,7 @@ export const stockReceipt = pgTable(
           sku: string;
           quantity: number;
           unitCostCents: number | null;
+          lot?: { code: string | null; expiresOn: string | null };
         }[]
       >().notNull(),
     lineCount: integer().notNull(),

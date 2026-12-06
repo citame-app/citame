@@ -37,6 +37,7 @@ import {
   ProductClassificationFields,
   useInventoryClassifications,
 } from "./inventory-classifications";
+import { InventoryExpiry } from "./inventory-expiry";
 import { type InventoryNavigation, inventoryTabs } from "./inventory-navigation";
 import { InventoryOrders } from "./inventory-orders";
 import { InventoryReceipts } from "./inventory-receipts";
@@ -273,9 +274,11 @@ export function InventoryView({
                             ? "inventory.warehouse.title"
                             : value === "usage"
                               ? "inventory.usage.tab"
-                              : value === "classifications"
-                                ? "inventory.classification.title"
-                                : "inventory.suppliers.title",
+                              : value === "expiry"
+                                ? "inventory.expiry.tab"
+                                : value === "classifications"
+                                  ? "inventory.classification.title"
+                                  : "inventory.suppliers.title",
               )}
             </button>
           ))}
@@ -311,6 +314,8 @@ export function InventoryView({
             onEditingChange={setInventoryEditor}
           />
         </Suspense>
+      ) : currentSection === "expiry" ? (
+        <InventoryExpiry canWrite={writeInventory} />
       ) : currentSection === "usage" ? (
         <InventoryUsage canWrite={writeInventory} onEditingChange={setInventoryEditor} />
       ) : currentSection === "classifications" ? (

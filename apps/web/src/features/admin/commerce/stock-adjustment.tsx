@@ -51,6 +51,8 @@ export function StockAdjustment({
   const [kind, setKind] = useState<StockMovementInput["kind"]>("receive");
   const [quantity, setQuantity] = useState("");
   const [reason, setReason] = useState("");
+  const [lotCode, setLotCode] = useState("");
+  const [expiresOn, setExpiresOn] = useState("");
   const [invalid, setInvalid] = useState<"quantity" | "reason">();
   const busy = useRef(false);
   const save = useMutation({
@@ -71,6 +73,8 @@ export function StockAdjustment({
       setStored({ command: null, failed: false });
       setQuantity("");
       setReason("");
+      setLotCode("");
+      setExpiresOn("");
       toast.success(t("inventory.saved"));
       await onSaved(result);
     },
@@ -166,6 +170,9 @@ export function StockAdjustment({
                   : {}),
               quantity: /^\d+$/.test(quantity.trim()) ? Number(quantity) : undefined,
               reason,
+              ...(kind === "receive" && (lotCode.trim() || expiresOn)
+                ? { lot: { code: lotCode.trim() || null, expiresOn: expiresOn || null } }
+                : {}),
               version: product.version,
               generation: product.inventoryGeneration,
               actorUserId: userId,
@@ -239,6 +246,26 @@ export function StockAdjustment({
           setInvalid(undefined);
         }}
       />
+      {(command?.kind ?? kind) === "receive" && (
+        <>
+          <TextField
+            name="lot"
+            label={t("inventory.lot.code")}
+            value={command?.kind === "receive" ? (command.lot?.code ?? "") : lotCode}
+            maxLength={40}
+            disabled={Boolean(command) || submitting}
+            onChange={(event) => setLotCode(event.target.value)}
+          />
+          <TextField
+            name="expiresOn"
+            type="date"
+            label={t("inventory.lot.expiresOn")}
+            value={command?.kind === "receive" ? (command.lot?.expiresOn ?? "") : expiresOn}
+            disabled={Boolean(command) || submitting}
+            onChange={(event) => setExpiresOn(event.target.value)}
+          />
+        </>
+      )}
       {stored.failed || !key ? (
         <p role="alert" className="sm:col-span-2">
           {t("inventory.movementStorage")}

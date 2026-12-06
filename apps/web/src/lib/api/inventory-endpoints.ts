@@ -28,6 +28,8 @@ import {
   type ServiceUsageInput,
   type StockLedgerFilters,
   type StockLedgerQuery,
+  type StockLotDiscard,
+  type StockLotQuery,
   type StockMovementInput,
   type StockReceiptInput,
   type StockReceiptQuery,
@@ -38,6 +40,7 @@ import {
   serviceUsageListSchema,
   serviceUsageSchema,
   stockLedgerSchema,
+  stockLotListSchema,
   stockReceiptSchema,
   stockTransferSchema,
   supplierListSchema,
@@ -75,6 +78,7 @@ export const stockLedgerExportHref = (filters: Partial<StockLedgerFilters>) =>
 
 export const lowStockAlertsKey = ["admin", "inventory", "alerts"] as const;
 export const serviceUsageKey = ["admin", "inventory", "usage"] as const;
+export const stockLotsKey = ["admin", "inventory", "lots"] as const;
 
 export function inventoryEndpoints(client: ApiClient) {
   return {
@@ -82,6 +86,16 @@ export function inventoryEndpoints(client: ApiClient) {
       client.get("/admin/inventory/alerts", lowStockAlertStateSchema, { signal }),
     setLowStockAlerts: (input: LowStockAlertSettings) =>
       client.put("/admin/inventory/alerts", input, lowStockAlertStateSchema),
+    lots: (query: StockLotQuery, signal?: AbortSignal) =>
+      client.get("/admin/inventory/lots", stockLotListSchema, {
+        signal,
+        query: {
+          ...(query.productId ? { productId: query.productId } : {}),
+          ...(query.expiring ? { expiring: "true" } : {}),
+        },
+      }),
+    discardLot: (id: string, input: StockLotDiscard) =>
+      client.post(`/admin/inventory/lots/${id}/discard`, input, productSchema),
     serviceUsage: (signal?: AbortSignal) =>
       client.get("/admin/inventory/usage", serviceUsageListSchema, { signal }),
     setServiceUsage: (serviceId: string, input: ServiceUsageInput) =>

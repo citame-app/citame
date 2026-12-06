@@ -9,6 +9,7 @@ export const inventoryTabs = [
   "orders",
   "warehouses",
   "usage",
+  "expiry",
   "classifications",
 ] as const;
 export type InventoryTab = (typeof inventoryTabs)[number];

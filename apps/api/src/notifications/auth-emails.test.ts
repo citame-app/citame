@@ -78,6 +78,21 @@ test("low-stock alerts list the products, escape them and carry no expiry", () =
   expect(email.text).not.toContain("válido durante");
 });
 
+test("expiry alerts point to the expiry dates and carry no link expiry", () => {
+  const email = renderAuthEmail({
+    kind: "expiring_stock",
+    locale: "es-ES",
+    salonName: "Salón",
+    url: "https://salon.example/admin/commerce?view=inventory&inventoryTab=expiry",
+    expiresInMinutes: 60,
+    details: ["Tinte castaño · lote A-100: 3 uds., caduca el 20/03/2026"],
+  });
+  expect(email.subject).toBe("Productos a punto de caducar en Salón");
+  expect(email.text).toContain("- Tinte castaño · lote A-100: 3 uds., caduca el 20/03/2026");
+  expect(email.text).toContain("Revisar las caducidades");
+  expect(email.text).not.toContain("válido durante");
+});
+
 describe("localeFromRequest", () => {
   const req = (headers: Record<string, string>) => new Request("http://x/", { headers });
 

@@ -35,6 +35,7 @@ import {
   hasClassificationChanges,
   lockInventoryClassification,
 } from "./classification-fields";
+import { recordLot } from "./lots";
 import { movementView } from "./movement-view";
 import {
   lockActiveWarehouses,
@@ -435,24 +436,35 @@ export async function moveStock(
       .returning();
     if (!updated) throw new Error("Stock update failed");
     if (warehouseId && delta > 0) await writeWarehouseQuantity(tx, id, warehouseId, nextAtLocation);
-    await tx.insert(stockMovement).values({
-      ...(document.movementId ? { id: document.movementId } : {}),
-      productId: id,
-      receiptId: document.receiptId,
-      adjustmentReview:
-        document.reviewedOnHand === undefined
-          ? undefined
-          : { version: input.version, onHand: document.reviewedOnHand, quantity: input.quantity },
-      warehouseId,
-      warehouseName,
-      quantityDelta: delta,
-      kind: input.kind,
-      reason: input.reason,
-      unitCostCents: row.costCents,
-      idempotencyKey: input.idempotencyKey,
-      requestHash,
-      createdBy: current.userId,
-    });
+    const [movement] = await tx
+      .insert(stockMovement)
+      .values({
+        ...(document.movementId ? { id: document.movementId } : {}),
+        productId: id,
+        receiptId: document.receiptId,
+        adjustmentReview:
+          document.reviewedOnHand === undefined
+            ? undefined
+            : { version: input.version, onHand: document.reviewedOnHand, quantity: input.quantity },
+        warehouseId,
+        warehouseName,
+        quantityDelta: delta,
+        kind: input.kind,
+        reason: input.reason,
+        unitCostCents: row.costCents,
+        idempotencyKey: input.idempotencyKey,
+        requestHash,
+        createdBy: current.userId,
+      })
+      .returning({ id: stockMovement.id });
+    if (input.kind === "receive" && input.lot && movement)
+      await recordLot(tx, {
+        productId: id,
+        lot: input.lot,
+        quantity: delta,
+        movementId: movement.id,
+        receiptId: document.receiptId ?? null,
+      });
     await recordAudit(tx, {
       actorUserId: current.userId,
       action: "inventory.stock_moved",

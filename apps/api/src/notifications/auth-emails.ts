@@ -12,7 +12,8 @@ export type AuthEmailKind =
   | "staff_invite"
   | "account_exists"
   | "new_message"
-  | "low_stock";
+  | "low_stock"
+  | "expiring_stock";
 
 export interface AuthEmailData {
   kind: AuthEmailKind;
@@ -53,6 +54,7 @@ const COPY: Record<Locale, Copy> = {
       account_exists: (s) => `You already have an account at ${s}`,
       new_message: (s) => `New message from ${s}`,
       low_stock: (s) => `Low stock at ${s}`,
+      expiring_stock: (s) => `Products about to expire at ${s}`,
     },
     heading: {
       verify_email: "Confirm your email address",
@@ -61,6 +63,7 @@ const COPY: Record<Locale, Copy> = {
       account_exists: "You already have an account",
       new_message: "You have a new message",
       low_stock: "Some products are running low",
+      expiring_stock: "Some lots are about to expire",
     },
     body: {
       verify_email: "Thanks for signing up. Confirm this address to finish creating your account.",
@@ -74,6 +77,8 @@ const COPY: Record<Locale, Copy> = {
         "There is a new message in your conversation. Sign in to read it and reply; for your privacy, emails never include its text.",
       low_stock:
         "These products have reached their minimum stock. Available units exclude those held by open sales.",
+      expiring_stock:
+        "These lots expire within 30 days or have already expired. Use them first or write them off from Inventory → Expiry dates.",
     },
     action: {
       verify_email: "Confirm email address",
@@ -82,6 +87,7 @@ const COPY: Record<Locale, Copy> = {
       account_exists: "Reset my password",
       new_message: "Read the message",
       low_stock: "Review stock",
+      expiring_stock: "Review expiry dates",
     },
     expires: (when) => `This link works for ${when}.`,
     ignore: {
@@ -93,6 +99,8 @@ const COPY: Record<Locale, Copy> = {
       new_message: "You get at most one of these notices every 15 minutes.",
       low_stock:
         "Each product is announced once until it is restocked above its minimum. These emails can be turned off in Settings → Stock alerts.",
+      expiring_stock:
+        "Each lot is announced once. These emails can be turned off in Settings → Stock alerts.",
     },
     minutes: (n) => `${n} ${n === 1 ? "minute" : "minutes"}`,
     hours: (n) => `${n} ${n === 1 ? "hour" : "hours"}`,
@@ -107,6 +115,7 @@ const COPY: Record<Locale, Copy> = {
       account_exists: (s) => `Ya tienes una cuenta en ${s}`,
       new_message: (s) => `Mensaje nuevo de ${s}`,
       low_stock: (s) => `Stock bajo en ${s}`,
+      expiring_stock: (s) => `Productos a punto de caducar en ${s}`,
     },
     heading: {
       verify_email: "Confirma tu correo",
@@ -115,6 +124,7 @@ const COPY: Record<Locale, Copy> = {
       account_exists: "Ya tienes una cuenta",
       new_message: "Tienes un mensaje nuevo",
       low_stock: "Hay productos con poco stock",
+      expiring_stock: "Hay lotes a punto de caducar",
     },
     body: {
       verify_email:
@@ -129,6 +139,8 @@ const COPY: Record<Locale, Copy> = {
         "Hay un mensaje nuevo en tu conversación. Inicia sesión para leerlo y responder; por privacidad, los correos nunca incluyen su texto.",
       low_stock:
         "Estos productos han llegado a su stock mínimo. Las unidades disponibles no incluyen las reservadas en ventas abiertas.",
+      expiring_stock:
+        "Estos lotes caducan en los próximos 30 días o ya han caducado. Úsalos primero o dalos de baja en Inventario → Caducidades.",
     },
     action: {
       verify_email: "Confirmar correo",
@@ -137,6 +149,7 @@ const COPY: Record<Locale, Copy> = {
       account_exists: "Restablecer mi contraseña",
       new_message: "Leer el mensaje",
       low_stock: "Revisar el stock",
+      expiring_stock: "Revisar las caducidades",
     },
     expires: (when) => `Este enlace es válido durante ${when}.`,
     ignore: {
@@ -147,6 +160,8 @@ const COPY: Record<Locale, Copy> = {
       new_message: "Recibirás como mucho uno de estos avisos cada 15 minutos.",
       low_stock:
         "Cada producto se avisa una vez hasta que se repone por encima del mínimo. Estos correos se pueden desactivar en Ajustes → Avisos de stock.",
+      expiring_stock:
+        "Cada lote se avisa una vez. Estos correos se pueden desactivar en Ajustes → Avisos de stock.",
     },
     minutes: (n) => `${n} ${n === 1 ? "minuto" : "minutos"}`,
     hours: (n) => `${n} ${n === 1 ? "hora" : "horas"}`,
@@ -173,7 +188,7 @@ export function renderAuthEmail(d: AuthEmailData): RenderedAuthEmail {
   const c = COPY[d.locale];
   const subject = c.subject[d.kind](d.salonName);
   const expiry =
-    d.kind === "new_message" || d.kind === "low_stock"
+    d.kind === "new_message" || d.kind === "low_stock" || d.kind === "expiring_stock"
       ? ""
       : c.expires(duration(c, d.expiresInMinutes));
   const details = d.details ?? [];

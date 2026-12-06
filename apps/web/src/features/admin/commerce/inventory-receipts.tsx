@@ -131,6 +131,17 @@ export function InventoryReceipts({
                   <span className="tabular-nums">
                     {t("inventory.receipts.units", { count: line.quantity })}
                   </span>
+                  {line.lot && (
+                    <span className="text-sm text-muted">
+                      {[
+                        line.lot.code && t("inventory.expiry.lot", { code: line.lot.code }),
+                        line.lot.expiresOn &&
+                          `${t("inventory.lot.expires")} ${line.lot.expiresOn.split("-").reverse().join("/")}`,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  )}
                   {readCosts && line.unitCostCents != null && (
                     <span>{formatMoney(line.unitCostCents, "EUR", locale)}</span>
                   )}
@@ -235,7 +246,9 @@ export function InventoryPickerPager({
   );
 }
 
-type ReceiptLine = { product: Product; quantity: string };
+type ReceiptLine = { product: Product; quantity: string; lotCode?: string; expiresOn?: string };
+const lotFields = (lot?: { code: string | null; expiresOn: string | null }) =>
+  lot ? { lotCode: lot.code ?? "", expiresOn: lot.expiresOn ?? "" } : {};
 export function orderReceiptKey(userId: string, orderId: string) {
   return `citame:stock-receipt:${encodeURIComponent(userId)}:order:${orderId}`;
 }
@@ -299,6 +312,7 @@ async function loadOrderProducts(
         quantity: String(
           input?.lines.find((row) => row.productId === line.productId)?.quantity ?? 0,
         ),
+        ...lotFields(input?.lines.find((row) => row.productId === line.productId)?.lot),
       })),
   );
 }
@@ -411,6 +425,7 @@ function ReceiptEditor({
           input.lines.map(async (line) => ({
             product: await api().inventory.get(line.productId),
             quantity: String(line.quantity),
+            ...lotFields(line.lot),
           })),
         ),
         input.supplierId ? api().inventory.supplier(input.supplierId) : null,
@@ -478,10 +493,13 @@ function ReceiptEditor({
             actorUserId: userId,
             generation,
             idempotencyKey: crypto.randomUUID(),
-            lines: included.map(({ product, quantity }) => ({
+            lines: included.map(({ product, quantity, lotCode, expiresOn }) => ({
               productId: product.id,
               version: product.version,
               quantity: Number(quantity),
+              ...(lotCode?.trim() || expiresOn
+                ? { lot: { code: lotCode?.trim() || null, expiresOn: expiresOn || null } }
+                : {}),
             })),
           });
           if (
@@ -687,6 +705,36 @@ function ReceiptEditor({
                         current.map((row) =>
                           row.product.id === line.product.id
                             ? { ...row, quantity: event.target.value }
+                            : row,
+                        ),
+                      )
+                    }
+                  />
+                  <TextField
+                    name={`lot-${line.product.id}`}
+                    label={t("inventory.lot.code")}
+                    maxLength={40}
+                    value={line.lotCode ?? ""}
+                    onChange={(event) =>
+                      setLines((current) =>
+                        current.map((row) =>
+                          row.product.id === line.product.id
+                            ? { ...row, lotCode: event.target.value }
+                            : row,
+                        ),
+                      )
+                    }
+                  />
+                  <TextField
+                    name={`expires-${line.product.id}`}
+                    type="date"
+                    label={t("inventory.lot.expiresOn")}
+                    value={line.expiresOn ?? ""}
+                    onChange={(event) =>
+                      setLines((current) =>
+                        current.map((row) =>
+                          row.product.id === line.product.id
+                            ? { ...row, expiresOn: event.target.value }
                             : row,
                         ),
                       )

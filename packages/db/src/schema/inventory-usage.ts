@@ -1,17 +1,21 @@
 import { sql } from "drizzle-orm";
 import {
   check,
+  date,
   index,
   integer,
   numeric,
   pgTable,
   primaryKey,
+  text,
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { appointment } from "./appointment";
 import { createdAt, primaryId, timestamptz } from "./helpers";
+import { stockMovement } from "./inventory";
 import { retailProduct } from "./inventory-product";
+import { stockReceipt } from "./inventory-receipt";
 import { service } from "./service";
 
 /** Products a service uses up, in stock units; fractions accumulate per product. */
@@ -76,6 +80,39 @@ export const appointmentProductUsage = pgTable(
     check(
       "appointment_product_usage_valid",
       sql`${t.quantity} > 0 and ${t.units} >= 0 and ${t.deducted} between 0 and ${t.units}`,
+    ),
+  ],
+);
+
+/**
+ * Units received with a lot code or an expiry date. Any drop in a product's stock takes units
+ * from the lot that expires first (trigger `sob_take_from_lots`), so the lots never add up to more
+ * than the product holds. Units received without lot details stay outside any lot.
+ */
+export const stockLot = pgTable(
+  "stock_lot",
+  {
+    id: primaryId(),
+    productId: uuid()
+      .notNull()
+      .references(() => retailProduct.id),
+    code: text(),
+    expiresOn: date({ mode: "string" }),
+    receivedQuantity: integer().notNull(),
+    quantity: integer().notNull(),
+    receiptId: uuid().references(() => stockReceipt.id),
+    movementId: uuid().references(() => stockMovement.id),
+    expiryAlertedAt: timestamptz(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("stock_lot_product_idx").on(t.productId, t.expiresOn).where(sql`${t.quantity} > 0`),
+    index("stock_lot_expiry_idx")
+      .on(t.expiresOn)
+      .where(sql`${t.quantity} > 0 and ${t.expiresOn} is not null`),
+    check(
+      "stock_lot_valid",
+      sql`(${t.code} is not null or ${t.expiresOn} is not null) and (${t.code} is null or length(btrim(${t.code})) between 1 and 40) and ${t.receivedQuantity} between 1 and 999999999 and ${t.quantity} between 0 and ${t.receivedQuantity}`,
     ),
   ],
 );

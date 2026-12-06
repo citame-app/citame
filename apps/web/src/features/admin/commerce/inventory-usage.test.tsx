@@ -7,7 +7,13 @@ const originalFetch = globalThis.fetch;
 const SERVICE = "01a24d33-2b93-7082-9c6d-5b15abe81f01";
 const DYE = "01a24d33-2b95-7727-a51b-d2b0f71239e1";
 let bodies: unknown[];
-let usage: { productId: string; name: string; unitLabel: string; active: boolean; quantity: string }[];
+let usage: {
+  productId: string;
+  name: string;
+  unitLabel: string;
+  active: boolean;
+  quantity: string;
+}[];
 
 beforeEach(() => {
   bodies = [];
@@ -88,7 +94,9 @@ test("a manager adds half a tube of dye to a service", async () => {
 });
 
 test("an amount of zero cannot be saved", async () => {
-  usage = [{ productId: DYE, name: "Tinte castaño", unitLabel: "tubo", active: true, quantity: "1" }];
+  usage = [
+    { productId: DYE, name: "Tinte castaño", unitLabel: "tubo", active: true, quantity: "1" },
+  ];
   renderApp(<InventoryUsage canWrite onEditingChange={() => {}} />, { locale: "es-ES" });
   fireEvent.click(await screen.findByRole("button", { name: "Editar" }));
   fireEvent.change(screen.getByLabelText(/Tinte castaño \(tubo por servicio\)/), {

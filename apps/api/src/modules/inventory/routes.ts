@@ -14,6 +14,8 @@ import {
   serviceUsageInputSchema,
   stockLedgerFiltersSchema,
   stockLedgerQuerySchema,
+  stockLotDiscardSchema,
+  stockLotQuerySchema,
   stockMovementInputSchema,
   stockReceiptInputSchema,
   stockReceiptQuerySchema,
@@ -38,6 +40,7 @@ import {
   saveInventoryClassification,
 } from "./classifications";
 import { exportStockLedger, inventoryFacets, stockLedger } from "./ledger";
+import { discardLot, listLots } from "./lots";
 import { getLowStockAlerts, setLowStockAlerts } from "./low-stock-alerts";
 import { getPurchaseOrder, listPurchaseOrders, writePurchaseOrder } from "./orders";
 import { readProductPhoto, saveProductPhoto } from "./photo";
@@ -84,6 +87,26 @@ export function inventoryRoutes(deps: AppDeps) {
         await setLowStockAlerts(
           deps.db,
           parseOrThrow(lowStockAlertSettingsSchema, await readJson(c)),
+          c.get("principal"),
+        ),
+      ),
+    )
+    .get("/lots", async (c) =>
+      c.json(
+        await listLots(
+          deps.db,
+          parseOrThrow(stockLotQuerySchema, c.req.query()),
+          c.get("principal"),
+          deps.now?.() ?? new Date(),
+        ),
+      ),
+    )
+    .post("/lots/:id/discard", async (c) =>
+      c.json(
+        await discardLot(
+          deps.db,
+          parseOrThrow(idSchema, c.req.param("id")).toLowerCase(),
+          parseOrThrow(stockLotDiscardSchema, await readJson(c)),
           c.get("principal"),
         ),
       ),

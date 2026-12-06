@@ -1,12 +1,18 @@
 import { z } from "zod";
 import { clientPhotoUploadSchema } from "./client-photos";
 import { idempotencyKeySchema, moneyCentsSchema } from "./commerce";
-import { idSchema, instantSchema, pageInfoSchema, syncGenerationSchema } from "./common";
-
+import {
+  idSchema,
+  instantSchema,
+  localDateSchema,
+  pageInfoSchema,
+  syncGenerationSchema,
+} from "./common";
 import {
   inventoryClassificationAssignmentSchema,
   inventoryClassificationPatchSchema,
 } from "./inventory-classification";
+import { stockLotInputSchema } from "./inventory-receipts";
 
 const quantity = z.number().int().min(0).max(999999999);
 const recordedPackageContent = z.strictObject({
@@ -138,7 +144,11 @@ const movementReviewFields = movementFields.extend({
   actorUserId: z.string().min(1).max(200).optional(),
 });
 export const stockMovementInputSchema = z.discriminatedUnion("kind", [
-  movementReviewFields.extend({ kind: z.literal("receive"), quantity: quantity.positive() }),
+  movementReviewFields.extend({
+    kind: z.literal("receive"),
+    quantity: quantity.positive(),
+    lot: stockLotInputSchema.optional(),
+  }),
   movementReviewFields.extend({ kind: z.literal("consume"), quantity: quantity.positive() }),
   movementReviewFields.extend({ kind: z.literal("count") }),
 ]);
@@ -308,3 +318,35 @@ export const serviceUsageListSchema = z.object({
   canManage: z.boolean(),
 });
 export type ServiceUsageList = z.infer<typeof serviceUsageListSchema>;
+
+export const stockLotSchema = z.object({
+  id: idSchema,
+  productId: idSchema,
+  productName: z.string(),
+  unitLabel: z.string(),
+  code: z.string().nullable(),
+  expiresOn: localDateSchema.nullable(),
+  receivedQuantity: z.number().int().positive(),
+  quantity: z.number().int().nonnegative(),
+  receiptId: idSchema.nullable(),
+  createdAt: instantSchema,
+});
+export type StockLot = z.infer<typeof stockLotSchema>;
+export const stockLotListSchema = z.object({
+  lots: z.array(stockLotSchema),
+  today: localDateSchema,
+  warningDays: z.number().int().positive(),
+  canManage: z.boolean(),
+});
+export type StockLotList = z.infer<typeof stockLotListSchema>;
+export const stockLotQuerySchema = z.object({
+  productId: idSchema.optional(),
+  expiring: z.stringbool().optional(),
+});
+export type StockLotQuery = z.infer<typeof stockLotQuerySchema>;
+export const stockLotDiscardSchema = z.strictObject({
+  quantity: quantity.positive(),
+  reason: z.string().trim().min(3).max(300),
+  idempotencyKey: idempotencyKeySchema,
+});
+export type StockLotDiscard = z.infer<typeof stockLotDiscardSchema>;
