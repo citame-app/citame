@@ -358,7 +358,7 @@ test("returning an entire paid membership period revokes future billing without 
   const latest = current.periods[0];
   if (!latest) throw new Error("Missing renewal period");
   const [payment] = await t.db.execute<{ id: string }>(
-    sql`update checkout_payment set method='external_card' where checkout_id=${latest.checkoutId} returning id`,
+    sql`update checkout_payment set method='external_card', provider=null, provider_reference=null where checkout_id=${latest.checkoutId} returning id`,
   );
   if (!payment) throw new Error("Missing paid renewal");
   const returned = await call(owner, `/admin/commerce/payments/${payment.id}/refunds`, "POST", {
