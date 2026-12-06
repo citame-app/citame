@@ -272,3 +272,39 @@ export const lowStockAlertSettingsSchema = z.object({ enabled: z.boolean() }).st
 export type LowStockAlertSettings = z.infer<typeof lowStockAlertSettingsSchema>;
 export const lowStockAlertStateSchema = z.object({ enabled: z.boolean(), canManage: z.boolean() });
 export type LowStockAlertState = z.infer<typeof lowStockAlertStateSchema>;
+
+/** Stock units a service uses up; up to three decimals so 0.25 means a quarter of a unit. */
+export const serviceUsageQuantitySchema = z
+  .string()
+  .trim()
+  .regex(/^\d{1,4}(?:[.,]\d{1,3})?$/)
+  .transform((value) => String(Number(value.replace(",", "."))))
+  .refine((value) => Number(value) > 0 && Number(value) <= 9999);
+export const serviceUsageInputSchema = z
+  .object({
+    products: z
+      .array(z.strictObject({ productId: idSchema, quantity: serviceUsageQuantitySchema }))
+      .max(20)
+      .refine((rows) => new Set(rows.map((row) => row.productId)).size === rows.length),
+  })
+  .strict();
+export type ServiceUsageInput = z.input<typeof serviceUsageInputSchema>;
+export const serviceUsageSchema = z.object({
+  serviceId: idSchema,
+  serviceName: z.string(),
+  products: z.array(
+    z.object({
+      productId: idSchema,
+      name: z.string(),
+      unitLabel: z.string(),
+      active: z.boolean(),
+      quantity: z.string(),
+    }),
+  ),
+});
+export type ServiceUsage = z.infer<typeof serviceUsageSchema>;
+export const serviceUsageListSchema = z.object({
+  services: z.array(serviceUsageSchema),
+  canManage: z.boolean(),
+});
+export type ServiceUsageList = z.infer<typeof serviceUsageListSchema>;

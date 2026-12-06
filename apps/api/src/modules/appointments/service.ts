@@ -57,6 +57,7 @@ import { prepareBookingIntake, recordBookingIntake } from "../clients/intake-boo
 import { refreshAppointmentCheckout } from "../commerce/service";
 import { resolveAttendee } from "../family/service";
 import { homeVisitView, resolveHomeVisit } from "../home-visits/service";
+import { consumeAppointmentProducts, restoreAppointmentProducts } from "../inventory/service-usage";
 import { assertPeakReview, quotePeakSlot } from "../peak-prices/service";
 import { reassignAppointmentResources, reserveResources } from "../resources/reservations";
 import { applyBookingPromotion } from "../rewards/booking";
@@ -835,9 +836,13 @@ export async function updateAppointment(
           await releaseUnfulfilledAppointmentRewards(tx, id, actor?.userId ?? null);
         if (updated.status === "completed") {
           await refreshAppointmentCheckout(tx, id, now);
-          if (current.status !== "completed") await awardAppointmentStamp(tx, updated, now);
+          if (current.status !== "completed") {
+            await awardAppointmentStamp(tx, updated, now);
+            await consumeAppointmentProducts(tx, id);
+          }
         } else if (current.status === "completed") {
           await reverseAppointmentStamp(tx, updated, now);
+          await restoreAppointmentProducts(tx, id, now);
         }
         if (updated.status === "cancelled" && current.status !== "cancelled") {
           await closeAppointment(tx, updated, now, { notify: true });

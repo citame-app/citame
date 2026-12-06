@@ -41,6 +41,7 @@ import { type InventoryNavigation, inventoryTabs } from "./inventory-navigation"
 import { InventoryOrders } from "./inventory-orders";
 import { InventoryReceipts } from "./inventory-receipts";
 import { InventorySuppliers } from "./inventory-suppliers";
+import { InventoryUsage } from "./inventory-usage";
 import { centsInput, inputCents } from "./money";
 import { ProductPhoto, ProductPhotoEditor } from "./product-photo";
 import { reorderQuantity } from "./reorder";
@@ -270,9 +271,11 @@ export function InventoryView({
                           ? "inventory.orders.title"
                           : value === "warehouses"
                             ? "inventory.warehouse.title"
-                            : value === "classifications"
-                              ? "inventory.classification.title"
-                              : "inventory.suppliers.title",
+                            : value === "usage"
+                              ? "inventory.usage.tab"
+                              : value === "classifications"
+                                ? "inventory.classification.title"
+                                : "inventory.suppliers.title",
               )}
             </button>
           ))}
@@ -308,6 +311,8 @@ export function InventoryView({
             onEditingChange={setInventoryEditor}
           />
         </Suspense>
+      ) : currentSection === "usage" ? (
+        <InventoryUsage canWrite={writeInventory} onEditingChange={setInventoryEditor} />
       ) : currentSection === "classifications" ? (
         <InventoryClassifications canWrite={writeInventory} onEditingChange={setInventoryEditor} />
       ) : currentSection === "suppliers" && writeInventory ? (

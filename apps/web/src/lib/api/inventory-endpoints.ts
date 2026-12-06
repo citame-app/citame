@@ -25,6 +25,7 @@ import {
   reviewedStockReceiptListSchema,
   reviewedStockReceiptSchema,
   reviewedSupplierSchema,
+  type ServiceUsageInput,
   type StockLedgerFilters,
   type StockLedgerQuery,
   type StockMovementInput,
@@ -34,6 +35,8 @@ import {
   type StockTransferInput,
   type SupplierInput,
   type SupplierQuery,
+  serviceUsageListSchema,
+  serviceUsageSchema,
   stockLedgerSchema,
   stockReceiptSchema,
   stockTransferSchema,
@@ -71,6 +74,7 @@ export const stockLedgerExportHref = (filters: Partial<StockLedgerFilters>) =>
   inventoryDownloadHref("movements", filters);
 
 export const lowStockAlertsKey = ["admin", "inventory", "alerts"] as const;
+export const serviceUsageKey = ["admin", "inventory", "usage"] as const;
 
 export function inventoryEndpoints(client: ApiClient) {
   return {
@@ -78,6 +82,10 @@ export function inventoryEndpoints(client: ApiClient) {
       client.get("/admin/inventory/alerts", lowStockAlertStateSchema, { signal }),
     setLowStockAlerts: (input: LowStockAlertSettings) =>
       client.put("/admin/inventory/alerts", input, lowStockAlertStateSchema),
+    serviceUsage: (signal?: AbortSignal) =>
+      client.get("/admin/inventory/usage", serviceUsageListSchema, { signal }),
+    setServiceUsage: (serviceId: string, input: ServiceUsageInput) =>
+      client.put(`/admin/inventory/usage/${serviceId}`, input, serviceUsageSchema),
     classifications: (signal?: AbortSignal) =>
       client.get("/admin/inventory/classifications", inventoryClassificationListSchema, { signal }),
     saveBrandLogo: (id: string, body: InventoryBrandLogoInput) =>

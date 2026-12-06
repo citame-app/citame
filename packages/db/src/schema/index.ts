@@ -28,6 +28,7 @@ export * from "./inventory";
 export * from "./inventory-classification";
 export * from "./inventory-product";
 export * from "./inventory-receipt";
+export * from "./inventory-usage";
 export * from "./inventory-warehouse";
 export * from "./marketing";
 export * from "./messages";

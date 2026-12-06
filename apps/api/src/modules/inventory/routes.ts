@@ -11,6 +11,7 @@ import {
   productQuerySchema,
   purchaseOrderCommandSchema,
   purchaseOrderQuerySchema,
+  serviceUsageInputSchema,
   stockLedgerFiltersSchema,
   stockLedgerQuerySchema,
   stockMovementInputSchema,
@@ -59,6 +60,7 @@ import {
   returnStock,
   updateProduct,
 } from "./service";
+import { listServiceUsage, setServiceUsage } from "./service-usage";
 import {
   getStockTransfer,
   listWarehouses,
@@ -82,6 +84,17 @@ export function inventoryRoutes(deps: AppDeps) {
         await setLowStockAlerts(
           deps.db,
           parseOrThrow(lowStockAlertSettingsSchema, await readJson(c)),
+          c.get("principal"),
+        ),
+      ),
+    )
+    .get("/usage", async (c) => c.json(await listServiceUsage(deps.db, c.get("principal"))))
+    .put("/usage/:serviceId", async (c) =>
+      c.json(
+        await setServiceUsage(
+          deps.db,
+          parseOrThrow(idSchema, c.req.param("serviceId")).toLowerCase(),
+          parseOrThrow(serviceUsageInputSchema, await readJson(c)),
           c.get("principal"),
         ),
       ),
