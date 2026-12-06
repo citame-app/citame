@@ -413,7 +413,8 @@ test("a bank success after hold expiry is refundable reconciliation and never re
   };
   await t.db.insert(checkoutPayment).values({
     checkoutId: a.protection.checkoutId,
-    method: "redsys_card",
+    method: "online_card",
+    provider: "redsys",
     amountCents: 2500,
     bankOrder: "1234deadbeef",
     idempotencyKey: crypto.randomUUID(),
@@ -656,7 +657,7 @@ test("a requested bank refund still appears due back until the bank confirms it"
   const a = await funded();
   await t.db
     .update(checkoutPayment)
-    .set({ method: "redsys_card", bankOrder: "1234f00dfeed" })
+    .set({ method: "online_card", provider: "redsys", bankOrder: "1234f00dfeed" })
     .where(eq(checkoutPayment.id, a.paymentId));
   expect(
     (
@@ -687,7 +688,8 @@ test("manual reconciliation of an elapsed hold cannot confirm the expired reserv
     .insert(checkoutPayment)
     .values({
       checkoutId: a.protection.checkoutId,
-      method: "redsys_card",
+      method: "online_card",
+      provider: "redsys",
       bankOrder: "1234cafebabe",
       amountCents: 2500,
       idempotencyKey: crypto.randomUUID(),

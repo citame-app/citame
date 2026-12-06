@@ -133,8 +133,8 @@ fn tender_label(method: ReceiptTender) -> Key {
     match method {
         ReceiptTender::Cash => Key::CheckoutCash,
         ReceiptTender::ExternalCard => Key::CheckoutExternalCard,
-        ReceiptTender::RedsysCard => Key::SalesBankCard,
-        ReceiptTender::RedsysBizum => Key::SalesBizum,
+        ReceiptTender::OnlineCard => Key::SalesBankCard,
+        ReceiptTender::OnlineBizum => Key::SalesBizum,
         ReceiptTender::GiftCard => Key::SalesGiftCard,
         ReceiptTender::Package => Key::SalesPackage,
         ReceiptTender::Membership => Key::SalesMembership,
@@ -853,8 +853,8 @@ impl Root {
                                 [
                                     (ReceiptTender::Cash, "checkout-cash"),
                                     (ReceiptTender::ExternalCard, "checkout-card"),
-                                    (ReceiptTender::RedsysCard, "checkout-redsys-card"),
-                                    (ReceiptTender::RedsysBizum, "checkout-bizum"),
+                                    (ReceiptTender::OnlineCard, "checkout-online-card"),
+                                    (ReceiptTender::OnlineBizum, "checkout-bizum"),
                                     (ReceiptTender::GiftCard, "checkout-gift"),
                                 ]
                                 .into_iter()

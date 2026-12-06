@@ -4,6 +4,28 @@ La referencia se inspecciona en modo lectura mediante la extensión de ChatGPT. 
 
 El alcance acordado es la gestión del centro. Se excluyen Boost, la suscripción del centro a Booksy y su cartera bancaria. La identidad visual de Citame se conserva: agenda, superficies claras, barra lateral oscura y acento burdeos.
 
+## Revisión del 06/12/2026: alcance y pagos
+
+**Alcance confirmado.** Citame gestiona un único centro: `salon_settings` es una fila única y no hay inquilinos, selector de centros, modo SaaS ni suscripciones de la plataforma. Las suscripciones que existen son planes de la clientela del centro, equivalentes a las de Booksy.
+
+**Pagos online.** El centro elige el proveedor con `PAYMENT_PROVIDER`: Redsys, Stripe o Addon Payments. Cada pago conserva su proveedor, por lo que las devoluciones y avisos tardíos se tramitan con quien cobró aunque después se cambie de proveedor. Bizum y la renovación automática siguen disponibles solo con Redsys. Para añadir otro proveedor basta un adaptador nuevo. [Guía de pagos](payments.md) · [ADR 0032](adr/0032-payment-providers.md)
+
+**La paridad no es completa.** Esta revisión se hizo sobre el código de Citame y las observaciones registradas. La extensión no dio una sesión autenticada de Booksy, así que no se ha vuelto a abrir Booksy. Diferencias que siguen abiertas, sin contar Boost, la cartera de Booksy ni su suscripción:
+
+| Diferencia | Estado en Citame |
+| --- | --- |
+| Numeración fiscal de facturas | No existe. Los recibos no son facturas con serie fiscal ni VeriFactu. |
+| Precio mínimo de los 30 días previos en ofertas | No se guarda historial de precios. |
+| Importar fotos de Instagram al portafolio | No existe; las fotos se suben desde el dispositivo. |
+| Reservar con Google, Instagram y Facebook | Solo enlaces y botón web. Los botones nativos requieren acuerdos con cada plataforma. |
+| Mensajes entre centro y clientela | No hay chat bidireccional; hay correo, SMS y WhatsApp salientes. Falta cotejarlo con Booksy. |
+| Citas a domicilio con zona y desplazamiento | Solo la ficha pública indica el servicio a domicilio. |
+| Reservas para familiares o terceros | No existe. |
+| Bonos de visitas ilimitadas | Solo bonos con número de visitas. |
+| Importar calendarios de Google o Apple | No existe. |
+| Ranking de clientela y horas trabajadas | Falta el ranking. Las horas reales requieren fichajes, que no existen. |
+| Conciliación de datos de Booksy | Siguen pendientes los saldos, bonos, tarjetas, consentimientos y el paso final de cobro descritos más abajo. |
+
 ## Cotejo de inventario, promoción, beneficios, informes, equipo, cartera, perfil y ajustes
 
 La matriz reúne las observaciones anteriores de la extensión de ChatGPT en modo lectura, la ayuda oficial de Booksy y la comprobación del código de Citame. La extensión no expuso una sesión autenticada para repetir la revisión actual. La conciliación histórica y la configuración real de proveedores siguen pendientes de verificación.

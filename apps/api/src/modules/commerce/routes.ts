@@ -27,7 +27,7 @@ import type { AppEnv, Principal } from "../../auth/principal";
 import { DomainError } from "../../errors";
 import { errorBody, parseOrThrow, readJson } from "../../http";
 import { recurringSettings } from "../../payments/recurring-settings";
-import { InvalidBankNotificationError } from "../../payments/redsys";
+import { InvalidBankNotificationError, isPaymentProvider } from "../../payments/types";
 import { checkoutRewardRoutes } from "../rewards/routes";
 import {
   compatibleBillingReasons,
@@ -40,7 +40,7 @@ import {
   reviewImportedAppointmentPrice,
 } from "./appointment-billing";
 import { checkoutCatalogPrice } from "./catalog";
-import { checkoutBankTenders, gatewayFor } from "./hosted-tenders";
+import { bizumAvailable, checkoutBankTenders, gatewayFor, gatewaysFor } from "./hosted-tenders";
 import { finalizeCheckoutPrices } from "./prices";
 import {
   adjustCash,
@@ -79,7 +79,7 @@ function hostedContinuation(deps: AppDeps, gateway: ReturnType<typeof gatewayFor
         checkoutId(c.req.param("paymentId")),
         c.get("principal"),
         gateway,
-        deps.config.payments.bizumEnabled,
+        bizumAvailable(gateway),
         deps.now?.() ?? new Date(),
       ),
       200,
@@ -209,10 +209,10 @@ export function commerceAdminRoutes(deps: AppDeps) {
     .get("/capabilities", (c) =>
       c.json({
         permissions: permissionsFor(c.get("principal").role, c.get("principal").accessPreset),
-        provider: deps.config.payments.provider,
+        provider: gateway?.provider ?? "none",
         environment: gateway?.environment ?? null,
         card: Boolean(gateway),
-        bizum: Boolean(gateway && deps.config.payments.bizumEnabled),
+        bizum: bizumAvailable(gateway),
         currency: "EUR",
         giftCards: true,
         recurring: Boolean(recurringSettings(deps.config, gateway)),
@@ -300,7 +300,7 @@ export function commerceAdminRoutes(deps: AppDeps) {
       const generation = c.req.header("x-citame-generation");
       if (
         (c.get("desktopRequest") || generation !== undefined) &&
-        (input.method === "redsys_card" || input.method === "redsys_bizum") &&
+        (input.method === "online_card" || input.method === "online_bizum") &&
         generation !== deps.config.syncReplicaGeneration
       )
         throw new DomainError(
@@ -315,7 +315,7 @@ export function commerceAdminRoutes(deps: AppDeps) {
           input,
           c.get("principal"),
           gateway,
-          deps.config.payments.bizumEnabled,
+          bizumAvailable(gateway),
           recurringSettings(deps.config, gateway),
           deps.now?.() ?? new Date(),
         ),
@@ -351,7 +351,12 @@ export function commerceAdminRoutes(deps: AppDeps) {
     )
     .post("/refunds/:id/execute", async (c) =>
       c.json(
-        await executeRefund(deps.db, checkoutId(c.req.param("id")), c.get("principal"), gateway),
+        await executeRefund(
+          deps.db,
+          checkoutId(c.req.param("id")),
+          c.get("principal"),
+          gatewaysFor(deps).get,
+        ),
       ),
     )
     .post("/refunds/:id/reconcile", async (c) =>
@@ -407,10 +412,10 @@ export function commerceClientRoutes(deps: AppDeps) {
     .get("/commerce/capabilities", (c) =>
       c.json({
         permissions: permissionsFor(c.get("principal").role, c.get("principal").accessPreset),
-        provider: deps.config.payments.provider,
+        provider: gateway?.provider ?? "none",
         environment: gateway?.environment ?? null,
         card: Boolean(gateway),
-        bizum: Boolean(gateway && deps.config.payments.bizumEnabled),
+        bizum: bizumAvailable(gateway),
         currency: "EUR",
         giftCards: true,
         recurring: Boolean(recurringSettings(deps.config, gateway)),
@@ -462,7 +467,7 @@ export function commerceClientRoutes(deps: AppDeps) {
           parseOrThrow(startPaymentSchema, await readJson(c)),
           c.get("principal"),
           gateway,
-          deps.config.payments.bizumEnabled,
+          bizumAvailable(gateway),
           recurringSettings(deps.config, gateway),
           deps.now?.() ?? new Date(),
         ),
@@ -470,29 +475,31 @@ export function commerceClientRoutes(deps: AppDeps) {
       ),
     );
 }
-/** Mounted before visitor rate limits: authentic bank retries must remain processable. */
-export function redsysNotificationRoutes(deps: AppDeps) {
-  const gateway = gatewayFor(deps);
-  return new Hono().post("/redsys/notify", async (c) => {
+/**
+ * Mounted before visitor rate limits: authentic provider retries must remain processable.
+ * `/redsys/notify`, `/stripe/notify` and `/addon/notify`; each provider checks its own signature.
+ */
+export function paymentNotificationRoutes(deps: AppDeps) {
+  const gateways = gatewaysFor(deps);
+  return new Hono().post("/:provider/notify", async (c) => {
+    const provider = c.req.param("provider");
+    const gateway = isPaymentProvider(provider) ? gateways.get(provider) : null;
     if (!gateway)
       return c.json(errorBody("payment_unavailable", "Online payments are not configured"), 503);
     try {
       const body = await c.req.text();
-      if (body.length > 16000) throw new InvalidBankNotificationError();
-      const params = new URLSearchParams(body);
-      const fields: Record<string, unknown> = {};
-      for (const [key, value] of params) {
-        if (Object.hasOwn(fields, key)) throw new InvalidBankNotificationError();
-        fields[key] = value;
-      }
-      await receiveBankNotification(
-        deps.db,
-        gateway,
-        fields,
-        recurringSettings(deps.config, gateway),
-        deps.now?.() ?? new Date(),
-      );
-      return c.text("OK", 200);
+      const received = await gateway.receive({ body, headers: c.req.raw.headers });
+      if (received.notification)
+        await receiveBankNotification(
+          deps.db,
+          gateway.provider,
+          received.notification,
+          gateway.provider === "redsys" ? recurringSettings(deps.config, gateway) : null,
+          deps.now?.() ?? new Date(),
+        );
+      const reply = received.reply;
+      if (reply?.kind === "redirect") return c.html(returnPage(reply.order), 200);
+      return reply ? c.text(reply.body, 200) : c.json({ received: true }, 200);
     } catch (error) {
       // No provider payloads or error strings are logged: bank fields may contain personal data.
       if (
@@ -503,4 +510,10 @@ export function redsysNotificationRoutes(deps: AppDeps) {
       return c.json(errorBody("validation_error", "Invalid payment notification"), 400);
     }
   });
+}
+
+/** Shown by hosted pages (Addon Payments) that display the merchant reply to the customer. */
+function returnPage(order: string) {
+  const target = `/payments/${encodeURIComponent(order)}`;
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Volver a Citame</title></head><body style="font-family:system-ui,sans-serif;margin:2rem"><p>Estamos comprobando tu pago.</p><p><a href="${target}" target="_top">Volver a Citame</a></p></body></html>`;
 }

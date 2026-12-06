@@ -21,7 +21,7 @@ describe("buildCsp", () => {
     expect(directive(csp, "base-uri")).toBe("base-uri 'self'");
     expect(directive(csp, "object-src")).toBe("object-src 'none'");
     expect(directive(csp, "form-action")).toBe(
-      "form-action 'self' https://sis.redsys.es https://sis-t.redsys.es:25443",
+      "form-action 'self' https://sis.redsys.es https://sis-t.redsys.es:25443 https://hpp.addonpayments.com https://hpp.sandbox.addonpayments.com",
     );
   });
 
@@ -52,10 +52,10 @@ describe("createNonce", () => {
   });
 });
 
-test("hosted Redsys checkout permits only the explicit bank origins alongside the salon", () => {
+test("hosted Redsys and Addon checkouts permit only the explicit bank origins alongside the salon", () => {
   const csp = buildCsp({ nonce: "test-nonce", https: true });
   expect(directive(csp, "form-action")).toBe(
-    "form-action 'self' https://sis.redsys.es https://sis-t.redsys.es:25443",
+    "form-action 'self' https://sis.redsys.es https://sis-t.redsys.es:25443 https://hpp.addonpayments.com https://hpp.sandbox.addonpayments.com",
   );
   expect(csp).not.toContain("https:;");
 });

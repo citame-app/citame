@@ -946,6 +946,13 @@
       "when": 1795600400000,
       "tag": "0134_user_appearance",
       "breakpoints": true
+    },
+    {
+      "idx": 135,
+      "version": "7",
+      "when": 1795600500000,
+      "tag": "0135_payment_providers",
+      "breakpoints": true
     }
   ]
 }

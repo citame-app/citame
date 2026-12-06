@@ -30,7 +30,9 @@ export function buildCsp({ nonce, https }: { nonce: string; https: boolean }): s
     "manifest-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
-    "form-action 'self' https://sis.redsys.es https://sis-t.redsys.es:25443",
+    // Hosted payment pages that receive a signed POST (Redsys, Addon Payments). Stripe
+    // Checkout is a plain link and needs no entry here.
+    "form-action 'self' https://sis.redsys.es https://sis-t.redsys.es:25443 https://hpp.addonpayments.com https://hpp.sandbox.addonpayments.com",
     "frame-ancestors 'none'",
   ];
   if (https) directives.push("upgrade-insecure-requests");

@@ -136,7 +136,8 @@ beforeAll(async () => {
     provider: "redsys",
     environment: "test",
     checkout: (input) => bank.checkout(input),
-    verify: (fields, type) => bank.verify(fields, type),
+    supportsBizum: false,
+    receive: (request) => bank.receive(request),
     refund: async (input) => {
       dispatches++;
       if (refundOutcome === "unknown") throw new Error("Lost bank response");
@@ -265,7 +266,7 @@ test("a published offer freezes its checkout, enters the pending desk and activa
     purchase.checkout,
   );
 
-  const bank = await pay(purchase.checkout.id, "redsys_card", 2500);
+  const bank = await pay(purchase.checkout.id, "online_card", 2500);
   expect(bank.status).toBe(201);
   const { payment } = (await bank.json()) as { payment: { order: string } };
   expect((await notify(payment.order, 2500)).status).toBe(200);
@@ -566,7 +567,7 @@ test("mixed receipts fit overlapping restricted gifts without using other lines 
 
 test("a pending bank refund reserves proportional value and a failed refund releases it", async () => {
   const gift = await buy(3000, { purchasePriceCents: 2400 });
-  const bank = await pay(gift.checkout.id, "redsys_card", 2400);
+  const bank = await pay(gift.checkout.id, "online_card", 2400);
   expect(bank.status).toBe(201);
   const started = (await bank.json()) as { payment: { id: string; order: string } };
   expect((await notify(started.payment.order, 2400)).status).toBe(200);
@@ -618,7 +619,7 @@ test("refunds restore redeemed value once and purchase refunds cannot return spe
 });
 test("unknown bank purchase refunds hold value until reconciled and are dispatched only once", async () => {
   const gift = await buy();
-  const payment = await pay(gift.checkout.id, "redsys_card", 1000);
+  const payment = await pay(gift.checkout.id, "online_card", 1000);
   expect(payment.status).toBe(201);
   const started = (await payment.json()) as { payment: { id: string; order: string } };
   expect((await notify(started.payment.order, 1000)).status).toBe(200);
@@ -771,7 +772,7 @@ test("gift redemption is stored value rather than a second collection of cash", 
 });
 test("late excess bank capture restores covered gift value and refunding excess does not reduce it", async () => {
   const gift = await buy(1000, { purchasePriceCents: 2000 });
-  const pending = await pay(gift.checkout.id, "redsys_card", 2000);
+  const pending = await pay(gift.checkout.id, "online_card", 2000);
   const { payment } = (await pending.json()) as { payment: { id: string; order: string } };
   await t.db.execute(
     sql`update checkout_payment set updated_at = now() - interval '2 minutes' where id = ${payment.id}`,
@@ -878,7 +879,7 @@ test("server key rotation preserves redemption of existing codes and an owner ca
 });
 test("fully returned purchases close their gift value and late bank captures remain refundable money", async () => {
   const gift = await buy();
-  const pending = await pay(gift.checkout.id, "redsys_card", 1000);
+  const pending = await pay(gift.checkout.id, "online_card", 1000);
   const { payment } = (await pending.json()) as { payment: { id: string; order: string } };
   await t.db.execute(
     sql`update checkout_payment set updated_at = now() - interval '2 minutes' where id = ${payment.id}`,

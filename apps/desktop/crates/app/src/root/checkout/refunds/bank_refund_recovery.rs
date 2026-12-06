@@ -330,7 +330,7 @@ mod tests {
                 "id": id, "currency":"EUR", "status":"paid", "canRefund":true,
                 "refundReviewGeneration":generation, "totalCents":1400, "paidCents":1400,
                 "balanceCents":0, "discountCents":0, "payments":[{
-                    "id":payment, "status":"succeeded", "method":"redsys_card", "amountCents":1400,
+                    "id":payment, "status":"succeeded", "method":"online_card", "amountCents":1400,
                     "order":"1234567890"
                 }],
             }))

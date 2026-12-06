@@ -73,7 +73,7 @@ async function enrolled(withReference = true) {
   expect(response.status, await response.clone().text()).toBe(201);
   const purchase = passPurchaseResponseSchema.parse(await response.json());
   const started = await call(client, `/me/checkouts/${purchase.checkout.id}/payments`, "POST", {
-    method: "redsys_card",
+    method: "online_card",
     amountCents: 1000,
     idempotencyKey: key(),
   });
@@ -143,7 +143,8 @@ beforeAll(async () => {
     environment: "test",
     supportsRecurring: true,
     checkout: (i) => bank.checkout(i),
-    verify: (fields, type) => bank.verify(fields, type),
+    supportsBizum: false,
+    receive: (request) => bank.receive(request),
     refund: async () => {
       throw new Error("Unexpected refund transport");
     },

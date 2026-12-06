@@ -176,7 +176,7 @@ test("unpaid carts expire, while unresolved bank attempts retain their reservati
   expect(
     (
       await call(`/admin/commerce/checkouts/${second.id}/payments`, "POST", {
-        method: "redsys_card",
+        method: "online_card",
         amountCents: 2000,
         idempotencyKey: key(),
       })

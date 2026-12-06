@@ -7,11 +7,14 @@ import { staffPermissionsSchema } from "./permissions";
 import { checkoutRewardSchema } from "./rewards";
 
 export const moneyCentsSchema = z.number().int().min(0).max(999_999_999);
+/** Online providers. A payment keeps the provider that holds its order, for refunds. */
+export const paymentProviderSchema = z.enum(["redsys", "stripe", "addon"]);
+export type PaymentProvider = z.infer<typeof paymentProviderSchema>;
 export const paymentMethodSchema = z.enum([
   "cash",
   "external_card",
-  "redsys_card",
-  "redsys_bizum",
+  "online_card",
+  "online_bizum",
   "gift_card",
   "package",
   "membership",
@@ -297,6 +300,8 @@ export const checkoutPaymentSchema = z.object({
   amountCents: moneyCentsSchema,
   status: z.enum(["pending", "succeeded", "failed", "reconciliation"]),
   order: z.string().nullable(),
+  /** Online provider holding `order`; absent for cash and other manual tenders. */
+  provider: paymentProviderSchema.nullable().optional(),
   merchantInitiated: z.boolean().optional(),
   createdAt: instantSchema,
   updatedAt: instantSchema.optional(),
@@ -409,7 +414,7 @@ export type Checkout = z.infer<typeof checkoutSchema>;
 
 export const paymentCapabilitiesSchema = z.object({
   permissions: staffPermissionsSchema.optional(),
-  provider: z.enum(["none", "redsys"]),
+  provider: paymentProviderSchema.or(z.literal("none")),
   environment: z.enum(["test", "live"]).nullable(),
   card: z.boolean(),
   giftCards: z.boolean().optional(),
@@ -417,17 +422,31 @@ export const paymentCapabilitiesSchema = z.object({
   bizum: z.boolean(),
   currency: z.literal("EUR"),
 });
-export const hostedPaymentFormSchema = z.object({
-  action: z.enum([
-    "https://sis.redsys.es/sis/realizarPago",
-    "https://sis-t.redsys.es:25443/sis/realizarPago",
-  ]),
-  fields: z.object({
-    Ds_MerchantParameters: z.string().min(1).max(8192),
-    Ds_Signature: z.string().min(1).max(128),
-    Ds_SignatureVersion: z.literal("HMAC_SHA512_V2"),
+/** Hosted payment pages the browser may be sent to: nothing else is ever followed. */
+export const HOSTED_PAYMENT_POST_ACTIONS = [
+  "https://sis.redsys.es/sis/realizarPago",
+  "https://sis-t.redsys.es:25443/sis/realizarPago",
+  "https://hpp.addonpayments.com/pay",
+  "https://hpp.sandbox.addonpayments.com/pay",
+] as const;
+const hostedFieldsSchema = z
+  .record(z.string().regex(/^[A-Za-z0-9_]{1,64}$/), z.string().max(8192))
+  .refine((fields) => Object.keys(fields).length <= 40);
+export const hostedPaymentFormSchema = z.discriminatedUnion("method", [
+  z.object({
+    method: z.literal("POST"),
+    action: z.enum(HOSTED_PAYMENT_POST_ACTIONS),
+    fields: hostedFieldsSchema,
   }),
-});
+  z.object({
+    method: z.literal("GET"),
+    action: z
+      .string()
+      .max(2048)
+      .regex(/^https:\/\/checkout\.stripe\.com\/[^\s"'<>]+$/),
+    fields: z.object({}).strict(),
+  }),
+]);
 export const startedPaymentSchema = z.object({
   payment: z.object({
     id: idSchema,

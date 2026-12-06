@@ -1,8 +1,11 @@
 import { readFileSync } from "node:fs";
 import { initialSyncGeneration, syncGenerationSchema } from "@sob/contracts";
 import { z } from "zod";
+import type { AddonConfig } from "./payments/addon";
 import { paymentEncryptionKey } from "./payments/mandate-vault";
-import { type RedsysConfig, RedsysGateway } from "./payments/redsys";
+import type { RedsysConfig } from "./payments/redsys";
+import { buildGateway, type PaymentProvidersConfig } from "./payments/registry";
+import type { StripeConfig } from "./payments/stripe";
 
 const positiveInt = z.coerce.number().int().positive();
 
@@ -84,7 +87,8 @@ const envSchema = z.object({
   RATE_LIMIT_MCP_MAX: positiveInt.default(120),
   RATE_LIMIT_MCP_WINDOW_SECONDS: positiveInt.default(60),
 
-  PAYMENT_PROVIDER: z.enum(["none", "redsys"]).default("none"),
+  /** Provider for new online payments. Others with full credentials keep refunding their own. */
+  PAYMENT_PROVIDER: z.enum(["none", "redsys", "stripe", "addon"]).default("none"),
   REDSYS_MERCHANT_CODE: z.string().optional(),
   REDSYS_TERMINAL: z.string().optional(),
   REDSYS_SECRET_KEY: z.string().optional(),
@@ -92,6 +96,13 @@ const envSchema = z.object({
   REDSYS_BIZUM_ENABLED: z.stringbool().default(false),
   REDSYS_RECURRING_ENABLED: z.stringbool().default(false),
   PAYMENT_TOKEN_ENCRYPTION_KEY: z.string().optional(),
+  STRIPE_SECRET_KEY: z.string().optional(),
+  STRIPE_WEBHOOK_SECRET: z.string().optional(),
+  ADDON_MERCHANT_ID: z.string().optional(),
+  ADDON_ACCOUNT: z.string().default("internet"),
+  ADDON_SHARED_SECRET: z.string().optional(),
+  ADDON_REBATE_PASSWORD: z.string().optional(),
+  ADDON_ENVIRONMENT: z.enum(["test", "live"]).default("test"),
 
   /** Runs the notification worker inside the API process (see also `bun run worker`). */
   NOTIFY_WORKER_ENABLED: z.stringbool().default(false),
@@ -212,9 +223,7 @@ export interface MaintenanceConfig {
 
 export interface AppConfig {
   syncReplicaGeneration: string;
-  payments: {
-    provider: "none" | "redsys";
-    redsys: RedsysConfig | null;
+  payments: PaymentProvidersConfig & {
     bizumEnabled: boolean;
     recurringEnabled: boolean;
     tokenEncryptionKey: string | null;
@@ -267,6 +276,10 @@ const FILE_BACKED = [
   "TWILIO_AUTH_TOKEN",
   "METRICS_TOKEN",
   "REDSYS_SECRET_KEY",
+  "STRIPE_SECRET_KEY",
+  "STRIPE_WEBHOOK_SECRET",
+  "ADDON_SHARED_SECRET",
+  "ADDON_REBATE_PASSWORD",
   "META_WHATSAPP_APP_SECRET",
   "META_WHATSAPP_VERIFY_TOKEN",
 ] as const;
@@ -366,28 +379,61 @@ export function loadConfig(input: Record<string, string | undefined> = process.e
     paymentEncryptionKey(key);
     tokenEncryptionKey = key;
   }
-  let redsys: RedsysConfig | null = null;
-  if (e.PAYMENT_PROVIDER === "redsys") {
-    if (!e.REDSYS_MERCHANT_CODE || !e.REDSYS_TERMINAL || !e.REDSYS_SECRET_KEY)
-      throw new Error(
-        "REDSYS_MERCHANT_CODE, REDSYS_TERMINAL and REDSYS_SECRET_KEY are required for Redsys",
-      );
-    redsys = {
-      merchantCode: e.REDSYS_MERCHANT_CODE,
-      terminal: e.REDSYS_TERMINAL,
-      secret: e.REDSYS_SECRET_KEY,
-      environment: e.REDSYS_ENVIRONMENT,
-      publicURL: e.NOTIFY_PUBLIC_URL || e.BETTER_AUTH_URL,
-      recurringEnabled: e.REDSYS_RECURRING_ENABLED,
-    };
-    new RedsysGateway(redsys); // Validate before accepting traffic; never performs a bank request.
-  }
+  const publicURL = e.NOTIFY_PUBLIC_URL || e.BETTER_AUTH_URL;
+  const required = (provider: string, names: [string, string | undefined][]) => {
+    const missing = names.filter(([, value]) => !value).map(([name]) => name);
+    if (e.PAYMENT_PROVIDER === provider && missing.length > 0)
+      throw new Error(`${missing.join(", ")} required when PAYMENT_PROVIDER=${provider}`);
+    return missing.length === 0;
+  };
+  // Each provider is built when its credentials are complete, so switching the active one
+  // still lets earlier payments be refunded and late notifications be settled.
+  const redsys: RedsysConfig | null = required("redsys", [
+    ["REDSYS_MERCHANT_CODE", e.REDSYS_MERCHANT_CODE],
+    ["REDSYS_TERMINAL", e.REDSYS_TERMINAL],
+    ["REDSYS_SECRET_KEY", e.REDSYS_SECRET_KEY],
+  ])
+    ? {
+        merchantCode: e.REDSYS_MERCHANT_CODE ?? "",
+        terminal: e.REDSYS_TERMINAL ?? "",
+        secret: e.REDSYS_SECRET_KEY ?? "",
+        environment: e.REDSYS_ENVIRONMENT,
+        publicURL,
+        recurringEnabled: e.REDSYS_RECURRING_ENABLED && e.PAYMENT_PROVIDER === "redsys",
+        bizumEnabled: e.REDSYS_BIZUM_ENABLED,
+      }
+    : null;
+  const stripe: StripeConfig | null = required("stripe", [
+    ["STRIPE_SECRET_KEY", e.STRIPE_SECRET_KEY],
+    ["STRIPE_WEBHOOK_SECRET", e.STRIPE_WEBHOOK_SECRET],
+  ])
+    ? {
+        secretKey: e.STRIPE_SECRET_KEY ?? "",
+        webhookSecret: e.STRIPE_WEBHOOK_SECRET ?? "",
+        publicURL,
+      }
+    : null;
+  const addon: AddonConfig | null = required("addon", [
+    ["ADDON_MERCHANT_ID", e.ADDON_MERCHANT_ID],
+    ["ADDON_SHARED_SECRET", e.ADDON_SHARED_SECRET],
+  ])
+    ? {
+        merchantId: e.ADDON_MERCHANT_ID ?? "",
+        account: e.ADDON_ACCOUNT,
+        sharedSecret: e.ADDON_SHARED_SECRET ?? "",
+        rebatePassword: e.ADDON_REBATE_PASSWORD || null,
+        environment: e.ADDON_ENVIRONMENT,
+        publicURL,
+      }
+    : null;
+  const providers = { provider: e.PAYMENT_PROVIDER, redsys, stripe, addon };
+  // Validate every configured provider before accepting traffic; never performs a request.
+  for (const provider of ["redsys", "stripe", "addon"] as const) buildGateway(provider, providers);
   return {
     syncReplicaGeneration: e.SYNC_REPLICA_GENERATION,
     payments: {
-      provider: e.PAYMENT_PROVIDER,
-      redsys,
-      bizumEnabled: e.REDSYS_BIZUM_ENABLED,
+      ...providers,
+      bizumEnabled: e.REDSYS_BIZUM_ENABLED && e.PAYMENT_PROVIDER === "redsys",
       recurringEnabled: e.REDSYS_RECURRING_ENABLED,
       tokenEncryptionKey,
     },

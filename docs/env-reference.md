@@ -158,7 +158,7 @@ Online payments are disabled by default. See [payments.md](payments.md) for work
 
 | Variable                      | Default | Purpose                                                                                  |
 | ----------------------------- | ------- | ---------------------------------------------------------------------------------------- |
-| `PAYMENT_PROVIDER`            | `none`  | `none` or `redsys`; enabling requires the complete merchant configuration.               |
+| `PAYMENT_PROVIDER`            | `none`  | `none`, `redsys`, `stripe` or `addon`: provider for new online payments. The active one requires its complete configuration; other providers with complete credentials keep refunding and settling the payments they hold. |
 | `REDSYS_ENVIRONMENT`          | `test`  | `test` or `live`; live requires an HTTPS public origin.                                  |
 | `REDSYS_MERCHANT_CODE`        | unset   | Bank-provided 9-digit FUC.                                                               |
 | `REDSYS_TERMINAL`             | unset   | Bank-provided terminal, 1–3 digits.                                                      |
@@ -166,3 +166,10 @@ Online payments are disabled by default. See [payments.md](payments.md) for work
 | `REDSYS_BIZUM_ENABLED`        | `false` | Enable only when the bank has activated Bizum on this terminal.                          |
 | `REDSYS_RECURRING_ENABLED`    | `false` | Explicitly start automatic membership billing on the API when Redsys is configured.     |
 | `PAYMENT_TOKEN_ENCRYPTION_KEY` / `_FILE` | unset | Base64 encoding of 32 random bytes, required for recurring billing. With production Compose, mount the file in the API service when using `_FILE`. |
+| `STRIPE_SECRET_KEY` / `_FILE` | unset | Secret or restricted key (`sk_`/`rk_`); `test`/`live` follows its prefix. Needs Checkout Sessions write and Refunds write. |
+| `STRIPE_WEBHOOK_SECRET` / `_FILE` | unset | `whsec_` signing secret of the endpoint `<origin>/api/payments/stripe/notify`. |
+| `ADDON_ENVIRONMENT` | `test` | `test` (sandbox HPP) or `live`; live requires an HTTPS public origin. |
+| `ADDON_MERCHANT_ID` | unset | Merchant ID issued by Addon Payments. |
+| `ADDON_ACCOUNT` | `internet` | Sub-account that receives the charges. |
+| `ADDON_SHARED_SECRET` / `_FILE` | unset | Shared secret used to sign HPP requests and verify responses. |
+| `ADDON_REBATE_PASSWORD` / `_FILE` | unset | Rebate (refund) password. Without it, Addon refunds must be made in the Addon portal and reconciled in Citame. |

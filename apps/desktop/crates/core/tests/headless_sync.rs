@@ -4834,8 +4834,8 @@ fn native_prepares_card_and_bizum_then_reopens_same_bank_order_through_the_proxy
     let device = proxy_device();
     let base = env("SOB_TEST_API_URL");
     for (method, name) in [
-        (ReceiptTender::RedsysCard, "redsys_card"),
-        (ReceiptTender::RedsysBizum, "redsys_bizum"),
+        (ReceiptTender::OnlineCard, "online_card"),
+        (ReceiptTender::OnlineBizum, "online_bizum"),
     ] {
         let receipt = device
             .transport

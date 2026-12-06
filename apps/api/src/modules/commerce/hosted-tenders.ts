@@ -1,19 +1,33 @@
 import type { AppDeps } from "../../app";
-import { RedsysGateway } from "../../payments/redsys";
+import { type PaymentGateways, paymentGateways } from "../../payments/registry";
 import type { PaymentGateway } from "../../payments/types";
 
-export function gatewayFor(deps: AppDeps) {
-  if (deps.paymentGateway !== undefined) return deps.paymentGateway;
-  return deps.config.payments.redsys ? new RedsysGateway(deps.config.payments.redsys) : null;
+const registries = new WeakMap<AppDeps, PaymentGateways>();
+/** Active gateway for new payments plus every configured provider for the ones they hold. */
+export function gatewaysFor(deps: AppDeps): PaymentGateways {
+  let registry = registries.get(deps);
+  if (!registry) {
+    registry = paymentGateways(deps.config.payments, deps.paymentGateway);
+    registries.set(deps, registry);
+  }
+  return registry;
 }
 
-export function checkoutBankTenders(deps: AppDeps, gateway: PaymentGateway | null) {
+export function gatewayFor(deps: AppDeps) {
+  return gatewaysFor(deps).active;
+}
+
+export function bizumAvailable(gateway: PaymentGateway | null) {
+  return Boolean(gateway?.supportsBizum);
+}
+
+export function checkoutBankTenders(_deps: AppDeps, gateway: PaymentGateway | null) {
   return gateway
     ? {
         bankTenders: {
           card: true,
-          bizum: deps.config.payments.bizumEnabled,
-          generation: deps.config.syncReplicaGeneration,
+          bizum: bizumAvailable(gateway),
+          generation: _deps.config.syncReplicaGeneration,
         },
       }
     : {};

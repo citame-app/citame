@@ -843,7 +843,7 @@ test("the owner can verify a full Booksy payment after the Citame receipt is ful
     ).status,
   ).toBe(200);
   const previous = await checkout();
-  const attempted = await pay(previous.id, "redsys_card", 6500);
+  const attempted = await pay(previous.id, "online_card", 6500);
   expect(attempted.status).toBe(201);
   const { payment: bankPayment } = (await attempted.json()) as {
     payment: { id: string; order: string };
@@ -1268,14 +1268,14 @@ test("builds totals from immutable appointment snapshots, not a browser total", 
 test("clients see and pay only their own orders and cannot record manual cash", async () => {
   const result = await checkout(client);
   expect((await call(other, `/me/checkouts/${result.id}`)).status).toBe(404);
-  expect((await pay(result.id, "redsys_card", 10000, crypto.randomUUID(), other)).status).toBe(404);
+  expect((await pay(result.id, "online_card", 10000, crypto.randomUUID(), other)).status).toBe(404);
   expect((await pay(result.id, "cash", 10000, crypto.randomUUID(), client)).status).toBe(403);
   expect((await call(null, "/admin/commerce/checkouts")).status).toBe(401);
   expect((await call(client, "/admin/commerce/checkouts")).status).toBe(403);
 });
 test("a hosted checkout stays unpaid until a matching signed bank notification", async () => {
   const sale = await checkout(client);
-  const response = await pay(sale.id, "redsys_card", 10000, crypto.randomUUID(), client);
+  const response = await pay(sale.id, "online_card", 10000, crypto.randomUUID(), client);
   expect(response.status).toBe(201);
   const started = (await response.json()) as {
     payment: { id: string; order: string; status: string };
@@ -1321,7 +1321,7 @@ test("a stale generation in a Desktop cookie session cannot start a bank order",
       "x-citame-generation": "obsolete",
     },
     body: JSON.stringify({
-      method: "redsys_bizum",
+      method: "online_bizum",
       amountCents: 10000,
       idempotencyKey: crypto.randomUUID(),
     }),
@@ -1336,17 +1336,17 @@ test("a stale generation in a Desktop cookie session cannot start a bank order",
 
 test("a bank decline releases the balance and pending attempts prevent a second collection", async () => {
   const sale = await checkout();
-  const started = (await (await pay(sale.id, "redsys_bizum", 10000)).json()) as {
+  const started = (await (await pay(sale.id, "online_bizum", 10000)).json()) as {
     payment: { order: string };
   };
-  expect((await pay(sale.id, "redsys_card", 10000)).status).toBe(409);
+  expect((await pay(sale.id, "online_card", 10000)).status).toBe(409);
   await notify(started.payment.order, { Ds_Response: "0190" });
   const current = checkoutSchema.parse(
     await (await call(owner, `/admin/commerce/checkouts/${sale.id}`)).json(),
   );
   expect(current).toMatchObject({ status: "open", paidCents: 0 });
   expect(current.payments[0]?.status).toBe("failed");
-  expect((await pay(sale.id, "redsys_card", 10000)).status).toBe(201);
+  expect((await pay(sale.id, "online_card", 10000)).status).toBe(201);
 });
 test("checkout and payment idempotency reject changed payloads and concurrent overspending", async () => {
   const key = crypto.randomUUID();
@@ -1366,12 +1366,12 @@ test("checkout and payment idempotency reject changed payloads and concurrent ov
     ).status,
   ).toBe(409);
   const paymentKey = crypto.randomUUID();
-  const first = await pay(a.id, "redsys_card", 10000, paymentKey);
-  const second = await pay(a.id, "redsys_card", 10000, paymentKey);
+  const first = await pay(a.id, "online_card", 10000, paymentKey);
+  const second = await pay(a.id, "online_card", 10000, paymentKey);
   expect(((await first.json()) as { payment: { id: string } }).payment.id).toBe(
     ((await second.json()) as { payment: { id: string } }).payment.id,
   );
-  expect((await pay(a.id, "redsys_card", 1000, paymentKey)).status).toBe(409);
+  expect((await pay(a.id, "online_card", 1000, paymentKey)).status).toBe(409);
 });
 test("cash sessions reconcile partial payments, movements, tips and refunds exactly once", async () => {
   expect(
@@ -1504,7 +1504,7 @@ test("currency mismatches and cross-origin browser mutations cannot create a cha
 });
 test("financial mutations are audited and duplicate callbacks do not create duplicate audit entries", async () => {
   const sale = await checkout();
-  const started = (await (await pay(sale.id, "redsys_card", 10000)).json()) as {
+  const started = (await (await pay(sale.id, "online_card", 10000)).json()) as {
     payment: { order: string };
   };
   await notify(started.payment.order);
@@ -1559,11 +1559,11 @@ test("oversized and repeated bank form fields are rejected as invalid notificati
 
 test("late successful bank notifications remain in the ledger as excess funds requiring a refund", async () => {
   const sale = await checkout();
-  const old = (await (await pay(sale.id, "redsys_card", 10000)).json()) as {
+  const old = (await (await pay(sale.id, "online_card", 10000)).json()) as {
     payment: { id: string; order: string };
   };
   await notify(old.payment.order, { Ds_Response: "0190" });
-  const current = (await (await pay(sale.id, "redsys_card", 10000)).json()) as {
+  const current = (await (await pay(sale.id, "online_card", 10000)).json()) as {
     payment: { order: string };
   };
   await notify(current.payment.order);
@@ -1582,7 +1582,7 @@ test("late successful bank notifications remain in the ledger as excess funds re
 });
 test("an abandoned bank attempt can be reconciled by an owner after checking the bank portal", async () => {
   const sale = await checkout();
-  const payment = (await (await pay(sale.id, "redsys_card", 10000)).json()) as {
+  const payment = (await (await pay(sale.id, "online_card", 10000)).json()) as {
     payment: { id: string };
   };
   const body = { outcome: "failed", reference: "Bank portal confirms no charge REF-902" };
@@ -1910,7 +1910,7 @@ test("the unpaid desk shows confirmed mixed tenders and keeps unresolved bank pa
     paymentInProgress: false,
   });
 
-  const initiated = await pay(sale.id, "redsys_card", 5000);
+  const initiated = await pay(sale.id, "online_card", 5000);
   expect(initiated.status).toBe(201);
   const { payment } = (await initiated.json()) as { payment: { id: string; order: string } };
   expect((await list()).appointments[0]?.receiptBalance).toEqual({
@@ -1985,7 +1985,7 @@ test("a provisional zero from a variable-price receipt stays in the unpaid desk"
 
 test("a refunded excess bank capture does not leave a collectible row or verification warning", async () => {
   const sale = await checkout();
-  const attempted = await pay(sale.id, "redsys_card", 10000);
+  const attempted = await pay(sale.id, "online_card", 10000);
   expect(attempted.status).toBe(201);
   const { payment } = (await attempted.json()) as { payment: { id: string; order: string } };
   await notify(payment.order, { Ds_Response: "0190" });

@@ -7,7 +7,7 @@ import {
 } from "@sob/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Button } from "~/components/ui/button";
+import { Button, buttonClasses } from "~/components/ui/button";
 import { ConfirmDialog } from "~/components/ui/dialog";
 import { TextField } from "~/components/ui/field";
 import { SelectField } from "~/components/ui/select-field";
@@ -56,7 +56,7 @@ export function CheckoutPanel({
   });
   const [amount, setAmount] = useState<string | null>(null);
   const [selectedMethod, setMethod] = useState<StartPaymentInput["method"]>(
-    mode === "client" ? "redsys_card" : "cash",
+    mode === "client" ? "online_card" : "cash",
   );
   const [giftCode, setGiftCode] = useState("");
   const [giftCodeError, setGiftCodeError] = useState(false);
@@ -75,10 +75,10 @@ export function CheckoutPanel({
         ]
       : []),
     ...(capabilities.data?.card
-      ? [{ value: "redsys_card", label: t("commerce.redsys_card") }]
+      ? [{ value: "online_card", label: t("commerce.online_card") }]
       : []),
     ...(capabilities.data?.bizum
-      ? [{ value: "redsys_bizum", label: t("commerce.redsys_bizum") }]
+      ? [{ value: "online_bizum", label: t("commerce.online_bizum") }]
       : []),
     ...(capabilities.data?.giftCards &&
     !sale.data?.externalBalance &&
@@ -152,8 +152,8 @@ export function CheckoutPanel({
       p.amountCents <= payableCents &&
       p.order &&
       !p.merchantInitiated &&
-      ((p.method === "redsys_card" && capabilities.data?.card) ||
-        (p.method === "redsys_bizum" && capabilities.data?.bizum)),
+      ((p.method === "online_card" && capabilities.data?.card) ||
+        (p.method === "online_bizum" && capabilities.data?.bizum)),
   );
   const form = bankForm?.paymentId === pendingBank?.id ? bankForm?.value : undefined;
   const refundedFor = (id: string) =>
@@ -318,15 +318,31 @@ export function CheckoutPanel({
         </div>
       )}
       {form && order.status === "open" && !review ? (
-        <form method="post" action={form.action} className="space-y-3">
-          {Object.entries(form.fields).map(([name, value]) => (
-            <input key={name} type="hidden" name={name} value={value} />
-          ))}
-          <p className="text-sm text-muted">{t("commerce.bankHelp")}</p>
-          <Button type="submit" disabled={!online}>
-            {t("commerce.bankSubmit")}
-          </Button>
-        </form>
+        form.method === "GET" ? (
+          // Stripe Checkout: a provider page link, validated against checkout.stripe.com.
+          <div className="space-y-3">
+            <p className="text-sm text-muted">{t("commerce.bankHelp")}</p>
+            {online ? (
+              <a href={form.action} rel="noopener noreferrer" className={buttonClasses()}>
+                {t("commerce.bankSubmit")}
+              </a>
+            ) : (
+              <Button type="button" disabled>
+                {t("commerce.bankSubmit")}
+              </Button>
+            )}
+          </div>
+        ) : (
+          <form method="post" action={form.action} className="space-y-3">
+            {Object.entries(form.fields).map(([name, value]) => (
+              <input key={name} type="hidden" name={name} value={value} />
+            ))}
+            <p className="text-sm text-muted">{t("commerce.bankHelp")}</p>
+            <Button type="submit" disabled={!online}>
+              {t("commerce.bankSubmit")}
+            </Button>
+          </form>
+        )
       ) : null}
       {order.status === "open" &&
         payableCents > 0 &&
@@ -407,7 +423,7 @@ export function CheckoutPanel({
                 {t(
                   method === "gift_card"
                     ? "gift.redeem"
-                    : method.startsWith("redsys_")
+                    : method.startsWith("online_")
                       ? "commerce.continue"
                       : "commerce.record",
                 )}
@@ -426,8 +442,9 @@ export function CheckoutPanel({
               <p>
                 {payment.merchantInitiated
                   ? t("passes.automaticCharge")
-                  : t(`commerce.${payment.method}`)}{" "}
-                · {money(payment.amountCents)}
+                  : t(`commerce.${payment.method}`)}
+                {payment.provider ? ` (${t(`commerce.provider.${payment.provider}`)})` : ""} ·{" "}
+                {money(payment.amountCents)}
               </p>
               <p className="text-sm text-muted">
                 {refundedFor(payment.id) >= payment.amountCents

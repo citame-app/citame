@@ -46,7 +46,8 @@ const sale = () => ({
   createdAt: "2026-03-09T12:00:00.000Z",
 });
 const reply = (data: unknown) => Response.json(data);
-const bankForm = {
+const redsysForm = {
+  method: "POST",
   action: "https://sis-t.redsys.es:25443/sis/realizarPago",
   fields: {
     Ds_MerchantParameters: "encoded",
@@ -54,6 +55,12 @@ const bankForm = {
     Ds_SignatureVersion: "HMAC_SHA512_V2",
   },
 };
+const stripeForm = {
+  method: "GET",
+  action: "https://checkout.stripe.com/c/pay/cs_test_fixture#fid",
+  fields: {},
+};
+let bankForm: typeof redsysForm | typeof stripeForm = redsysForm;
 
 beforeEach(() => {
   pricePending = false;
@@ -65,6 +72,7 @@ beforeEach(() => {
   payable = undefined;
   refunds = [];
   payments = [];
+  bankForm = redsysForm;
   globalThis.fetch = mock(async (input: string | URL | Request, init?: RequestInit) => {
     const path = new URL(String(input), "http://localhost").pathname;
     const method = init?.method ?? "GET";
@@ -92,7 +100,7 @@ beforeEach(() => {
     }
     if (path.endsWith("/capabilities"))
       return reply({
-        provider: online ? "redsys" : "none",
+        provider: online ? (bankForm === stripeForm ? "stripe" : "redsys") : "none",
         environment: online ? "test" : null,
         card: online,
         giftCards: giftAvailable,
@@ -119,7 +127,7 @@ beforeEach(() => {
       const payment = {
         id,
         status: "pending",
-        method: "redsys_card",
+        method: "online_card",
         amountCents: 2500,
         order: "1234567890",
         createdAt: "2026-03-09T12:00:00.000Z",
@@ -137,7 +145,7 @@ test("payment reconciliation shows the order and uses the server's review window
   const attempt = {
     id,
     status: "pending",
-    method: "redsys_card",
+    method: "online_card",
     amountCents: 2500,
     order: "120001000001",
     createdAt: "2026-03-09T12:00:00.000Z",
@@ -229,7 +237,7 @@ test("a hosted payment shows the bank form without claiming the order is paid", 
     ).toBeInTheDocument(),
   );
   fireEvent.click(screen.getByRole("button", { name: "Continue to payment" }));
-  const button = await screen.findByRole("button", { name: "Pay securely with Redsys" });
+  const button = await screen.findByRole("button", { name: "Continue to secure payment" });
   const form = button.closest("form");
   if (!form) throw new Error("Hosted bank form missing");
   expect(form.getAttribute("action")).toBe("https://sis-t.redsys.es:25443/sis/realizarPago");
@@ -238,13 +246,29 @@ test("a hosted payment shows the bank form without claiming the order is paid", 
   expect(screen.queryByText("Paid", { selector: "p" })).toBeNull();
   expect(screen.queryByRole("option", { name: "Cash" })).toBeNull();
 });
+test("a Stripe payment links to its hosted checkout page instead of posting a form", async () => {
+  online = true;
+  bankForm = stripeForm;
+  renderApp(<CheckoutPanel id={id} mode="client" role="client" />);
+  await screen.findByText("Haircut");
+  await waitFor(() =>
+    expect(
+      screen.getByRole("option", { name: "Card — secure online payment" }),
+    ).toBeInTheDocument(),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Continue to payment" }));
+  const link = await screen.findByRole("link", { name: "Continue to secure payment" });
+  expect(link).toHaveAttribute("href", "https://checkout.stripe.com/c/pay/cs_test_fixture#fid");
+  expect(link.closest("form")).toBeNull();
+  expect(screen.queryByText("Paid", { selector: "p" })).toBeNull();
+});
 test("a pending bank order can be continued after reopening the receipt", async () => {
   online = true;
   payments = [
     {
       id,
       status: "pending",
-      method: "redsys_bizum",
+      method: "online_bizum",
       amountCents: 2500,
       order: "1234567890",
       createdAt: "2026-03-09T12:00:00.000Z",
@@ -252,7 +276,7 @@ test("a pending bank order can be continued after reopening the receipt", async 
   ];
   renderApp(<CheckoutPanel id={id} mode="admin" role="owner" />);
   fireEvent.click(await screen.findByRole("button", { name: "Open pending bank payment" }));
-  await screen.findByRole("button", { name: "Pay securely with Redsys" });
+  await screen.findByRole("button", { name: "Continue to secure payment" });
   expect(requests.filter((request) => request.method === "POST").map(({ path }) => path)).toEqual([
     `/api/admin/commerce/checkouts/${id}/payments/${id}/continue`,
   ]);
@@ -265,7 +289,7 @@ test("a receipt opened for a particular order cannot continue a replacement", as
     {
       id,
       status: "pending",
-      method: "redsys_bizum",
+      method: "online_bizum",
       amountCents: 2500,
       order: "1234567890",
       createdAt: "2026-03-09T12:00:00.000Z",
@@ -352,7 +376,7 @@ test("only an owner is offered bank reconciliation for a stale pending attempt",
   payments = [
     {
       id,
-      method: "redsys_card",
+      method: "online_card",
       amountCents: 2500,
       status: "pending",
       order: "1234567890",

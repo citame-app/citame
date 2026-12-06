@@ -126,8 +126,8 @@ export function Transactions({
               [
                 "cash",
                 "external_card",
-                "redsys_card",
-                "redsys_bizum",
+                "online_card",
+                "online_bizum",
                 "gift_card",
                 "package",
                 "membership",

@@ -146,7 +146,8 @@ beforeAll(async () => {
     provider: "redsys",
     environment: "test",
     checkout: (i) => bank.checkout(i),
-    verify: (f, t) => bank.verify(f, t),
+    supportsBizum: false,
+    receive: (request) => bank.receive(request),
     refund: async (i) => {
       bankDispatches++;
       if (bankOutcome === "unknown") throw new Error("Lost bank response");
@@ -386,7 +387,7 @@ test("purchase refunds reserve whole unused visits and cannot refund consumed al
 test("Desktop can quote and reserve the exact unused visits and cannot submit a stale quote", async () => {
   const bought = await paid();
   await t.db.execute(
-    sql`update checkout_payment set method='redsys_card', bank_order='1234abcdefff' where id=${bought.payment.id}`,
+    sql`update checkout_payment set method='online_card', provider='redsys', bank_order='1234abcdefff' where id=${bought.payment.id}`,
   );
   const { tokens } = await obtainTokens(t.app, {
     clientId: DESKTOP_CLIENT_ID,
@@ -549,7 +550,7 @@ test("pass commission uses allocated money rather than the higher catalog face v
 test("unknown bank refunds hold unused visits, dispatch once and release only after explicit reconciliation", async () => {
   const bought = await paid();
   await t.db.execute(
-    sql`update checkout_payment set method='redsys_card', bank_order='1234abcdefff' where id=${bought.payment.id}`,
+    sql`update checkout_payment set method='online_card', provider='redsys', bank_order='1234abcdefff' where id=${bought.payment.id}`,
   );
   const r = await refund(bought.payment.id, 334);
   expect(r.status).toBe(201);
@@ -586,7 +587,7 @@ test("unknown bank refunds hold unused visits, dispatch once and release only af
 test("cancelling an unsent bank refund releases its held pass visits", async () => {
   const bought = await paid();
   await t.db.execute(
-    sql`update checkout_payment set method='redsys_card', bank_order='1234abcdefff' where id=${bought.payment.id}`,
+    sql`update checkout_payment set method='online_card', provider='redsys', bank_order='1234abcdefff' where id=${bought.payment.id}`,
   );
   const response = await refund(bought.payment.id, 334);
   expect(response.status).toBe(201);
@@ -693,7 +694,7 @@ test("pending return of an access-only membership suspends new discount quotes",
     discountBasisPoints: 2000,
   });
   await t.db.execute(
-    sql`update checkout_payment set method='redsys_card',bank_order='1234aaaaeeee' where id=${bought.payment.id}`,
+    sql`update checkout_payment set method='online_card',provider='redsys',bank_order='1234aaaaeeee' where id=${bought.payment.id}`,
   );
   expect((await refund(bought.payment.id, 1000)).status).toBe(201);
   expect((await sale()).totalCents).toBe(2000);
@@ -896,7 +897,7 @@ test("access-fee return quotes allocate excess first without exceeding a split p
     discountBasisPoints: 2000,
   });
   await t.db.execute(
-    sql`insert into checkout_payment(id,checkout_id,method,status,amount_cents,currency,idempotency_key,request_hash) values (${key()},${bought.checkout.id},'redsys_card','reconciliation',500,'EUR',${key()},'fixture-late-capture')`,
+    sql`insert into checkout_payment(id,checkout_id,method,provider,status,amount_cents,currency,idempotency_key,request_hash) values (${key()},${bought.checkout.id},'online_card','redsys','reconciliation',500,'EUR',${key()},'fixture-late-capture')`,
   );
   const response = await call(owner, "/admin/passes/refund-quote", "POST", {
     periodId: bought.period.id,

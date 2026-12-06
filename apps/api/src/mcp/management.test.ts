@@ -1090,7 +1090,7 @@ test("cash and stock mutations keep the web rules and replay keys", async () => 
   };
   const redirect = await callTool(t.app, token, "record_received_payment", {
     ...payment,
-    body: { ...payment.body, method: "redsys_card" },
+    body: { ...payment.body, method: "online_card" },
   });
   expect(redirect.isError || redirect.rpcError !== null).toBe(true);
   const paid = await callTool(t.app, token, "record_received_payment", payment);

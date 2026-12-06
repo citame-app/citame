@@ -337,7 +337,7 @@ fn bank_reconciliation_checks_eligibility_and_reloads_only_the_reviewed_receipt(
     let mut checkout = json!({
         "id": id, "currency": "EUR", "status": "open", "canRefund": true,
         "totalCents": 2200, "discountCents": 0, "paidCents": 0, "balanceCents": 2200,
-        "payments": [{"id": payment, "method": "redsys_card", "status": "pending",
+        "payments": [{"id": payment, "method": "online_card", "status": "pending",
             "amountCents": 2200, "order": "123412345678",
             "reconcileAfter": (chrono::Utc::now() - chrono::Duration::minutes(1)).to_rfc3339()}]
     });
@@ -409,7 +409,7 @@ fn bank_refund_reservation_dispatch_and_reconciliation_load_the_server_state() {
         "id": id, "currency": "EUR", "status": "paid", "canRefund": true,
         "canDispatchBankRefunds": true, "totalCents": 2200, "discountCents": 0,
         "paidCents": 2200, "balanceCents": 0, "payments": [{
-            "id": payment, "method": "redsys_bizum", "status": "succeeded",
+            "id": payment, "method": "online_bizum", "status": "succeeded",
             "amountCents": 2200, "order": "123412345678"
         }]
     });
@@ -486,7 +486,7 @@ fn an_unsent_refund_can_be_cancelled_without_a_gateway_and_releases_its_balance(
         "id": id, "currency": "EUR", "status": "paid", "canRefund": true,
         "canDispatchBankRefunds": false, "totalCents": 2200, "discountCents": 0,
         "paidCents": 2200, "balanceCents": 0, "payments": [{
-            "id": payment, "method": "redsys_card", "status": "succeeded",
+            "id": payment, "method": "online_card", "status": "succeeded",
             "amountCents": 2200, "order": "123412345678"
         }],
         "refunds": [{
@@ -625,7 +625,7 @@ fn a_lost_bank_reservation_response_can_be_replayed_from_a_reopened_replica() {
     let mut data = json!({
         "id": id, "currency":"EUR", "status":"paid", "canRefund":true, "refundReviewGeneration":"live",
         "totalCents":1800, "paidCents":1800, "discountCents":0, "balanceCents":0,
-        "payments":[{"id":payment, "method":"redsys_card", "status":"succeeded",
+        "payments":[{"id":payment, "method":"online_card", "status":"succeeded",
             "amountCents":1800, "order":"123412345678"}],
     });
     let initial = serde_json::from_value(data.clone()).unwrap();
@@ -990,12 +990,12 @@ fn checkout_retries_the_same_bank_reservation_and_leaves_it_unpaid() {
         "bankTenders": { "card": true, "bizum": true, "generation": "reviewed" },
     });
     let open: AppointmentCheckout = serde_json::from_value(receipt.clone()).unwrap();
-    let tender = ReceiptTender::RedsysBizum;
+    let tender = ReceiptTender::OnlineBizum;
     assert!(PaymentAttempt::for_bank(tender, 2500, &open, "restored").is_none());
     let attempt = PaymentAttempt::for_bank(tender, 2500, &open, "reviewed").unwrap();
 
     let started = json!({
-        "id": payment, "method": "redsys_bizum", "amountCents": 2500,
+        "id": payment, "method": "online_bizum", "amountCents": 2500,
         "status": "pending", "order": "1234abcd5678",
     });
     receipt["payments"] = json!([started.clone()]);
@@ -1004,7 +1004,7 @@ fn checkout_retries_the_same_bank_reservation_and_leaves_it_unpaid() {
     let replacement = Uuid::now_v7();
     let mut refreshed = receipt.clone();
     refreshed["payments"] = json!([settled.clone(), {
-        "id": replacement, "method": "redsys_card", "amountCents": 1200,
+        "id": replacement, "method": "online_card", "amountCents": 1200,
         "status": "pending", "order": "4321dcba8765",
     }]);
     let (base, seen) = serve(vec![

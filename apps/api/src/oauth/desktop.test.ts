@@ -727,7 +727,7 @@ async function assertHostedReceiptPayment(receiptId: string, cookie: string, acc
     t.app,
     `${path}/payments`,
     "POST",
-    { method: "redsys_bizum", amountCents: 1200, idempotencyKey: crypto.randomUUID() },
+    { method: "online_bizum", amountCents: 1200, idempotencyKey: crypto.randomUUID() },
     cookie,
   );
   expect(response.status).toBe(201);
@@ -803,7 +803,7 @@ test("desktop reconciliation is scoped, waits for the bank and updates the share
     `${path}/payments`,
     "POST",
     {
-      method: "redsys_card",
+      method: "online_card",
       amountCents: 1800,
       idempotencyKey: crypto.randomUUID(),
     },

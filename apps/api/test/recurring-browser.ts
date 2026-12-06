@@ -123,7 +123,8 @@ const gateway: PaymentGateway = {
   environment: "test",
   supportsRecurring: true,
   checkout: (input) => bank.checkout(input),
-  verify: (fields, type) => bank.verify(fields, type),
+  supportsBizum: false,
+  receive: (request) => bank.receive(request),
   refund: async (input) => ({
     ...input,
     currency: "EUR",

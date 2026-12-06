@@ -31,8 +31,8 @@ import { requirePermission } from "../../auth/policy";
 import { ownsClient, type Principal } from "../../auth/principal";
 import { clientIdentityIds, lockClientRoot } from "../../client-identity";
 import { DomainError } from "../../errors";
-import type { BankNotification } from "../../payments/redsys";
 import type { PaymentGateway, RecurringPaymentSettings } from "../../payments/types";
+import { type BankNotification, isPaymentProvider } from "../../payments/types";
 import { lockScheduling, type Tx } from "../../tx";
 import { accrueCommissions } from "../accounting/service";
 import {
@@ -140,12 +140,12 @@ export async function saleRow(db: Connection, id: string, principal: Principal, 
   return row;
 }
 
+/** Card or Bizum taken by an online provider (Redsys, Stripe, Addon Payments...). */
+export const isOnlineMethod = (method: string): method is "online_card" | "online_bizum" =>
+  method === "online_card" || method === "online_bizum";
+
 function bankPaymentReconcileAfter(payment: typeof checkoutPayment.$inferSelect) {
-  if (
-    payment.status === "pending" &&
-    payment.bankOrder &&
-    (payment.method === "redsys_card" || payment.method === "redsys_bizum")
-  )
+  if (payment.status === "pending" && payment.bankOrder && isOnlineMethod(payment.method))
     return new Date(payment.updatedAt.getTime() + 60_000);
 }
 
@@ -267,6 +267,7 @@ async function snapshot(
       status: payment.status,
       amountCents: payment.amountCents,
       order: payment.bankOrder,
+      provider: isPaymentProvider(payment.provider) ? payment.provider : null,
       createdAt: payment.createdAt.toISOString(),
       updatedAt: payment.updatedAt.toISOString(),
       reconcileAfter: bankPaymentReconcileAfter(payment)?.toISOString(),
@@ -839,13 +840,13 @@ export async function startPayment(
 ) {
   if (
     principal.role === "client" &&
-    !["redsys_card", "redsys_bizum", "gift_card", "package", "membership"].includes(input.method)
+    !["online_card", "online_bizum", "gift_card", "package", "membership"].includes(input.method)
   )
     throw new DomainError("forbidden", "Clients cannot record manual payments");
-  const bank = input.method === "redsys_card" || input.method === "redsys_bizum";
-  if (bank && (!gateway || (input.method === "redsys_bizum" && !bizumEnabled)))
+  const bank = isOnlineMethod(input.method);
+  if (bank && (!gateway || (input.method === "online_bizum" && !bizumEnabled)))
     throw new DomainError("payment_unavailable", "This online payment method is not configured");
-  return db.transaction(async (tx) =>
+  const started = await db.transaction(async (tx) =>
     startPaymentInTransaction(tx, await saleRow(tx, id, principal, true), input, principal, {
       now,
       gateway,
@@ -853,6 +854,8 @@ export async function startPayment(
       recurring,
     }),
   );
+  // Providers such as Stripe create the hosted page over the network: never inside a lock.
+  return { payment: started.payment, form: await hostedForm(started.hosted, gateway) };
 }
 
 export async function lockVisitPaymentPrerequisites(
@@ -887,7 +890,7 @@ export async function startPaymentInTransaction(
   },
 ) {
   const id = sale.id;
-  const bank = input.method === "redsys_card" || input.method === "redsys_bizum";
+  const bank = isOnlineMethod(input.method);
   const requestHash = idemHash(input);
   const [previous] = await tx
     .select()
@@ -905,7 +908,7 @@ export async function startPaymentInTransaction(
     const view = await snapshot(tx, sale);
     if (
       view.externalBalance &&
-      (!["cash", "external_card", "redsys_card", "redsys_bizum"].includes(input.method) ||
+      (!["cash", "external_card", "online_card", "online_bizum"].includes(input.method) ||
         view.totalCents !== view.externalBalance.dueInCitameCents)
     )
       throw new DomainError("invalid_state", "Collect only the verified Booksy balance in money");
@@ -933,7 +936,7 @@ export async function startPaymentInTransaction(
       );
     const mandateRequested = Boolean(
       recurring &&
-        input.method === "redsys_card" &&
+        input.method === "online_card" &&
         (await needsCardMandate(tx, sale, input.amountCents, principal)),
     );
     for (let attempt = 0; attempt < 3; attempt++) {
@@ -948,6 +951,7 @@ export async function startPaymentInTransaction(
           amountCents: input.amountCents,
           status: bank ? "pending" : "succeeded",
           bankOrder: order,
+          provider: bank ? (gateway?.provider ?? null) : null,
           idempotencyKey: input.idempotencyKey,
           requestHash,
           createdBy: principal.userId,
@@ -990,8 +994,8 @@ export async function startPaymentInTransaction(
     });
   }
   if (!payment) throw new Error("Missing payment after transaction");
-  const form = hostedForm(payment, gateway, bizumEnabled);
-  if (previous && form) await assertHostedBalance(tx, sale, payment, now);
+  const hosted = hostedRequest(payment, gateway, bizumEnabled);
+  if (previous && hosted) await assertHostedBalance(tx, sale, payment, now);
   return {
     payment: {
       id: payment.id,
@@ -1000,30 +1004,40 @@ export async function startPaymentInTransaction(
       method: payment.method,
       status: payment.status,
     },
-    form,
+    hosted,
   };
 }
-function hostedForm(
+type HostedRequest = Parameters<PaymentGateway["checkout"]>[0];
+/** Card/Bizum page the customer can still open: same provider that holds the order. */
+function hostedRequest(
   payment: typeof checkoutPayment.$inferSelect,
   gateway: PaymentGateway | null,
   bizumEnabled: boolean,
-) {
+): HostedRequest | null {
   if (
     !gateway ||
     payment.merchantInitiated ||
     !payment.bankOrder ||
     payment.status !== "pending" ||
-    (payment.method !== "redsys_card" && !(payment.method === "redsys_bizum" && bizumEnabled))
+    (payment.provider ?? "redsys") !== gateway.provider ||
+    (payment.method !== "online_card" && !(payment.method === "online_bizum" && bizumEnabled))
   )
     return null;
-
-  return gateway.checkout({
+  return {
     order: payment.bankOrder,
     amountCents: payment.amountCents,
     currency: payment.currency,
-    method: payment.method === "redsys_bizum" ? "bizum" : "card",
+    method: payment.method === "online_bizum" ? "bizum" : "card",
     createMandate: payment.mandateRequested,
-  });
+  };
+}
+async function hostedForm(request: HostedRequest | null, gateway: PaymentGateway | null) {
+  if (!request || !gateway) return null;
+  try {
+    return await gateway.checkout(request);
+  } catch {
+    throw new DomainError("payment_unavailable", "The payment provider could not open the payment");
+  }
 }
 
 async function assertHostedBalance(
@@ -1059,7 +1073,7 @@ export async function receiptHasHostedOrder(db: Database, receipt: string, payme
         eq(checkoutPayment.checkoutId, receipt),
         eq(checkoutPayment.id, paymentId),
         eq(checkoutPayment.merchantInitiated, false),
-        inArray(checkoutPayment.method, ["redsys_card", "redsys_bizum"]),
+        inArray(checkoutPayment.method, ["online_card", "online_bizum"]),
       ),
     );
   return Boolean(payment);
@@ -1074,7 +1088,7 @@ export async function resumeHostedPayment(
   bizumEnabled: boolean,
   now: Date,
 ) {
-  return db.transaction(
+  const request = await db.transaction(
     async (tx) => {
       const sale = await saleRow(tx, checkoutId, principal);
       const [payment] = await tx
@@ -1082,23 +1096,26 @@ export async function resumeHostedPayment(
         .from(checkoutPayment)
         .where(and(eq(checkoutPayment.checkoutId, checkoutId), eq(checkoutPayment.id, paymentId)));
       if (!payment) throw new DomainError("not_found", "Payment not found");
-      const form = hostedForm(payment, gateway, bizumEnabled);
-      if (!form) throw new DomainError("invalid_state", "This payment can no longer be continued");
+      const hosted = hostedRequest(payment, gateway, bizumEnabled);
+      if (!hosted)
+        throw new DomainError("invalid_state", "This payment can no longer be continued");
       await assertHostedBalance(tx, sale, payment, now);
-      return form;
+      return hosted;
     },
     { isolationLevel: "repeatable read", accessMode: "read only" },
   );
+  return hostedForm(request, gateway);
 }
 
+/** `bank` comes from `gateway.receive`, which has already checked the provider signature. */
 export async function receiveBankNotification(
   db: Database,
-  gateway: PaymentGateway,
-  fields: Record<string, unknown>,
+  provider: PaymentGateway["provider"],
+  bank: BankNotification,
   recurring: RecurringPaymentSettings | null = null,
   now = new Date(),
 ) {
-  return settleVerifiedBankPayment(db, gateway.verify(fields), recurring, now);
+  return settleVerifiedBankPayment(db, bank, recurring, now, provider);
 }
 /** Trusted adapter boundary; bank authenticity is checked before this function is called. */
 export async function settleVerifiedBankPayment(
@@ -1106,13 +1123,16 @@ export async function settleVerifiedBankPayment(
   bank: BankNotification,
   recurring: RecurringPaymentSettings | null = null,
   now = new Date(),
+  provider: PaymentGateway["provider"] = "redsys",
 ) {
   return db.transaction(async (tx) => {
     const [found] = await tx
       .select()
       .from(checkoutPayment)
       .where(eq(checkoutPayment.bankOrder, bank.order));
-    if (!found) throw new DomainError("validation_error", "Unknown bank order");
+    // One provider's signature never settles an order another provider holds.
+    if (!found || (found.provider ?? "redsys") !== provider)
+      throw new DomainError("validation_error", "Unknown bank order");
     const sale = await lockReceipt(tx, found.checkoutId);
     const [payment] = await tx
       .select()
@@ -1122,7 +1142,7 @@ export async function settleVerifiedBankPayment(
     if (
       !sale ||
       !payment ||
-      payment.amountCents !== bank.amountCents ||
+      (bank.amountCents !== null && payment.amountCents !== bank.amountCents) ||
       payment.currency !== bank.currency
     )
       throw new DomainError("validation_error", "Bank amount or currency mismatch");
@@ -1135,13 +1155,18 @@ export async function settleVerifiedBankPayment(
     const closedProtection = await closeExpiredProtection(tx, sale, now);
     const view = await snapshot(tx, sale);
     const status = bank.success
-      ? closedProtection || sale.status === "void" || bank.amountCents > view.balanceCents
+      ? closedProtection || sale.status === "void" || payment.amountCents > view.balanceCents
         ? "reconciliation"
         : "succeeded"
       : "failed";
     await tx
       .update(checkoutPayment)
-      .set({ status, bankResponse: bank.responseCode, authorizationCode: bank.authorizationCode })
+      .set({
+        status,
+        bankResponse: bank.responseCode,
+        authorizationCode: bank.authorizationCode,
+        ...(bank.providerReference ? { providerReference: bank.providerReference } : {}),
+      })
       .where(eq(checkoutPayment.id, payment.id));
     await refreshStatus(tx, sale.id, now);
     if (status === "succeeded" && bank.mandate && recurring)
@@ -1151,7 +1176,12 @@ export async function settleVerifiedBankPayment(
       action: "commerce.payment_settled",
       entity: "checkout_payment",
       entityId: payment.id,
-      metadata: { status, responseCode: bank.responseCode, amountCents: bank.amountCents },
+      metadata: {
+        status,
+        provider,
+        responseCode: bank.responseCode,
+        amountCents: payment.amountCents,
+      },
     });
   });
 }
@@ -1190,7 +1220,7 @@ export async function manualRefund(
       .where(eq(checkoutPayment.id, paymentId))
       .for("update");
     if (!payment) throw new DomainError("not_found", "Payment not found");
-    const bank = payment.method === "redsys_card" || payment.method === "redsys_bizum";
+    const bank = isOnlineMethod(payment.method);
     if (input.review && (input.review.checkoutId !== payment.checkoutId || !bank))
       throw new DomainError(
         "invalid_state",
@@ -1492,16 +1522,18 @@ export async function executeRefund(
   db: Database,
   id: string,
   principal: Principal,
-  gateway: PaymentGateway | null,
+  gatewayFor: (provider: string) => PaymentGateway | null,
 ) {
   requireOperator(principal, true);
-  if (!gateway) throw new DomainError("payment_unavailable", "Online refunds are not configured");
   const work = await db.transaction(async (tx) => {
     const { payment, refund } = await lockAuthorizedRefund(tx, id, principal);
     if (refund.cancelledAt) throw new DomainError("invalid_state", "The refund was cancelled");
     if (refund.status !== "requested") return { refund, payment, dispatch: false };
     if (!payment.bankOrder || !["succeeded", "reconciliation"].includes(payment.status))
       throw new DomainError("invalid_state", "Only bank captures can be dispatched for refund");
+    // The refund goes back through the provider that captured the money.
+    if (!gatewayFor(payment.provider ?? "redsys"))
+      throw new DomainError("payment_unavailable", "Online refunds are not configured");
     const [dispatched] = await tx
       .update(checkoutRefund)
       .set({ status: "dispatched" })
@@ -1520,11 +1552,15 @@ export async function executeRefund(
   if (!work.dispatch) return work.refund;
   let status: "succeeded" | "failed" | "reconciliation" = "reconciliation";
   try {
+    const gateway = gatewayFor(work.payment.provider ?? "redsys");
+    if (!gateway) throw new Error("Provider removed after reservation");
     const result = await gateway.refund({
       order: work.payment.bankOrder ?? "",
       amountCents: work.refund.amountCents,
       currency: work.payment.currency,
       refundId: id,
+      providerReference: work.payment.providerReference,
+      authorizationCode: work.payment.authorizationCode,
     });
     status = result.success ? "succeeded" : "failed";
   } catch {

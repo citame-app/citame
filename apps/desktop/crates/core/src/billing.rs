@@ -445,8 +445,8 @@ impl AppointmentCheckout {
 
     pub(crate) fn contains_bank_payment(&self, id: Uuid, attempt: &PaymentAttempt) -> bool {
         let method = match attempt.method {
-            ReceiptTender::RedsysCard => "redsys_card",
-            ReceiptTender::RedsysBizum => "redsys_bizum",
+            ReceiptTender::OnlineCard => "online_card",
+            ReceiptTender::OnlineBizum => "online_bizum",
             _ => return false,
         };
         self.payments.iter().any(|payment| {
@@ -471,8 +471,8 @@ impl AppointmentCheckout {
         }
         self.payments.iter().find_map(|payment| {
             let method = match payment.method.as_deref()? {
-                "redsys_card" => ReceiptTender::RedsysCard,
-                "redsys_bizum" => ReceiptTender::RedsysBizum,
+                "online_card" => ReceiptTender::OnlineCard,
+                "online_bizum" => ReceiptTender::OnlineBizum,
                 _ => return None,
             };
             if payment.status != "pending"
@@ -490,8 +490,8 @@ impl AppointmentCheckout {
     pub fn bank_generation(&self, tender: ReceiptTender) -> Option<&str> {
         let capability = self.bank_tenders.as_ref()?;
         let enabled = match tender {
-            ReceiptTender::RedsysCard => capability.card,
-            ReceiptTender::RedsysBizum => capability.bizum,
+            ReceiptTender::OnlineCard => capability.card,
+            ReceiptTender::OnlineBizum => capability.bizum,
             _ => false,
         };
         enabled.then_some(capability.generation.as_str())
@@ -696,8 +696,8 @@ pub enum BankPaymentMethod {
 impl BankPaymentMethod {
     fn from_api(method: &str) -> Option<Self> {
         match method {
-            "redsys_card" => Some(Self::Card),
-            "redsys_bizum" => Some(Self::Bizum),
+            "online_card" => Some(Self::Card),
+            "online_bizum" => Some(Self::Bizum),
             _ => None,
         }
     }
@@ -942,8 +942,8 @@ struct BankTenders {
 pub enum ReceiptTender {
     Cash,
     ExternalCard,
-    RedsysCard,
-    RedsysBizum,
+    OnlineCard,
+    OnlineBizum,
     GiftCard,
     Package,
     Membership,
@@ -951,7 +951,7 @@ pub enum ReceiptTender {
 
 impl ReceiptTender {
     pub fn is_bank(self) -> bool {
-        matches!(self, Self::RedsysCard | Self::RedsysBizum)
+        matches!(self, Self::OnlineCard | Self::OnlineBizum)
     }
 }
 

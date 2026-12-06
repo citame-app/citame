@@ -16,7 +16,7 @@ import { requirePermission } from "../../auth/policy";
 import type { AppEnv } from "../../auth/principal";
 import { parseOrThrow, readJson } from "../../http";
 import { recurringSettings } from "../../payments/recurring-settings";
-import { RedsysGateway } from "../../payments/redsys";
+import { gatewayFor } from "../commerce/hosted-tenders";
 import { createPlan, listPlans, updatePlan } from "./catalog";
 import {
   authorizePass,
@@ -63,12 +63,7 @@ export function planAdminRoutes(deps: AppDeps) {
     );
 }
 export function passRoutes(deps: AppDeps) {
-  const gateway =
-    deps.paymentGateway === undefined
-      ? deps.config.payments.redsys
-        ? new RedsysGateway(deps.config.payments.redsys)
-        : null
-      : deps.paymentGateway;
+  const gateway = gatewayFor(deps);
   const automaticAvailable = Boolean(recurringSettings(deps.config, gateway));
   return new Hono<AppEnv>()
     .use("*", async (c, next) => {

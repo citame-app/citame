@@ -43,8 +43,8 @@ export const refundStatus = pgEnum("refund_status", [
 export const paymentMethod = pgEnum("payment_method", [
   "cash",
   "external_card",
-  "redsys_card",
-  "redsys_bizum",
+  "online_card",
+  "online_bizum",
   "gift_card",
   "package",
   "membership",
@@ -191,6 +191,10 @@ export const checkoutPayment = pgTable(
     merchantInitiated: boolean().notNull().default(false),
     recurringMandateId: uuid().references(() => passMandate.id),
     bankOrder: text().unique(),
+    /** Online provider holding `bankOrder` (redsys, stripe, addon); null for manual tenders. */
+    provider: text(),
+    /** Provider id of the capture used for refunds (Stripe intent, Addon PASREF). */
+    providerReference: text(),
     bankResponse: text(),
     authorizationCode: text(),
     idempotencyKey: text().notNull(),
@@ -207,6 +211,10 @@ export const checkoutPayment = pgTable(
     check(
       "checkout_payment_money_valid",
       sql`${t.amountCents} between 1 and 999999999 and ${t.currency} = 'EUR'`,
+    ),
+    check(
+      "checkout_payment_provider_valid",
+      sql`(${t.method} in ('online_card', 'online_bizum')) = (${t.provider} is not null) and (${t.provider} is null or ${t.provider} ~ '^[a-z][a-z0-9_]{1,31}$') and (${t.providerReference} is null or length(${t.providerReference}) between 1 and 255)`,
     ),
   ],
 );

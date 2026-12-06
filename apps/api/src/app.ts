@@ -29,7 +29,7 @@ import {
 import {
   commerceAdminRoutes,
   commerceClientRoutes,
-  redsysNotificationRoutes,
+  paymentNotificationRoutes,
 } from "./modules/commerce/routes";
 import { giftCardRoutes, publicGiftOfferRoutes } from "./modules/gift-cards/routes";
 import { inventoryRoutes } from "./modules/inventory/routes";
@@ -274,7 +274,7 @@ export function createApp(input: AppDeps): App {
     app.use(`${prefix}/*`, sameOrigin);
   }
 
-  app.route("/payments", redsysNotificationRoutes(deps));
+  app.route("/payments", paymentNotificationRoutes(deps));
 
   // Moderate limit for everything else, strict one for credential endpoints (brute force).
   // The global limiter fails open (a Valkey outage must not take public browsing down); the
