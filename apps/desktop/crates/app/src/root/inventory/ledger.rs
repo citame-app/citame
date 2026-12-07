@@ -342,14 +342,10 @@ impl Root {
                                 .into_iter()
                                 .enumerate()
                                 .map(|(index, (kind, label))| {
-                                    self.button(
+                                    self.chip(
                                         SharedString::from(format!("ledger-filter-{index}")),
                                         self.t(label),
-                                        if kind == panel.query.kind {
-                                            Kind::Primary
-                                        } else {
-                                            Kind::Ghost
-                                        },
+                                        kind == panel.query.kind,
                                         cx.listener(move |root, _, _, cx| {
                                             root.filter_inventory_ledger(kind, warehouse, cx)
                                         }),
@@ -379,14 +375,10 @@ impl Root {
                         .gap_2()
                         .children(options.into_iter().enumerate().map(
                             |(index, (filter, name))| {
-                                self.button(
+                                self.chip(
                                     ("ledger-warehouse-filter", index),
                                     name,
-                                    if filter == warehouse {
-                                        Kind::Primary
-                                    } else {
-                                        Kind::Ghost
-                                    },
+                                    filter == warehouse,
                                     cx.listener(move |root, _, _, cx| {
                                         root.filter_inventory_ledger(kind, filter, cx)
                                     }),

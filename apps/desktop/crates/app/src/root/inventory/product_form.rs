@@ -834,14 +834,10 @@ impl Root {
                             .chain(entries.map(|row| (Some(row.id), row.name.clone())))
                             .enumerate()
                             .map(|(index, (id, label))| {
-                                self.button(
+                                self.chip(
                                     ("product-classification-choice", field * 10000 + index),
                                     label,
-                                    if selected == id {
-                                        Kind::Primary
-                                    } else {
-                                        Kind::Ghost
-                                    },
+                                    selected == id,
                                     cx.listener(move |root, _, _, cx| {
                                         root.edit_product_form(cx, |form, _| {
                                             let assignment =
@@ -1026,35 +1022,27 @@ impl Root {
                 .flex()
                 .flex_wrap()
                 .gap_2()
-                .child(self.button(
+                .child(self.chip(
                     "product-toggle-sale",
                     self.t(if form.resellable {
                         Key::InventoryRetail
                     } else {
                         Key::InventoryInternal
                     }),
-                    if form.resellable {
-                        Kind::Primary
-                    } else {
-                        Kind::Ghost
-                    },
+                    form.resellable,
                     cx.listener(|root, _, _, cx| {
                         root.edit_product_form(cx, |form, _| form.resellable = !form.resellable)
                     }),
                 ))
                 .when(form.baseline.is_some(), |row| {
-                    row.child(self.button(
+                    row.child(self.chip(
                         "product-toggle-active",
                         self.t(if form.active {
                             Key::InventoryActive
                         } else {
                             Key::InventoryArchivedProduct
                         }),
-                        if form.active {
-                            Kind::Primary
-                        } else {
-                            Kind::Ghost
-                        },
+                        form.active,
                         cx.listener(|root, _, _, cx| {
                             root.edit_product_form(cx, |form, _| form.active = !form.active)
                         }),

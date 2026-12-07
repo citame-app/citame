@@ -903,14 +903,10 @@ impl Root {
                 .when(!can_edit, |row| row.child(preference))
                 .when(can_edit, |row| {
                     row.child(
-                        self.button(
+                        self.chip(
                             "toggle-service-preference",
                             preference,
-                            if draft.requested {
-                                Kind::Primary
-                            } else {
-                                Kind::Ghost
-                            },
+                            draft.requested,
                             cx.listener(move |this, _, _, cx| {
                                 if let Some(draft) = this.draft()
                                     && draft.pending.is_none()

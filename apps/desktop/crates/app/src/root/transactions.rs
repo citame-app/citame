@@ -401,7 +401,7 @@ impl Root {
                     .flex_wrap()
                     .gap_1()
                     .children(items.iter().enumerate().map(|(i, &(value, label))| {
-                        self.button(
+                        self.chip(
                             (
                                 if status {
                                     "sales-status"
@@ -411,11 +411,7 @@ impl Root {
                                 i,
                             ),
                             self.t(label),
-                            if selected == value {
-                                Kind::Primary
-                            } else {
-                                Kind::Ghost
-                            },
+                            selected == value,
                             cx.listener(move |root, _, _, cx| {
                                 if let Some(history) = root.overlay.sales_history_mut() {
                                     if status {
@@ -466,14 +462,10 @@ impl Root {
                     CheckoutHistoryGroup::Day => "sales-days",
                     CheckoutHistoryGroup::Month => "sales-months",
                 };
-                self.button(
+                self.chip(
                     id,
                     self.t(key),
-                    if history.group == group {
-                        Kind::Primary
-                    } else {
-                        Kind::Ghost
-                    },
+                    history.group == group,
                     cx.listener(move |root, _, _, cx| {
                         let Some(history) = root.overlay.sales_history_mut() else {
                             return;

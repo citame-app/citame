@@ -8,6 +8,7 @@ mod profile_lock;
 mod root;
 mod services;
 mod theme;
+mod ui;
 
 use std::{fs::File, sync::OnceLock};
 
@@ -132,65 +133,67 @@ fn main() {
     let application = linux_window::open_application();
     #[cfg(not(target_os = "linux"))]
     let application = gpui_kit::platform::application();
-    application.run(move |cx: &mut App| {
-        install_menus(config.locale, cx);
-        if let Err(error) = cx.text_system().add_fonts(theme::fonts()) {
-            eprintln!("could not load the theme fonts: {error}");
-        }
-        let bounds = Bounds::centered(None, size(px(1280.), px(800.)), cx);
-        let title = t(config.locale, Key::AppTitle);
-        // The front desk keeps Citame as its main window: on a Mac it opens zoomed to the screen.
-        let window_bounds = if cfg!(target_os = "macos") {
-            WindowBounds::Maximized(bounds)
-        } else {
-            WindowBounds::Windowed(bounds)
-        };
-        let opened = cx.open_window(
-            WindowOptions {
-                app_id: Some("app.citame.desktop".into()),
-                window_bounds: Some(window_bounds),
-                window_min_size: Some(size(px(960.), px(640.))),
-                #[cfg(target_os = "linux")]
-                window_decorations: Some(linux_window::requested_decorations()),
-                titlebar: Some(TitlebarOptions {
-                    title: Some(title.into()),
-                    ..Default::default()
-                }),
-                ..Default::default()
-            },
-            move |window, cx| {
-                let root = cx.new(|cx| root::Root::new(config, window, cx));
-                if report_startup {
-                    window.on_next_frame(move |_, _| {
-                        eprintln!(
-                            "citame startup first frame callback: {} ms",
-                            startup.elapsed().as_millis()
-                        );
-                    });
-                }
-                root
-            },
-        );
-        if let Err(error) = opened {
-            #[cfg(target_os = "linux")]
-            linux_window::retry_on_wayland();
-            panic!("open the main window: {error:#}");
-        }
-        cx.on_window_closed(|cx, _| {
-            if cx.windows().is_empty() {
-                // The X11 close callback still holds the platform client borrow.
-                // Quit on the next foreground turn after the callback releases it.
-                cx.spawn(async |cx| {
-                    cx.update(|cx| {
-                        if cx.windows().is_empty() {
-                            cx.quit();
-                        }
-                    });
-                })
-                .detach();
+    application
+        .with_assets(ui::Assets)
+        .run(move |cx: &mut App| {
+            install_menus(config.locale, cx);
+            if let Err(error) = cx.text_system().add_fonts(theme::fonts()) {
+                eprintln!("could not load the theme fonts: {error}");
             }
-        })
-        .detach();
-        cx.activate(true);
-    });
+            let bounds = Bounds::centered(None, size(px(1280.), px(800.)), cx);
+            let title = t(config.locale, Key::AppTitle);
+            // The front desk keeps Citame as its main window: on a Mac it opens zoomed to the screen.
+            let window_bounds = if cfg!(target_os = "macos") {
+                WindowBounds::Maximized(bounds)
+            } else {
+                WindowBounds::Windowed(bounds)
+            };
+            let opened = cx.open_window(
+                WindowOptions {
+                    app_id: Some("app.citame.desktop".into()),
+                    window_bounds: Some(window_bounds),
+                    window_min_size: Some(size(px(960.), px(640.))),
+                    #[cfg(target_os = "linux")]
+                    window_decorations: Some(linux_window::requested_decorations()),
+                    titlebar: Some(TitlebarOptions {
+                        title: Some(title.into()),
+                        ..Default::default()
+                    }),
+                    ..Default::default()
+                },
+                move |window, cx| {
+                    let root = cx.new(|cx| root::Root::new(config, window, cx));
+                    if report_startup {
+                        window.on_next_frame(move |_, _| {
+                            eprintln!(
+                                "citame startup first frame callback: {} ms",
+                                startup.elapsed().as_millis()
+                            );
+                        });
+                    }
+                    root
+                },
+            );
+            if let Err(error) = opened {
+                #[cfg(target_os = "linux")]
+                linux_window::retry_on_wayland();
+                panic!("open the main window: {error:#}");
+            }
+            cx.on_window_closed(|cx, _| {
+                if cx.windows().is_empty() {
+                    // The X11 close callback still holds the platform client borrow.
+                    // Quit on the next foreground turn after the callback releases it.
+                    cx.spawn(async |cx| {
+                        cx.update(|cx| {
+                            if cx.windows().is_empty() {
+                                cx.quit();
+                            }
+                        });
+                    })
+                    .detach();
+                }
+            })
+            .detach();
+            cx.activate(true);
+        });
 }

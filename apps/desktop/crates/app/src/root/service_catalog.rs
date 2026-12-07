@@ -1192,14 +1192,10 @@ impl Root {
                             .flex_wrap()
                             .gap_2()
                             .children(CatalogPrice::ALL.map(|price| {
-                                self.button(
+                                self.chip(
                                     ("catalog-price", price as usize),
                                     self.t(price_label(price)),
-                                    if price == editor.price_type {
-                                        Kind::Primary
-                                    } else {
-                                        Kind::Ghost
-                                    },
+                                    price == editor.price_type,
                                     cx.listener(move |root, _, _, cx| {
                                         if let Overlay::ServiceCatalog(desk) = &mut root.overlay
                                             && !desk.denied
@@ -1404,10 +1400,10 @@ impl Root {
                         if !selectable || !(active || assigned || before) {
                             return div().p_2().text_sm().child(label).into_any_element();
                         }
-                        self.button(
+                        self.chip(
                             SharedString::from(format!("configure-service-staff-{id}")),
                             label,
-                            if assigned { Kind::Primary } else { Kind::Ghost },
+                            assigned,
                             cx.listener(move |root, _, _, cx| {
                                 if let Overlay::ServiceCatalog(desk) = &mut root.overlay
                                     && !desk.denied

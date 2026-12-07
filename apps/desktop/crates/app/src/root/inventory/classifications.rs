@@ -675,14 +675,10 @@ impl Root {
                     body.child(self.label(Key::InventoryClassificationParent))
                         .child(div().flex().flex_wrap().gap_2().children(
                             parent_options.enumerate().map(|(index, (id, label))| {
-                                self.button(
+                                self.chip(
                                     ("classification-parent", index),
                                     label,
-                                    if id == draft.entry.parent_id {
-                                        Kind::Primary
-                                    } else {
-                                        Kind::Ghost
-                                    },
+                                    id == draft.entry.parent_id,
                                     cx.listener(move |root, _, _, cx| {
                                         if let Some(draft) = root
                                             .classifications_panel()

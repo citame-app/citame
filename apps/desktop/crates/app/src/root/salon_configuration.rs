@@ -625,14 +625,10 @@ impl Root {
                             (true, Key::BusinessProfileTitle),
                         ]
                         .map(|(show_profile, label)| {
-                            self.button(
+                            self.chip(
                                 ("salon-settings-section", show_profile as usize),
                                 self.t(label),
-                                if show_profile == editor.show_profile {
-                                    Kind::Primary
-                                } else {
-                                    Kind::Ghost
-                                },
+                                show_profile == editor.show_profile,
                                 cx.listener(move |root, _, _, cx| {
                                     if let Overlay::SalonConfiguration(desk) = &mut root.overlay
                                         && let Some(editor) = &mut desk.editor
@@ -690,14 +686,10 @@ impl Root {
                     .flex_wrap()
                     .gap_2()
                     .children(SALON_SLOT_STEPS.map(|step| {
-                        self.button(
+                        self.chip(
                             ("salon-step", step as usize),
                             SharedString::from(format!("{step} {minutes}")),
-                            if editor.step == step {
-                                Kind::Primary
-                            } else {
-                                Kind::Ghost
-                            },
+                            editor.step == step,
                             cx.listener(move |root, _, _, cx| {
                                 if let Overlay::SalonConfiguration(desk) = &mut root.overlay
                                     && let Some(editor) = &mut desk.editor
@@ -710,18 +702,14 @@ impl Root {
                     })),
             )
             .child(div().text_sm().child(self.t(Key::SalonBooking)))
-            .child(self.button(
+            .child(self.chip(
                 "salon-online",
                 self.t(if editor.online {
                     Key::SalonBookingOn
                 } else {
                     Key::SalonBookingOff
                 }),
-                if editor.online {
-                    Kind::Primary
-                } else {
-                    Kind::Ghost
-                },
+                editor.online,
                 cx.listener(|root, _, _, cx| {
                     if let Overlay::SalonConfiguration(desk) = &mut root.overlay
                         && let Some(editor) = &mut desk.editor

@@ -329,14 +329,10 @@ impl Root {
             ];
             body = body.child(div().flex().flex_wrap().gap_2().children(actions.map(
                 |(kind, id)| {
-                    self.button(
+                    self.chip(
                         id,
                         self.t(kind_label(kind)),
-                        if panel.draft.as_ref().is_some_and(|draft| draft.kind == kind) {
-                            Kind::Primary
-                        } else {
-                            Kind::Ghost
-                        },
+                        panel.draft.as_ref().is_some_and(|draft| draft.kind == kind),
                         cx.listener(move |root, _, _, cx| root.begin_stock_movement(kind, cx)),
                     )
                 },

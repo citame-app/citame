@@ -462,14 +462,10 @@ impl Root {
                     ]
                     .into_iter()
                     .map(|filter| {
-                        self.button(
+                        self.chip(
                             SharedString::from(format!("review-filter-{filter:?}")),
                             self.t(status_key(filter)),
-                            if filter == desk.filter {
-                                Kind::Primary
-                            } else {
-                                Kind::Ghost
-                            },
+                            filter == desk.filter,
                             cx.listener(move |root, _, _, cx| root.filter_reviews(filter, cx)),
                         )
                     }),

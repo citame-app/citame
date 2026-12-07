@@ -29,6 +29,7 @@ use crate::config::Config;
 use crate::field::{FieldEvent, TextField};
 use crate::services::Services;
 use crate::theme;
+use crate::ui;
 
 mod account_roles;
 mod annotations;
@@ -78,6 +79,7 @@ mod scrollbar;
 mod service_assignments;
 mod service_catalog;
 mod settlement;
+mod shell;
 use settlement::SettlementMode;
 mod messages;
 mod slots;
@@ -95,6 +97,8 @@ mod workspaces;
 
 const HOUR_PX: f32 = 60.0;
 const GUTTER_PX: f32 = 56.0;
+/// Height of the calendar's column headings (professional or day).
+const HEAD_PX: f32 = 52.0;
 
 fn prompt_csv_export(
     filename: &str,
@@ -239,6 +243,8 @@ enum Kind {
     Primary,
     Ghost,
     Danger,
+    /// No border or fill until hovered: secondary actions inside lists and grids.
+    Quiet,
 }
 
 enum Screen {
@@ -431,6 +437,8 @@ pub struct Root {
     sign_out_armed: bool,
     /// The content area from the last frame, so fixed-size dialogs never outgrow a small window.
     modal_viewport: gpui::Size<gpui::Pixels>,
+    /// While a rail workspace renders, its dialog frame becomes a full page of this size.
+    page_frame: std::cell::Cell<Option<gpui::Size<gpui::Pixels>>>,
     /// A field to focus on the next frame, for handlers that run without the window.
     pending_focus: Option<Entity<TextField>>,
     date: NaiveDate,
@@ -540,6 +548,7 @@ impl Root {
             disconnect_failed: false,
             sign_out_armed: false,
             modal_viewport: gpui::size(px(1280.), px(800.)),
+            page_frame: std::cell::Cell::new(None),
             pending_focus: None,
             date: start_date.unwrap_or_else(|| Utc::now().with_timezone(&tz).date_naive()),
             calendar_now: Utc::now(),
@@ -635,6 +644,16 @@ impl Root {
             Some("block") => self.open_block(None, self.date, cx),
             Some("reports") => self.open_reports(cx),
             Some("inventory") => self.open_inventory(cx),
+            Some("directory") => self.open_directory(cx),
+            Some("cash") => self.load_register(cx),
+            Some("team-shifts") => self.open_team_shifts(cx),
+            Some("messages") => self.open_messages(cx),
+            Some("time-clock") => self.open_time_clock(cx),
+            Some("inbox") => self.open_inbox(false, 1, cx),
+            Some("time-off") => {
+                self.overlay = Overlay::Blocks;
+                cx.notify();
+            }
             Some("reviews") => self.open_review_requests(cx),
             Some("review-moderation") => self.open_review_moderation(cx),
             Some("reports-cancelled") => {
@@ -1947,14 +1966,8 @@ impl Root {
 
     // ---------------------------------------------------------------- widgets
 
-    fn button(
-        &self,
-        id: impl Into<ElementId>,
-        label: impl Into<SharedString>,
-        kind: Kind,
-        on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
-    ) -> Stateful<gpui::Div> {
-        let (bg, fg, hover, border) = match kind {
+    fn kind_colors(kind: Kind) -> (gpui::Rgba, gpui::Rgba, gpui::Rgba, gpui::Rgba) {
+        match kind {
             Kind::Primary => (
                 theme::accent(),
                 theme::on_accent(),
@@ -1964,21 +1977,39 @@ impl Root {
             Kind::Ghost => (
                 theme::panel(),
                 theme::text(),
-                theme::accent_soft(),
+                theme::line_soft(),
                 theme::line(),
             ),
             Kind::Danger => (
                 theme::panel(),
                 theme::conflict_fg(),
                 theme::conflict_bg(),
-                theme::conflict_fg(),
+                theme::alpha(theme::conflict_fg(), 0.45),
             ),
-        };
+            Kind::Quiet => (
+                theme::alpha(theme::panel(), 0.),
+                theme::text(),
+                theme::line_soft(),
+                theme::alpha(theme::line(), 0.),
+            ),
+        }
+    }
+
+    /// The shared button frame without its content, so a label or an icon can be added.
+    fn button_frame(
+        &self,
+        id: impl Into<ElementId>,
+        kind: Kind,
+        on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+    ) -> Stateful<gpui::Div> {
+        let (bg, fg, hover, border) = Self::kind_colors(kind);
         div()
             .id(id)
             .flex()
+            .flex_none()
             .items_center()
             .justify_center()
+            .gap_2()
             .h(px(34.))
             .px_3()
             .rounded(crate::theme::radius_md())
@@ -1989,9 +2020,62 @@ impl Root {
             .text_sm()
             .font_weight(FontWeight::MEDIUM)
             .cursor_pointer()
+            .when(kind == Kind::Primary, |button| button.shadow_sm())
             .hover(move |s| s.bg(hover))
+            .active(|s| s.opacity(0.85))
             .on_click(on_click)
+    }
+
+    fn button(
+        &self,
+        id: impl Into<ElementId>,
+        label: impl Into<SharedString>,
+        kind: Kind,
+        on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+    ) -> Stateful<gpui::Div> {
+        self.button_frame(id, kind, on_click).child(label.into())
+    }
+
+    /// A labelled button led by a line icon in the label's colour.
+    fn icon_text_button(
+        &self,
+        id: impl Into<ElementId>,
+        icon: ui::Icon,
+        label: impl Into<SharedString>,
+        kind: Kind,
+        on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+    ) -> Stateful<gpui::Div> {
+        let (_, fg, _, _) = Self::kind_colors(kind);
+        self.button_frame(id, kind, on_click)
+            .pl(px(10.))
+            .child(ui::icon(icon, px(16.), fg))
             .child(label.into())
+    }
+
+    /// A square, borderless icon button; the tooltip names the action.
+    fn icon_button(
+        &self,
+        id: impl Into<ElementId>,
+        icon: ui::Icon,
+        tooltip: impl Into<SharedString>,
+        on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+    ) -> Stateful<gpui::Div> {
+        div()
+            .id(id)
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .size(px(34.))
+            .rounded(crate::theme::radius_md())
+            .border_1()
+            .border_color(gpui::transparent_black())
+            .cursor_pointer()
+            .hover(|s| s.bg(theme::line_soft()))
+            .active(|s| s.opacity(0.8))
+            .tooltip(ui::Tooltip::text(tooltip.into()))
+            .on_click(on_click)
+            .child(ui::icon(icon, px(18.), theme::muted()))
     }
 
     fn chip(
@@ -2006,11 +2090,13 @@ impl Root {
             .px_3()
             .h(px(30.))
             .flex()
+            .flex_none()
             .items_center()
+            .gap_1()
             .rounded_full()
             .border_1()
             .border_color(if selected {
-                theme::accent()
+                theme::alpha(theme::accent(), 0.5)
             } else {
                 theme::line()
             })
@@ -2020,28 +2106,34 @@ impl Root {
                 theme::panel()
             })
             .text_color(if selected {
-                theme::accent()
+                theme::accent_soft_fg()
             } else {
                 theme::text()
             })
             .text_sm()
+            .when(selected, |chip| chip.font_weight(FontWeight::MEDIUM))
             .cursor_pointer()
             .hover(|s| s.bg(theme::accent_soft()))
             .on_click(on_click)
+            .when(selected, |chip| {
+                chip.pl(px(8.))
+                    .child(ui::icon(ui::Icon::Check, px(14.), theme::accent_soft_fg()))
+            })
             .child(label.into())
     }
 
     fn badge(&self, label: &str, fg: gpui::Rgba, bg: gpui::Rgba) -> gpui::Div {
         div()
-            .px_2()
-            .h(px(20.))
+            .px(px(10.))
+            .h(px(22.))
             .flex()
+            .flex_none()
             .items_center()
             .rounded_full()
             .bg(bg)
             .text_color(fg)
             .text_xs()
-            .font_weight(FontWeight::MEDIUM)
+            .font_weight(FontWeight::SEMIBOLD)
             .child(SharedString::from(label.to_owned()))
     }
 
@@ -2066,6 +2158,7 @@ impl Root {
 
     fn render_login(&self, cx: &mut Context<Self>) -> gpui::AnyElement {
         let t = |k| self.t(k);
+        let mark = t(Key::AppTitle).chars().next().unwrap_or('C').to_string();
         div()
             .size_full()
             .flex()
@@ -2074,35 +2167,68 @@ impl Root {
             .bg(theme::bg())
             .child(
                 div()
-                    .w(px(380.))
-                    .p_6()
+                    .w(px(400.))
+                    .p_8()
                     .flex()
                     .flex_col()
-                    .gap_3()
-                    .rounded(crate::theme::radius_lg())
+                    .gap_4()
+                    .rounded(crate::theme::radius_xl())
                     .border_1()
                     .border_color(theme::line())
                     .bg(theme::panel())
+                    .shadow_xl()
                     .child(
                         div()
-                            .text_xl()
+                            .size(px(48.))
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .rounded(crate::theme::radius_lg())
+                            .bg(theme::accent())
+                            .text_color(theme::on_accent())
                             .font_family(crate::theme::display_font())
                             .font_weight(FontWeight::BOLD)
-                            .text_color(theme::accent())
-                            .child(t(Key::AppTitle)),
+                            .text_2xl()
+                            .child(mark),
                     )
                     .child(
                         div()
-                            .text_color(theme::muted())
-                            .text_sm()
-                            .child(t(Key::BrowserSignInHelp)),
+                            .flex()
+                            .flex_col()
+                            .gap_1()
+                            .child(
+                                div()
+                                    .text_2xl()
+                                    .font_family(crate::theme::display_font())
+                                    .font_weight(FontWeight::BOLD)
+                                    .child(t(Key::AppTitle)),
+                            )
+                            .child(
+                                div()
+                                    .text_color(theme::muted())
+                                    .text_sm()
+                                    .child(t(Key::BrowserSignInHelp)),
+                            ),
                     )
                     .when_some(self.login.error, |d, e| {
-                        d.child(div().text_sm().text_color(theme::conflict_fg()).child(t(e)))
+                        d.child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .gap_2()
+                                .p_3()
+                                .rounded(crate::theme::radius_md())
+                                .bg(theme::conflict_bg())
+                                .text_sm()
+                                .text_color(theme::conflict_fg())
+                                .child(ui::icon(ui::Icon::Alert, px(16.), theme::conflict_fg()))
+                                .child(div().flex_1().child(t(e))),
+                        )
                     })
                     .child(
-                        self.button(
+                        self.icon_text_button(
                             "sign-in",
+                            ui::Icon::External,
                             if self.login.busy {
                                 t(Key::BrowserSignInWaiting)
                             } else {
@@ -2111,21 +2237,32 @@ impl Root {
                             Kind::Primary,
                             cx.listener(|this, _, _, cx| this.submit_login(cx)),
                         )
+                        .h(px(42.))
+                        .w_full()
+                        .font_weight(FontWeight::SEMIBOLD)
                         .mt_2(),
                     )
                     .when(self.login.busy, |d| {
-                        d.child(self.button(
-                            "cancel-browser-login",
-                            t(Key::Cancel),
-                            Kind::Ghost,
-                            cx.listener(|this, _, _, cx| this.cancel_browser_login(cx)),
-                        ))
+                        d.child(
+                            self.button(
+                                "cancel-browser-login",
+                                t(Key::Cancel),
+                                Kind::Ghost,
+                                cx.listener(|this, _, _, cx| this.cancel_browser_login(cx)),
+                            )
+                            .w_full(),
+                        )
                     })
                     .child(
                         div()
+                            .mt_2()
+                            .pt_4()
+                            .border_t_1()
+                            .border_color(theme::line_soft())
                             .flex()
                             .items_center()
                             .gap_2()
+                            .child(ui::icon(ui::Icon::Server, px(16.), theme::muted()))
                             .child(
                                 div()
                                     .flex_1()
@@ -2139,7 +2276,7 @@ impl Root {
                                 d.child(self.button(
                                     "login-server",
                                     t(Key::ChangeServer),
-                                    Kind::Ghost,
+                                    Kind::Quiet,
                                     cx.listener(|this, _, window, cx| {
                                         this.open_server_editor(window, cx)
                                     }),
@@ -2151,100 +2288,6 @@ impl Root {
     }
 
     // ---------------------------------------------------------------- render: main
-
-    fn status_cluster(&self, cx: &mut Context<Self>) -> gpui::Div {
-        let s = &self.status;
-        let (dot, label) = match s.connectivity {
-            Connectivity::Online => (theme::online(), Key::Online),
-            Connectivity::Offline => (theme::offline(), Key::Offline),
-            Connectivity::Connecting => (theme::warn(), Key::Connecting),
-            Connectivity::AuthRequired => (theme::conflict_fg(), Key::SessionExpired),
-        };
-        let detail = if s.syncing {
-            self.t(Key::Syncing).to_owned()
-        } else if let Some(wait) = s
-            .retry_in
-            .filter(|_| s.connectivity == Connectivity::Offline)
-        {
-            i18n::fill(
-                self.t(Key::RetryIn),
-                &[("n", &wait.as_secs().max(1).to_string())],
-            )
-        } else if let Some(at) = s.last_sync_at {
-            i18n::fill(self.t(Key::LastSync), &[("time", &self.hhmm(at))])
-        } else {
-            self.t(Key::NeverSynced).to_owned()
-        };
-        let pending = self.summary.pending;
-        let conflicts = self.summary.conflicts;
-        div()
-            .flex()
-            .items_center()
-            .gap_3()
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .child(div().size(px(10.)).rounded_full().bg(dot))
-                    .child(
-                        div()
-                            .text_sm()
-                            .font_weight(FontWeight::MEDIUM)
-                            .child(self.t(label)),
-                    ),
-            )
-            .child(
-                div()
-                    .text_xs()
-                    .text_color(theme::muted())
-                    .child(SharedString::from(detail)),
-            )
-            .child(if pending > 0 {
-                self.badge(
-                    &i18n::fill(self.t(Key::PendingCount), &[("n", &pending.to_string())]),
-                    theme::pending_fg(),
-                    theme::pending_bg(),
-                )
-            } else {
-                self.badge(self.t(Key::AllSynced), theme::muted(), theme::line_soft())
-            })
-            .when(conflicts > 0, |d| {
-                d.child(
-                    div()
-                        .id("conflict-badge")
-                        .cursor_pointer()
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.overlay = Overlay::Conflicts {
-                                editing: None,
-                                error: None,
-                            };
-                            cx.notify();
-                        }))
-                        .child(self.badge(
-                            &i18n::fill(
-                                self.t(Key::ConflictCount),
-                                &[("n", &conflicts.to_string())],
-                            ),
-                            theme::conflict_fg(),
-                            theme::conflict_bg(),
-                        )),
-                )
-            })
-            .children(self.offline_payments_badge(cx))
-            .child(self.button(
-                "sync-now",
-                self.t(Key::SyncNow),
-                Kind::Ghost,
-                cx.listener(|this, _, _, cx| this.sync_calendar(cx)),
-            ))
-            .child(self.button(
-                "open-backups",
-                self.t(Key::Backups),
-                Kind::Ghost,
-                cx.listener(|this, _, _, cx| this.open_backups(cx)),
-            ))
-    }
 
     fn cloud_calendar_url(&self) -> Option<url::Url> {
         let origin = self.svc.config.network_origin();
@@ -2274,309 +2317,6 @@ impl Root {
         }
         drop(query);
         Some(link)
-    }
-
-    /// Two rows: the calendar toolbar the front desk uses all day, then the other workspaces.
-    /// One wrapping row put more than twenty equal buttons together and split them unpredictably.
-    fn render_header(&self, cx: &mut Context<Self>) -> gpui::Div {
-        // Secondary navigation reads as links, so the calendar toolbar keeps the visual weight.
-        let nav = |button: Stateful<gpui::Div>| button.border_color(gpui::transparent_black());
-        let toolbar = div()
-            .flex()
-            .flex_wrap()
-            .items_center()
-            .gap_2()
-            .min_h(px(52.))
-            .child(
-                div()
-                    .text_lg()
-                    .font_family(theme::display_font())
-                    .font_weight(FontWeight::BOLD)
-                    .text_color(theme::accent())
-                    .mr_2()
-                    .child(self.t(Key::AppTitle)),
-            )
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .child(self.button(
-                        "prev",
-                        "‹",
-                        Kind::Ghost,
-                        cx.listener(|this, _, _, cx| this.shift_day(-1, cx)),
-                    ))
-                    .child(self.button(
-                        "today",
-                        self.t(Key::Today),
-                        Kind::Ghost,
-                        cx.listener(|this, _, _, cx| this.today(cx)),
-                    ))
-                    .child(self.button(
-                        "next",
-                        "›",
-                        Kind::Ghost,
-                        cx.listener(|this, _, _, cx| this.shift_day(1, cx)),
-                    ))
-                    .child(self.calendar_date_button(cx)),
-            )
-            .child(
-                div().flex().items_center().gap_1().children(
-                    CalendarMode::ALL
-                        .into_iter()
-                        .filter(|mode| {
-                            *mode != CalendarMode::Resources || self.can_view_resource_calendar()
-                        })
-                        .map(|mode| {
-                            self.button(
-                                mode.button_id(),
-                                self.t(mode.label()),
-                                if self.calendar_mode == mode {
-                                    Kind::Primary
-                                } else {
-                                    Kind::Ghost
-                                },
-                                cx.listener(move |this, _, _, cx| this.set_calendar_mode(mode, cx)),
-                            )
-                            .px_2()
-                        }),
-                ),
-            )
-            .child(div().flex_1())
-            .child(self.status_cluster(cx))
-            .when(
-                self.staff
-                    .iter()
-                    .any(|staff| staff.active && self.can_manage_block(staff)),
-                |d| {
-                    d.child(self.button(
-                        "new-time-off",
-                        self.t(Key::BlockTime),
-                        Kind::Ghost,
-                        cx.listener(|this, _, _, cx| this.open_block(None, this.date, cx)),
-                    ))
-                },
-            )
-            .when(self.calendar_edits_allowed, |header| {
-                header.child(
-                    self.button(
-                        "new",
-                        format!("+ {}", self.t(Key::NewAppointment)),
-                        Kind::Primary,
-                        cx.listener(|this, _, window, cx| this.open_new(window, cx)),
-                    )
-                    .px_4()
-                    .font_weight(FontWeight::SEMIBOLD),
-                )
-            });
-
-        let sections = div()
-            .flex()
-            .flex_wrap()
-            .items_center()
-            .gap_1()
-            .min_h(px(40.))
-            .when(self.directory_enabled(), |d| {
-                d.child(nav(self.button(
-                    "directory",
-                    self.t(Key::ClientDirectory),
-                    Kind::Ghost,
-                    cx.listener(|this, _, _, cx| this.open_directory(cx)),
-                )))
-            })
-            .when(self.can_view_waitlist(), |d| {
-                d.child(self.waitlist_button(cx))
-            })
-            .child(nav(self.button(
-                "cash-register",
-                self.t(Key::CashRegister),
-                Kind::Ghost,
-                cx.listener(|this, _, _, cx| this.load_register(cx)),
-            )))
-            .child(nav(self.button(
-                "inventory",
-                self.t(Key::Inventory),
-                Kind::Ghost,
-                cx.listener(|this, _, _, cx| this.open_inventory(cx)),
-            )))
-            .child(nav(self.button(
-                "reports",
-                self.t(Key::Reports),
-                Kind::Ghost,
-                cx.listener(|this, _, _, cx| this.open_reports(cx)),
-            )))
-            .child(
-                nav(self.button(
-                    "team-shifts",
-                    self.t(Key::TeamShifts),
-                    Kind::Ghost,
-                    cx.listener(|this, _, _, cx| this.open_team_shifts(cx)),
-                ))
-                .debug_selector(|| "team-shifts".to_owned()),
-            )
-            .child(nav(self.button(
-                "messages",
-                self.t(Key::Messages),
-                Kind::Ghost,
-                cx.listener(|this, _, _, cx| this.open_messages(cx)),
-            )))
-            .child(nav(self.button(
-                "time-clock",
-                self.t(Key::TimeClock),
-                Kind::Ghost,
-                cx.listener(|this, _, _, cx| this.open_time_clock(cx)),
-            )))
-            .child(nav(self.button(
-                "staff-portraits",
-                self.t(Key::StaffPortraits),
-                Kind::Ghost,
-                cx.listener(|this, _, _, cx| this.open_staff_portraits(cx)),
-            )))
-            .child(nav(self.button(
-                "review-requests",
-                self.t(Key::Reputation),
-                Kind::Ghost,
-                cx.listener(|this, _, _, cx| this.open_review_requests(cx)),
-            )))
-            .child(self.inbox_toolbar_button(cx))
-            // Always present, with an empty state, so changing the visible days or filters never
-            // reflows the toolbar under the pointer.
-            .child(nav(self.button(
-                "list-time-off",
-                self.t(Key::TimeOffList),
-                Kind::Ghost,
-                cx.listener(|this, _, _, cx| {
-                    this.overlay = Overlay::Blocks;
-                    cx.notify();
-                }),
-            )))
-            .when(self.cloud_calendar_url().is_some(), |d| {
-                d.child(
-                    nav(self.button(
-                        "open-cloud-management",
-                        self.t(Key::CloudManagement),
-                        Kind::Ghost,
-                        cx.listener(|this, _, _, cx| this.open_web_management(cx)),
-                    ))
-                    .gap_2()
-                    .child(appointment_badges::Icon::External.element(theme::muted())),
-                )
-            })
-            .child(div().flex_1())
-            .child(
-                nav(self.button(
-                    "calendar-shortcuts",
-                    self.t(Key::CalendarShortcuts),
-                    Kind::Ghost,
-                    cx.listener(|this, _, window, cx| this.open_calendar_shortcuts(window, cx)),
-                ))
-                .text_color(theme::muted())
-                .when(matches!(self.overlay, Overlay::None), |button| {
-                    button.tab_index(0)
-                })
-                .focus(|style| style.border_color(theme::accent())),
-            )
-            .when(theme::can_toggle(), |d| {
-                d.child(
-                    nav(self.button(
-                        "toggle-theme",
-                        self.t(if theme::is_dark() {
-                            Key::ThemeLight
-                        } else {
-                            Key::ThemeDark
-                        }),
-                        Kind::Ghost,
-                        cx.listener(|this, _, _, cx| this.set_theme(!theme::is_dark(), cx)),
-                    ))
-                    .text_color(theme::muted()),
-                )
-            })
-            .when(!self.svc.config.api_url_locked, |d| {
-                d.child(
-                    nav(self.button(
-                        "change-server",
-                        self.t(Key::ServerUrl),
-                        Kind::Ghost,
-                        cx.listener(|this, _, window, cx| this.open_server_editor(window, cx)),
-                    ))
-                    .text_color(theme::muted()),
-                )
-            })
-            .when(self.disconnect_failed, |d| {
-                d.child(
-                    div()
-                        .text_sm()
-                        .text_color(theme::conflict_fg())
-                        .child(self.t(Key::DeviceDisconnectFailed)),
-                )
-            })
-            .when(self.sign_out_armed && self.summary.pending > 0, |d| {
-                d.child(
-                    div()
-                        .text_sm()
-                        .text_color(theme::pending_fg())
-                        .child(i18n::fill(
-                            self.t(Key::SignOutPending),
-                            &[("n", &self.summary.pending.to_string())],
-                        )),
-                )
-            })
-            .when(self.sign_out_armed, |d| {
-                d.child(
-                    nav(self.button(
-                        "cancel-sign-out",
-                        self.t(Key::Cancel),
-                        Kind::Ghost,
-                        cx.listener(|this, _, _, cx| {
-                            this.sign_out_armed = false;
-                            cx.notify();
-                        }),
-                    ))
-                    .debug_selector(|| "cancel-sign-out".to_owned()),
-                )
-                .child(
-                    self.button(
-                        "confirm-sign-out",
-                        self.t(Key::SignOutConfirm),
-                        Kind::Danger,
-                        cx.listener(|this, _, _, cx| this.request_sign_out(cx)),
-                    )
-                    .debug_selector(|| "confirm-sign-out".to_owned()),
-                )
-            })
-            .when(!self.sign_out_armed, |d| {
-                d.child(
-                    nav(self.button(
-                        "sign-out",
-                        self.t(if self.disconnecting {
-                            Key::DeviceDisconnecting
-                        } else {
-                            Key::SignOut
-                        }),
-                        Kind::Ghost,
-                        cx.listener(|this, _, _, cx| {
-                            if !this.disconnecting {
-                                this.sign_out_armed = true;
-                                cx.notify();
-                            }
-                        }),
-                    ))
-                    .debug_selector(|| "sign-out".to_owned())
-                    .text_color(theme::muted()),
-                )
-            });
-
-        div()
-            .flex()
-            .flex_col()
-            .py_1()
-            .px_4()
-            .border_b_1()
-            .border_color(theme::line())
-            .bg(theme::panel())
-            .child(toolbar)
-            .child(sections.border_t_1().border_color(theme::line_soft()))
     }
 
     fn visible_hours(&self, view: &DayView) -> (u32, u32) {
@@ -2647,16 +2387,18 @@ impl Root {
             .id(SharedString::from(format!("appt-{}-{date}", a.id)))
             .debug_selector(|| format!("calendar-appointment-{}", a.id))
             .h_full()
-            .px_2()
-            .py_1()
+            .pl(px(8.))
+            .pr_1()
+            .py(px(3.))
             .overflow_hidden()
-            .rounded(crate::theme::radius_md())
-            .border_l_4()
+            .rounded(crate::theme::radius_sm())
+            .border_l(px(3.))
             .border_color(edge)
             .bg(bg)
             .text_xs()
+            .line_height(px(16.))
             .cursor_pointer()
-            .hover(|s| s.opacity(0.85))
+            .hover(|s| s.shadow_md())
             .when(can_focus, |card| {
                 card.tab_index(0)
                     .focus(|style| style.border_color(theme::text()))
@@ -2717,14 +2459,27 @@ impl Root {
             )
             .child(
                 div()
-                    .text_color(theme::text())
-                    .truncate()
-                    .child(SharedString::from(format!(
-                        "{}-{}  {}",
-                        self.hhmm(a.starts_at),
-                        self.hhmm(a.ends_at),
-                        services
-                    ))),
+                    .flex()
+                    .gap_1()
+                    .min_w_0()
+                    .child(
+                        div()
+                            .flex_none()
+                            .text_color(theme::muted())
+                            .child(SharedString::from(format!(
+                                "{} – {}",
+                                self.hhmm(a.starts_at),
+                                self.hhmm(a.ends_at),
+                            ))),
+                    )
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .truncate()
+                            .text_color(theme::text())
+                            .child(SharedString::from(services)),
+                    ),
             )
             .when(a.services.iter().any(|s| s.processing.is_some()), |d| {
                 let minutes: i64 = a
@@ -2746,6 +2501,7 @@ impl Root {
             .w(relative(1.0 / lane_count as f32))
             .h(relative((end - start) / total_h))
             .px(px(3.0))
+            .pb(px(1.0))
             .child(card)
             .into_any_element()
     }
@@ -2943,15 +2699,20 @@ impl Root {
                     .border_color(theme::line())
                     .child(
                         gpui::canvas(
-                            |_, _, _| (),
-                            move |bounds, (), window, _| {
+                            // The hitbox keeps a raised popover or dialog from also starting a
+                            // slot selection on the grid underneath it.
+                            |bounds, window, _| {
+                                window.insert_hitbox(bounds, gpui::HitboxBehavior::Normal)
+                            },
+                            move |bounds, hitbox, window, _| {
                                 let clip = window.content_mask().bounds;
                                 let weak = weak.clone();
                                 window.on_mouse_event(
-                                    move |event: &gpui::MouseDownEvent, phase, _, app| {
+                                    move |event: &gpui::MouseDownEvent, phase, window, app| {
                                         if phase.bubble()
                                             && bounds.contains(&event.position)
                                             && clip.contains(&event.position)
+                                            && hitbox.is_hovered(window)
                                         {
                                             let _ = weak.update(app, |root, _| {
                                                 root.start_slot_drag(
@@ -3049,36 +2810,97 @@ impl Root {
             .iter()
             .enumerate()
             .map(|(index, (date, col))| {
-                div()
+                let head = div()
                     .debug_selector(|| format!("calendar-head-{index}"))
                     .flex_1()
                     .min_w(px(layouts[index].width))
-                    .h(px(36.))
+                    .h(px(HEAD_PX))
                     .flex()
                     .items_center()
-                    .justify_center()
+                    .gap_2()
+                    .px_3()
+                    .overflow_hidden()
                     .border_l_1()
-                    .border_color(theme::line())
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .child(SharedString::from(
-                        if self.calendar_mode == CalendarMode::Week {
-                            format!(
-                                "{} {}",
-                                i18n::weekday_short(self.locale, date.weekday()),
-                                date.format("%d/%m")
+                    .border_color(theme::line());
+                if self.calendar_mode == CalendarMode::Week {
+                    let is_today = *date == today;
+                    head.justify_center()
+                        .child(
+                            div()
+                                .text_xs()
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .text_color(if is_today {
+                                    theme::accent_text()
+                                } else {
+                                    theme::muted()
+                                })
+                                .child(SharedString::from(
+                                    i18n::weekday_short(self.locale, date.weekday()).to_uppercase(),
+                                )),
+                        )
+                        .child(
+                            div()
+                                .size(px(30.))
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .rounded_full()
+                                .text_base()
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .when(is_today, |day| {
+                                    day.bg(theme::accent()).text_color(theme::on_accent())
+                                })
+                                .child(SharedString::from(date.format("%d").to_string())),
+                        )
+                } else {
+                    let name = col.staff.display_name.clone();
+                    let initials: String = name
+                        .split_whitespace()
+                        .filter_map(|word| word.chars().next())
+                        .take(2)
+                        .collect::<String>()
+                        .to_uppercase();
+                    let (tint, edge) = theme::service_color(None, &name);
+                    head.child(
+                        div()
+                            .size(px(30.))
+                            .flex()
+                            .flex_none()
+                            .items_center()
+                            .justify_center()
+                            .rounded_full()
+                            .bg(tint)
+                            .border_1()
+                            .border_color(theme::alpha(edge, 0.4))
+                            .text_xs()
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(theme::text())
+                            .child(SharedString::from(initials)),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .min_w_0()
+                            .child(
+                                div()
+                                    .text_sm()
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .truncate()
+                                    .child(SharedString::from(name)),
                             )
-                        } else {
-                            col.staff.display_name.clone()
-                        },
-                    ))
-                    .when(col.staff.max_concurrent > 1, |d| {
-                        d.child(div().ml_1().text_xs().text_color(theme::muted()).child(
-                            SharedString::from(i18n::fill(
-                                self.t(Key::ConcurrentClients),
-                                &[("n", &col.staff.max_concurrent.to_string())],
-                            )),
-                        ))
-                    })
+                            .when(col.staff.max_concurrent > 1, |d| {
+                                d.child(
+                                    div().text_xs().text_color(theme::muted()).truncate().child(
+                                        SharedString::from(i18n::fill(
+                                            self.t(Key::ConcurrentClients),
+                                            &[("n", &col.staff.max_concurrent.to_string())],
+                                        )),
+                                    ),
+                                )
+                            }),
+                    )
+                }
             });
         let mut time_view = div()
             .id("calendar-scroll")
@@ -3144,7 +2966,7 @@ impl Root {
             .child(
                 div()
                     .flex_none()
-                    .h(px(37.))
+                    .h(px(HEAD_PX + 1.))
                     .border_b_1()
                     .border_color(theme::line()),
             )
@@ -3168,7 +2990,7 @@ impl Root {
                             .flex_col()
                             .flex_none()
                             .w(px(scrollbar::WIDTH))
-                            .child(div().flex_none().h(px(37.)))
+                            .child(div().flex_none().h(px(HEAD_PX + 1.)))
                             .child(self.vertical_scroll.render(scrollbar::Axis::Vertical, cx)),
                     ),
             )
@@ -3325,10 +3147,19 @@ impl Root {
 
     /// A standard dialog. On a small window it shrinks to fit and its content scrolls, so the
     /// actions at the bottom (confirm, cancel, close) always stay reachable.
+    /// A dialog's size, or the whole page when a rail workspace is open as one.
+    fn page_size_or(&self, size: (gpui::Pixels, gpui::Pixels)) -> (gpui::Pixels, gpui::Pixels) {
+        self.page_frame
+            .get()
+            .map_or(size, |page| (page.width, page.height))
+    }
+
     fn modal(&self, body: gpui::Div) -> gpui::Div {
         let viewport = self.modal_viewport;
-        let width = px(560.).min((viewport.width - px(32.)).max(px(280.)));
-        let height = px(720.).min((viewport.height - px(32.)).max(px(240.)));
+        let (width, height) = self.page_size_or((
+            px(560.).min((viewport.width - px(32.)).max(px(280.))),
+            px(720.).min((viewport.height - px(32.)).max(px(240.))),
+        ));
         self.modal_with_height(
             div().child(
                 div()
@@ -3351,6 +3182,28 @@ impl Root {
         max_height: gpui::Pixels,
         backdrop_context: Option<&mut Context<Self>>,
     ) -> gpui::Div {
+        if let Some(page) = self.page_frame.get() {
+            // A workspace page beside the rail: no backdrop, the same card as the calendar.
+            return div()
+                .flex_1()
+                .min_w_0()
+                .h_full()
+                .p(shell::PAGE_GUTTER)
+                .child(
+                    body.w(page.width)
+                        .h(page.height)
+                        .p_6()
+                        .flex()
+                        .flex_col()
+                        .gap_3()
+                        .rounded(crate::theme::radius_xl())
+                        .border_1()
+                        .border_color(theme::line())
+                        .bg(theme::panel())
+                        .shadow_sm()
+                        .overflow_hidden(),
+                );
+        }
         div()
             .absolute()
             .top_0()
@@ -3379,11 +3232,11 @@ impl Root {
                     .flex()
                     .flex_col()
                     .gap_3()
-                    .rounded(crate::theme::radius_lg())
+                    .rounded(crate::theme::radius_xl())
                     .border_1()
                     .border_color(theme::line())
                     .bg(theme::panel())
-                    .shadow_lg()
+                    .shadow_2xl()
                     .occlude(),
             )
     }
@@ -5323,8 +5176,12 @@ impl Root {
 
 /// The theme chosen on the web travels with the replica, so it also applies offline.
 fn apply_saved_theme(store: &sob_core::store::Store) {
+    // `SOB_THEME_PREVIEW` shows another theme for visual QA without changing the account's choice.
+    let preview = std::env::var("SOB_THEME_PREVIEW")
+        .ok()
+        .filter(|id| !id.trim().is_empty());
     let saved = store.get_meta(sob_core::sync::THEME_META).ok().flatten();
-    theme::set_theme(saved.as_deref().unwrap_or(theme::DEFAULT_ID));
+    theme::set_theme(preview.or(saved).as_deref().unwrap_or(theme::DEFAULT_ID));
 }
 
 impl Render for Root {
@@ -5371,6 +5228,14 @@ impl Render for Root {
             match self.screen {
                 Screen::Login => base.child(self.render_login(cx)),
                 Screen::Main => {
+                    let page = self.is_workspace_page();
+                    self.page_frame.set(page.then(|| {
+                        gpui::size(
+                            (content_viewport.width - shell::RAIL_WIDTH - shell::PAGE_GUTTER * 2.)
+                                .max(px(320.)),
+                            (content_viewport.height - shell::PAGE_GUTTER * 2.).max(px(240.)),
+                        )
+                    }));
                     let overlay = match &self.overlay {
                         Overlay::None => None,
                         Overlay::CalendarShortcuts => {
@@ -5491,64 +5356,107 @@ impl Render for Root {
                             Some(self.render_conflicts(editing, error, cx))
                         }
                     };
-                    base.flex()
-                        .flex_col()
-                        .child(self.render_header(cx))
-                        .when(self.calendar_read_failed, |frame| {
-                            frame.child(self.render_calendar_read_error(
-                                "calendar-read-error",
-                                "retry-calendar-read",
-                                cx,
-                            ))
-                        })
-                        .when(!self.calendar_read_failed, |frame| {
-                            frame
-                                .when(self.calendar_mode == CalendarMode::Resources, |frame| {
-                                    frame.child(
-                                        self.render_resource_calendar(content_viewport.width, cx),
-                                    )
-                                })
-                                .when(self.calendar_mode != CalendarMode::Resources, |frame| {
-                                    frame.children(self.render_calendar_resource_filter(cx))
-                                })
-                                .when(self.calendar_mode == CalendarMode::Week, |frame| {
-                                    frame.child(self.render_week_controls(cx))
-                                })
-                                .when(self.team_calendar_visible(), |frame| {
-                                    frame.child(self.render_overview_filter(cx)).child(
-                                        self.render_team_calendar(content_viewport.width, cx),
-                                    )
-                                })
-                                .when(self.calendar_mode.is_overview(), |frame| {
-                                    frame
-                                        .child(self.render_overview_filter(cx))
-                                        .child(self.render_calendar_overview(cx))
-                                })
-                                .when(
-                                    self.calendar_mode != CalendarMode::Resources
-                                        && !self.calendar_mode.is_overview()
-                                        && !self.team_calendar_visible(),
-                                    |frame| {
+                    self.page_frame.set(None);
+                    if page {
+                        // A rail workspace replaces the calendar beside the rail.
+                        base.flex()
+                            .flex_row()
+                            .child(self.render_rail(cx))
+                            .children(overlay)
+                            .children(self.render_account_popover(cx))
+                    } else {
+                        let main_viewport = gpui::size(
+                            (content_viewport.width
+                                - shell::RAIL_WIDTH
+                                - shell::PAGE_GUTTER * 2.
+                                - px(2.))
+                            .max(px(0.)),
+                            content_viewport.height,
+                        );
+                        let calendar = div()
+                            .flex()
+                            .flex_col()
+                            .flex_1()
+                            .min_h_0()
+                            .mx(shell::PAGE_GUTTER)
+                            .mb(px(16.))
+                            .rounded(theme::radius_xl())
+                            .border_1()
+                            .border_color(theme::line())
+                            .bg(theme::panel())
+                            .shadow_sm()
+                            .overflow_hidden()
+                            .when(self.calendar_read_failed, |frame| {
+                                frame.child(self.render_calendar_read_error(
+                                    "calendar-read-error",
+                                    "retry-calendar-read",
+                                    cx,
+                                ))
+                            })
+                            .when(!self.calendar_read_failed, |frame| {
+                                frame
+                                    .when(self.calendar_mode == CalendarMode::Resources, |frame| {
+                                        frame.child(
+                                            self.render_resource_calendar(main_viewport.width, cx),
+                                        )
+                                    })
+                                    .when(self.calendar_mode != CalendarMode::Resources, |frame| {
+                                        frame.children(self.render_calendar_resource_filter(cx))
+                                    })
+                                    .when(self.calendar_mode == CalendarMode::Week, |frame| {
+                                        frame.child(self.render_week_controls(cx))
+                                    })
+                                    .when(self.team_calendar_visible(), |frame| {
+                                        frame.child(self.render_overview_filter(cx)).child(
+                                            self.render_team_calendar(main_viewport.width, cx),
+                                        )
+                                    })
+                                    .when(self.calendar_mode.is_overview(), |frame| {
                                         frame
-                                            .when(
-                                                self.calendar_mode == CalendarMode::Day
-                                                    && !self.overview_staff.is_empty(),
-                                                |frame| {
-                                                    frame.child(
-                                                        self.render_overview_staff_filter(cx),
-                                                    )
-                                                },
-                                            )
-                                            .child(self.render_calendar(content_viewport, cx))
-                                    },
-                                )
-                        })
-                        .when(
-                            !self.calendar_access_unreadable && !self.notices.is_empty(),
-                            |d| d.child(self.render_notices(cx)),
-                        )
-                        .children(self.render_slot_tooltip(viewport, title_height))
-                        .children(overlay)
+                                            .child(self.render_overview_filter(cx))
+                                            .child(self.render_calendar_overview(cx))
+                                    })
+                                    .when(
+                                        self.calendar_mode != CalendarMode::Resources
+                                            && !self.calendar_mode.is_overview()
+                                            && !self.team_calendar_visible(),
+                                        |frame| {
+                                            frame
+                                                .when(
+                                                    self.calendar_mode == CalendarMode::Day
+                                                        && !self.overview_staff.is_empty(),
+                                                    |frame| {
+                                                        frame.child(
+                                                            self.render_overview_staff_filter(cx),
+                                                        )
+                                                    },
+                                                )
+                                                .child(self.render_calendar(main_viewport, cx))
+                                        },
+                                    )
+                            });
+                        base.flex()
+                            .flex_row()
+                            .child(self.render_rail(cx))
+                            .child(
+                                div()
+                                    .flex()
+                                    .flex_col()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .h_full()
+                                    .child(self.render_header(cx))
+                                    .child(self.render_calendar_toolbar(cx))
+                                    .child(calendar),
+                            )
+                            .when(
+                                !self.calendar_access_unreadable && !self.notices.is_empty(),
+                                |d| d.child(self.render_notices(cx)),
+                            )
+                            .children(self.render_slot_tooltip(viewport, title_height))
+                            .children(self.render_account_popover(cx))
+                            .children(overlay)
+                    }
                 }
             }
         };

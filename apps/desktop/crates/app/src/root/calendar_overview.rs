@@ -221,31 +221,21 @@ impl Root {
                         .text_color(theme::muted())
                         .child(self.t(Key::CalendarBookedResource)),
                 )
-                .child(div().flex_none().child(self.button(
+                .child(div().flex_none().child(self.chip(
                     "calendar-all-resources",
                     self.t(Key::CalendarAllResources),
-                    if self.calendar_resource.is_none() {
-                        Kind::Primary
-                    } else {
-                        Kind::Ghost
-                    },
+                    self.calendar_resource.is_none(),
                     cx.listener(|root, _, _, cx| root.select_calendar_resource(None, cx)),
                 )))
                 .children(options.iter().map(|ResourceOption { id, name, label }| {
                     let selection = (id.clone(), name.clone());
                     div().flex_none().child(
-                        self.button(
+                        self.chip(
                             SharedString::from(format!("calendar-resource-{id}")),
                             label.clone(),
-                            if self
-                                .calendar_resource
+                            self.calendar_resource
                                 .as_ref()
-                                .is_some_and(|(selected, _)| selected == id)
-                            {
-                                Kind::Primary
-                            } else {
-                                Kind::Ghost
-                            },
+                                .is_some_and(|(selected, _)| selected == id),
                             cx.listener(move |root, _, _, cx| {
                                 root.select_calendar_resource(Some(selection.clone()), cx)
                             }),
@@ -275,18 +265,16 @@ impl Root {
         div()
             .flex()
             .flex_wrap()
+            .items_center()
             .gap_2()
             .px_4()
-            .py_2()
+            .pt_3()
+            .pb_2()
             .bg(theme::panel())
-            .child(self.button(
+            .child(self.chip(
                 "overview-all-staff",
                 self.t(Key::CalendarAllStaff),
-                if self.overview_staff.is_empty() {
-                    Kind::Primary
-                } else {
-                    Kind::Ghost
-                },
+                self.overview_staff.is_empty(),
                 cx.listener(|root, _, _, cx| {
                     root.overview_staff.clear();
                     root.calendar_layout.take();
@@ -305,14 +293,10 @@ impl Root {
                     })
                     .map(|member| {
                         let id = member.id.clone();
-                        self.button(
+                        self.chip(
                             SharedString::from(format!("overview-staff-{id}")),
                             member.display_name.clone(),
-                            if self.overview_staff.contains(&id) {
-                                Kind::Primary
-                            } else {
-                                Kind::Ghost
-                            },
+                            self.overview_staff.contains(&id),
                             cx.listener(move |root, _, _, cx| {
                                 if !root.overview_staff.remove(&id) {
                                     root.overview_staff.insert(id.clone());
@@ -345,8 +329,10 @@ impl Root {
                     .items_center()
                     .gap_2()
                     .px_4()
-                    .pb_2()
-                    .child(div().w(px(225.)).child(self.overview_search.clone()))
+                    .pb_3()
+                    .border_b_1()
+                    .border_color(theme::line_soft())
+                    .child(div().w(px(240.)).child(self.overview_search.clone()))
                     .children(
                         statuses
                             .into_iter()
@@ -356,14 +342,10 @@ impl Root {
                                     || *status != Some(AppointmentStatus::Cancelled)
                             })
                             .map(|(index, (status, label))| {
-                                self.button(
+                                self.chip(
                                     ("overview-status", index),
                                     self.t(label),
-                                    if self.overview_status == status {
-                                        Kind::Primary
-                                    } else {
-                                        Kind::Ghost
-                                    },
+                                    self.overview_status == status,
                                     cx.listener(move |root, _, _, cx| {
                                         root.overview_status = status;
                                         cx.notify();
@@ -371,14 +353,10 @@ impl Root {
                                 )
                             }),
                     )
-                    .child(self.button(
+                    .child(self.chip(
                         "overview-show-cancelled",
-                        self.t(if self.overview_show_cancelled {
-                            Key::CalendarHideCancelled
-                        } else {
-                            Key::CalendarShowCancelled
-                        }),
-                        Kind::Ghost,
+                        self.t(Key::CalendarShowCancelled),
+                        self.overview_show_cancelled,
                         cx.listener(|root, _, _, cx| {
                             root.overview_show_cancelled = !root.overview_show_cancelled;
                             if !root.overview_show_cancelled
@@ -458,16 +436,27 @@ impl Root {
         emphasis: bool,
         cx: &mut Context<Self>,
     ) -> gpui::Stateful<gpui::Div> {
-        self.button(
-            SharedString::from(format!("overview-day-{day}")),
-            label,
-            if emphasis { Kind::Primary } else { Kind::Ghost },
-            cx.listener(move |root, _, _, cx| {
+        div()
+            .id(SharedString::from(format!("overview-day-{day}")))
+            .h(px(30.))
+            .px_2()
+            .flex()
+            .items_center()
+            .justify_center()
+            .rounded(theme::radius_md())
+            .text_sm()
+            .font_weight(FontWeight::SEMIBOLD)
+            .cursor_pointer()
+            .when(emphasis, |day| {
+                day.bg(theme::accent()).text_color(theme::on_accent())
+            })
+            .when(!emphasis, |day| day.hover(|s| s.bg(theme::line_soft())))
+            .on_click(cx.listener(move |root, _, _, cx| {
                 if matches!(root.overlay, Overlay::None) {
                     root.open_overview_day(day, cx);
                 }
-            }),
-        )
+            }))
+            .child(label)
     }
 
     pub(super) fn open_overview_day(&mut self, day: NaiveDate, cx: &mut Context<Self>) {

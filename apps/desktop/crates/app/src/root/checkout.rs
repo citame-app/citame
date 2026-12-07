@@ -866,14 +866,10 @@ impl Root {
                                     _ => true,
                                 })
                                 .map(|(tender, id)| {
-                                    self.button(
+                                    self.chip(
                                         id,
                                         self.t(tender_label(tender)),
-                                        if form.selected == Some(tender) {
-                                            Kind::Primary
-                                        } else {
-                                            Kind::Ghost
-                                        },
+                                        form.selected == Some(tender),
                                         cx.listener(move |this, _, _, cx| {
                                             if let Some(CheckoutReview::Receipt(form)) =
                                                 this.checkout_review_mut()

@@ -568,14 +568,10 @@ impl Root {
                     .flex_wrap()
                     .gap_2()
                     .children(ResourceKind::ALL.into_iter().map(|kind| {
-                        self.button(
+                        self.chip(
                             ("pool-kind", kind as usize),
                             self.t(kind_label(kind)),
-                            if editor.kind == kind {
-                                Kind::Primary
-                            } else {
-                                Kind::Ghost
-                            },
+                            editor.kind == kind,
                             cx.listener(move |root, _, _, cx| {
                                 if let Overlay::ResourcePools(desk) = &mut root.overlay
                                     && let Some(editor) = &mut desk.editor

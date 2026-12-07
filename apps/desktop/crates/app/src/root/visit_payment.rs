@@ -444,14 +444,10 @@ impl Root {
                                     ]
                                     .into_iter()
                                     .map(|(id, method)| {
-                                        self.button(
+                                        self.chip(
                                             id,
                                             self.t(tender_label(method)),
-                                            if panel.method == method {
-                                                Kind::Primary
-                                            } else {
-                                                Kind::Ghost
-                                            },
+                                            panel.method == method,
                                             cx.listener(move |this, _, _, cx| {
                                                 this.select_visit_tender(method, cx)
                                             }),

@@ -576,10 +576,10 @@ impl Root {
             .take(10)
             .map(|service| (service.id, service.name.clone(), false));
         body.children(chosen.chain(choices).map(|(id, name, selected)| {
-            self.button(
+            self.chip(
                 SharedString::from(format!("offer-service-{id}")),
                 format!("{} {name}", if selected { "☑" } else { "☐" }),
-                if selected { Kind::Primary } else { Kind::Ghost },
+                selected,
                 cx.listener(move |root, _, _, cx| {
                     if let Some(editor) = root
                         .gift_cards_desk()

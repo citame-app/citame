@@ -442,6 +442,16 @@ impl Render for TextField {
             } else {
                 theme::line()
             })
+            .when(focused, |field| {
+                // A soft focus ring around the accent border.
+                field.shadow(vec![gpui::BoxShadow {
+                    color: theme::alpha(theme::accent(), 0.18).into(),
+                    offset: gpui::point(px(0.), px(0.)),
+                    blur_radius: px(0.),
+                    spread_radius: px(3.),
+                    inset: false,
+                }])
+            })
             .bg(theme::panel())
             .text_color(theme::text())
             .text_sm()

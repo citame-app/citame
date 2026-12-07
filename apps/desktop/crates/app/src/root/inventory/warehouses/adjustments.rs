@@ -154,14 +154,10 @@ impl Root {
                         .into_iter()
                         .enumerate()
                         .map(|(index, kind)| {
-                            self.button(
+                            self.chip(
                                 ("warehouse-adjustment-kind", index),
                                 self.t(adjustment_label(kind)),
-                                if kind == form.kind {
-                                    Kind::Primary
-                                } else {
-                                    Kind::Ghost
-                                },
+                                kind == form.kind,
                                 cx.listener(move |root, _, _, cx| {
                                     if let Some(panel) = root.warehouse_panel()
                                         && let Some(Draft::Adjustment(editor)) = &mut panel.draft

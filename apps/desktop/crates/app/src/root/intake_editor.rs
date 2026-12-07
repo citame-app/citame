@@ -338,15 +338,10 @@ impl Root {
         active: bool,
         action: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
     ) -> Stateful<gpui::Div> {
-        self.button(
-            SharedString::from(id.clone()),
-            label,
-            if active { Kind::Primary } else { Kind::Ghost },
-            action,
-        )
-        .tab_index(0)
-        .focus(|style| style.border_color(theme::text()))
-        .debug_selector(move || id.clone())
+        self.chip(SharedString::from(id.clone()), label, active, action)
+            .tab_index(0)
+            .focus(|style| style.border_color(theme::text()))
+            .debug_selector(move || id.clone())
     }
 
     pub(super) fn render_intake_form(

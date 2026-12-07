@@ -202,6 +202,7 @@ impl Root {
         let online = self.status.connectivity == Connectivity::Online;
         let width = (viewport.width - px(32.)).clamp(px(280.), px(820.));
         let height = (viewport.height - px(32.)).clamp(px(200.), px(780.));
+        let (width, height) = self.page_size_or((width, height));
         let (from, to) = desk.range();
         let header = div()
             .flex()

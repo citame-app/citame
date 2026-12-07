@@ -491,14 +491,10 @@ impl Root {
                     .into_iter()
                     .enumerate()
                     .map(|(index, (provider, label))| {
-                        self.button(
+                        self.chip(
                             ("email-provider", index),
                             label,
-                            if provider == editor.provider {
-                                Kind::Primary
-                            } else {
-                                Kind::Ghost
-                            },
+                            provider == editor.provider,
                             cx.listener(move |root, _, _, cx| {
                                 if let Overlay::EmailDelivery(desk) = &mut root.overlay
                                     && let Some(editor) = &mut desk.editor
@@ -565,14 +561,10 @@ impl Root {
                             .into_iter()
                             .enumerate()
                             .map(|(index, (encryption, label))| {
-                                self.button(
+                                self.chip(
                                     ("email-encryption", index),
                                     label,
-                                    if encryption == editor.encryption {
-                                        Kind::Primary
-                                    } else {
-                                        Kind::Ghost
-                                    },
+                                    encryption == editor.encryption,
                                     cx.listener(move |root, _, _, cx| {
                                         if let Overlay::EmailDelivery(desk) = &mut root.overlay
                                             && let Some(editor) = &mut desk.editor

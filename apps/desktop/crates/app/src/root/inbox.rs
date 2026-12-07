@@ -403,14 +403,10 @@ impl Root {
                                 this.open_inbox_view(false, kind, 1, cx)
                             }),
                         ))
-                        .child(self.button(
+                        .child(self.chip(
                             "inbox-archived",
                             self.t(Key::InboxArchived),
-                            if show_archived {
-                                Kind::Primary
-                            } else {
-                                Kind::Ghost
-                            },
+                            show_archived,
                             cx.listener(move |this, _, _, cx| {
                                 this.open_inbox_view(true, kind, 1, cx)
                             }),

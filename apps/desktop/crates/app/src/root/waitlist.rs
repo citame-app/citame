@@ -198,10 +198,12 @@ impl Root {
                 )
             },
         );
-        self.button(
+        self.rail_item(
             "waitlist",
+            crate::ui::Icon::Waitlist,
             label,
-            Kind::Ghost,
+            Some(super::shell::Section::Waitlist),
+            total.map(|total| total as usize),
             cx.listener(move |root, _, _, cx| {
                 if matches!(root.overlay, Overlay::None) {
                     root.open_waitlist(WaitlistView::Calendar(range), 1, cx);
@@ -209,9 +211,7 @@ impl Root {
             }),
         )
         .when(matches!(self.overlay, Overlay::None), |button| {
-            button
-                .tab_index(0)
-                .focus(|style| style.border_color(theme::text()))
+            button.tab_index(0)
         })
     }
 

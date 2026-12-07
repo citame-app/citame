@@ -919,14 +919,10 @@ impl Root {
                     if desk.busy {
                         return div().text_sm().child(label).into_any_element();
                     }
-                    self.button(
+                    self.chip(
                         ("staff-access-choice", preset as usize),
                         label,
-                        if editor.proposed == preset {
-                            Kind::Primary
-                        } else {
-                            Kind::Ghost
-                        },
+                        editor.proposed == preset,
                         cx.listener(move |root, _, _, cx| {
                             if let Overlay::StaffAccess(desk) = &mut root.overlay
                                 && let Some(editor) = &mut desk.editor

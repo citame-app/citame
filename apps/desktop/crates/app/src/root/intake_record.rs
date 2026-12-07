@@ -1003,10 +1003,10 @@ impl Root {
                 ("id", id.rsplit('-').next().unwrap_or(&id)),
             ],
         );
-        self.button(
+        self.chip(
             element,
             label,
-            if selected { Kind::Primary } else { Kind::Ghost },
+            selected,
             cx.listener(move |root, _, _, cx| root.change_record_services(&id, cx)),
         )
         .tab_index(0)

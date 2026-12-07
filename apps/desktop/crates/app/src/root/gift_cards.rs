@@ -1508,10 +1508,10 @@ impl Root {
             .children(choices.into_iter().map(|(service, selected)| {
                 let id = service.id;
                 let name = &service.name;
-                self.button(
+                self.chip(
                     SharedString::from(format!("gift-service-{id}")),
                     format!("{} {name}", if selected { "☑" } else { "☐" }),
-                    if selected { Kind::Primary } else { Kind::Ghost },
+                    selected,
                     cx.listener(move |root, _, _, cx| {
                         if let Some(desk) = root.gift_cards_desk() {
                             if selected {

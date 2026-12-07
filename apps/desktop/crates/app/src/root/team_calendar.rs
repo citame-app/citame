@@ -54,46 +54,43 @@ impl Root {
             .items_center()
             .gap_2()
             .px_4()
-            .py_2()
+            .py_3()
+            .border_b_1()
+            .border_color(theme::line_soft())
             .bg(theme::panel())
             .child(
-                self.button(
-                    "week-team",
-                    self.t(Key::CalendarWeekTeam),
-                    if self.team_calendar_visible() {
-                        Kind::Primary
-                    } else {
-                        Kind::Ghost
-                    },
-                    cx.listener(|root, _, _, cx| root.set_week_layout(WeekLayout::Team, cx)),
-                )
-                .debug_selector(|| "week-team".to_owned()),
-            )
-            .child(
-                self.button(
-                    "week-timeline",
-                    self.t(Key::CalendarWeekTimeline),
-                    if self.team_calendar_visible() {
-                        Kind::Ghost
-                    } else {
-                        Kind::Primary
-                    },
-                    cx.listener(|root, _, _, cx| root.set_week_layout(WeekLayout::Timeline, cx)),
-                )
-                .debug_selector(|| "week-timeline".to_owned()),
+                self.segmented()
+                    .child(
+                        self.segment(
+                            "week-team",
+                            self.t(Key::CalendarWeekTeam),
+                            self.team_calendar_visible(),
+                            cx.listener(|root, _, _, cx| {
+                                root.set_week_layout(WeekLayout::Team, cx)
+                            }),
+                        )
+                        .debug_selector(|| "week-team".to_owned()),
+                    )
+                    .child(
+                        self.segment(
+                            "week-timeline",
+                            self.t(Key::CalendarWeekTimeline),
+                            !self.team_calendar_visible(),
+                            cx.listener(|root, _, _, cx| {
+                                root.set_week_layout(WeekLayout::Timeline, cx)
+                            }),
+                        )
+                        .debug_selector(|| "week-timeline".to_owned()),
+                    ),
             )
             .when(
                 self.team_calendar_visible() && self.can_filter_weekly_roster(),
                 |body| {
                     body.child(
-                        self.button(
+                        self.chip(
                             "team-calendar-working-only",
                             self.t(Key::CalendarWorkingOnly),
-                            if self.week_working_only {
-                                Kind::Primary
-                            } else {
-                                Kind::Ghost
-                            },
+                            self.week_working_only,
                             cx.listener(|root, _, _, cx| {
                                 root.week_working_only = !root.week_working_only;
                                 root.calendar_resources.take();
@@ -147,16 +144,18 @@ impl Root {
         let headers = div()
             .flex()
             .flex_none()
-            .bg(theme::accent_soft())
-            .border_y_1()
+            .bg(theme::panel())
+            .border_b_1()
             .border_color(theme::line())
             .child(
                 div()
                     .w(name_width)
                     .flex_none()
-                    .px_3()
-                    .py_2()
+                    .px_4()
+                    .py_3()
+                    .text_xs()
                     .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(theme::muted())
                     .debug_selector(|| "team-calendar-professional".to_owned())
                     .child(self.t(Key::ShiftProfessional)),
             )
@@ -169,7 +168,7 @@ impl Root {
                         .px_2()
                         .py_2()
                         .border_l_1()
-                        .border_color(theme::line())
+                        .border_color(theme::line_soft())
                         .debug_selector(|| format!("team-calendar-date-{}", day.date))
                         .child(
                             self.overview_day_button(
@@ -206,7 +205,7 @@ impl Root {
                                 .button(
                                     ("team-calendar-member", index),
                                     staff.display_name.clone(),
-                                    Kind::Ghost,
+                                    Kind::Quiet,
                                     cx.listener(move |root, _, _, cx| {
                                         if matches!(root.overlay, Overlay::None) {
                                             root.set_week_staff(id.clone(), cx);
@@ -215,6 +214,8 @@ impl Root {
                                 )
                                 .debug_selector(|| format!("team-calendar-member-{}", staff.id))
                                 .w_full()
+                                .justify_start()
+                                .font_weight(FontWeight::SEMIBOLD)
                                 .truncate();
                             let cells = div().children(self.period_views.iter().map(|day| {
                                 let column =
@@ -223,7 +224,7 @@ impl Root {
                                     .w(day_width)
                                     .flex_none()
                                     .border_l_1()
-                                    .border_color(theme::line())
+                                    .border_color(theme::line_soft())
                                     .children(column.map(|column| {
                                         self.render_team_calendar_cell(
                                             day.date, column, &filter, cx,
@@ -235,7 +236,7 @@ impl Root {
                                 .flex_none()
                                 .min_h(px(100.))
                                 .border_b_1()
-                                .border_color(theme::line())
+                                .border_color(theme::line_soft())
                                 .child(
                                     div()
                                         .w(name_width)
@@ -367,7 +368,7 @@ impl Root {
                 self.button(
                     SharedString::from(format!("team-calendar-open-{day}-{staff_id}")),
                     count,
-                    Kind::Ghost,
+                    Kind::Quiet,
                     cx.listener(move |root, _, _, cx| {
                         if !matches!(root.overlay, Overlay::None) {
                             return;
@@ -379,7 +380,10 @@ impl Root {
                 )
                 .debug_selector(|| format!("team-calendar-open-{day}-{}", column.staff.id))
                 .w_full()
-                .px_1(),
+                .h(px(28.))
+                .px_1()
+                .text_xs()
+                .text_color(theme::muted()),
             )
     }
 }

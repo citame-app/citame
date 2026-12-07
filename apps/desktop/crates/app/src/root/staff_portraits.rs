@@ -697,6 +697,7 @@ impl Root {
             });
         let width = (viewport.width - px(32.)).clamp(px(260.), px(640.));
         let height = (viewport.height - px(32.)).max(px(180.));
+        let (width, height) = self.page_size_or((width, height));
         self.modal_with_height(
             div().child(
                 div()

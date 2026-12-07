@@ -344,10 +344,10 @@ impl Root {
         edit: Edit,
         cx: &mut Context<Self>,
     ) -> Stateful<gpui::Div> {
-        self.button(
+        self.chip(
             id,
             label,
-            if selected { Kind::Primary } else { Kind::Ghost },
+            selected,
             cx.listener(move |root, _, _, cx| root.form_edit(edit.clone(), cx)),
         )
     }

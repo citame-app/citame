@@ -280,6 +280,7 @@ impl Root {
         let browse = desk.confirm.is_none() && connected;
         let width = (viewport.width - px(32.)).clamp(px(280.), px(720.));
         let height = (viewport.height - px(32.)).clamp(px(180.), px(740.));
+        let (width, height) = self.page_size_or((width, height));
         let mut body = div().child(
             div()
                 .flex()

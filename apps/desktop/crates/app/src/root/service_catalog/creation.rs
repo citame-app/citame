@@ -298,14 +298,10 @@ impl Root {
                     .flex_wrap()
                     .gap_2()
                     .children(KindChoice::ALL.map(|choice| {
-                        self.button(
+                        self.chip(
                             ("create-service-kind", choice as usize),
                             self.t(choice.label()),
-                            if draft.choice == choice {
-                                Kind::Primary
-                            } else {
-                                Kind::Ghost
-                            },
+                            draft.choice == choice,
                             cx.listener(move |root, _, _, cx| {
                                 if let Some(draft) = root.current_creation()
                                     && draft.choice != choice
@@ -366,14 +362,10 @@ impl Root {
                         .gap_1()
                         .children(choices.map(|row| {
                             let id = row.id.clone();
-                            self.button(
+                            self.chip(
                                 SharedString::from(format!("service-create-target-{id}")),
                                 row.name.clone(),
-                                if draft.targets.contains(&id) {
-                                    Kind::Primary
-                                } else {
-                                    Kind::Ghost
-                                },
+                                draft.targets.contains(&id),
                                 cx.listener(move |root, _, _, cx| {
                                     root.choose_catalogue_target(&id, cx)
                                 }),
@@ -419,14 +411,10 @@ impl Root {
                         .filter(|row| row.active)
                         .map(|row| {
                             let id = row.id.clone();
-                            self.button(
+                            self.chip(
                                 SharedString::from(format!("service-create-staff-{id}")),
                                 row.display_name.clone(),
-                                if draft.staff.contains(&id) {
-                                    Kind::Primary
-                                } else {
-                                    Kind::Ghost
-                                },
+                                draft.staff.contains(&id),
                                 cx.listener(move |root, _, _, cx| {
                                     if let Some(draft) = root.current_creation() {
                                         draft.staff_edited = true;

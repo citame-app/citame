@@ -678,6 +678,7 @@ impl Root {
     ) -> gpui::Div {
         let width = px(720.).min((viewport.width - px(24.)).max(px(240.)));
         let height = px(720.).min((viewport.height - px(24.)).max(px(170.)));
+        let (width, height) = self.page_size_or((width, height));
         let online = self.status.connectivity == Connectivity::Online;
         let ready = online && desk.request.is_none();
         let title = desk.product.as_ref().map_or_else(

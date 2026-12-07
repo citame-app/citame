@@ -392,10 +392,10 @@ impl Root {
                         if !member.active || awaiting_review {
                             div().p_2().text_sm().child(label).into_any_element()
                         } else {
-                            self.button(
+                            self.chip(
                                 SharedString::from(format!("assignment-staff-{id}")),
                                 label,
-                                if assigned { Kind::Primary } else { Kind::Ghost },
+                                assigned,
                                 cx.listener(move |root, _, _, cx| {
                                     root.toggle_service_staff(&id, cx)
                                 }),

@@ -25,7 +25,7 @@ pub struct Theme {
     display_font: &'static str,
     text_font: &'static str,
     base_size: f32,
-    radius: [f32; 3],
+    radius: [f32; 4],
 }
 
 fn family(id: &str) -> &'static str {
@@ -50,7 +50,7 @@ fn parse(source: &str) -> Theme {
         display_font: family(&text(&value["fonts"]["display"])),
         text_font: family(&text(&value["fonts"]["text"])),
         base_size: number(&value["fonts"]["baseSize"]),
-        radius: ["sm", "md", "lg"].map(|size| number(&value["radius"][size])),
+        radius: ["sm", "md", "lg", "xl"].map(|size| number(&value["radius"][size])),
     }
 }
 
@@ -110,14 +110,22 @@ pub fn display_font() -> SharedString {
 pub fn base_size() -> Pixels {
     px(active().base_size)
 }
+/// Corners never go below a soft floor on the desktop: a theme's sharpest values read as a
+/// dated, boxy window at desktop density, so its rounder values still win.
+fn corner(index: usize, floor: f32) -> Pixels {
+    px(active().radius[index].max(floor))
+}
 pub fn radius_sm() -> Pixels {
-    px(active().radius[0])
+    corner(0, 6.)
 }
 pub fn radius_md() -> Pixels {
-    px(active().radius[1])
+    corner(1, 8.)
 }
 pub fn radius_lg() -> Pixels {
-    px(active().radius[2])
+    corner(2, 12.)
+}
+pub fn radius_xl() -> Pixels {
+    corner(3, 16.)
 }
 
 /// The font files the themes name, in regular and bold (Latin; SIL Open Font License).
@@ -191,6 +199,30 @@ pub fn service_color(configured: Option<&str>, name: &str) -> (Rgba, Rgba) {
         },
         edge,
     )
+}
+
+pub fn accent_text() -> Rgba {
+    palette().color("accentText")
+}
+pub fn accent_soft_fg() -> Rgba {
+    palette().color("accentSoftFg")
+}
+pub fn success_bg() -> Rgba {
+    palette().color("successSoft")
+}
+/// The navigation rail, darker than the page in every theme.
+pub fn rail() -> Rgba {
+    palette().color("rail")
+}
+pub fn rail_fg() -> Rgba {
+    palette().color("railFg")
+}
+pub fn rail_active() -> Rgba {
+    palette().color("railActive")
+}
+/// A colour at a given opacity, for hovers and hairlines layered over any surface.
+pub fn alpha(color: Rgba, a: f32) -> Rgba {
+    Rgba { a, ..color }
 }
 
 pub fn accent_hover() -> Rgba {
@@ -285,6 +317,8 @@ mod tests {
                 (on_accent(), accent_hover()),
                 (pending_fg(), pending_bg()),
                 (conflict_fg(), conflict_bg()),
+                (rail_fg(), rail()),
+                (rail_fg(), rail_active()),
             ] {
                 assert!(contrast(fg, bg) >= 4.5, "{theme}: {fg:?} on {bg:?}");
             }
@@ -311,8 +345,12 @@ mod tests {
         set_theme("arena");
         assert_eq!(display_font().as_ref(), "Playfair Display");
         assert_eq!(radius_lg(), px(16.));
+        assert_eq!(radius_xl(), px(24.));
         set_theme(DEFAULT_ID);
-        assert_eq!(radius_md(), px(6.));
+        assert_eq!(radius_md(), px(8.));
+        set_theme("medianoche");
+        assert_eq!(radius_sm(), px(6.), "boxy themes keep a soft floor");
+        set_theme(DEFAULT_ID);
     }
 
     #[test]

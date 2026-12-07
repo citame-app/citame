@@ -248,48 +248,49 @@ impl Root {
                 .font_weight(FontWeight::BOLD)
                 .child(self.t(Key::CashRegister)),
         );
-        let body = body.when(
-            !matches!(desk, RegisterDesk::Ready(view) if view.form.is_some()),
-            |body| {
-                body.child(
-                    self.button(
-                        "cash-unpaid",
-                        self.t(Key::DueAppointments),
-                        Kind::Ghost,
-                        cx.listener(|root, _, _, cx| root.open_unpaid(cx)),
+        let editing = matches!(desk, RegisterDesk::Ready(view) if view.form.is_some());
+        // The register's shortcuts sit in one row, the new sale first.
+        let body = body.when(!editing, |body| {
+            body.child(
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .items_center()
+                    .gap_2()
+                    .when(online, |row| {
+                        row.child(self.icon_text_button(
+                            "walk-in-sale",
+                            crate::ui::Icon::Plus,
+                            self.t(Key::WalkInSale),
+                            Kind::Primary,
+                            cx.listener(|root, _, window, cx| root.open_walk_in(Some(window), cx)),
+                        ))
+                    })
+                    .child(
+                        self.button(
+                            "cash-unpaid",
+                            self.t(Key::DueAppointments),
+                            Kind::Ghost,
+                            cx.listener(|root, _, _, cx| root.open_unpaid(cx)),
+                        )
+                        .debug_selector(|| "cash-unpaid".to_owned()),
                     )
-                    .debug_selector(|| "cash-unpaid".to_owned()),
-                )
-            },
-        );
-        let body = body.when(
-            online && !matches!(desk, RegisterDesk::Ready(view) if view.form.is_some()),
-            |view| {
-                view.child(self.button(
-                    "walk-in-sale",
-                    self.t(Key::WalkInSale),
-                    Kind::Primary,
-                    cx.listener(|root, _, window, cx| root.open_walk_in(Some(window), cx)),
-                ))
-                .child(self.button(
-                    "cash-sales-history",
-                    self.t(Key::SalesHistory),
-                    Kind::Ghost,
-                    cx.listener(|root, _, _, cx| root.open_sales_history(cx)),
-                ))
-            },
-        );
-        let body = body.when(
-            !matches!(desk, RegisterDesk::Ready(view) if view.form.is_some()),
-            |body| {
-                body.child(self.button(
-                    "cash-gift-cards",
-                    self.t(Key::GiftCards),
-                    Kind::Ghost,
-                    cx.listener(|root, _, _, cx| root.open_gift_cards(cx)),
-                ))
-            },
-        );
+                    .when(online, |row| {
+                        row.child(self.button(
+                            "cash-sales-history",
+                            self.t(Key::SalesHistory),
+                            Kind::Ghost,
+                            cx.listener(|root, _, _, cx| root.open_sales_history(cx)),
+                        ))
+                    })
+                    .child(self.button(
+                        "cash-gift-cards",
+                        self.t(Key::GiftCards),
+                        Kind::Ghost,
+                        cx.listener(|root, _, _, cx| root.open_gift_cards(cx)),
+                    )),
+            )
+        });
         let body = match desk {
             RegisterDesk::Loading(_) => body.child(self.t(Key::CashLoading)),
             RegisterDesk::Error(key) => body.child(self.t(*key)),

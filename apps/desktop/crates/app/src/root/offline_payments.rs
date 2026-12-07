@@ -222,14 +222,10 @@ impl Root {
                             ]
                             .into_iter()
                             .map(|(tender, id, label)| {
-                                self.button(
+                                self.chip(
                                     id,
                                     self.t(label),
-                                    if charge.tender == tender {
-                                        Kind::Primary
-                                    } else {
-                                        Kind::Ghost
-                                    },
+                                    charge.tender == tender,
                                     cx.listener(move |this, _, _, cx| {
                                         this.choose_offline_tender(tender, cx)
                                     }),

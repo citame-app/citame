@@ -508,6 +508,8 @@ keys! {
     ConcurrentClients => ("Up to {n} clients", "Hasta {n} clientas"),
     ErrGeneric => ("Something went wrong.", "Algo ha salido mal."),
     Today => ("Today", "Hoy"),
+    Agenda => ("Calendar", "Agenda"),
+    AgendaSubtitle => ("Your team's appointments", "Gestiona las citas de tu equipo"),
     ViewMonth => ("Month", "Mes"),
     ViewList => ("List", "Lista"),
     CalendarOverviewSearch => ("Search client or service", "Buscar cliente o servicio"),

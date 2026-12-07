@@ -134,14 +134,10 @@ impl Root {
                     .flex()
                     .flex_wrap()
                     .gap_2()
-                    .child(self.button(
+                    .child(self.chip(
                         "catalogue-filters-toggle",
                         self.t(Key::InventoryFilters),
-                        if tools.filters_open {
-                            Kind::Primary
-                        } else {
-                            Kind::Ghost
-                        },
+                        tools.filters_open,
                         cx.listener(|root, _, _, cx| {
                             if let Overlay::Inventory(desk) = &mut root.overlay {
                                 desk.catalogue_tools.filters_open =

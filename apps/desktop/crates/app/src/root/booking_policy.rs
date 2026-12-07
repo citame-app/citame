@@ -403,18 +403,14 @@ impl Root {
                     .text_color(theme::muted())
                     .child(self.t(Key::PolicyHelp)),
             )
-            .child(self.button(
+            .child(self.chip(
                 "policy-enabled",
                 self.t(if editor.enabled {
                     Key::PolicyEnabled
                 } else {
                     Key::PolicyDisabled
                 }),
-                if editor.enabled {
-                    Kind::Primary
-                } else {
-                    Kind::Ghost
-                },
+                editor.enabled,
                 cx.listener(|root, _, _, cx| {
                     if let Overlay::BookingPolicy(desk) = &mut root.overlay
                         && let Some(editor) = &mut desk.editor
@@ -433,14 +429,10 @@ impl Root {
                     .into_iter()
                     .enumerate()
                     .map(|(index, (kind, label))| {
-                        self.button(
+                        self.chip(
                             ("policy-kind", index),
                             self.t(label),
-                            if editor.kind == kind {
-                                Kind::Primary
-                            } else {
-                                Kind::Ghost
-                            },
+                            editor.kind == kind,
                             cx.listener(move |root, _, _, cx| {
                                 if let Overlay::BookingPolicy(desk) = &mut root.overlay
                                     && let Some(editor) = &mut desk.editor
@@ -461,18 +453,14 @@ impl Root {
                     .child(div().text_sm().child(self.t(*label)))
                     .child(control.clone())
             }))
-            .child(self.button(
+            .child(self.chip(
                 "policy-exempt",
                 self.t(if editor.exempt {
                     Key::PolicyTrustedExempt
                 } else {
                     Key::PolicyTrustedRequired
                 }),
-                if editor.exempt {
-                    Kind::Primary
-                } else {
-                    Kind::Ghost
-                },
+                editor.exempt,
                 cx.listener(|root, _, _, cx| {
                     if let Overlay::BookingPolicy(desk) = &mut root.overlay
                         && let Some(editor) = &mut desk.editor

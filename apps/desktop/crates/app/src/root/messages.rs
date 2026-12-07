@@ -200,6 +200,7 @@ impl Root {
         let online = self.status.connectivity == Connectivity::Online;
         let width = (viewport.width - px(32.)).clamp(px(280.), px(960.));
         let height = (viewport.height - px(32.)).clamp(px(240.), px(780.));
+        let (width, height) = self.page_size_or((width, height));
         let header = div()
             .flex()
             .items_center()

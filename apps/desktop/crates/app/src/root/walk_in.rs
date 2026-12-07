@@ -458,14 +458,10 @@ impl Root {
                 _ => true,
             })
             .map(|(index, (tab, label))| {
-                self.button(
+                self.chip(
                     ("sale-tab", index),
                     self.t(label),
-                    if sale.tab == tab {
-                        Kind::Primary
-                    } else {
-                        Kind::Ghost
-                    },
+                    sale.tab == tab,
                     cx.listener(move |root, _, _, cx| {
                         let Overlay::WalkIn(sale) = &mut root.overlay else {
                             return;
@@ -632,14 +628,10 @@ impl Root {
             }))
             .when(sale.pending.is_none(), |view| {
                 view.when(sale.client.is_some(), |view| {
-                    view.child(self.button(
+                    view.child(self.chip(
                         "sale-client-discount",
                         self.t(Key::SaleClientDiscount),
-                        if sale.use_client_discount {
-                            Kind::Primary
-                        } else {
-                            Kind::Ghost
-                        },
+                        sale.use_client_discount,
                         cx.listener(|root, _, _, cx| {
                             if let Overlay::WalkIn(sale) = &mut root.overlay
                                 && sale.client.is_some()

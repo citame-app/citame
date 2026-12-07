@@ -601,6 +601,7 @@ impl Root {
             (viewport.width - px(32.)).clamp(px(280.), px(900.)),
             (viewport.height - px(32.)).clamp(px(200.), px(800.)),
         );
+        let dimensions = self.page_size_or(dimensions);
         let body = div()
             .child(
                 div()
@@ -1016,26 +1017,24 @@ impl Root {
                         div()
                             .flex_1()
                             .min_w(px(120.))
-                            .rounded(crate::theme::radius_md())
-                            .border_1()
-                            .border_color(theme::line())
-                            .p_3()
+                            .flex()
+                            .flex_col()
+                            .gap_1()
+                            .rounded(crate::theme::radius_lg())
+                            .bg(theme::line_soft())
+                            .p_4()
                             .child(
                                 div()
-                                    .text_sm()
+                                    .text_xs()
+                                    .font_weight(FontWeight::SEMIBOLD)
                                     .text_color(theme::muted())
                                     .child(self.t(key)),
                             )
-                            .child(
-                                div()
-                                    .text_lg()
-                                    .font_weight(FontWeight::SEMIBOLD)
-                                    .child(value),
-                            )
+                            .child(div().text_2xl().font_weight(FontWeight::BOLD).child(value))
                             .when_some(hint, |tile, hint| {
                                 tile.child(
                                     div()
-                                        .text_sm()
+                                        .text_xs()
                                         .text_color(theme::muted())
                                         .child(self.t(hint)),
                                 )
