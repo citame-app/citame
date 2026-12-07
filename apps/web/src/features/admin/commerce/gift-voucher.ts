@@ -13,6 +13,7 @@ type Voucher = Pick<
   | "expiresAt"
   | "eligibleServices"
   | "offerTheme"
+  | "dedication"
 >;
 export function printableGiftVoucher(
   doc: Document,
@@ -37,6 +38,12 @@ export function printableGiftVoucher(
   append("h1", "Sisters of Beauty");
   append("h2", t("gift.title"));
   append("p", card.label);
+  if (card.dedication) {
+    append("h3", t("gift.for.to", { name: card.dedication.recipientName }));
+    if (card.dedication.senderName)
+      append("p", t("gift.for.from", { name: card.dedication.senderName }));
+    if (card.dedication.message) append("p", card.dedication.message);
+  }
   append("p", t(`gift.status.${card.status}`));
   append("p", t("gift.value", { amount: formatMoney(card.amountCents, "EUR", locale) }));
   append("p", t("gift.available", { amount: formatMoney(card.availableCents, "EUR", locale) }));

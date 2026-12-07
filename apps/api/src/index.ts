@@ -8,6 +8,7 @@ import { startBookingExpiry } from "./modules/booking-protection/runtime";
 import { startCalendarImport } from "./modules/calendar-import/runtime";
 import { startChainRefresh } from "./modules/chain/runtime";
 import { startFiscalInvoicing } from "./modules/fiscal/runtime";
+import { startGiftDelivery } from "./modules/gift-cards/delivery";
 import { startLowStockAlerts } from "./modules/inventory/low-stock-alerts";
 import { startInventoryExpiry } from "./modules/inventory/runtime";
 import { startMembershipBilling } from "./modules/passes/runtime";
@@ -42,6 +43,7 @@ try {
 }
 const inventoryExpiry = startInventoryExpiry(db);
 const lowStockAlerts = startLowStockAlerts({ db, config });
+const giftDelivery = startGiftDelivery({ db, config });
 const bookingExpiry = startBookingExpiry(db);
 const rewardsExpiry = startRewardsExpiry(db);
 const waitlist = startWaitlist(db);
@@ -91,6 +93,7 @@ async function shutdown(signal: string) {
       maintenance?.stop(),
       inventoryExpiry.stop(),
       lowStockAlerts.stop(),
+      giftDelivery.stop(),
       bookingExpiry.stop(),
       rewardsExpiry.stop(),
       waitlist.stop(),

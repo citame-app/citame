@@ -124,6 +124,20 @@ function toGiftCard(
     label: row.label,
     buyerClientId: row.buyerClientId,
     checkoutId,
+    ...(row.recipientName
+      ? {
+          dedication: {
+            recipientName: row.recipientName,
+            ...(row.senderName ? { senderName: row.senderName } : {}),
+            ...(row.giftMessage ? { message: row.giftMessage } : {}),
+            ...(row.recipientEmail ? { recipientEmail: row.recipientEmail } : {}),
+            ...(row.sendOn ? { sendOn: row.sendOn } : {}),
+          },
+        }
+      : {}),
+    ...(row.recipientNotifiedAt
+      ? { recipientNotifiedAt: row.recipientNotifiedAt.toISOString() }
+      : {}),
     ...(row.offerId ? { offerId: row.offerId } : {}),
     ...(row.offerTheme ? { offerTheme: row.offerTheme } : {}),
     ...(row.offerValidityDays ? { offerValidityDays: row.offerValidityDays } : {}),

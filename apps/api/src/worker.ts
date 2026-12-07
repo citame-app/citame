@@ -1,6 +1,7 @@
 import { assertNotBooksyReviewDatabase, createDb } from "@sob/db";
 import { loadConfig } from "./config";
 import { startMaintenance } from "./maintenance";
+import { startGiftDelivery } from "./modules/gift-cards/delivery";
 import { startLowStockAlerts } from "./modules/inventory/low-stock-alerts";
 import { startInventoryExpiry } from "./modules/inventory/runtime";
 import { startNotificationRuntime } from "./notifications/runtime";
@@ -23,6 +24,7 @@ await checkServiceDatabase(db);
 const runtime = startNotificationRuntime({ db, config });
 const inventoryExpiry = startInventoryExpiry(db);
 const lowStockAlerts = startLowStockAlerts({ db, config });
+const giftDelivery = startGiftDelivery({ db, config });
 const maintenance = config.maintenance.enabled
   ? startMaintenance({
       db,
@@ -47,6 +49,7 @@ async function shutdown(signal: string) {
       maintenance?.stop(),
       inventoryExpiry.stop(),
       lowStockAlerts.stop(),
+      giftDelivery.stop(),
     ]);
     await close();
     rootLogger.info("worker shutdown complete");

@@ -20,7 +20,9 @@ import {
   setupApiTest,
 } from "../../../test/helpers";
 import { RedsysGateway, redsysSignature } from "../../payments/redsys";
+
 import type { PaymentGateway } from "../../payments/types";
+import { sendDueGifts } from "./delivery";
 
 let t: Awaited<ReturnType<typeof setupApiTest>>;
 let fixtures: Fixtures;
@@ -944,4 +946,28 @@ test("gift status filtering uses effective expiry before counting and paginating
     expect(body.cards).toMatchObject([{ id: expected, status }]);
   }
   expect((await call(owner, "/admin/gift-cards?status=other")).status).toBe(400);
+});
+
+test("a gift for someone is emailed to them with its code once, after payment and on its date", async () => {
+  const deps = (day: string) => ({
+    db: t.db,
+    config: t.config,
+    now: () => new Date(`${day}T12:00:00Z`),
+  });
+  const purchase = await buy(1000, {
+    dedication: {
+      recipientName: "Marta",
+      senderName: "Lucía",
+      message: "Feliz cumpleaños",
+      recipientEmail: "marta@example.com",
+      sendOn: "2026-12-20",
+    },
+  });
+  expect(await card(purchase.card.id)).toMatchObject({ dedication: { recipientName: "Marta" } });
+  expect(await sendDueGifts(deps("2026-12-20"))).toBe(0);
+  expect((await pay(purchase.checkout.id, "external_card", 1000)).status).toBe(201);
+  expect(await sendDueGifts(deps("2026-12-19"))).toBe(0);
+  expect(await sendDueGifts(deps("2026-12-20"))).toBe(1);
+  expect(await sendDueGifts(deps("2026-12-21"))).toBe(0);
+  expect(await card(purchase.card.id)).toHaveProperty("recipientNotifiedAt");
 });

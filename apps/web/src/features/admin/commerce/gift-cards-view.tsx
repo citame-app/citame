@@ -23,6 +23,7 @@ import { formatMoney, localDateOf } from "~/lib/format";
 import { localDayBounds } from "~/lib/zoned";
 import { CheckoutPanel } from "./checkout-panel";
 import { GiftBalanceChecker } from "./gift-balance-checker";
+import { emptyDedication, GiftDedicationFields, readDedication } from "./gift-dedication";
 import { GiftOfferOrderForm } from "./gift-offer-order";
 import { GiftOffersView } from "./gift-offers-view";
 import { GiftServicePicker } from "./gift-service-picker";
@@ -278,6 +279,8 @@ function GiftPurchaseForm({
   const [search, setSearch] = useState("");
   const [uncertain, setUncertain] = useState(false);
   const packet = useRef<GiftCardPurchaseInput | null>(null);
+  const [draft, setDraft] = useState(emptyDedication);
+  const dedication = readDedication(draft);
   const clients = useQuery({
     ...clientsQuery({ search, pageSize: 20, sort: "name", order: "asc" }),
     enabled: mode === "admin" && search.trim().length > 0,
@@ -315,8 +318,9 @@ function GiftPurchaseForm({
           if (first instanceof HTMLInputElement) first.focus();
           return;
         }
-        if (amountCents === null) return;
+        if (amountCents === null || (!uncertain && dedication === null)) return;
         packet.current ??= {
+          ...(dedication ? { dedication } : {}),
           amountCents,
           label: label.trim() || t("gift.title"),
           idempotencyKey: crypto.randomUUID(),
@@ -429,6 +433,15 @@ function GiftPurchaseForm({
           )}
         </>
       )}
+      <GiftDedicationFields
+        draft={draft}
+        disabled={locked}
+        invalid={validating && dedication === null}
+        onChange={(next) => {
+          setDraft(next);
+          save.reset();
+        }}
+      />
       {save.isError && (
         <p role="alert" className="text-danger-fg">
           {t(uncertain ? "gift.purchaseUncertain" : "gift.error")}
@@ -474,6 +487,21 @@ function GiftDetail({
       <h2 className="text-heading">{current.label || t("gift.title")}</h2>
       <p role="status">{t(`gift.status.${current.status}`)}</p>
       <div className="rounded-xl border border-line bg-surface p-4">
+        {current.dedication && (
+          <>
+            <p className="font-medium">
+              {t("gift.for.to", { name: current.dedication.recipientName })}
+            </p>
+            {current.dedication.message && <p>{current.dedication.message}</p>}
+            {current.dedication.recipientEmail && (
+              <p className="text-sm text-muted">
+                {t(current.recipientNotifiedAt ? "gift.for.sent" : "gift.for.willSend", {
+                  email: current.dedication.recipientEmail,
+                })}
+              </p>
+            )}
+          </>
+        )}
         <p>{t("gift.value", { amount: money(current.amountCents) })}</p>
         {!!current.eligibleServices?.length && (
           <p>
