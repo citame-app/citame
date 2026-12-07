@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { EmptyState } from "~/components/ui/states";
 import { CatalogBrowser } from "~/features/booking/catalog-browser";
 import { toggleCatalogSelection } from "~/features/booking/catalog-selection";
+import { ChainCentres } from "~/features/booking/chain-centres";
 import { CombinationChoices } from "~/features/booking/combination-choices";
 import { BookingFrame } from "~/features/booking/frame";
 import { BookingSummary } from "~/features/booking/summary";
@@ -55,6 +56,7 @@ function ServicesStep() {
         />
       }
     >
+      <ChainCentres salonName={salon.name} />
       {catalog.length === 0 ? (
         <EmptyState
           title={t("booking.services.empty.title")}

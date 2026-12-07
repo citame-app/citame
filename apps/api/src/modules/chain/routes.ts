@@ -1,10 +1,25 @@
-import { chainCentreInputSchema, chainQuerySchema, idSchema } from "@sob/contracts";
+import {
+  chainCentreInputSchema,
+  chainCentreUpdateSchema,
+  chainQuerySchema,
+  idSchema,
+} from "@sob/contracts";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import type { AppDeps } from "../../app";
+import { requireRole } from "../../auth/policy";
 import type { AppEnv } from "../../auth/principal";
 import { parseOrThrow, readJson } from "../../http";
-import { addCentre, type ChainDeps, chainOverview, listCentres, removeCentre } from "./service";
+import {
+  addCentre,
+  type ChainDeps,
+  chainOverview,
+  listCentres,
+  publicChain,
+  refreshCentres,
+  removeCentre,
+  updateCentre,
+} from "./service";
 
 export function chainDeps({
   db,
@@ -36,6 +51,16 @@ export function chainAdminRoutes(app: AppDeps) {
       const input = parseOrThrow(chainCentreInputSchema, await readJson(c));
       return c.json(await addCentre(deps, c.get("principal"), input), 201);
     })
+    .patch("/centres/:id", bodyLimit({ maxSize: 1024 }), async (c) => {
+      const input = parseOrThrow(chainCentreUpdateSchema, await readJson(c));
+      const id = parseOrThrow(idSchema, c.req.param("id"));
+      return c.json(await updateCentre(deps, c.get("principal"), id, input));
+    })
+    .post("/centres/refresh", async (c) => {
+      requireRole(c.get("principal"), "owner");
+      await refreshCentres(deps);
+      return c.json(await listCentres(deps, c.get("principal")));
+    })
     .delete("/centres/:id", async (c) => {
       await removeCentre(deps, c.get("principal"), parseOrThrow(idSchema, c.req.param("id")));
       return c.body(null, 204);
@@ -44,4 +69,11 @@ export function chainAdminRoutes(app: AppDeps) {
       const query = parseOrThrow(chainQuerySchema, c.req.query());
       return c.json(await chainOverview(deps, c.get("principal"), query));
     });
+}
+
+/** Public, mounted at `/salon/chain`: the other centres the booking page offers. */
+export function publicChainRoutes({ db }: Pick<AppDeps, "db">) {
+  return new Hono().get("/", async (c) =>
+    c.json(await publicChain(db), 200, { "Cache-Control": "public, max-age=300" }),
+  );
 }

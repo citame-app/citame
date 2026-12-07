@@ -18,7 +18,7 @@ import type { AppEnv } from "../auth/principal";
 import { DomainError } from "../errors";
 import { errorBody, parseOrThrow, readJson } from "../http";
 import { findAvailability } from "../modules/availability/service";
-import { centreSummary } from "../modules/chain/service";
+import { centreHello, centreSummary } from "../modules/chain/service";
 import { previewPeakSlot } from "../modules/peak-prices/service";
 import { listServices } from "../modules/services/service";
 import { getSalonSettings } from "../modules/settings/service";
@@ -88,6 +88,12 @@ export function integrationRoutes({ db, now = () => new Date() }: AppDeps) {
 
   return app
     .get("/services", scope("catalog:read"), async (c) => c.json(await catalog(db)))
+    .get("/chain/hello", async (c) => {
+      const scopes = c.get("apiKey").scopes;
+      if (!scopes.some((item) => item.startsWith("chain:")))
+        throw new DomainError("forbidden", "This key has no chain permission");
+      return c.json(await centreHello(db, scopes));
+    })
     .get("/chain/summary", scope("chain:read"), async (c) => {
       const query = parseOrThrow(chainQuerySchema, c.req.query());
       return c.json(await centreSummary(db, query));

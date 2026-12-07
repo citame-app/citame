@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { idSchema, instantSchema, localDateSchema } from "./common";
-import { INTEGRATION_KEY_PREFIX } from "./integrations";
+import { INTEGRATION_KEY_PREFIX, integrationScopeSchema } from "./integrations";
 import { reportQuerySchema, statusCountsSchema } from "./reports";
 
 /**
@@ -46,7 +46,8 @@ export const chainCentreInputSchema = z.object({
 });
 export type ChainCentreInput = z.infer<typeof chainCentreInputSchema>;
 
-export const chainCentreErrorSchema = z.enum(["unreachable", "rejected", "invalid"]);
+/** `not_shared`: the other centre's key does not include what was asked for. */
+export const chainCentreErrorSchema = z.enum(["unreachable", "rejected", "invalid", "not_shared"]);
 export type ChainCentreError = z.infer<typeof chainCentreErrorSchema>;
 
 export const chainCentreSchema = z.object({
@@ -54,6 +55,10 @@ export const chainCentreSchema = z.object({
   name: z.string(),
   url: z.string(),
   keyPrefix: z.string(),
+  /** What the other centre lets this one do, as it last reported. */
+  scopes: z.array(integrationScopeSchema),
+  address: z.string().nullable(),
+  showInBooking: z.boolean(),
   createdAt: instantSchema,
   lastSeenAt: instantSchema.nullable(),
   lastError: chainCentreErrorSchema.nullable(),
@@ -89,3 +94,24 @@ export const chainOverviewSchema = z.object({
   }),
 });
 export type ChainOverview = z.infer<typeof chainOverviewSchema>;
+
+export const chainCentreUpdateSchema = z.object({ showInBooking: z.boolean() });
+export type ChainCentreUpdate = z.infer<typeof chainCentreUpdateSchema>;
+
+/** A centre introduces itself to another one holding its key. */
+export const chainHelloSchema = z.object({
+  version: z.literal(1),
+  salon: z.string(),
+  address: z.string().nullable(),
+  /** The chain permissions of the key used. */
+  scopes: z.array(z.string()),
+});
+export type ChainHello = z.infer<typeof chainHelloSchema>;
+
+/** The other centres the public booking page offers. */
+export const publicChainSchema = z.object({
+  centres: z.array(
+    z.object({ name: z.string(), address: z.string().nullable(), bookingUrl: z.string() }),
+  ),
+});
+export type PublicChain = z.infer<typeof publicChainSchema>;

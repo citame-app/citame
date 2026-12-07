@@ -57,7 +57,7 @@ test("an owner links another centre and sees both side by side", async () => {
   const centre = (await created.json()) as ChainCentre;
   expect(centre).toMatchObject({ url: "https://centro2.example", lastError: null });
   expect(centre.keyPrefix).toBe(secret.slice(0, 12));
-  expect(fetched[0]).toStartWith("https://centro2.example/api/integrations/v1/chain/summary?");
+  expect(fetched[0]).toBe("https://centro2.example/api/integrations/v1/chain/hello");
 
   const [stored] = await t.db.select().from(chainCentre);
   expect(stored?.sealedKey).not.toContain(secret);
@@ -130,4 +130,30 @@ test("what a centre shares holds totals only", async () => {
   expect(res.status).toBe(200);
   const body = await res.json();
   expect(chainCentreSummarySchema.strict().safeParse(body).success).toBe(true);
+});
+
+test("the booking page offers the linked centres the owner chooses", async () => {
+  const { secret } = await key(["chain:read"]);
+  const centre = (await (await add("https://centro2.example", secret)).json()) as ChainCentre;
+  expect(centre.scopes).toEqual(["chain:read"]);
+  expect(centre.showInBooking).toBe(true);
+
+  const listed = await (await t.app.request("/salon/chain")).json();
+  expect(listed).toEqual({
+    centres: [{ name: "Centro 2", address: null, bookingUrl: "https://centro2.example/book" }],
+  });
+
+  const hidden = await json(
+    t.app,
+    `/admin/chain/centres/${centre.id}`,
+    "PATCH",
+    { showInBooking: false },
+    owner,
+  );
+  expect(((await hidden.json()) as ChainCentre).showInBooking).toBe(false);
+  expect(await (await t.app.request("/salon/chain")).json()).toEqual({ centres: [] });
+
+  const refreshed = await json(t.app, "/admin/chain/centres/refresh", "POST", undefined, owner);
+  expect(refreshed.status).toBe(200);
+  expect(fetched.at(-1)).toBe("https://centro2.example/api/integrations/v1/chain/hello");
 });

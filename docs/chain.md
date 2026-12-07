@@ -18,6 +18,12 @@ Los dueños vinculan los centros entre sí para ver sus cifras juntas.
 
 Para ver la cadena desde los dos centros, vincúlalos en los dos sentidos, cada uno con su propia clave. Se pueden vincular hasta 10 centros.
 
+Cada centro vinculado muestra qué permite su clave. Para dar más permisos, cámbialos en una clave nueva del otro centro y vuelve a vincularlo. Citame vuelve a comprobar los centros cada hora, y también al pulsar «Comprobar ahora».
+
+## Página de reservas
+
+La página de reservas de un centro ofrece los otros centros vinculados: «Estás reservando en Sisters 1 · Elegir otro centro» lleva a la página de reservas del centro elegido, con su dirección. Cualquier clave con permisos de cadena basta para esto. Para que un centro no aparezca, desmarca «Ofrecerlo en la página de reservas» en Informes → Cadena.
+
 ## Qué se ve
 
 Para las fechas elegidas, cada centro aparece en una fila con:
@@ -45,7 +51,6 @@ Un centro que no responde, que ha rechazado la clave o que tiene una versión in
 
 - Las clientas no son compartidas: si una va a los dos centros, tiene una ficha en cada uno, con sus bonos, sus tarjetas regalo y sus puntos.
 - No hay inicio de sesión único: cada centro tiene sus propias cuentas.
-- No hay una página de reservas común con selector de centro.
 - No se pueden traspasar productos entre centros.
 - Una profesional que trabaja en los dos centros tiene una agenda en cada uno, y no se evita que le reserven a la misma hora en ambos.
 - La aplicación de escritorio no muestra la cadena.

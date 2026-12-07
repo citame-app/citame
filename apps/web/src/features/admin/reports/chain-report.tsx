@@ -244,6 +244,15 @@ function LinkedCentres() {
       toast.success(t("chain.removed"));
     },
   });
+  const update = useMutation({
+    mutationFn: ({ id, showInBooking }: { id: string; showInBooking: boolean }) =>
+      api().chain.updateCentre(id, { showInBooking }),
+    onSuccess: () => client.invalidateQueries({ queryKey: chainCentresKey }),
+  });
+  const refresh = useMutation({
+    mutationFn: () => api().chain.refreshCentres(),
+    onSuccess: (data) => client.setQueryData(chainCentresKey, data),
+  });
   const count = centres.data?.centres.length ?? 0;
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -251,7 +260,19 @@ function LinkedCentres() {
   };
   return (
     <div className="space-y-4">
-      <h3 className="font-semibold">{t("chain.linked")}</h3>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 className="font-semibold">{t("chain.linked")}</h3>
+        {count > 0 && (
+          <Button
+            variant="ghost"
+            loading={refresh.isPending}
+            disabled={!online || refresh.isPending}
+            onClick={() => refresh.mutate()}
+          >
+            {t("chain.refresh")}
+          </Button>
+        )}
+      </div>
       {centres.isError ? (
         <ErrorState error={centres.error} onRetry={() => void centres.refetch()} />
       ) : !centres.data ? (
@@ -281,6 +302,26 @@ function LinkedCentres() {
                     </p>
                   )
                 )}
+                <p className="text-sm text-muted">
+                  {centre.scopes.length
+                    ? t("chain.shares", {
+                        list: centre.scopes
+                          .map((scope) => t(`integrations.scope.${scope}`))
+                          .join(" · "),
+                      })
+                    : t("chain.sharesNothing")}
+                </p>
+                <label className="mt-2 flex min-h-11 items-center gap-3 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={centre.showInBooking}
+                    disabled={update.isPending}
+                    onChange={(event) =>
+                      update.mutate({ id: centre.id, showInBooking: event.target.checked })
+                    }
+                  />
+                  <span>{t("chain.showInBooking")}</span>
+                </label>
               </div>
               <Button
                 variant="secondary"

@@ -26,6 +26,7 @@ Base: `https://tu-centro.example/api/integrations/v1` · cabecera `Authorization
 | `GET /appointments?phone=%2B34600112233` | `bookings:read` | Próximas citas |
 | `POST /appointments` | `bookings:write` | Reservar |
 | `POST /appointments/{id}/cancel` `{phone}` | `bookings:write` | Cancelar |
+| `GET /chain/hello` | cualquier permiso `chain:*` | Nombre y dirección del centro y permisos de cadena de la clave |
 | `GET /chain/summary?from=2026-12-01&to=2026-12-31` | `chain:read` | Totales del centro en esas fechas, sin datos de personas |
 
 ```bash

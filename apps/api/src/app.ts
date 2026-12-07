@@ -20,7 +20,7 @@ import { availabilityRoutes } from "./modules/availability/routes";
 import type { BooksySourceReadModel } from "./modules/booksy-transfer/source-read-model";
 import { booksySourceRoutes } from "./modules/booksy-transfer/source-routes";
 import { calendarImportRoutes } from "./modules/calendar-import/routes";
-import { chainAdminRoutes } from "./modules/chain/routes";
+import { chainAdminRoutes, publicChainRoutes } from "./modules/chain/routes";
 import { clientAdminRoutes } from "./modules/clients/admin-routes";
 import {
   intakeAdminRoutes,
@@ -487,6 +487,7 @@ export function createApp(input: AppDeps): App {
   app.route("/integrations/v1", integrationRoutes(deps));
 
   // Public catalog and availability: anonymous visitors browse before they sign up.
+  app.route("/salon/chain", publicChainRoutes(deps));
   app.route("/salon", salonRoutes(deps));
   app.route("/reviews", reviewPublicRoutes(deps));
   app.route("/portfolio", portfolioPublicRoutes(deps));

@@ -2,13 +2,18 @@ import {
   CHAIN_MAX_CENTRES,
   CHAIN_TOP_SERVICES,
   type ChainCentre,
-  type ChainCentreError,
   type ChainCentreInput,
   type ChainCentreSummary,
+  type ChainCentreUpdate,
+  type ChainHello,
   type ChainOverview,
   type ChainOverviewRow,
   type ChainQuery,
   chainCentreSummarySchema,
+  chainHelloSchema,
+  type IntegrationScope,
+  integrationScopeSchema,
+  type PublicChain,
 } from "@sob/contracts";
 import { chainCentre, type Database } from "@sob/db";
 import { asc, count, eq } from "drizzle-orm";
@@ -16,35 +21,28 @@ import { recordAudit } from "../../audit";
 import { requireRole } from "../../auth/policy";
 import type { Principal } from "../../auth/principal";
 import { DomainError } from "../../errors";
-import {
-  type Fetch,
-  type Lookup,
-  openText,
-  publicHttpsUrl,
-  readCapped,
-  resolvesPublic,
-  sealText,
-  systemLookup,
-} from "../../outbound";
+import { publicHttpsUrl } from "../../outbound";
 import { reportSummary } from "../reports/service";
+import { reviewPublicProfile } from "../settings/profile-media";
 import { getSalonSettings } from "../settings/service";
+import { type Centre, type ChainDeps, callCentre, callLinked, sealKey } from "./remote";
+
+export type { ChainDeps } from "./remote";
 
 /**
- * Centres of the same chain each run their own installation. A centre adds the others with a
- * read-only key ("chain:read") and reads their totals for the same dates, side by side.
+ * Centres of the same chain each run their own installation. A centre adds the others with a key
+ * holding chain permissions and works with them through their integration API.
  */
-const MAX_BYTES = 64 * 1024;
-const TIMEOUT_MS = 8_000;
-const PURPOSE = { salt: "sob.chain", info: "chain-centre-key-v1" };
 
-export interface ChainDeps {
-  db: Database;
-  secret: string;
-  now: () => Date;
-  /** Origin of this installation, so a centre cannot add itself. */
-  ownOrigin?: string;
-  fetch?: Fetch;
-  lookup?: Lookup;
+/** How this centre introduces itself to a centre holding one of its keys. */
+export async function centreHello(db: Database, scopes: IntegrationScope[]): Promise<ChainHello> {
+  const [settings, profile] = await Promise.all([getSalonSettings(db), reviewPublicProfile(db)]);
+  return {
+    version: 1,
+    salon: settings.name,
+    address: profile.profile?.address || null,
+    scopes: scopes.filter((scope) => scope.startsWith("chain:")),
+  };
 }
 
 /** What this centre shares with the rest of the chain for the given dates. */
@@ -73,73 +71,40 @@ export async function centreSummary(db: Database, query: ChainQuery): Promise<Ch
   };
 }
 
-const describe = (row: typeof chainCentre.$inferSelect): ChainCentre => ({
+const knownScopes = (scopes: string[]) =>
+  scopes.flatMap((scope) => {
+    const parsed = integrationScopeSchema.safeParse(scope);
+    return parsed.success ? [parsed.data] : [];
+  });
+
+export const describeCentre = (row: Centre): ChainCentre => ({
   id: row.id,
   name: row.name,
   url: row.url,
   keyPrefix: row.keyPrefix,
+  scopes: knownScopes(row.scopes),
+  address: row.address,
+  showInBooking: row.showInBooking,
   createdAt: row.createdAt.toISOString(),
   lastSeenAt: row.lastSeenAt?.toISOString() ?? null,
   lastError: row.lastError ?? null,
 });
 
+export const linkedCentres = (db: Database) =>
+  db.select().from(chainCentre).orderBy(asc(chainCentre.name), asc(chainCentre.id));
+
 export async function listCentres(deps: ChainDeps, principal: Principal) {
   requireRole(principal, "owner");
-  const rows = await deps.db
-    .select()
-    .from(chainCentre)
-    .orderBy(asc(chainCentre.name), asc(chainCentre.id));
-  return { centres: rows.map(describe) };
+  return { centres: (await linkedCentres(deps.db)).map(describeCentre) };
 }
 
-type Fetched = { summary: ChainCentreSummary } | { error: ChainCentreError };
-
-/** Reads another centre's totals. Redirects are not followed: the address must be the real one. */
-async function fetchSummary(
-  deps: ChainDeps,
-  origin: string,
-  key: string,
-  query: ChainQuery,
-): Promise<Fetched> {
-  const url = publicHttpsUrl(`${origin}/api/integrations/v1/chain/summary`);
-  if (!url) return { error: "unreachable" };
-  url.search = new URLSearchParams({ from: query.from, to: query.to }).toString();
-  if ((await resolvesPublic(url, deps.lookup ?? systemLookup)) !== "public")
-    return { error: "unreachable" };
-  let response: Response;
-  try {
-    response = await (deps.fetch ?? fetch)(url.toString(), {
-      redirect: "manual",
-      headers: { accept: "application/json", authorization: `Bearer ${key}` },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
-  } catch {
-    return { error: "unreachable" };
-  }
-  if (response.status === 401 || response.status === 403) {
-    await response.body?.cancel();
-    return { error: "rejected" };
-  }
-  if (!response.ok) {
-    await response.body?.cancel();
-    return { error: "unreachable" };
-  }
-  try {
-    const text = await readCapped(response, MAX_BYTES);
-    const parsed = text === null ? null : chainCentreSummarySchema.safeParse(JSON.parse(text));
-    return parsed?.success ? { summary: parsed.data } : { error: "invalid" };
-  } catch {
-    return { error: "invalid" };
-  }
+export async function requireCentre(db: Database, id: string) {
+  const [row] = await db.select().from(chainCentre).where(eq(chainCentre.id, id));
+  if (!row) throw new DomainError("not_found", "Centre not found");
+  return row;
 }
 
-const today = async (deps: ChainDeps) => {
-  const { timezone } = await getSalonSettings(deps.db);
-  const day = new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(deps.now());
-  return { from: day, to: day };
-};
-
-/** Adds a centre after checking its address and key with a real read. */
+/** Adds a centre after checking its address and key with a real call. */
 export async function addCentre(deps: ChainDeps, principal: Principal, input: ChainCentreInput) {
   requireRole(principal, "owner");
   const url = publicHttpsUrl(/^https?:\/\//i.test(input.url) ? input.url : `https://${input.url}`);
@@ -150,12 +115,12 @@ export async function addCentre(deps: ChainDeps, principal: Principal, input: Ch
   const [{ total = 0 } = {}] = await deps.db.select({ total: count() }).from(chainCentre);
   if (total >= CHAIN_MAX_CENTRES)
     throw new DomainError("invalid_state", `A chain can link at most ${CHAIN_MAX_CENTRES} centres`);
-  const checked = await fetchSummary(deps, origin, input.apiKey, await today(deps));
-  if ("error" in checked)
+  const hello = await callCentre(deps, origin, input.apiKey, "hello", chainHelloSchema);
+  if ("error" in hello)
     throw new DomainError(
       "validation_error",
-      checked.error === "rejected"
-        ? "The other centre refused this key; it needs the chain:read permission"
+      hello.error === "rejected" || hello.error === "not_shared"
+        ? "The other centre refused this key; it needs a chain permission"
         : "The other centre did not answer at this address",
     );
   const now = deps.now();
@@ -165,8 +130,10 @@ export async function addCentre(deps: ChainDeps, principal: Principal, input: Ch
       .values({
         name: input.name,
         url: origin,
-        sealedKey: sealText(deps.secret, PURPOSE, input.apiKey),
+        sealedKey: sealKey(deps, input.apiKey),
         keyPrefix: input.apiKey.slice(0, 12),
+        scopes: hello.data.scopes,
+        address: hello.data.address,
         createdBy: principal.userId,
         lastSeenAt: now,
       })
@@ -178,10 +145,26 @@ export async function addCentre(deps: ChainDeps, principal: Principal, input: Ch
       action: "chain.centre_added",
       entity: "chain_centre",
       entityId: row.id,
-      metadata: { url: origin },
+      metadata: { url: origin, scopes: hello.data.scopes },
     });
-    return describe(row);
+    return describeCentre(row);
   });
+}
+
+export async function updateCentre(
+  deps: ChainDeps,
+  principal: Principal,
+  id: string,
+  input: ChainCentreUpdate,
+) {
+  requireRole(principal, "owner");
+  const [row] = await deps.db
+    .update(chainCentre)
+    .set({ showInBooking: input.showInBooking })
+    .where(eq(chainCentre.id, id))
+    .returning();
+  if (!row) throw new DomainError("not_found", "Centre not found");
+  return describeCentre(row);
 }
 
 export async function removeCentre(deps: ChainDeps, principal: Principal, id: string) {
@@ -199,6 +182,29 @@ export async function removeCentre(deps: ChainDeps, principal: Principal, id: st
   });
 }
 
+/** Asks every linked centre what its key allows and where it is; runs hourly and on demand. */
+export async function refreshCentres(deps: ChainDeps) {
+  const centres = await linkedCentres(deps.db);
+  await Promise.all(
+    centres.map(async (centre) => {
+      const hello = await callLinked(deps, centre, null, "hello", chainHelloSchema);
+      await deps.db
+        .update(chainCentre)
+        .set(
+          "error" in hello
+            ? { lastError: hello.error === "not_shared" ? "rejected" : hello.error }
+            : {
+                lastError: null,
+                lastSeenAt: deps.now(),
+                scopes: hello.data.scopes,
+                address: hello.data.address,
+              },
+        )
+        .where(eq(chainCentre.id, centre.id));
+    }),
+  );
+}
+
 /** This centre and every linked one for the same dates, read in parallel. */
 export async function chainOverview(
   deps: ChainDeps,
@@ -207,33 +213,28 @@ export async function chainOverview(
 ): Promise<ChainOverview> {
   requireRole(principal, "owner");
   const dates = { from: query.from, to: query.to };
-  const [own, centres] = await Promise.all([
-    centreSummary(deps.db, dates),
-    deps.db.select().from(chainCentre).orderBy(asc(chainCentre.name), asc(chainCentre.id)),
-  ]);
+  const [own, centres] = await Promise.all([centreSummary(deps.db, dates), linkedCentres(deps.db)]);
   const remote = await Promise.all(
     centres.map(async (centre): Promise<ChainOverviewRow> => {
-      let fetched: Fetched;
-      try {
-        fetched = await fetchSummary(
-          deps,
-          centre.url,
-          openText(deps.secret, PURPOSE, centre.sealedKey),
-          dates,
-        );
-      } catch {
-        fetched = { error: "invalid" };
-      }
+      const fetched = await callLinked(
+        deps,
+        centre,
+        "chain:read",
+        "summary",
+        chainCentreSummarySchema,
+        { query: dates },
+      );
       const error = "error" in fetched ? fetched.error : null;
-      await deps.db
-        .update(chainCentre)
-        .set(error ? { lastError: error } : { lastError: null, lastSeenAt: deps.now() })
-        .where(eq(chainCentre.id, centre.id));
+      if (error !== "not_shared")
+        await deps.db
+          .update(chainCentre)
+          .set(error ? { lastError: error } : { lastError: null, lastSeenAt: deps.now() })
+          .where(eq(chainCentre.id, centre.id));
       return {
         centreId: centre.id,
         name: centre.name,
         url: centre.url,
-        summary: "summary" in fetched ? fetched.summary : null,
+        summary: "data" in fetched ? fetched.data : null,
         error,
       };
     }),
@@ -265,5 +266,21 @@ export async function chainOverview(
       noShowRate: due ? byStatus.no_show / due : null,
       lowStockProducts: sum((s) => s.lowStockProducts),
     },
+  };
+}
+
+/** The other centres the public booking page offers, from what this centre last learned. */
+export async function publicChain(db: Database): Promise<PublicChain> {
+  const rows = await db
+    .select({ name: chainCentre.name, url: chainCentre.url, address: chainCentre.address })
+    .from(chainCentre)
+    .where(eq(chainCentre.showInBooking, true))
+    .orderBy(asc(chainCentre.name), asc(chainCentre.id));
+  return {
+    centres: rows.map((row) => ({
+      name: row.name,
+      address: row.address,
+      bookingUrl: `${row.url}/book`,
+    })),
   };
 }
