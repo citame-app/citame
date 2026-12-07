@@ -99,7 +99,7 @@ export function AdminShell({
             aria-label={t("admin.nav.label")}
             className="sticky top-16 flex max-h-[calc(100dvh-4rem)] min-h-[calc(100dvh-4rem)] flex-col gap-1 overflow-y-auto border-r border-line px-4 py-7"
           >
-            <p className="sidebar-label mb-4 px-3 text-xs font-semibold uppercase tracking-widest text-muted">
+            <p className="sidebar-label mb-4 px-3 text-sm font-semibold text-muted">
               {t("admin.nav.label")}
             </p>
             {items.map((item) => {

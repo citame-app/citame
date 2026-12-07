@@ -261,7 +261,7 @@ function InboxContents({
                         className="block space-y-1"
                         onClick={onNavigate}
                       >
-                        <span className="block text-xs font-semibold uppercase text-muted">
+                        <span className="block text-sm font-semibold text-muted">
                           {t(`calendar.live.${notice.kind}`)}
                         </span>
                         <strong className="block text-sm">

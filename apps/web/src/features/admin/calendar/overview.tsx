@@ -1,5 +1,6 @@
 import type { CalendarAppointment, CalendarResponse, TimeOff, WorkingWindow } from "@sob/contracts";
 import type { CSSProperties } from "react";
+import { ChevronRightIcon } from "~/components/ui/icons";
 import { useI18n } from "~/i18n/react";
 import { cn } from "~/lib/cn";
 import {
@@ -213,7 +214,8 @@ export function CalendarOverview({
                 {day === today ? t("calendar.nav.today") : dayOfMonth(day)}
               </button>
               <button type="button" className="calendar-count" onClick={() => onDay(day)}>
-                {count(rows.length)} ›
+                {count(rows.length)}
+                <ChevronRightIcon width={14} height={14} aria-hidden="true" />
               </button>
               {rows.slice(0, 3).map((appointment) => (
                 <Entry
@@ -225,7 +227,8 @@ export function CalendarOverview({
               ))}
               {rows.length > 3 && (
                 <button type="button" className="calendar-count" onClick={() => onDay(day)}>
-                  {t("calendar.showAll", { count: rows.length })} ›
+                  {t("calendar.showAll", { count: rows.length })}
+                  <ChevronRightIcon width={14} height={14} aria-hidden="true" />
                 </button>
               )}
             </div>
@@ -308,7 +311,8 @@ function WeekRow({
               onClick={() => onDay(day, member.id)}
               aria-label={`${member.displayName}, ${day}: ${t("calendar.showAll", { count: rows.length })}`}
             >
-              {t("calendar.showAll", { count: rows.length })} ›
+              {t("calendar.showAll", { count: rows.length })}
+              <ChevronRightIcon width={14} height={14} aria-hidden="true" />
             </button>
           </div>
         );

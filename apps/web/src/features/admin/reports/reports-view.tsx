@@ -313,7 +313,7 @@ export function ReportsView({
                 checked={search.preset === preset}
                 onChange={() => setPreset(preset)}
               />
-              <span className="flex min-h-11 items-center justify-center rounded px-3 text-sm font-medium text-muted peer-checked:bg-accent peer-checked:text-accent-fg peer-focus-visible:outline-3 peer-focus-visible:outline-ring">
+              <span className="flex min-h-11 items-center justify-center rounded px-3 text-sm font-medium text-muted peer-checked:bg-surface peer-checked:text-fg peer-checked:shadow-sm peer-focus-visible:outline-3 peer-focus-visible:outline-ring">
                 {t(`reports.preset.${preset}`)}
               </span>
             </span>

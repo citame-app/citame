@@ -262,7 +262,7 @@ export function ClientCare({
             <ul className="space-y-4">
               {byRegion.map(({ region, marks }) => (
                 <li key={region}>
-                  <p className="text-xs font-semibold tracking-wide text-muted uppercase">
+                  <p className="text-sm font-semibold text-muted">
                     {regionLabel(region)}
                   </p>
                   <ul className="mt-1.5 space-y-1.5">
