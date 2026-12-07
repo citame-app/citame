@@ -175,6 +175,12 @@ export const en = {
   "auth.signUp.lead": "It takes a minute and lets you manage every appointment in one place.",
   "auth.signUp.switch": "Already have an account?",
   "auth.signUp.switchLink": "Sign in",
+  "oauth.signIn.title": "Connect an app",
+  "oauth.signIn.desktopTitle": "Sign in to Citame Desktop",
+  "oauth.signIn.desktopLead":
+    "Use your owner or team account at {salon}. You will return to the app when you are done.",
+  "oauth.signIn.desktopAccounts":
+    "Team accounts are created by whoever runs the salon, from the dashboard.",
   "oauth.signIn.lead": "Sign in to continue connecting an app to your account.",
   "oauth.signUp.lead": "Create your account to continue connecting an app.",
   "oauth.consent.title": "Connect {app}?",

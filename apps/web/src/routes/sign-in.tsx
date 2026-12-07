@@ -1,5 +1,6 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { AuthFrame } from "~/components/auth-frame";
+import { ConnectFrame } from "~/components/connect-frame";
 import { PageHeading } from "~/components/pages";
 import { AuthForm } from "~/features/auth/auth-form";
 import { useAuth } from "~/features/auth/use-auth";
@@ -41,43 +42,64 @@ export const Route = createFileRoute("/sign-in")({
 function SignInPage() {
   const { t } = useI18n();
   const { redirect: redirectTo } = Route.useSearch();
+  const { salon } = Route.useRouteContext();
   const auth = useAuth();
   const searchStr = useRawSearch();
   const oauth = parseOAuthRequest(searchStr);
+  // The desktop app only accepts owner and team accounts, which the salon creates: a customer
+  // sign-up link would lead nowhere useful, so it gives way to a note on where accounts come from.
+  const desktop = oauth?.scopes.includes("desktop:sign-in") ?? false;
+  const form = (
+    <div className="rounded-xl border border-line bg-surface p-6 shadow-sm">
+      <AuthForm
+        mode="sign-in"
+        onSubmit={(values) => auth.signIn(values, { redirectTo, oauthQuery: oauth?.query })}
+        footer={
+          desktop ? (
+            <p className="connect-note">{t("oauth.signIn.desktopAccounts")}</p>
+          ) : (
+            <p className="text-center text-muted">
+              {t("auth.signIn.switch")}{" "}
+              {oauth ? (
+                <a
+                  href={`/sign-up?${oauth.query}`}
+                  className="font-medium text-accent-text underline underline-offset-4"
+                >
+                  {t("auth.signIn.switchLink")}
+                </a>
+              ) : (
+                <Link
+                  to="/sign-up"
+                  search={redirectTo ? { redirect: redirectTo } : {}}
+                  className="font-medium text-accent-text underline underline-offset-4"
+                >
+                  {t("auth.signIn.switchLink")}
+                </Link>
+              )}
+            </p>
+          )
+        }
+      />
+    </div>
+  );
+  if (oauth) {
+    return (
+      <ConnectFrame salonName={salon.name} desktop={desktop}>
+        <PageHeading
+          title={desktop ? t("oauth.signIn.desktopTitle") : t("oauth.signIn.title")}
+          lead={
+            desktop ? t("oauth.signIn.desktopLead", { salon: salon.name }) : t("oauth.signIn.lead")
+          }
+        />
+        {form}
+      </ConnectFrame>
+    );
+  }
   return (
     <AuthFrame>
       <div className="py-10 sm:py-16">
-        <PageHeading
-          title={t("auth.signIn.title")}
-          lead={oauth ? t("oauth.signIn.lead") : t("auth.signIn.lead")}
-        />
-        <div className="rounded-xl border border-line bg-surface p-6 shadow-sm">
-          <AuthForm
-            mode="sign-in"
-            onSubmit={(values) => auth.signIn(values, { redirectTo, oauthQuery: oauth?.query })}
-            footer={
-              <p className="text-center text-muted">
-                {t("auth.signIn.switch")}{" "}
-                {oauth ? (
-                  <a
-                    href={`/sign-up?${oauth.query}`}
-                    className="font-medium text-accent-text underline underline-offset-4"
-                  >
-                    {t("auth.signIn.switchLink")}
-                  </a>
-                ) : (
-                  <Link
-                    to="/sign-up"
-                    search={redirectTo ? { redirect: redirectTo } : {}}
-                    className="font-medium text-accent-text underline underline-offset-4"
-                  >
-                    {t("auth.signIn.switchLink")}
-                  </Link>
-                )}
-              </p>
-            }
-          />
-        </div>
+        <PageHeading title={t("auth.signIn.title")} lead={t("auth.signIn.lead")} />
+        {form}
       </div>
     </AuthFrame>
   );

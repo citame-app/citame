@@ -180,6 +180,12 @@ export const esES: Record<MessageKey, string> = {
     "Solo lleva un minuto y te permite gestionar todas tus citas en un solo lugar.",
   "auth.signUp.switch": "¿Ya tienes una cuenta?",
   "auth.signUp.switchLink": "Inicia sesión",
+  "oauth.signIn.title": "Conecta una aplicación",
+  "oauth.signIn.desktopTitle": "Entra en Citame Escritorio",
+  "oauth.signIn.desktopLead":
+    "Usa tu cuenta de propietario o del equipo de {salon}. Al terminar volverás a la aplicación.",
+  "oauth.signIn.desktopAccounts":
+    "Las cuentas del equipo las crea quien gestiona el centro, desde el panel.",
   "oauth.signIn.lead": "Inicia sesión para seguir conectando una aplicación a tu cuenta.",
   "oauth.signUp.lead": "Crea tu cuenta para continuar conectando una aplicación.",
   "oauth.consent.title": "¿Conectar {app}?",
