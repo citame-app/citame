@@ -11,6 +11,7 @@ export const INTEGRATION_SCOPES = [
   "chain:staff",
   "chain:stock",
   "chain:clients",
+  "chain:redeem",
 ] as const;
 export const integrationScopeSchema = z.enum(INTEGRATION_SCOPES);
 export type IntegrationScope = z.infer<typeof integrationScopeSchema>;

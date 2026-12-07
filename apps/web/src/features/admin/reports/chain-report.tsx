@@ -13,7 +13,12 @@ import { TextField } from "~/components/ui/field";
 import { ErrorState, Skeleton, useOnline } from "~/components/ui/states";
 import { useToast } from "~/components/ui/toast";
 import { useI18n } from "~/i18n/react";
-import { chainCentresKey, chainKey, chainOverviewKey } from "~/lib/api/chain-endpoints";
+import {
+  chainCentresKey,
+  chainKey,
+  chainOverviewKey,
+  chainSettlementKey,
+} from "~/lib/api/chain-endpoints";
 import { api } from "~/lib/api/instance";
 import { formatDateWithYear, formatMoney } from "~/lib/format";
 import { formatRate } from "./logic";
@@ -158,7 +163,101 @@ export function ChainReport({
             </>
           )
         ))}
+      {problem === null && <Settlement range={range} />}
       <LinkedCentres />
+    </section>
+  );
+}
+
+/** What the centres owe each other for balances sold by one and spent in another. */
+function Settlement({ range }: { range: Range }) {
+  const { t, locale } = useI18n();
+  const query = useQuery({
+    queryKey: chainSettlementKey(range.from, range.to),
+    queryFn: ({ signal }) => api().chain.settlement(range, signal),
+    staleTime: 60_000,
+  });
+  const money = (cents: number) => formatMoney(cents, "EUR", locale);
+  const signed = (cents: number) => (cents > 0 ? `+${money(cents)}` : money(cents));
+  return (
+    <section aria-labelledby="chain-settlement" className="space-y-3">
+      <h3 id="chain-settlement" className="font-semibold">
+        {t("chain.settlement.title")}
+      </h3>
+      <p className="max-w-prose text-sm text-muted">{t("chain.settlement.lead")}</p>
+      {query.isPending ? (
+        <Skeleton className="h-24" />
+      ) : query.isError ? (
+        <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+      ) : query.data.centres.length === 0 ? (
+        <p className="text-sm text-muted">{t("chain.settlement.none")}</p>
+      ) : (
+        <div className="overflow-x-auto rounded-xl border border-line bg-surface">
+          <table className="w-full min-w-[36rem] text-sm">
+            <thead>
+              <tr className="border-b border-line text-left text-muted">
+                <th scope="col" className="p-3 font-medium">
+                  {t("chain.settlement.centre")}
+                </th>
+                <th scope="col" className="p-3 text-right font-medium">
+                  {t("chain.settlement.owedToUs")}
+                </th>
+                <th scope="col" className="p-3 text-right font-medium">
+                  {t("chain.settlement.owedByUs")}
+                </th>
+                <th scope="col" className="p-3 text-right font-medium">
+                  {t("chain.settlement.net")}
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {query.data.centres.map((row) => (
+                <tr key={row.centreId ?? row.name}>
+                  <th scope="row" className="p-3 text-left font-medium">
+                    {row.name}
+                  </th>
+                  <td className="p-3 text-right tabular-nums">
+                    {money(row.owedToUsCents)}
+                    <span className="block text-xs text-muted">
+                      {t("chain.settlement.count", { count: row.owedToUsCount })}
+                    </span>
+                  </td>
+                  <td className="p-3 text-right tabular-nums">
+                    {money(row.owedByUsCents)}
+                    <span className="block text-xs text-muted">
+                      {t("chain.settlement.count", { count: row.owedByUsCount })}
+                    </span>
+                  </td>
+                  <td className="p-3 text-right font-semibold tabular-nums">
+                    {signed(row.netCents)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr className="border-t border-line font-semibold">
+                <th scope="row" className="p-3 text-left">
+                  {t("chain.settlement.total")}
+                </th>
+                <td className="p-3 text-right tabular-nums">
+                  {money(query.data.totals.owedToUsCents)}
+                </td>
+                <td className="p-3 text-right tabular-nums">
+                  {money(query.data.totals.owedByUsCents)}
+                </td>
+                <td className="p-3 text-right tabular-nums">
+                  {signed(query.data.totals.netCents)}
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      )}
+      {query.data && query.data.reversing > 0 && (
+        <p className="text-sm text-warning-fg">
+          {t("chain.settlement.reversing", { count: query.data.reversing })}
+        </p>
+      )}
     </section>
   );
 }

@@ -18,6 +18,8 @@ export const paymentMethodSchema = z.enum([
   "gift_card",
   "package",
   "membership",
+  /** A balance of another centre of the chain: that centre owes this one. */
+  "chain",
 ]);
 export const checkoutStatusSchema = z.enum([
   "open",
@@ -153,6 +155,11 @@ export const startPaymentSchema = z
         code: "custom",
         message:
           "Pass tender requires a period and service line; other methods cannot include them",
+      });
+    if (input.method === "chain")
+      ctx.addIssue({
+        code: "custom",
+        message: "Balances of another centre are spent through the chain",
       });
     if ((input.method === "gift_card") !== Boolean(input.giftCardCode))
       ctx.addIssue({

@@ -1,5 +1,7 @@
 import { z } from "zod";
+import { idempotencyKeySchema } from "./commerce";
 import { idSchema, instantSchema, localDateSchema } from "./common";
+import { giftCardCodeSchema } from "./gift-card-code";
 import { INTEGRATION_KEY_PREFIX, integrationScopeSchema } from "./integrations";
 import { reportQuerySchema, statusCountsSchema } from "./reports";
 
@@ -249,6 +251,8 @@ export const chainClientSchema = z.object({
   passes: z
     .array(
       z.object({
+        /** The pass period, to spend one of its uses from another centre. */
+        ref: idSchema.optional(),
         name: z.string(),
         availableUses: count,
         endsAt: instantSchema.nullable(),
@@ -256,6 +260,8 @@ export const chainClientSchema = z.object({
     )
     .max(20),
   points: z.number().int(),
+  /** What the points are worth in this centre, in cents; absent when loyalty is off. */
+  pointsValueCents: count.optional(),
 });
 export type ChainClient = z.infer<typeof chainClientSchema>;
 export const chainClientMatchesSchema = z.object({
@@ -287,3 +293,100 @@ export const chainClientCentresSchema = z.object({
   centres: z.array(z.object({ id: idSchema, name: z.string() })),
 });
 export type ChainClientCentres = z.infer<typeof chainClientCentresSchema>;
+
+/* Spending a balance of another centre ------------------------------------------------------- */
+
+const cents = z.number().int().min(1).max(999_999_999);
+export const chainRedeemKindSchema = z.enum(["gift_card", "pass", "points"]);
+export type ChainRedeemKind = z.infer<typeof chainRedeemKindSchema>;
+
+const redeemTarget = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("gift_card"), code: giftCardCodeSchema }),
+  z.object({ kind: z.literal("pass"), clientRef: idSchema, passRef: idSchema }),
+  z.object({ kind: z.literal("points"), clientRef: idSchema }),
+]);
+
+/** Sent by the centre taking the payment to the centre that issued the balance. */
+export const chainRedemptionRequestSchema = z.intersection(
+  redeemTarget,
+  z.object({
+    id: idSchema,
+    amountCents: cents,
+    from: z.object({ name: z.string().trim().min(1).max(120), url: z.url().max(200) }),
+  }),
+);
+export type ChainRedemptionRequest = z.infer<typeof chainRedemptionRequestSchema>;
+
+/** What the issuing centre took: never more than asked, and less when the balance is lower. */
+export const chainRedemptionSchema = z.object({
+  id: idSchema,
+  valueCents: cents,
+  label: z.string().max(120),
+});
+export type ChainRedemption = z.infer<typeof chainRedemptionSchema>;
+export const chainReversalRequestSchema = z.object({
+  from: z.object({ name: z.string().trim().min(1).max(120), url: z.url().max(200) }),
+});
+export const chainReversalSchema = z.object({ id: idSchema, status: z.literal("reversed") });
+
+/** A payment in this centre with a balance of another one. */
+export const chainPaymentInputSchema = z.intersection(
+  redeemTarget,
+  z.object({
+    checkoutId: idSchema,
+    centreId: idSchema,
+    amountCents: cents,
+    idempotencyKey: idempotencyKeySchema,
+  }),
+);
+export type ChainPaymentInput = z.infer<typeof chainPaymentInputSchema>;
+
+export const chainPaymentStatusSchema = z.enum([
+  "pending",
+  "redeemed",
+  "failed",
+  "reversing",
+  "reversed",
+]);
+export const chainPaymentSchema = z.object({
+  id: idSchema,
+  centreId: idSchema.nullable(),
+  centreName: z.string(),
+  checkoutId: idSchema,
+  paymentId: idSchema.nullable(),
+  kind: chainRedeemKindSchema,
+  label: z.string(),
+  requestedCents: cents,
+  valueCents: z.number().int().min(0).nullable(),
+  status: chainPaymentStatusSchema,
+  lastError: z.string().nullable(),
+  createdAt: instantSchema,
+});
+export type ChainPayment = z.infer<typeof chainPaymentSchema>;
+
+/** The centres whose balances can be spent here; empty outside a chain. */
+export const chainRedeemCentresSchema = chainClientCentresSchema;
+
+/** What the centres owe each other for balances spent outside the centre that sold them. */
+export const chainSettlementSchema = z.object({
+  from: localDateSchema,
+  to: localDateSchema,
+  timezone: z.string(),
+  centres: z.array(
+    z.object({
+      centreId: idSchema.nullable(),
+      name: z.string(),
+      /** Balances of that centre spent here: it owes this centre. */
+      owedToUsCents: count,
+      owedToUsCount: count,
+      /** Balances of this centre spent there: this centre owes it. */
+      owedByUsCents: count,
+      owedByUsCount: count,
+      netCents: z.number().int(),
+    }),
+  ),
+  totals: z.object({ owedToUsCents: count, owedByUsCents: count, netCents: z.number().int() }),
+  /** Refunds here still waiting for the other centre to give the balance back. */
+  reversing: count,
+});
+export type ChainSettlement = z.infer<typeof chainSettlementSchema>;

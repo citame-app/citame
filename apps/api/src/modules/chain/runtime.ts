@@ -1,5 +1,6 @@
 import type { Database } from "@sob/db";
 import { rootLogger } from "../../observability/logger";
+import { settleChainPayments } from "./redeem";
 import { refreshCentres } from "./service";
 import { deliverDueShipments } from "./stock";
 
@@ -27,6 +28,7 @@ export function startChainRefresh(db: Database, secret: string, ownOrigin: strin
   };
   loop(() => refreshCentres(deps), "chain refresh failed", 60 * 60_000, 30_000);
   loop(() => deliverDueShipments(deps), "chain stock delivery failed", 60_000, 20_000);
+  loop(() => settleChainPayments(deps), "chain payment reversal failed", 60_000, 25_000);
   return {
     async stop() {
       stopped = true;

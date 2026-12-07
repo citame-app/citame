@@ -43,6 +43,7 @@ import {
   protectionView,
   syncProtectionPayment,
 } from "../booking-protection/value";
+import { queueChainReversal } from "../chain/reversal-queue";
 import { assertGiftServiceCoverage } from "../gift-cards/eligibility";
 import {
   activateCheckoutGifts,
@@ -1266,6 +1267,7 @@ export async function manualRefund(
       );
     if (refunds.reduce((a, b) => a + b.amountCents, 0) + input.amountCents > payment.amountCents)
       throw new DomainError("invalid_state", "Refund exceeds the captured amount");
+    await queueChainReversal(tx, payment, input.amountCents);
     const session = payment.method === "cash" ? await openSession(tx) : null;
     if (session && (await cashView(tx, session)).expectedCents < input.amountCents)
       throw new DomainError(

@@ -17,6 +17,7 @@ import { useI18n } from "~/i18n/react";
 import type { CommerceMode } from "~/lib/api/commerce-endpoints";
 import { api } from "~/lib/api/instance";
 import { dateFormatter, formatMoney } from "~/lib/format";
+import { ChainTender } from "./chain-tender";
 import { CheckoutPricesForm } from "./checkout-prices";
 import { invalidateCommerce } from "./invalidate";
 import { centsInput, inputCents } from "./money";
@@ -355,6 +356,21 @@ export function CheckoutPanel({
         !order.externalBalance &&
         order.clientId &&
         !unresolved && <PassTender checkoutId={order.id} mode={mode} />}
+      {mode === "admin" &&
+        order.status === "open" &&
+        payableCents > 0 &&
+        !pending &&
+        !review &&
+        !form &&
+        !order.externalBalance &&
+        !unresolved &&
+        !order.lines.some((line) => line.kind === "gift_card") && (
+          <ChainTender
+            checkoutId={order.id}
+            clientId={order.clientId ?? null}
+            payableCents={payableCents}
+          />
+        )}
       {order.status === "open" && payableCents > 0 && !pending && !review && !form && (
         <div>
           {capabilities.isPending ? (

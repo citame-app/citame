@@ -15,7 +15,7 @@ import type { Principal } from "../../auth/principal";
 import { DomainError } from "../../errors";
 import { normalizePhone, phoneDigits } from "../../integrations/phone";
 import { createClient } from "../clients/admin";
-import { rewardBalance } from "../rewards/accounts";
+import { getLoyaltyPolicy, rewardBalance } from "../rewards/accounts";
 import { getSalonSettings } from "../settings/service";
 import { type ChainDeps, callLinked } from "./remote";
 
@@ -67,20 +67,24 @@ async function describe(db: Database, row: Row, now: Date): Promise<ChainClient>
     order by a.starts_at
     limit 5`);
   const passes = await db.execute<{
+    id: string;
     name: string;
     available: number;
     ends_at: Date | string | null;
   }>(sql`
-    select c.name, count(u.id)::int as available, max(p.ends_at) as ends_at
+    select p.id, c.name, count(u.id)::int as available, max(p.ends_at) as ends_at
     from pass_contract c
     join pass_period p on p.contract_id = c.id and p.status = 'active'
       and (p.ends_at is null or p.ends_at > ${now.toISOString()}::timestamptz)
     left join pass_unit u on u.period_id = p.id and u.status = 'available'
     where c.client_id in ${identities} and c.status = 'active'
-    group by c.id, c.name
-    order by c.name
+    group by p.id, c.name
+    order by c.name, p.id
     limit 20`);
-  const points = await rewardBalance(db, row.id, now).catch(() => ({ availablePoints: 0 }));
+  const [points, policy] = await Promise.all([
+    rewardBalance(db, row.id, now).catch(() => ({ availablePoints: 0 })),
+    getLoyaltyPolicy(db),
+  ]);
   const iso = (value: Date | string | null) =>
     value === null ? null : new Date(value).toISOString();
   return {
@@ -101,11 +105,15 @@ async function describe(db: Database, row: Row, now: Date): Promise<ChainClient>
       staff: item.staff,
     })),
     passes: [...passes].map((item) => ({
+      ref: item.id,
       name: item.name,
       availableUses: item.available,
       endsAt: iso(item.ends_at),
     })),
     points: points.availablePoints,
+    ...(policy.enabled
+      ? { pointsValueCents: Math.max(0, points.availablePoints) * policy.redeemValueCents }
+      : {}),
   };
 }
 

@@ -116,6 +116,41 @@ export const chainEn = {
   "chain.clients.importNamed": "Copy {name} from {centre} to this centre",
   "chain.clients.imported": "Client copied to this centre",
   "chain.clients.lookOther": "Look in the other centres",
+  "chain.pay.title": "Balance of another centre",
+  "chain.pay.lead":
+    "Spend a gift card, a pass or points sold by another centre of the chain. That centre takes the value from the balance and owes it to this one.",
+  "chain.pay.centre": "Centre that sold it",
+  "chain.pay.code": "Gift card code from {name}",
+  "chain.pay.redeemGift": "Redeem gift card",
+  "chain.pay.findBalances": "Look for passes and points at {name}",
+  "chain.pay.noBalances": "No passes or points at {name}.",
+  "chain.pay.usePass_one": "Use 1 visit of {name} ({count} left)",
+  "chain.pay.usePass_other": "Use 1 visit of {name} ({count} left)",
+  "chain.pay.usePoints": "Use {count} points ({amount})",
+  "chain.pay.done": "{amount} paid with a balance of another centre",
+  "chain.pay.error.refused": "{name} does not let this centre spend its balances.",
+  "chain.pay.error.not_found": "{name} does not recognise that code or balance.",
+  "chain.pay.error.declined":
+    "{name} declined it: there is no value left or it cannot be used here.",
+  "chain.pay.error.unreachable":
+    "{name} did not answer. Nothing was charged; if it took the value, it will be given back.",
+  "chain.pay.error.not_recorded":
+    "The receipt changed meanwhile. The value will be given back to {name}.",
+  "chain.settlement.title": "Settlement between centres",
+  "chain.settlement.lead":
+    "Gift cards, passes and points sold by one centre and spent in another. The centre that sold them owes the value to the one that provided the service.",
+  "chain.settlement.centre": "Centre",
+  "chain.settlement.owedToUs": "Owes this centre",
+  "chain.settlement.owedByUs": "This centre owes",
+  "chain.settlement.net": "Balance",
+  "chain.settlement.count_one": "{count} payment",
+  "chain.settlement.count_other": "{count} payments",
+  "chain.settlement.none": "No balances spent between centres in these dates.",
+  "chain.settlement.reversing_one":
+    "{count} refund is waiting for the other centre to take the value back.",
+  "chain.settlement.reversing_other":
+    "{count} refunds are waiting for the other centre to take the value back.",
+  "chain.settlement.total": "Total",
 } as const;
 
 export const chainEsES: Record<keyof typeof chainEn, string> = {
@@ -239,4 +274,38 @@ export const chainEsES: Record<keyof typeof chainEn, string> = {
   "chain.clients.importNamed": "Copiar la ficha de {name} de {centre} a este centro",
   "chain.clients.imported": "Ficha copiada a este centro",
   "chain.clients.lookOther": "Buscar en los otros centros",
+  "chain.pay.title": "Saldo de otro centro",
+  "chain.pay.lead":
+    "Canjea una tarjeta regalo, un bono o puntos vendidos por otro centro de la cadena. Ese centro descuenta el saldo y le debe el importe a este.",
+  "chain.pay.centre": "Centro que lo vendió",
+  "chain.pay.code": "Código de la tarjeta regalo de {name}",
+  "chain.pay.redeemGift": "Canjear tarjeta regalo",
+  "chain.pay.findBalances": "Buscar bonos y puntos en {name}",
+  "chain.pay.noBalances": "No hay bonos ni puntos en {name}.",
+  "chain.pay.usePass_one": "Usar 1 sesión de {name} (queda {count})",
+  "chain.pay.usePass_other": "Usar 1 sesión de {name} (quedan {count})",
+  "chain.pay.usePoints": "Usar {count} puntos ({amount})",
+  "chain.pay.done": "{amount} cobrados con saldo de otro centro",
+  "chain.pay.error.refused": "{name} no permite que este centro canjee sus saldos.",
+  "chain.pay.error.not_found": "{name} no reconoce ese código o saldo.",
+  "chain.pay.error.declined": "{name} lo ha rechazado: no queda saldo o no se puede usar aquí.",
+  "chain.pay.error.unreachable":
+    "{name} no ha respondido. No se ha cobrado nada; si llegó a descontar el saldo, se le devolverá.",
+  "chain.pay.error.not_recorded":
+    "El ticket ha cambiado mientras tanto. Se devolverá el saldo a {name}.",
+  "chain.settlement.title": "Liquidación entre centros",
+  "chain.settlement.lead":
+    "Tarjetas regalo, bonos y puntos vendidos por un centro y canjeados en otro. El centro que los vendió le debe el importe al que prestó el servicio.",
+  "chain.settlement.centre": "Centro",
+  "chain.settlement.owedToUs": "Debe a este centro",
+  "chain.settlement.owedByUs": "Este centro le debe",
+  "chain.settlement.net": "Saldo",
+  "chain.settlement.count_one": "{count} cobro",
+  "chain.settlement.count_other": "{count} cobros",
+  "chain.settlement.none": "No hay saldos canjeados entre centros en estas fechas.",
+  "chain.settlement.reversing_one":
+    "{count} devolución espera a que el otro centro recupere el saldo.",
+  "chain.settlement.reversing_other":
+    "{count} devoluciones esperan a que el otro centro recupere el saldo.",
+  "chain.settlement.total": "Total",
 };

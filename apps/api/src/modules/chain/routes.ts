@@ -3,6 +3,7 @@ import {
   chainCentreUpdateSchema,
   chainClientImportSchema,
   chainClientLookupSchema,
+  chainPaymentInputSchema,
   chainQuerySchema,
   chainShipmentInputSchema,
   idSchema,
@@ -14,6 +15,7 @@ import { requireRole } from "../../auth/policy";
 import type { AppEnv } from "../../auth/principal";
 import { parseOrThrow, readJson } from "../../http";
 import { importChainClient, listClientCentres, searchChainClients } from "./clients";
+import { chainSettlement, listChainPayments, listRedeemCentres, payWithChain } from "./redeem";
 import {
   addCentre,
   type ChainDeps,
@@ -94,6 +96,21 @@ export function chainAdminRoutes(app: AppDeps) {
     .post("/clients/import", bodyLimit({ maxSize: 1024 }), async (c) => {
       const input = parseOrThrow(chainClientImportSchema, await readJson(c));
       return c.json(await importChainClient(deps, c.get("principal"), input), 201);
+    })
+    .get("/redeem/centres", async (c) =>
+      c.json(await listRedeemCentres(deps.db, c.get("principal"))),
+    )
+    .get("/payments", async (c) => {
+      const checkoutId = parseOrThrow(idSchema, c.req.query("checkoutId"));
+      return c.json(await listChainPayments(deps.db, c.get("principal"), checkoutId));
+    })
+    .post("/payments", bodyLimit({ maxSize: 2048 }), async (c) => {
+      const input = parseOrThrow(chainPaymentInputSchema, await readJson(c));
+      return c.json(await payWithChain(deps, c.get("principal"), input), 201);
+    })
+    .get("/settlement", async (c) => {
+      const query = parseOrThrow(chainQuerySchema, c.req.query());
+      return c.json(await chainSettlement(deps.db, c.get("principal"), query));
     })
     .get("/overview", async (c) => {
       const query = parseOrThrow(chainQuerySchema, c.req.query());

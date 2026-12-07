@@ -131,6 +131,7 @@ export function Transactions({
                 "gift_card",
                 "package",
                 "membership",
+                "chain",
               ] as const
             ).map((value) => ({ value, label: t(`commerce.${value}`) })),
           ]}

@@ -39,6 +39,25 @@ beforeEach(() => {
         { error: { code: "validation_error", message: "The other centre did not answer" } },
         { status: 400 },
       );
+    if (url.includes("/admin/chain/settlement"))
+      return Response.json({
+        from: "2026-12-01",
+        to: "2026-12-07",
+        timezone: "Europe/Madrid",
+        centres: [
+          {
+            centreId: CENTRE,
+            name: "Sisters 2",
+            owedToUsCents: 5000,
+            owedToUsCount: 2,
+            owedByUsCents: 2000,
+            owedByUsCount: 1,
+            netCents: 3000,
+          },
+        ],
+        totals: { owedToUsCents: 5000, owedByUsCents: 2000, netCents: 3000 },
+        reversing: 1,
+      });
     if (url.includes("/admin/chain/centres"))
       return Response.json({
         centres: [
@@ -100,7 +119,7 @@ test("the chain shows each centre, the totals and which centre refused its key",
     },
   );
   expect(await screen.findByText("Han respondido 1 de 2 centros")).toBeTruthy();
-  const table = screen.getByRole("table");
+  const table = screen.getAllByRole("table")[0] as HTMLElement;
   expect(within(table).getByText("Sisters 1 (este centro)")).toBeTruthy();
   expect(within(table).getByText(/Ha rechazado la clave/)).toBeTruthy();
   expect(await within(table).findByRole("button", { name: "Entrar en Sisters 2" })).toBeTruthy();
@@ -152,4 +171,19 @@ test("an owner signs in to another centre with a one-time pass", async () => {
   } finally {
     HTMLFormElement.prototype.submit = submit;
   }
+});
+
+test("the settlement shows what each centre owes for balances spent in the other", async () => {
+  renderApp(
+    <ChainReport range={{ from: "2026-12-01", to: "2026-12-07" }} onRangeChange={() => {}} />,
+    {
+      locale: "es-ES",
+    },
+  );
+  const table = await screen.findByRole("region", { name: "Liquidación entre centros" });
+  expect(within(table).getByText("2 cobros")).toBeTruthy();
+  expect(within(table).getAllByText(/^\+30\s€$/).length).toBe(2);
+  expect(
+    within(table).getByText("1 devolución espera a que el otro centro recupere el saldo."),
+  ).toBeTruthy();
 });

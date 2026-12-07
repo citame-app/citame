@@ -16,6 +16,7 @@ solo su huella (SHA-256).
 | `chain:sign-in` | Pases de un solo uso para que la propiedad del otro centro entre aquí con el mismo correo |
 | `chain:staff` | Horas ocupadas de una profesional (por correo), sin clienta ni servicio |
 | `chain:stock` | Recibir stock enviado por otro centro de la cadena |
+| `chain:redeem` | Que otro centro de la cadena canjee tarjetas regalo, bonos y puntos de este centro |
 | `chain:clients` | Buscar clientes por teléfono o email (contacto, visitas, próximas citas, bonos y puntos) y copiar sus datos de contacto |
 
 ## API REST
@@ -34,7 +35,9 @@ Base: `https://tu-centro.example/api/integrations/v1` · cabecera `Authorization
 | `POST /chain/sign-in` `{email}` | `chain:sign-in` | Pase de un solo uso (60 s) que el navegador envía a `/api/chain/enter` |
 | `GET /chain/staff-busy?email=&from=&to=` | `chain:staff` | Horas ocupadas por las citas propias de esa profesional |
 | `POST /chain/stock-arrivals` · `GET /chain/stock-arrivals/{shipmentId}` | `chain:stock` | Entrada de un envío (todo o nada, idempotente por envío) y su comprobación |
-| `POST /chain/clients/lookup` `{phone?, email?}` · `GET /chain/clients/{ref}` | `chain:clients` | Hasta cinco clientes con ese teléfono o email, o uno por su referencia; sin notas ni datos de salud |
+| `POST /chain/clients/lookup` `{phone?, email?}` · `GET /chain/clients/{ref}` | `chain:redeem` | Que otro centro de la cadena canjee tarjetas regalo, bonos y puntos de este centro |
+| `chain:clients` | Hasta cinco clientes con ese teléfono o email, o uno por su referencia; sin notas ni datos de salud |
+| `POST /chain/redemptions` `{id, kind, code \| clientRef + passRef \| clientRef, amountCents, from}` · `POST /chain/redemptions/{id}/reverse` `{from}` | `chain:redeem` | Descontar un saldo para un cobro en el otro centro (idempotente por `id`, nunca más de lo pedido) y devolverlo; devolver un `id` desconocido lo bloquea |
 | `GET /chain/summary?from=2026-12-01&to=2026-12-31` | `chain:read` | Totales del centro en esas fechas, sin datos de personas |
 
 ```bash

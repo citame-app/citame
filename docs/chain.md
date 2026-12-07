@@ -77,6 +77,27 @@ Si la clave del otro centro incluye «Buscar clientes por teléfono o email» (`
 - Cada consulta queda en el registro de actividad de los dos centros: `chain.client_search` en el que pregunta, y `chain.client_lookup` o `chain.client_read` en el que responde.
 - Compartir datos de clientes entre centros con facturación distinta es una cesión de datos. La propiedad debe tener una base legal (por ejemplo, el mismo responsable del tratamiento o el consentimiento del cliente) e informar de ello en su política de privacidad antes de dar este permiso.
 
+## Canjear saldos de otro centro
+
+Si la clave del otro centro incluye «Canjear tarjetas regalo, bonos y puntos» (`chain:redeem`), el cobro de un ticket muestra **Saldo de otro centro**:
+
+- **Tarjeta regalo**: se elige el centro que la vendió y se escribe su código. Ese centro descuenta el importe, o lo que quede si es menos. Solo valen las tarjetas sin servicios concretos, porque los servicios de cada centro son distintos.
+- **Bonos y puntos**: si el ticket tiene cliente, **Buscar bonos y puntos** lo busca por teléfono o email en el otro centro (necesita también `chain:clients`). Cada bono permite usar una sesión, que vale lo que costó esa sesión en el otro centro, como máximo lo que quede por pagar. Los puntos se canjean al valor que tienen en el otro centro.
+- El cobro queda con el método «Saldo de otro centro». No cuenta como dinero cobrado ni en caja: lo paga el otro centro en la liquidación.
+- Si el otro centro no responde, no se cobra nada. Si llegó a descontar el saldo, Citame se lo devuelve, reintentando cada minuto durante una hora y después cada hora. Una petición que llegue tarde se rechaza.
+- Una devolución de un cobro con saldo de otro centro tiene que ser por el importe completo. Al hacerla, el saldo vuelve al centro que lo vendió: la tarjeta recupera el importe, el bono recupera la sesión y los puntos vuelven como un lote nuevo.
+- En el centro que vendió el saldo, el canje aparece en el historial de la tarjeta («Canje»), en el bono como sesión usada y en los puntos como «Puntos usados en otro centro de la cadena».
+
+## Liquidación entre centros
+
+En Informes → Cadena, **Liquidación entre centros** muestra, para las fechas elegidas y por cada centro:
+
+- **Debe a este centro**: saldos de ese centro canjeados aquí.
+- **Este centro le debe**: saldos de este centro canjeados allí.
+- **Saldo**: la diferencia. Positivo, ese centro tiene que pagar a este.
+
+Cada centro lo calcula con su propio registro, así que los dos ven las mismas cifras desde su lado. Las devoluciones que todavía esperan a que el otro centro recupere el saldo se avisan debajo. Citame no hace los pagos entre centros ni las facturas entre sociedades: la liquidación es la base para hacerlos.
+
 ## Seguridad
 
 - Solo la propiedad puede vincular centros o ver las cifras de la cadena. La búsqueda de clientes sigue el permiso de clientes de cada cuenta.
@@ -87,7 +108,9 @@ Si la clave del otro centro incluye «Buscar clientes por teléfono o email» (`
 
 ## Lo que no hace
 
-- Un cliente que va a los dos centros tiene una ficha en cada uno. Copiar la ficha trae solo los datos de contacto, no el historial ni los saldos.
+- Un cliente que va a los dos centros tiene una ficha en cada uno. Copiar la ficha trae solo los datos de contacto, no el historial ni los saldos; los saldos se canjean desde el centro que los vendió.
+- Las tarjetas regalo limitadas a algunos servicios solo se canjean en su centro.
+- La contabilidad de cada centro no refleja las deudas entre centros: el informe de liquidación es la referencia. El tratamiento fiscal de los canjes entre sociedades distintas (IVA de la tarjeta, facturas entre centros) es responsabilidad de la gestoría.
 - Cada centro tiene sus propias cuentas. El inicio de sesión único solo enlaza cuentas de propietario con el mismo correo.
 - Los envíos de stock no llevan lote ni caducidad, y no hay un albarán de entrada en el centro que recibe: queda el movimiento en su historial.
 - Una profesional que trabaja en los dos centros tiene una agenda en cada uno. Sus citas en el otro centro se copian como bloqueos, con hasta dos minutos de retraso.

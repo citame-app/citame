@@ -4,6 +4,8 @@ import {
   chainArrivalInputSchema,
   chainClientLookupSchema,
   chainQuerySchema,
+  chainRedemptionRequestSchema,
+  chainReversalRequestSchema,
   chainSignInRequestSchema,
   chainStaffBusyQuerySchema,
   createdApiKeySchema,
@@ -23,6 +25,7 @@ import { DomainError } from "../errors";
 import { errorBody, parseOrThrow, readJson } from "../http";
 import { findAvailability } from "../modules/availability/service";
 import { clientByRef, lookupClients } from "../modules/chain/clients";
+import { redeemHere, reverseHere } from "../modules/chain/redeem";
 import { centreHello, centreSummary } from "../modules/chain/service";
 import { issueSignInTicket } from "../modules/chain/sign-in";
 import { staffBusy } from "../modules/chain/staff-busy";
@@ -130,6 +133,15 @@ export function integrationRoutes(deps: AppDeps) {
     .get("/chain/clients/:ref", scope("chain:clients"), async (c) => {
       const ref = parseOrThrow(idSchema, c.req.param("ref"));
       return c.json(await clientByRef(db, ref, c.get("apiKey").id, now()));
+    })
+    .post("/chain/redemptions", scope("chain:redeem"), limit, async (c) => {
+      const input = parseOrThrow(chainRedemptionRequestSchema, await readJson(c));
+      return c.json(await redeemHere(db, input, c.get("apiKey").id, now()), 201);
+    })
+    .post("/chain/redemptions/:id/reverse", scope("chain:redeem"), limit, async (c) => {
+      const id = parseOrThrow(idSchema, c.req.param("id"));
+      const { from } = parseOrThrow(chainReversalRequestSchema, await readJson(c));
+      return c.json(await reverseHere(db, id, from, c.get("apiKey").id, now()));
     })
     .get("/chain/summary", scope("chain:read"), async (c) => {
       const query = parseOrThrow(chainQuerySchema, c.req.query());

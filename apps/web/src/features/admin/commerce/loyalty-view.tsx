@@ -92,6 +92,8 @@ const movementKeys = {
   redemption_return: "loyalty.movement.redemption_return",
   refund_adjustment: "loyalty.movement.refund_adjustment",
   expiry: "loyalty.movement.expiry",
+  chain_redemption: "loyalty.movement.chain_redemption",
+  chain_reversal: "loyalty.movement.chain_reversal",
 } as const;
 function ClientStatement({
   clientId,

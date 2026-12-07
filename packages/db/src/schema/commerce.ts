@@ -48,6 +48,7 @@ export const paymentMethod = pgEnum("payment_method", [
   "gift_card",
   "package",
   "membership",
+  "chain",
 ]);
 export const checkout = pgTable(
   "checkout",
