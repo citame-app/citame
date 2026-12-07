@@ -7,6 +7,7 @@ export * from "./audit";
 export * from "./auth";
 export * from "./booking-protection";
 export * from "./chain";
+export * from "./chain-stock";
 export * from "./client";
 export * from "./client-care";
 export * from "./client-import";

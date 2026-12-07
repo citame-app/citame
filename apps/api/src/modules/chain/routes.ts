@@ -2,6 +2,7 @@ import {
   chainCentreInputSchema,
   chainCentreUpdateSchema,
   chainQuerySchema,
+  chainShipmentInputSchema,
   idSchema,
 } from "@sob/contracts";
 import { Hono } from "hono";
@@ -21,6 +22,7 @@ import {
   signInAt,
   updateCentre,
 } from "./service";
+import { cancelShipment, listShipments, sendShipment } from "./stock";
 
 export function chainDeps({
   db,
@@ -69,6 +71,15 @@ export function chainAdminRoutes(app: AppDeps) {
     .delete("/centres/:id", async (c) => {
       await removeCentre(deps, c.get("principal"), parseOrThrow(idSchema, c.req.param("id")));
       return c.body(null, 204);
+    })
+    .get("/shipments", async (c) => c.json(await listShipments(deps.db, c.get("principal"))))
+    .post("/shipments", bodyLimit({ maxSize: 16384 }), async (c) => {
+      const input = parseOrThrow(chainShipmentInputSchema, await readJson(c));
+      return c.json(await sendShipment(deps, c.get("principal"), input), 201);
+    })
+    .post("/shipments/:id/cancel", async (c) => {
+      const id = parseOrThrow(idSchema, c.req.param("id"));
+      return c.json(await cancelShipment(deps, c.get("principal"), id));
     })
     .get("/overview", async (c) => {
       const query = parseOrThrow(chainQuerySchema, c.req.query());

@@ -138,3 +138,84 @@ export const chainStaffBusySchema = z.object({
     .max(CHAIN_STAFF_BUSY_LIMIT),
 });
 export type ChainStaffBusy = z.infer<typeof chainStaffBusySchema>;
+
+/* Stock sent between centres ---------------------------------------------------------------- */
+
+export const CHAIN_SHIPMENT_MAX_LINES = 100;
+const units = z.number().int().min(1).max(999_999);
+
+export const chainShipmentInputSchema = z.object({
+  centreId: idSchema,
+  lines: z
+    .array(z.object({ productId: idSchema, quantity: units }))
+    .min(1)
+    .max(CHAIN_SHIPMENT_MAX_LINES)
+    .refine(
+      (lines) => new Set(lines.map((line) => line.productId)).size === lines.length,
+      "Each product once",
+    ),
+  note: z.string().trim().max(300).nullable().optional(),
+  /** Generated once per form, so a repeated submit does not send twice. */
+  idempotencyKey: idSchema,
+});
+export type ChainShipmentInput = z.infer<typeof chainShipmentInputSchema>;
+
+export const chainShipmentStatusSchema = z.enum([
+  "pending",
+  "sending",
+  "delivered",
+  "failed",
+  "cancelled",
+]);
+export const chainShipmentSchema = z.object({
+  id: idSchema,
+  centreId: idSchema.nullable(),
+  centreName: z.string(),
+  status: chainShipmentStatusSchema,
+  lines: z.array(
+    z.object({ productId: idSchema, sku: z.string(), name: z.string(), quantity: units }),
+  ),
+  note: z.string().nullable(),
+  attempts: z.number().int().min(0),
+  /**
+   * Why the last delivery did not go through: retrying, unreachable, refused, invalid, left_chain,
+   * or unknown_products:<names> when the other centre lacks some products.
+   */
+  lastError: z.string().nullable(),
+  createdAt: instantSchema,
+  deliveredAt: instantSchema.nullable(),
+  cancelledAt: instantSchema.nullable(),
+});
+export type ChainShipment = z.infer<typeof chainShipmentSchema>;
+export const chainShipmentListSchema = z.object({
+  shipments: z.array(chainShipmentSchema),
+  /** Centres whose key accepts stock. */
+  centres: z.array(z.object({ id: idSchema, name: z.string() })),
+  canManage: z.boolean(),
+});
+export type ChainShipmentList = z.infer<typeof chainShipmentListSchema>;
+
+/** What the receiving centre gets: products are matched there by SKU, then barcode. */
+export const chainArrivalInputSchema = z.object({
+  shipmentId: idSchema,
+  from: z.string().trim().min(1).max(120),
+  lines: z
+    .array(
+      z.object({
+        sku: z.string().trim().min(1).max(64),
+        barcode: z.string().trim().max(64).nullable(),
+        name: z.string().trim().min(1).max(200),
+        quantity: units,
+        unitCostCents: z.number().int().min(0).nullable(),
+      }),
+    )
+    .min(1)
+    .max(CHAIN_SHIPMENT_MAX_LINES),
+});
+export type ChainArrivalInput = z.infer<typeof chainArrivalInputSchema>;
+export const chainArrivalSchema = z.object({
+  id: idSchema,
+  shipmentId: idSchema,
+  receivedAt: instantSchema,
+});
+export type ChainArrival = z.infer<typeof chainArrivalSchema>;

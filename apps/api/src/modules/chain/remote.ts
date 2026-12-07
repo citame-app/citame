@@ -28,7 +28,9 @@ export interface ChainDeps {
 }
 
 export type Centre = typeof chainCentre.$inferSelect;
-export type Remote<T> = { data: T } | { error: ChainCentreError; status?: number; code?: string };
+export type Remote<T> =
+  | { data: T }
+  | { error: ChainCentreError; status?: number; code?: string; message?: string };
 
 export const sealKey = (deps: ChainDeps, key: string) => sealText(deps.secret, PURPOSE, key);
 export const openKey = (deps: ChainDeps, centre: Centre) =>
@@ -76,14 +78,18 @@ export async function callCentre<S extends ZodType>(
   if (response.status === 401) return { error: "rejected", status: 401 };
   if (!response.ok) {
     let code: string | undefined;
+    let message: string | undefined;
     try {
-      code = (JSON.parse(text ?? "") as { error?: { code?: string } }).error?.code;
+      const body = JSON.parse(text ?? "") as { error?: { code?: string; message?: string } };
+      code = body.error?.code;
+      message = body.error?.message?.slice(0, 300);
     } catch {}
-    if (response.status === 403) return { error: "not_shared", status: 403, code };
+    if (response.status === 403) return { error: "not_shared", status: 403, code, message };
     return {
       error: response.status >= 500 || !code ? "unreachable" : "invalid",
       status: response.status,
       code,
+      message,
     };
   }
   try {

@@ -58,6 +58,15 @@ Si la clave del otro centro incluye «Compartir cuándo están ocupadas aquí la
 - Entre una reserva en un centro y la siguiente actualización pasan como mucho dos minutos. En ese tiempo, el otro centro todavía podría dar esa hora.
 - Al quitar el centro de la cadena, se borran los bloqueos futuros y se conservan los pasados.
 
+## Enviar stock a otro centro
+
+Si la clave del otro centro incluye «Recibir stock enviado por otro centro de la cadena» (`chain:stock`), en Inventario aparece la pestaña **Envíos**. Para enviar stock, se elige el centro, se buscan los productos y se indican las cantidades.
+
+- Las unidades salen de este centro al enviarlas, con un movimiento «Sent to …». Solo se pueden enviar unidades libres: ni reservadas para ventas ni repartidas en otros almacenes. Si el producto tiene lotes, salen primero los que caducan antes.
+- El otro centro empareja cada producto por SKU y, si no lo encuentra, por código de barras. Lo recibe todo o nada, con un movimiento «Received from …» y el coste del centro que envía. Las unidades entran en su almacén principal, sin lote.
+- Si el otro centro no responde, se reintenta cada minuto durante una hora. Recibir el mismo envío dos veces no duplica el stock.
+- Si el otro centro no tiene algún producto, el envío queda como «No entregado» con la lista de productos que faltan. Se pueden crear allí y enviar de nuevo, o cancelar el envío. Al cancelar, las unidades vuelven a este centro, pero antes se pregunta al otro centro si ya lo recibió, para no duplicarlas.
+
 ## Seguridad
 
 - Solo la propiedad puede vincular centros o ver la cadena.
@@ -70,6 +79,6 @@ Si la clave del otro centro incluye «Compartir cuándo están ocupadas aquí la
 
 - Las clientas no son compartidas: si una va a los dos centros, tiene una ficha en cada uno, con sus bonos, sus tarjetas regalo y sus puntos.
 - Cada centro tiene sus propias cuentas. El inicio de sesión único solo enlaza cuentas de propietario con el mismo correo.
-- No se pueden traspasar productos entre centros.
+- Los envíos de stock no llevan lote ni caducidad, y no hay un albarán de entrada en el centro que recibe: queda el movimiento en su historial.
 - Una profesional que trabaja en los dos centros tiene una agenda en cada uno. Sus citas en el otro centro se copian como bloqueos, con hasta dos minutos de retraso.
 - La aplicación de escritorio no muestra la cadena.

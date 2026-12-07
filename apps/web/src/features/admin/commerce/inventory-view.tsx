@@ -41,6 +41,7 @@ import { InventoryExpiry } from "./inventory-expiry";
 import { type InventoryNavigation, inventoryTabs } from "./inventory-navigation";
 import { InventoryOrders } from "./inventory-orders";
 import { InventoryReceipts } from "./inventory-receipts";
+import { InventoryShipments, useChainShipments } from "./inventory-shipments";
 import { InventorySuppliers } from "./inventory-suppliers";
 import { InventoryUsage } from "./inventory-usage";
 import { centsInput, inputCents } from "./money";
@@ -190,6 +191,8 @@ export function InventoryView({
   });
   const pagination = products.data?.pagination;
   const totalPages = pagination ? Math.max(1, Math.ceil(pagination.total / pageSize)) : 1;
+  const shipments = useChainShipments(readInventory);
+  const inChain = Boolean(shipments.data?.centres.length || shipments.data?.shipments.length);
   if (!readInventory) return null;
   if (
     selectedId &&
@@ -245,6 +248,7 @@ export function InventoryView({
       <nav className="commerce-section-nav" aria-label={t("inventory.title")}>
         {inventoryTabs
           .filter((value) => value !== "suppliers" || writeInventory)
+          .filter((value) => value !== "shipments" || inChain || currentSection === "shipments")
           .map((value) => (
             <button
               type="button"
@@ -276,9 +280,11 @@ export function InventoryView({
                               ? "inventory.usage.tab"
                               : value === "expiry"
                                 ? "inventory.expiry.tab"
-                                : value === "classifications"
-                                  ? "inventory.classification.title"
-                                  : "inventory.suppliers.title",
+                                : value === "shipments"
+                                  ? "chain.shipments.tab"
+                                  : value === "classifications"
+                                    ? "inventory.classification.title"
+                                    : "inventory.suppliers.title",
               )}
             </button>
           ))}
@@ -316,6 +322,8 @@ export function InventoryView({
         </Suspense>
       ) : currentSection === "expiry" ? (
         <InventoryExpiry canWrite={writeInventory} />
+      ) : currentSection === "shipments" ? (
+        <InventoryShipments canWrite={writeInventory} onEditingChange={setInventoryEditor} />
       ) : currentSection === "usage" ? (
         <InventoryUsage canWrite={writeInventory} onEditingChange={setInventoryEditor} />
       ) : currentSection === "classifications" ? (

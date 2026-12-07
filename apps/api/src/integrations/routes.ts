@@ -1,6 +1,7 @@
 import {
   apiKeyInputSchema,
   apiKeyListSchema,
+  chainArrivalInputSchema,
   chainQuerySchema,
   chainSignInRequestSchema,
   chainStaffBusyQuerySchema,
@@ -23,6 +24,7 @@ import { findAvailability } from "../modules/availability/service";
 import { centreHello, centreSummary } from "../modules/chain/service";
 import { issueSignInTicket } from "../modules/chain/sign-in";
 import { staffBusy } from "../modules/chain/staff-busy";
+import { getArrival, receiveArrival } from "../modules/chain/stock";
 import { previewPeakSlot } from "../modules/peak-prices/service";
 import { listServices } from "../modules/services/service";
 import { getSalonSettings } from "../modules/settings/service";
@@ -107,6 +109,18 @@ export function integrationRoutes(deps: AppDeps) {
       const query = parseOrThrow(chainStaffBusyQuerySchema, c.req.query());
       return c.json(await staffBusy(db, query));
     })
+    .post(
+      "/chain/stock-arrivals",
+      scope("chain:stock"),
+      bodyLimit({ maxSize: 65536 }),
+      async (c) => {
+        const input = parseOrThrow(chainArrivalInputSchema, await readJson(c));
+        return c.json(await receiveArrival(db, input, c.get("apiKey").id));
+      },
+    )
+    .get("/chain/stock-arrivals/:id", scope("chain:stock"), async (c) =>
+      c.json(await getArrival(db, parseOrThrow(idSchema, c.req.param("id")))),
+    )
     .get("/chain/summary", scope("chain:read"), async (c) => {
       const query = parseOrThrow(chainQuerySchema, c.req.query());
       return c.json(await centreSummary(db, query));

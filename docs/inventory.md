@@ -43,3 +43,6 @@ Migration `0010_retail_inventory.sql` adds the product, reservation and stock-mo
 Migration `0074_inventory_ledger_position.sql` adds the ledger position with a zero default for existing movements. It keeps their dates, quantities and ordering. New rows receive a position at commit under the same lock used by the sync log. This keeps pagination stable when a transaction started before the current view and commits afterward. Apply the migration before starting the new API.
 
 Tests cover competing last-unit checkouts, server-side pricing, catalog edits after reservation, counts versus reserved units, free checkout fulfillment, idempotent stock deduction/returns, excess return rejection, expiry and unresolved/partial payments. The browser flow covers creation, supplier delivery, retail settlement, physical return and archive in light/dark mobile/desktop Chromium, with accessibility checks.
+
+
+**Envíos a otros centros de la cadena.** Inventario → Envíos manda unidades libres a otro centro vinculado cuya clave tiene `chain:stock`. Allí se emparejan por SKU o código de barras y entran todas o ninguna. Si el otro centro no responde, se reintenta cada minuto, y un envío no entregado se puede cancelar para devolver las unidades. Detalles en [cadenas](chain.md).

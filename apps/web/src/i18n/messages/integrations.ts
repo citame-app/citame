@@ -13,6 +13,7 @@ export const integrationsEn = {
     "Let the owners of the other centre sign in here with the same email",
   "integrations.scope.chain:staff":
     "Share when the professionals who also work in another centre are busy here",
+  "integrations.scope.chain:stock": "Receive stock sent by another centre of the chain",
   "integrations.create": "Create key",
   "integrations.secretTitle": "Copy this key now",
   "integrations.secretHelp": "It is shown only once. Anyone who has it can use these permissions.",
@@ -51,6 +52,7 @@ export const integrationsEs: Record<keyof typeof integrationsEn, string> = {
     "Dejar que la propiedad del otro centro entre aquí con el mismo correo",
   "integrations.scope.chain:staff":
     "Compartir cuándo están ocupadas aquí las profesionales que también trabajan en otro centro",
+  "integrations.scope.chain:stock": "Recibir stock enviado por otro centro de la cadena",
   "integrations.create": "Crear clave",
   "integrations.secretTitle": "Copia esta clave ahora",
   "integrations.secretHelp": "Solo se muestra una vez. Quien la tenga puede usar estos permisos.",
