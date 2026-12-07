@@ -107,6 +107,7 @@ function SingleReviewStep() {
     search.slot,
     false,
     search.combinationId,
+    search.staff === "any" ? undefined : search.slotStaff,
   );
   const combination = peak.data?.combination;
   const matchesCombination =
@@ -125,6 +126,7 @@ function SingleReviewStep() {
       search.slotStaff
       ? {
           staffId: search.slotStaff,
+          professionalPreference: search.staff === "any" ? "any" : "specific",
           serviceIds: search.services,
           serviceQuotes: quotes,
           ...(combination ? { combination } : {}),

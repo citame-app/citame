@@ -67,6 +67,8 @@ export const integrationCancelSchema = integrationPhoneSchema.extend({ appointme
 export const integrationQuoteSchema = z.object({
   serviceIds: createAppointmentBaseSchema.shape.serviceIds,
   startsAt: instantSchema,
+  /** Only when the caller asks for that professional, who may charge their own price. */
+  staffId: idSchema.optional(),
 });
 export const integrationAvailabilitySchema = z.object({
   date: localDateSchema.describe("Calendar day in the salon's timezone, YYYY-MM-DD."),

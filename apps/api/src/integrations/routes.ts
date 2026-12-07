@@ -157,7 +157,9 @@ export function integrationRoutes(deps: AppDeps) {
     })
     .post("/quote", scope("catalog:read"), limit, async (c) => {
       const input = parseOrThrow(integrationQuoteSchema, await readJson(c));
-      return c.json(await previewPeakSlot(db, input.serviceIds, input.startsAt, true));
+      return c.json(
+        await previewPeakSlot(db, input.serviceIds, input.startsAt, true, undefined, input.staffId),
+      );
     })
     .get("/appointments", scope("bookings:read"), async (c) => {
       const ctx = context(c.get("apiKey"), c.req.header("x-customer-number"));

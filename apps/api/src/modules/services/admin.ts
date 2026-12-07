@@ -6,6 +6,7 @@ import type {
   ServiceCatalogUpdate,
   ServiceConfiguration,
   SetServiceStaffRequest,
+  StaffPrice,
   UpdateServiceRequest,
 } from "@sob/contracts";
 import {
@@ -25,6 +26,9 @@ import { catalogMetadata, catalogTargets } from "./options";
 type CatalogConnection = Database | Tx;
 type Executor = Pick<Database, "select">;
 type ServiceRow = typeof service.$inferSelect;
+/** Who performs a service and which of them charge their own price. */
+type Team = { staffIds: string[]; staffPrices: StaffPrice[] };
+const nobody = (): Team => ({ staffIds: [], staffPrices: [] });
 
 export interface AdminActor {
   userId: string;
@@ -32,7 +36,7 @@ export interface AdminActor {
 
 function toAdminService(
   row: ServiceRow,
-  staffIds: string[],
+  { staffIds, staffPrices }: Team,
   catalog?: ServiceCatalog,
 ): ReviewedService {
   return {
@@ -61,22 +65,39 @@ function toAdminService(
     currency: row.currency,
     active: row.active,
     staffIds,
+    ...(staffPrices.length ? { staffPrices } : {}),
     version: row.catalogVersion,
     ...(catalog ? { catalog } : {}),
   };
 }
 
-async function loadStaffIds(db: Executor, serviceIds: string[]): Promise<Map<string, string[]>> {
-  const map = new Map<string, string[]>();
+async function loadTeams(db: Executor, serviceIds: string[]): Promise<Map<string, Team>> {
+  const map = new Map<string, Team>();
   if (serviceIds.length === 0) return map;
   const links = await db
-    .select({ serviceId: serviceStaff.serviceId, staffId: serviceStaff.staffId })
+    .select({
+      serviceId: serviceStaff.serviceId,
+      staffId: serviceStaff.staffId,
+      priceCents: serviceStaff.priceCents,
+    })
     .from(serviceStaff)
-    .where(and(inArray(serviceStaff.serviceId, serviceIds), isNull(serviceStaff.deletedAt)));
-  for (const link of links) {
-    map.set(link.serviceId, [...(map.get(link.serviceId) ?? []), link.staffId]);
+    .where(and(inArray(serviceStaff.serviceId, serviceIds), isNull(serviceStaff.deletedAt)))
+    .orderBy(asc(serviceStaff.staffId));
+  for (const { serviceId, staffId, priceCents } of links) {
+    const team = map.get(serviceId) ?? nobody();
+    team.staffIds.push(staffId);
+    if (priceCents !== null) team.staffPrices.push({ staffId, priceCents });
+    map.set(serviceId, team);
   }
   return map;
+}
+
+const loadTeam = async (db: Executor, id: string) =>
+  (await loadTeams(db, [id])).get(id) ?? nobody();
+
+function assertPricesForTeam(prices: StaffPrice[] | undefined, staffIds: readonly string[]) {
+  if (prices?.some((price) => !staffIds.includes(price.staffId)))
+    throw new DomainError("validation_error", "Only assigned professionals can have a price");
 }
 
 async function requireService(db: Executor, id: string): Promise<ServiceRow> {
@@ -90,8 +111,7 @@ async function requireService(db: Executor, id: string): Promise<ServiceRow> {
 
 export async function getAdminService(db: Executor, id: string): Promise<AdminService> {
   const row = await requireService(db, id);
-  const staffIds = (await loadStaffIds(db, [id])).get(id) ?? [];
-  return toAdminService(row, staffIds);
+  return toAdminService(row, await loadTeam(db, id));
 }
 
 /** Every non-deleted service, inactive ones included. */
@@ -101,12 +121,14 @@ export async function listAdminServices(db: CatalogConnection): Promise<Reviewed
     .from(service)
     .where(isNull(service.deletedAt))
     .orderBy(asc(service.name), asc(service.id));
-  const staff = await loadStaffIds(
+  const teams = await loadTeams(
     db,
     rows.map((r) => r.id),
   );
   const metadata = await catalogMetadata(db, rows);
-  return rows.map((row) => toAdminService(row, staff.get(row.id) ?? [], metadata.get(row.id)));
+  return rows.map((row) =>
+    toAdminService(row, teams.get(row.id) ?? nobody(), metadata.get(row.id)),
+  );
 }
 
 export async function createService(
@@ -191,10 +213,15 @@ export async function createService(
           .where(and(inArray(serviceStaff.serviceId, targetIds), isNull(serviceStaff.deletedAt)))
       : [];
     const staffIds = input.staffIds ?? [...new Set(copied.map((r) => r.staffId))];
+    assertPricesForTeam(input.staffPrices, staffIds);
     if (staffIds.length)
-      await tx
-        .insert(serviceStaff)
-        .values(staffIds.map((staffId) => ({ serviceId: row.id, staffId })));
+      await tx.insert(serviceStaff).values(
+        staffIds.map((staffId) => ({
+          serviceId: row.id,
+          staffId,
+          priceCents: input.staffPrices?.find((p) => p.staffId === staffId)?.priceCents ?? null,
+        })),
+      );
     if (parent) {
       const resources = await tx
         .select()
@@ -217,7 +244,11 @@ export async function createService(
       entityId: row.id,
       metadata: { name: row.name, priceCents: row.priceCents },
     });
-    return toAdminService(row, staffIds, (await catalogMetadata(tx, [row])).get(row.id));
+    return toAdminService(
+      row,
+      await loadTeam(tx, row.id),
+      (await catalogMetadata(tx, [row])).get(row.id),
+    );
   });
 }
 
@@ -318,13 +349,9 @@ export async function updateService(
           }
         : {};
     const changed = [...Object.keys(changes), ...Object.keys(processingChanges)].sort();
-    const staffIds = (await loadStaffIds(tx, [id])).get(id) ?? [];
+    const team = await loadTeam(tx, id);
     if (changed.length === 0)
-      return toAdminService(
-        current,
-        staffIds,
-        (await catalogMetadata(tx, [current])).get(current.id),
-      );
+      return toAdminService(current, team, (await catalogMetadata(tx, [current])).get(current.id));
 
     const [updated] = await tx
       .update(service)
@@ -350,11 +377,7 @@ export async function updateService(
       entityId: id,
       metadata: { changed },
     });
-    return toAdminService(
-      updated,
-      staffIds,
-      (await catalogMetadata(tx, [updated])).get(updated.id),
-    );
+    return toAdminService(updated, team, (await catalogMetadata(tx, [updated])).get(updated.id));
   });
 }
 
@@ -374,6 +397,7 @@ export async function setServiceStaff(
     await lockScheduling(tx);
     const current = await requireService(tx, id);
     const desired = [...new Set(request.staffIds)];
+    assertPricesForTeam(request.staffPrices, desired);
     const existing = await tx.select().from(serviceStaff).where(eq(serviceStaff.serviceId, id));
     const assigned = new Set(
       existing.filter((link) => !link.deletedAt).map((link) => link.staffId),
@@ -411,16 +435,29 @@ export async function setServiceStaff(
     const byStaff = new Map(existing.map((link) => [link.staffId, link]));
     const added: string[] = [];
     const removed: string[] = [];
+    const repriced: string[] = [];
     const now = new Date();
 
     for (const staffId of desired) {
       const link = byStaff.get(staffId);
+      // Without a list the current prices stay.
+      const priceCents = request.staffPrices
+        ? (request.staffPrices.find((p) => p.staffId === staffId)?.priceCents ?? null)
+        : link && !link.deletedAt
+          ? link.priceCents
+          : null;
       if (!link) {
-        await tx.insert(serviceStaff).values({ serviceId: id, staffId });
+        await tx.insert(serviceStaff).values({ serviceId: id, staffId, priceCents });
         added.push(staffId);
       } else if (link.deletedAt) {
-        await tx.update(serviceStaff).set({ deletedAt: null }).where(eq(serviceStaff.id, link.id));
+        await tx
+          .update(serviceStaff)
+          .set({ deletedAt: null, priceCents })
+          .where(eq(serviceStaff.id, link.id));
         added.push(staffId);
+      } else if (link.priceCents !== priceCents) {
+        await tx.update(serviceStaff).set({ priceCents }).where(eq(serviceStaff.id, link.id));
+        repriced.push(staffId);
       }
     }
     for (const link of existing) {
@@ -430,7 +467,8 @@ export async function setServiceStaff(
       }
     }
 
-    if (added.length > 0 || removed.length > 0) {
+    const dirty = added.length + removed.length + repriced.length > 0;
+    if (dirty) {
       await tx
         .update(service)
         .set({ catalogVersion: current.catalogVersion + 1 })
@@ -440,14 +478,18 @@ export async function setServiceStaff(
         action: "service.staff_set",
         entity: "service",
         entityId: id,
-        metadata: { added, removed },
+        metadata: { added, removed, ...(repriced.length ? { repriced } : {}) },
       });
     }
     const saved = {
       ...current,
-      catalogVersion: current.catalogVersion + (added.length > 0 || removed.length > 0 ? 1 : 0),
+      catalogVersion: current.catalogVersion + (dirty ? 1 : 0),
     };
-    return toAdminService(saved, desired, (await catalogMetadata(tx, [saved])).get(saved.id));
+    return toAdminService(
+      saved,
+      await loadTeam(tx, id),
+      (await catalogMetadata(tx, [saved])).get(saved.id),
+    );
   });
 }
 
@@ -501,8 +543,11 @@ export async function updateServiceCatalog(
       entityId: id,
       metadata: { kind: input.kind, version: saved.catalogVersion },
     });
-    const staffIds = (await loadStaffIds(tx, [id])).get(id) ?? [];
-    return toAdminService(saved, staffIds, (await catalogMetadata(tx, [saved])).get(id));
+    return toAdminService(
+      saved,
+      await loadTeam(tx, id),
+      (await catalogMetadata(tx, [saved])).get(id),
+    );
   });
 }
 
@@ -513,6 +558,7 @@ export async function updateServiceConfiguration(
   input: Pick<ServiceConfiguration, "version" | "catalog"> & {
     service?: UpdateServiceRequest;
     staffIds?: string[];
+    staffPrices?: StaffPrice[];
     reviewedStaffIds?: readonly string[];
   },
   actor: AdminActor,
@@ -541,9 +587,14 @@ export async function updateServiceConfiguration(
     let saved: AdminService | undefined;
     if (input.service) saved = await updateService(tx, id, input.service, actor);
     if (input.staffIds) {
-      const reviewedStaffIds =
-        input.reviewedStaffIds ?? (await loadStaffIds(tx, [id])).get(id) ?? [];
-      saved = await setServiceStaff(tx, id, { staffIds: input.staffIds }, actor, reviewedStaffIds);
+      const reviewedStaffIds = input.reviewedStaffIds ?? (await loadTeam(tx, id)).staffIds;
+      saved = await setServiceStaff(
+        tx,
+        id,
+        { staffIds: input.staffIds, staffPrices: input.staffPrices },
+        actor,
+        reviewedStaffIds,
+      );
     }
     if (input.catalog)
       saved = await updateServiceCatalog(

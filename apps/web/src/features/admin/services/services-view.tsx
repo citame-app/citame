@@ -396,6 +396,12 @@ export function ServiceSheet({
   );
   const [values, setValues] = useState<ServiceFormValues>(initial);
   const [staffIds, setStaffIds] = useState<string[]>(initialStaff);
+  // Typed text per professional; empty means the normal price.
+  const initialPrices: Record<string, string> = Object.fromEntries(
+    (service?.staffPrices ?? []).map((p) => [p.staffId, centsToInput(p.priceCents)]),
+  );
+  const [ownPrices, setOwnPrices] = useState(initialPrices);
+  const [ownPriceError, setOwnPriceError] = useState(false);
   const [reviewedTeam, setReviewedTeam] = useState(() => ({
     version: service ? serviceVersion(service) : 1,
     ids: initialStaff,
@@ -476,7 +482,14 @@ export function ServiceSheet({
     processingDirty ||
     JSON.stringify(presentation) !== JSON.stringify(defaults) ||
     JSON.stringify(values) !== JSON.stringify(initial) ||
+    JSON.stringify(ownPrices) !== JSON.stringify(initialPrices) ||
     staffDirty;
+  const priced = priceType !== "variable" && priceType !== "free";
+  const staffPrices = () =>
+    staffIds.flatMap((staffId) => {
+      const typed = priced ? ownPrices[staffId]?.trim() : undefined;
+      return typed ? [{ staffId, priceCents: parsePrice(typed) }] : [];
+    });
 
   useEffect(() => {
     if (!open) onClose();
@@ -529,10 +542,15 @@ export function ServiceSheet({
           : {}),
       };
       const draft = catalogDraft();
+      const own = staffPrices().flatMap(({ staffId, priceCents }) =>
+        priceCents === null ? [] : [{ staffId, priceCents }],
+      );
+      const prices = own.length || service?.staffPrices?.length ? { staffPrices: own } : {};
       if (!service)
         return api().admin.services.create({
           ...request,
           staffIds,
+          ...prices,
           ...(draft ? { catalog: serviceCatalogCreateSchema.parse(draft) } : {}),
         });
       const revision = reviewedTeam.version;
@@ -548,6 +566,7 @@ export function ServiceSheet({
         version: revision,
         service: request,
         staffIds,
+        ...prices,
         ...(options ? { catalog: options } : {}),
       });
     },
@@ -609,6 +628,8 @@ export function ServiceSheet({
       }).success &&
         Number(processing.before) + Number(processing.minutes) < Number(values.durationMinutes));
     setProcessingError(!processingValid);
+    const pricesValid = staffPrices().every((p) => p.priceCents !== null);
+    setOwnPriceError(!pricesValid);
     const presentationValid =
       (!presentation.bookingIntervalMinutes ||
         (/^\d+$/.test(presentation.bookingIntervalMinutes) &&
@@ -626,6 +647,7 @@ export function ServiceSheet({
       valid &&
       presentationValid &&
       processingValid &&
+      pricesValid &&
       !save.isPending &&
       !reload.isPending
     )
@@ -1133,25 +1155,47 @@ export function ServiceSheet({
               {activeStaff.length === 0 && (
                 <p className="text-sm text-muted">{t("services.field.staff.none")}</p>
               )}
+              {priced && staffIds.length > 0 && (
+                <p className="text-sm text-muted">{t("services.field.staff.priceHelp")}</p>
+              )}
               {activeStaff.map((member) => (
-                <label
-                  key={member.id}
-                  className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md border border-line px-3 hover:bg-sunken has-[:checked]:border-accent has-[:checked]:bg-accent-soft"
-                >
-                  <input
-                    type="checkbox"
-                    className="size-5 accent-[var(--accent)]"
-                    checked={staffIds.includes(member.id)}
-                    onChange={(e) =>
-                      setStaffIds(
-                        e.target.checked
-                          ? [...staffIds, member.id]
-                          : staffIds.filter((id) => id !== member.id),
-                      )
-                    }
-                  />
-                  {member.displayName}
-                </label>
+                <div key={member.id} className="flex flex-wrap items-center gap-2">
+                  <label className="flex min-h-11 flex-1 cursor-pointer items-center gap-3 rounded-md border border-line px-3 hover:bg-sunken has-[:checked]:border-accent has-[:checked]:bg-accent-soft">
+                    <input
+                      type="checkbox"
+                      className="size-5 accent-[var(--accent)]"
+                      checked={staffIds.includes(member.id)}
+                      onChange={(e) =>
+                        setStaffIds(
+                          e.target.checked
+                            ? [...staffIds, member.id]
+                            : staffIds.filter((id) => id !== member.id),
+                        )
+                      }
+                    />
+                    {member.displayName}
+                  </label>
+                  {priced && staffIds.includes(member.id) && (
+                    <TextField
+                      className="w-40"
+                      label={t("services.field.staff.price", { name: member.displayName })}
+                      inputMode="decimal"
+                      placeholder={values.price}
+                      value={ownPrices[member.id] ?? ""}
+                      onChange={(e) => {
+                        setOwnPrices({ ...ownPrices, [member.id]: e.target.value });
+                        setOwnPriceError(false);
+                      }}
+                      error={
+                        ownPriceError &&
+                        ownPrices[member.id]?.trim() &&
+                        parsePrice(ownPrices[member.id] ?? "") === null
+                          ? t("services.field.staff.priceError")
+                          : undefined
+                      }
+                    />
+                  )}
+                </div>
               ))}
             </fieldset>
           </fieldset>

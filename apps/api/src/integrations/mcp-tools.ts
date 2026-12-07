@@ -78,7 +78,8 @@ export function registerIntegrationTools(server: McpServer, ctx: IntegrationCont
       "Final price, including any peak-time surcharge, for a chosen start time.",
       integrationQuoteSchema,
       false,
-      (input) => previewPeakSlot(ctx.db, input.serviceIds, input.startsAt, true),
+      (input) =>
+        previewPeakSlot(ctx.db, input.serviceIds, input.startsAt, true, undefined, input.staffId),
     );
   }
   if (has("bookings:read"))

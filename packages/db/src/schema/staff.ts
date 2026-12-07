@@ -77,6 +77,8 @@ export const serviceStaff = pgTable(
     staffId: uuid()
       .notNull()
       .references(() => staffProfile.id),
+    /** This professional's own price for the service; null charges the catalogue price. */
+    priceCents: integer(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
     deletedAt: deletedAt(),

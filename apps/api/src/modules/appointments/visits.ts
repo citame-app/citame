@@ -7,6 +7,7 @@ import {
   type VisitAvailability,
   type VisitCreate,
   type VisitSlots,
+  withStaffPrices,
 } from "@sob/contracts";
 import { appointment, appointmentVisit, appointmentVisitPart, type Database } from "@sob/db";
 import { asc, eq, sql } from "drizzle-orm";
@@ -204,7 +205,10 @@ async function reviewDesktopVisit(
       clientId: input.clientId,
       startsAt: startsAt.toISOString(),
     });
-    const services = await getBookableServices(tx, part.serviceIds, part.serviceQuotes);
+    const services = withStaffPrices(
+      await getBookableServices(tx, part.serviceIds, part.serviceQuotes),
+      part.professionalPreference === "any" ? null : part.staffId,
+    );
     const peak = await quotePeakSlot(tx, services, startsAt, settings.timezone);
     const priceCents = peak.services.reduce((price, service) => price + service.priceCents, 0);
     const peakSurchargeCents = peak.services.reduce(

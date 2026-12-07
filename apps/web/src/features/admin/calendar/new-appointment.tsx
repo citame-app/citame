@@ -6,6 +6,7 @@ import {
   permissionsFor,
   type StaffAccessPreset,
   type UserRole,
+  withStaffPrices,
 } from "@sob/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useMemo, useRef, useState } from "react";
@@ -205,7 +206,7 @@ function AppointmentDraft({
     : activeStaff;
   const chosenStaff = applicableStaff.find((s) => s.id === values.staffId);
   const offered = (services.data ?? []).filter((s) => chosenStaff?.serviceIds.includes(s.id));
-  const chosen = combinationId
+  const listed = combinationId
     ? !selectionChanged && chosenStaff && selectedCombo
       ? (fixedCombinationServices(selectedCombo, services.data ?? []) ?? [])
       : []
@@ -226,6 +227,7 @@ function AppointmentDraft({
     }));
     if (next) setCadence("none");
   }
+  const chosen = combinationId ? listed : withStaffPrices(listed, chosenStaff?.id);
   const totalMinutes = chosen.reduce((sum, s) => sum + s.durationMinutes, 0);
   const offeredTimes = useQuery({
     ...availabilityQuery({
@@ -244,6 +246,7 @@ function AppointmentDraft({
     cadence === "none" ? startsAt : undefined,
     true,
     combinationId || undefined,
+    combinationId ? undefined : chosenStaff?.id,
   );
   const matchesCombination =
     !combinationId || matchesFixedCombinationQuote(selectedCombo, chosen, peak.data);

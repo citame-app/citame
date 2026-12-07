@@ -1,5 +1,5 @@
 import type { BookingPromotionQuoteRequest, CreateAppointmentRequest } from "@sob/contracts";
-import { needsFinalPrice } from "@sob/contracts";
+import { needsFinalPrice, withStaffPrices } from "@sob/contracts";
 import type { Database } from "@sob/db";
 import { loadPrincipal, type Principal } from "../../auth/principal";
 import { DomainError } from "../../errors";
@@ -26,7 +26,14 @@ async function quoteInTransaction(
   const p = await loadPrincipal(tx, principal.userId);
   if (p?.role !== "client" || !p.clientId)
     throw new DomainError("forbidden", "A customer booking account is required");
-  const { services, fixed } = await resolveBookingSelection(tx, input);
+  const selection = await resolveBookingSelection(tx, input);
+  const { fixed } = selection;
+  const services = fixed
+    ? selection.services
+    : withStaffPrices(
+        selection.services,
+        input.professionalPreference === "any" ? null : input.staffId,
+      );
   if (fixed) {
     if (!fixed.onlineBooking)
       throw new DomainError("not_found", "Combination unavailable for online booking");
@@ -152,6 +159,7 @@ export async function applyBookingPromotion(
     {
       code: input.promotion.code,
       staffId: input.staffId,
+      professionalPreference: input.professionalPreference,
       serviceIds: input.serviceIds,
       combination: input.combination,
       serviceQuotes: input.serviceQuotes,

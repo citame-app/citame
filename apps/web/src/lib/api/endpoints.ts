@@ -250,12 +250,13 @@ export function createEndpoints(client: ApiClient) {
       signal?: AbortSignal,
       team = false,
       combinationId?: string,
+      staffId?: string,
     ) =>
       client.get(
         team ? "/appointments/peak-price" : "/availability/peak-price",
         peakPriceQuoteSchema,
         {
-          query: { serviceIds: serviceIds.join(","), startsAt, combinationId },
+          query: { serviceIds: serviceIds.join(","), startsAt, combinationId, staffId },
           signal,
           cache: "no-store",
         },

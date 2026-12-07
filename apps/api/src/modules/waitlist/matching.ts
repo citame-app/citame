@@ -1,4 +1,5 @@
 import type { BookingPolicy, PeakPriceQuote } from "@sob/contracts";
+import { withStaffPrices } from "@sob/contracts";
 import {
   clientProfile,
   type Database,
@@ -350,7 +351,10 @@ async function matchEntry(db: Connection, id: string, now: Date): Promise<boolea
             and(eq(waitlistEntry.clientId, entry.clientId), gte(waitlistOffer.createdAt, dayStart)),
           );
         if ((latestDaily?.n ?? 0) >= 3) return false;
-        const services = await getBookableServices(tx, entry.serviceIds);
+        const services = withStaffPrices(
+          await getBookableServices(tx, entry.serviceIds),
+          entry.staffId,
+        );
         const price = await quotePeakSlot(tx, services, new Date(slot.startsAt), settings.timezone);
         const snapshots = offerServices(services, price.services);
         const bookingPolicy = await getBookingPolicy(tx);

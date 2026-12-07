@@ -175,7 +175,14 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           principal.role !== "client" &&
           permissionsFor(principal.role, principal.accessPreset).editCalendar &&
           (ctx.scopes.includes("schedule:read") || ctx.scopes.includes("schedule:write"));
-        return previewPeakSlot(db, args.serviceIds, args.startsAt, !internal);
+        return previewPeakSlot(
+          db,
+          args.serviceIds,
+          args.startsAt,
+          !internal,
+          undefined,
+          args.staffId,
+        );
       },
     ),
   );

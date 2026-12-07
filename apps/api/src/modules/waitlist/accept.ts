@@ -1,4 +1,4 @@
-import { intakeBookingIdentity, type WaitlistAccept } from "@sob/contracts";
+import { intakeBookingIdentity, type WaitlistAccept, withStaffPrices } from "@sob/contracts";
 import {
   appointment,
   type Database,
@@ -76,6 +76,7 @@ export async function acceptWaitlist(
       intakeSubmissionIds: input.intakeSubmissionIds,
       intakeReviewHash: input.intakeReviewHash,
       staffId: offer.staffId,
+      professionalPreference: entry.staffId ? "specific" : "any",
       clientId: p.role === "client" ? (p.clientId ?? entry.clientId) : entry.clientId,
       serviceIds: entry.serviceIds,
       startsAt: offer.startsAt.toISOString(),
@@ -128,7 +129,10 @@ export async function acceptWaitlist(
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended('booking-policy',0))`);
     const settings = await getSalonSettings(tx);
     assertOnlineBookingEnabled(settings, p.role);
-    const services = await getBookableServices(tx, entry.serviceIds);
+    const services = withStaffPrices(
+      await getBookableServices(tx, entry.serviceIds),
+      entry.staffId,
+    );
     const price = await quotePeakSlot(tx, services, offer.startsAt, settings.timezone);
     const current = offerServices(services, price.services);
     const policy = await getBookingPolicy(tx);

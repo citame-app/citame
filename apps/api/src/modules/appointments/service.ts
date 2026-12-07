@@ -8,6 +8,7 @@ import {
   type ListAppointmentsResponse,
   needsFinalPrice,
   type UpdateAppointmentRequest,
+  withStaffPrices,
 } from "@sob/contracts";
 import {
   appointment,
@@ -219,7 +220,15 @@ export async function createAppointment(
       const settings = await getSalonSettings(tx, actor?.role === "client" ? "share" : undefined);
       assertOnlineBookingEnabled(settings, actor?.role);
       const onlineCustomer = await assertOnlineServices(tx, request.serviceIds, actor?.userId);
-      const { services, fixed } = await resolveBookingSelection(tx, request);
+      const selection = await resolveBookingSelection(tx, request);
+      const { fixed } = selection;
+      // A fixed combination has its own price; otherwise the chosen professional's applies.
+      const services = fixed
+        ? selection.services
+        : withStaffPrices(
+            selection.services,
+            request.professionalPreference === "any" ? null : request.staffId,
+          );
       if (fixed && onlineCustomer && !fixed.onlineBooking)
         throw new DomainError("not_found", "Combination unavailable for online booking");
       if (fixed) await assertCombinationStaff(tx, request.staffId, fixed.staffIds);

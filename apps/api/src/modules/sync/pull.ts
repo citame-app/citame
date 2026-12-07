@@ -40,7 +40,7 @@ import { offlinePeakPriceSnapshot } from "../peak-prices/service";
 import { listResources } from "../resources/catalog";
 import { calendarResources } from "../resources/reservations";
 import { bookingCombinationCatalogue, listCombinations } from "../services/combinations";
-import { catalogMetadata, publicService } from "../services/options";
+import { catalogMetadata, publicService, staffPriceMap } from "../services/options";
 import { toReviewedSettings, toSalonResponse } from "../settings/service";
 
 /**
@@ -199,9 +199,13 @@ async function loadVisible(
         .from(service)
         .where(and(inArray(service.id, ids), isNull(service.deletedAt)));
       const catalog = await catalogMetadata(db, rows);
+      const prices = await staffPriceMap(
+        db,
+        rows.map((r) => r.id),
+      );
       for (const r of rows) {
         put(r.id, {
-          ...publicService(r, catalog.get(r.id)),
+          ...publicService(r, catalog.get(r.id), "terms", prices.get(r.id)),
           version: r.catalogVersion,
           active: r.active,
           updatedAt: r.updatedAt.toISOString(),

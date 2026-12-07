@@ -20,6 +20,34 @@ const presentationFields = {
   clientInstructions: z.string().trim().max(2000).nullable().optional(),
 };
 
+/** A professional who charges their own price for a service. */
+export const staffPriceSchema = z.object({
+  staffId: idSchema,
+  priceCents: z.number().int().min(0).max(99_999_999),
+});
+export type StaffPrice = z.infer<typeof staffPriceSchema>;
+
+const staffPricesSchema = z
+  .array(staffPriceSchema)
+  .max(200)
+  .refine((prices) => new Set(prices.map((p) => p.staffId)).size === prices.length, {
+    message: "One price per professional",
+  });
+
+/**
+ * The services as that professional charges them. Without a professional (the client asked
+ * for anyone) the catalogue price applies.
+ */
+export function withStaffPrices<T extends { priceCents: number; staffPrices?: StaffPrice[] }>(
+  services: T[],
+  staffId: string | null | undefined,
+): T[] {
+  return services.map((service) => {
+    const own = staffId ? service.staffPrices?.find((p) => p.staffId === staffId) : undefined;
+    return own ? { ...service, priceCents: own.priceCents } : service;
+  });
+}
+
 export const serviceSchema = z
   .object({
     id: idSchema,
@@ -37,6 +65,7 @@ export const serviceSchema = z
     priceType: servicePriceTypeSchema.optional(),
     currency: z.string().length(3),
     catalog: serviceCatalogSchema.optional(),
+    staffPrices: staffPricesSchema.optional(),
     ...presentationFields,
     quoteHash: z
       .string()
@@ -108,6 +137,7 @@ export const createServiceRequestSchema = z
       .max(200)
       .refine((ids) => new Set(ids).size === ids.length, { message: "Staff must be unique" })
       .optional(),
+    staffPrices: staffPricesSchema.optional(),
   })
   .refine((s) => s.durationMinutes > 0 || s.catalog?.kind === "addon", {
     message: "A standalone service needs a positive duration",
@@ -167,6 +197,8 @@ export const setServiceStaffRequestSchema = z.object({
   staffIds: z.array(idSchema).refine((ids) => new Set(ids).size === ids.length, {
     message: "staffIds must be unique",
   }),
+  /** Omitted keeps the current prices; a list replaces them all. */
+  staffPrices: staffPricesSchema.optional(),
 });
 export type SetServiceStaffRequest = z.infer<typeof setServiceStaffRequestSchema>;
 
@@ -178,6 +210,7 @@ export const serviceConfigurationSchema = z
       .array(idSchema)
       .max(200)
       .refine((ids) => new Set(ids).size === ids.length, { message: "Staff must be unique" }),
+    staffPrices: staffPricesSchema.optional(),
     catalog: serviceCatalogUpdateSchema.optional(),
   })
   .strict();

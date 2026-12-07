@@ -97,6 +97,10 @@ export const servicesEn = {
   "services.field.currency": "Currency (3 letters)",
   "services.field.staff": "Who performs it",
   "services.field.staff.none": "Add team members first to assign them.",
+  "services.field.staff.price": "Price with {name}",
+  "services.field.staff.priceHelp":
+    "Optional: a different price with a particular person. Left empty, the normal price applies, also when the client asks for anyone.",
+  "services.field.staff.priceError": "Enter a valid price",
   "services.field.staff.changed":
     "Service assignments changed. Review the updated team before saving your draft.",
   "services.field.staff.review": "Review updated assignments",
@@ -228,6 +232,10 @@ export const servicesEsES: Record<keyof typeof servicesEn, string> = {
   "services.field.currency": "Moneda (3 letras)",
   "services.field.staff": "Quién lo realiza",
   "services.field.staff.none": "Primero añade integrantes del equipo para asignarlos.",
+  "services.field.staff.price": "Precio con {name}",
+  "services.field.staff.priceHelp":
+    "Opcional: un precio distinto con una persona concreta. Si lo dejas vacío se cobra el precio normal, igual que cuando no se elige profesional.",
+  "services.field.staff.priceError": "Escribe un precio válido",
   "services.field.staff.changed":
     "Han cambiado las asignaciones del servicio. Revisa el equipo actualizado antes de guardar tu borrador.",
   "services.field.staff.review": "Revisar asignaciones actualizadas",
