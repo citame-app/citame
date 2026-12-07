@@ -6,6 +6,7 @@ import { adminEsES } from "./admin";
 import { appearanceEs } from "./appearance";
 import { bookingPromotionsEs } from "./booking-promotions";
 import { bookingProtectionEsES } from "./booking-protection";
+import { chainEsES } from "./chain";
 import { clientCareEsES } from "./client-care";
 import { clientControlsEsES } from "./client-controls";
 import { clientMergeEs } from "./client-merge";
@@ -45,6 +46,7 @@ export const esES: Record<MessageKey, string> = {
   ...appearanceEs,
   ...emailDeliveryEs,
   ...integrationsEs,
+  ...chainEsES,
   "whatsapp.disconnectTitle": "¿Desconectar {phone}?",
   "whatsapp.disconnectDescription":
     "Esto detiene los avisos pendientes de WhatsApp en Citame. El historial de entregas seguirá disponible.",

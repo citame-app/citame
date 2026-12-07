@@ -6,6 +6,7 @@ import { adminEn } from "./admin";
 import { appearanceEn } from "./appearance";
 import { bookingPromotionsEn } from "./booking-promotions";
 import { bookingProtectionEn } from "./booking-protection";
+import { chainEn } from "./chain";
 import { clientCareEn } from "./client-care";
 import { clientControlsEn } from "./client-controls";
 import { clientMergeEn } from "./client-merge";
@@ -43,6 +44,7 @@ export const en = {
   ...appearanceEn,
   ...emailDeliveryEn,
   ...integrationsEn,
+  ...chainEn,
   "whatsapp.disconnectTitle": "Disconnect {phone}?",
   "whatsapp.disconnectDescription":
     "This stops pending WhatsApp notifications from Citame. The delivery history remains available.",

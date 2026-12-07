@@ -20,6 +20,7 @@ import { availabilityRoutes } from "./modules/availability/routes";
 import type { BooksySourceReadModel } from "./modules/booksy-transfer/source-read-model";
 import { booksySourceRoutes } from "./modules/booksy-transfer/source-routes";
 import { calendarImportRoutes } from "./modules/calendar-import/routes";
+import { chainAdminRoutes } from "./modules/chain/routes";
 import { clientAdminRoutes } from "./modules/clients/admin-routes";
 import {
   intakeAdminRoutes,
@@ -107,6 +108,10 @@ export interface AppDeps {
   calendarFetch?: (url: string, init?: RequestInit) => Promise<Response>;
   /** Host name resolution used to keep calendar downloads on public addresses. */
   calendarLookup?: (host: string) => Promise<string[]>;
+  /** Reads of the other centres of the chain. */
+  chainFetch?: (url: string, init?: RequestInit) => Promise<Response>;
+  /** Host name resolution used to keep chain reads on public addresses. */
+  chainLookup?: (host: string) => Promise<string[]>;
   emailFetch?: typeof fetch;
   smsFetch?: typeof fetch;
   /** Disables manual provider tests in an isolated local instance. */
@@ -469,6 +474,7 @@ export function createApp(input: AppDeps): App {
   app.route("/admin/clients", intakeClientRoutes(deps));
   app.route("/admin/intake-forms", intakeAdminRoutes(deps));
   app.route("/admin/reports", reportRoutes(deps));
+  app.route("/admin/chain", chainAdminRoutes(deps));
   app.route("/admin/settings", settingsAdminRoutes(deps));
   app.route("/admin/notifications", notificationAdminRoutes(deps));
   app.route("/admin/email-delivery", emailDeliveryRoutes(deps, limiter));

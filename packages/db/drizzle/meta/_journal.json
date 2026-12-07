@@ -1030,6 +1030,13 @@
       "when": 1796200000000,
       "tag": "0146_stock_lots",
       "breakpoints": true
+    },
+    {
+      "idx": 147,
+      "version": "7",
+      "when": 1796300000000,
+      "tag": "0147_chain_centres",
+      "breakpoints": true
     }
   ]
 }

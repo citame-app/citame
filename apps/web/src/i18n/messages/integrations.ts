@@ -8,6 +8,7 @@ export const integrationsEn = {
   "integrations.scope.catalog:read": "See services, prices and free times",
   "integrations.scope.bookings:read": "Look up a caller's appointments",
   "integrations.scope.bookings:write": "Book and cancel appointments",
+  "integrations.scope.chain:read": "Share this centre's totals with another centre of the chain",
   "integrations.create": "Create key",
   "integrations.secretTitle": "Copy this key now",
   "integrations.secretHelp": "It is shown only once. Anyone who has it can use these permissions.",
@@ -40,6 +41,8 @@ export const integrationsEs: Record<keyof typeof integrationsEn, string> = {
   "integrations.scope.catalog:read": "Ver servicios, precios y huecos libres",
   "integrations.scope.bookings:read": "Consultar las citas de quien llama",
   "integrations.scope.bookings:write": "Reservar y cancelar citas",
+  "integrations.scope.chain:read":
+    "Compartir las cifras de este centro con otro centro de la cadena",
   "integrations.create": "Crear clave",
   "integrations.secretTitle": "Copia esta clave ahora",
   "integrations.secretHelp": "Solo se muestra una vez. Quien la tenga puede usar estos permisos.",

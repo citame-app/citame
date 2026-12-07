@@ -117,6 +117,7 @@ import { z } from "zod";
 import { accountingEndpoints } from "./accounting-endpoints";
 import { bookingPolicyEndpoints } from "./booking-policy-endpoints";
 import { calendarInboxEndpoints } from "./calendar-inbox-endpoints";
+import { chainEndpoints } from "./chain-endpoints";
 import type { ApiClient } from "./client";
 import { combinationEndpoints } from "./combination-endpoints";
 import { commerceEndpoints } from "./commerce-endpoints";
@@ -188,6 +189,7 @@ export function createEndpoints(client: ApiClient) {
     externalCalendars: externalCalendarEndpoints(client),
     fiscal: fiscalEndpoints(client),
     homeVisits: homeVisitEndpoints(client),
+    chain: chainEndpoints(client),
     family: familyEndpoints(client),
     messages: messageEndpoints(client),
     intake: intakeEndpoints(client),

@@ -3,6 +3,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { PageHeading } from "~/components/pages";
 import { AccountingView, SalesReport } from "~/features/admin/commerce/accounting-view";
+import { ChainReport } from "~/features/admin/reports/chain-report";
 import {
   type ReportSection,
   resolveRange,
@@ -83,6 +84,8 @@ function ReportsPage() {
   const sections: ReportSection[] = ["overview"];
   if (permissions.financialReports) sections.push("clients", "financial");
   if (permissions.commerce) sections.push("commissions");
+  const owner = session.user.role === "owner";
+  if (owner) sections.push("chain");
   const requestedSection = search.section ?? "overview";
   const section = sections.includes(requestedSection) ? requestedSection : "overview";
   const financialRange =
@@ -108,7 +111,9 @@ function ReportsPage() {
                   ? "reports.clients"
                   : value === "financial"
                     ? "pos.financialReports"
-                    : "accounting.commissions",
+                    : value === "chain"
+                      ? "chain.tab"
+                      : "accounting.commissions",
             )}
           </button>
         ))}
@@ -150,6 +155,17 @@ function ReportsPage() {
             section="commissions"
           />
         </div>
+      )}
+      {section === "chain" && owner && (
+        <ChainReport
+          range={resolveRange(search, today)}
+          onRangeChange={({ from, to }) =>
+            void navigate({
+              search: (current) => ({ ...current, preset: "custom", from, to }),
+              replace: true,
+            })
+          }
+        />
       )}
     </div>
   );

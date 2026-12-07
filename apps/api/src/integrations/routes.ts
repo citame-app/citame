@@ -1,6 +1,7 @@
 import {
   apiKeyInputSchema,
   apiKeyListSchema,
+  chainQuerySchema,
   createdApiKeySchema,
   type IntegrationScope,
   idSchema,
@@ -17,6 +18,7 @@ import type { AppEnv } from "../auth/principal";
 import { DomainError } from "../errors";
 import { errorBody, parseOrThrow, readJson } from "../http";
 import { findAvailability } from "../modules/availability/service";
+import { centreSummary } from "../modules/chain/service";
 import { previewPeakSlot } from "../modules/peak-prices/service";
 import { listServices } from "../modules/services/service";
 import { getSalonSettings } from "../modules/settings/service";
@@ -86,6 +88,10 @@ export function integrationRoutes({ db, now = () => new Date() }: AppDeps) {
 
   return app
     .get("/services", scope("catalog:read"), async (c) => c.json(await catalog(db)))
+    .get("/chain/summary", scope("chain:read"), async (c) => {
+      const query = parseOrThrow(chainQuerySchema, c.req.query());
+      return c.json(await centreSummary(db, query));
+    })
     .get("/availability", scope("catalog:read"), async (c) => {
       const query = c.req.query();
       const input = parseOrThrow(integrationAvailabilitySchema, {

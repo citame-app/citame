@@ -1,6 +1,3 @@
-import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from "node:crypto";
-import { lookup as dnsLookup } from "node:dns/promises";
-import { BlockList, isIP } from "node:net";
 import {
   type ConnectExternalCalendar,
   EXTERNAL_CALENDARS_PER_STAFF,
@@ -14,6 +11,16 @@ import { recordAudit } from "../../audit";
 import { authorizeStaffScheduleRead, authorizeTimeOffManage } from "../../auth/policy";
 import type { Principal } from "../../auth/principal";
 import { DomainError } from "../../errors";
+import {
+  type Fetch,
+  type Lookup,
+  openText,
+  publicHttpsUrl,
+  readCapped,
+  resolvesPublic,
+  sealText,
+  systemLookup,
+} from "../../outbound";
 import { lockCalendars } from "../../tx";
 import { getSalonSettings } from "../settings/service";
 import { requireStaff } from "../staff/admin";
@@ -28,9 +35,6 @@ const MAX_REDIRECTS = 3;
 const REFRESH_MS = 15 * 60_000;
 /** A manual "sync now" re-reads at most once a minute. */
 const MANUAL_THROTTLE_MS = 60_000;
-
-type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
-type Lookup = (host: string) => Promise<string[]>;
 
 export interface CalendarImportDeps {
   db: Database;
@@ -49,124 +53,22 @@ class FeedError extends Error {
 
 /* Sealed addresses ------------------------------------------------------------------------- */
 
-const key = (secret: string) =>
-  Buffer.from(hkdfSync("sha256", secret, "sob.calendar", "external-calendar-url-v1", 32));
-
-function seal(secret: string, url: string) {
-  const nonce = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", key(secret), nonce);
-  const data = Buffer.concat([cipher.update(url, "utf8"), cipher.final()]);
-  return ["v1", nonce, data, cipher.getAuthTag()]
-    .map((part) => (typeof part === "string" ? part : part.toString("base64url")))
-    .join(".");
-}
-
-function open(secret: string, sealed: string) {
-  const [version, nonce, data, tag] = sealed.split(".");
-  if (version !== "v1" || !nonce || !data || !tag) throw new Error("Unreadable calendar address");
-  const decipher = createDecipheriv("aes-256-gcm", key(secret), Buffer.from(nonce, "base64url"));
-  decipher.setAuthTag(Buffer.from(tag, "base64url"));
-  return Buffer.concat([
-    decipher.update(Buffer.from(data, "base64url")),
-    decipher.final(),
-  ]).toString("utf8");
-}
+const PURPOSE = { salt: "sob.calendar", info: "external-calendar-url-v1" };
+const seal = (secret: string, url: string) => sealText(secret, PURPOSE, url);
+const open = (secret: string, sealed: string) => openText(secret, PURPOSE, sealed);
 
 /* Public addresses only -------------------------------------------------------------------- */
 
-const nonPublic = new BlockList();
-for (const [ip, prefix] of [
-  ["0.0.0.0", 8],
-  ["10.0.0.0", 8],
-  ["100.64.0.0", 10],
-  ["127.0.0.0", 8],
-  ["169.254.0.0", 16],
-  ["172.16.0.0", 12],
-  ["192.0.0.0", 24],
-  ["192.0.2.0", 24],
-  ["192.168.0.0", 16],
-  ["198.18.0.0", 15],
-  ["198.51.100.0", 24],
-  ["203.0.113.0", 24],
-  ["224.0.0.0", 3],
-] as const)
-  nonPublic.addSubnet(ip, prefix, "ipv4");
-for (const [ip, prefix] of [
-  ["::", 127],
-  ["64:ff9b::", 96],
-  ["100::", 64],
-  ["2001:db8::", 32],
-  ["fc00::", 7],
-  ["fe80::", 10],
-  ["ff00::", 8],
-] as const)
-  nonPublic.addSubnet(ip, prefix, "ipv6");
-
-const isPublicAddress = (address: string): boolean => {
-  // IPv4-mapped IPv6 (::ffff:10.0.0.1) is judged by its IPv4 part.
-  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(address);
-  if (mapped?.[1]) return isPublicAddress(mapped[1]);
-  const family = isIP(address);
-  return family !== 0 && !nonPublic.check(address, family === 4 ? "ipv4" : "ipv6");
-};
-
-const systemLookup: Lookup = async (host) =>
-  (await dnsLookup(host, { all: true, verbatim: true })).map((entry) => entry.address);
-
 /** `webcal://` is https in practice; anything that is not a public https address is refused. */
 export function normaliseAddress(input: string) {
-  let url: URL;
-  try {
-    url = new URL(input.trim().replace(/^webcal:\/\//i, "https://"));
-  } catch {
-    throw new DomainError("validation_error", "This is not a calendar address");
-  }
-  const host = url.hostname.replace(/^\[|\]$/g, "").toLowerCase();
-  if (
-    url.protocol !== "https:" ||
-    url.username ||
-    url.password ||
-    (url.port && url.port !== "443") ||
-    !host.includes(".") ||
-    host.endsWith(".localhost") ||
-    host.endsWith(".local") ||
-    host.endsWith(".internal") ||
-    (isIP(host) !== 0 && !isPublicAddress(host))
-  )
-    throw new DomainError("validation_error", "Use the calendar's public https address");
-  url.hash = "";
+  const url = publicHttpsUrl(input.trim().replace(/^webcal:\/\//i, "https://"));
+  if (!url) throw new DomainError("validation_error", "Use the calendar's public https address");
   return url;
 }
 
 async function assertPublic(url: URL, lookup: Lookup) {
-  const host = url.hostname.replace(/^\[|\]$/g, "");
-  let addresses: string[];
-  try {
-    addresses = isIP(host) ? [host] : await lookup(host);
-  } catch {
-    throw new FeedError("unreachable");
-  }
-  if (!addresses.length || !addresses.every(isPublicAddress)) throw new FeedError("not_public");
-}
-
-async function readCapped(response: Response) {
-  const declared = Number(response.headers.get("content-length") ?? 0);
-  if (declared > MAX_BYTES) throw new FeedError("too_large");
-  const reader = response.body?.getReader();
-  if (!reader) return "";
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    size += value.byteLength;
-    if (size > MAX_BYTES) {
-      await reader.cancel();
-      throw new FeedError("too_large");
-    }
-    chunks.push(value);
-  }
-  return new TextDecoder().decode(Buffer.concat(chunks));
+  const verdict = await resolvesPublic(url, lookup);
+  if (verdict !== "public") throw new FeedError(verdict);
 }
 
 /** Downloads a feed, re-checking every redirect so it can never reach a private address. */
@@ -199,7 +101,8 @@ async function download(deps: CalendarImportDeps, address: string) {
     if (response.status === 401 || response.status === 403 || response.status === 404)
       throw new FeedError("rejected");
     if (!response.ok) throw new FeedError("unreachable");
-    const text = await readCapped(response);
+    const text = await readCapped(response, MAX_BYTES);
+    if (text === null) throw new FeedError("too_large");
     if (!/BEGIN:VCALENDAR/i.test(text.slice(0, 4096))) throw new FeedError("not_calendar");
     return text;
   }

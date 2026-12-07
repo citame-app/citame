@@ -14,7 +14,7 @@ The repo (`/home/gnurub/code/sistersofbeauty_citame`) is empty apart from `.node
 
 **v1 (in):** single salon (single-tenant, one or more staff), service catalog, staff schedules and time off, availability search, online booking by clients, appointment management by staff, client CRM (notes, history), email/SMS reminders, basic reports (charts), desktop front-desk client with offline sync, MCP server so AI agents can query/book on behalf of authenticated users.
 
-**Out (non-goals for v1):** multi-tenant marketplace, online payments/deposits, marketplace discovery, mobile apps, loyalty/marketing campaigns. Schema keeps a `location_id` so multi-location is possible later, but nothing builds on it now.
+**Out (non-goals for v1):** multi-tenant marketplace, online payments/deposits, marketplace discovery, mobile apps, loyalty/marketing campaigns. Multi-location is not modelled; a chain runs one installation per centre and links them for joint figures (see [chain.md](chain.md)).
 
 ## Architecture
 
@@ -99,7 +99,7 @@ Not in 0.1.0, roughly in the order we would tackle them:
 - **OpenTelemetry tracing.** Logs carry a request id and metrics are Prometheus-only.
 - **Desktop platform extras.** OS keyring for the session, auto-update and Windows builds. Linux ships an archive with a per-user installer. macOS has native Intel and Apple Silicon ZIPs for macOS 15 and later. See [ADR 0020](adr/0020-desktop-release-platforms.md).
 - **Tombstone purge.** Deleted rows stay in the sync log forever so that a long-offline device cannot resurrect them; a safe purge needs per-device cursors (ADR 0007).
-- **Multi-location.** The schema keeps `location_id` but nothing builds on it.
+- **Multi-location.** Not modelled. A chain runs one installation per centre and links them for joint figures ([chain.md](chain.md)).
 - **Online payments and deposits**, guest booking, loyalty and marketing campaigns (non-goals for v1).
 - **OAuth extras** include verified client identity (CIMD) and DPoP for MCP (ADR 0009).
 - **External release execution** requires a release tag and signing credentials. CI must qualify the Linux x86_64, macOS Intel and macOS Apple Silicon artifacts before publication. See [release.md](release.md).

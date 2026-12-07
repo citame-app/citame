@@ -12,6 +12,7 @@ solo su huella (SHA-256).
 | `catalog:read` | Servicios, precios, profesionales, huecos libres y precio final de una hora |
 | `bookings:read` | Ver las próximas citas de un teléfono |
 | `bookings:write` | Reservar y cancelar |
+| `chain:read` | Cifras totales del centro para otro centro de la misma cadena ([cadenas](chain.md)) |
 
 ## API REST
 
@@ -25,6 +26,7 @@ Base: `https://tu-centro.example/api/integrations/v1` · cabecera `Authorization
 | `GET /appointments?phone=%2B34600112233` | `bookings:read` | Próximas citas |
 | `POST /appointments` | `bookings:write` | Reservar |
 | `POST /appointments/{id}/cancel` `{phone}` | `bookings:write` | Cancelar |
+| `GET /chain/summary?from=2026-12-01&to=2026-12-31` | `chain:read` | Totales del centro en esas fechas, sin datos de personas |
 
 ```bash
 curl -s https://tu-centro.example/api/integrations/v1/appointments \

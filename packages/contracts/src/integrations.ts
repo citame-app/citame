@@ -2,7 +2,12 @@ import { z } from "zod";
 import { appointmentStatusSchema, createAppointmentBaseSchema } from "./appointments";
 import { idSchema, instantSchema, localDateSchema } from "./common";
 
-export const INTEGRATION_SCOPES = ["catalog:read", "bookings:read", "bookings:write"] as const;
+export const INTEGRATION_SCOPES = [
+  "catalog:read",
+  "bookings:read",
+  "bookings:write",
+  "chain:read",
+] as const;
 export const integrationScopeSchema = z.enum(INTEGRATION_SCOPES);
 export type IntegrationScope = z.infer<typeof integrationScopeSchema>;
 
