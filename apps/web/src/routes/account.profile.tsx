@@ -22,7 +22,7 @@ function ProfilePage() {
   const [intakeDirty, setIntakeDirty] = useState(false);
   if (!session) return null;
   return (
-    <section aria-labelledby="profile-title" className="max-w-lg">
+    <section aria-labelledby="profile-title" className="account-profile">
       <UnsavedGuard dirty={intakeDirty} />
       <h2 id="profile-title" className="text-heading">
         {t("account.profile.title")}
@@ -37,7 +37,7 @@ function ProfilePage() {
           void router.invalidate();
         }}
       />
-      <div id="appearance" className="mt-8">
+      <div id="appearance" className="account-profile-block">
         <ThemePicker
           themeId={session.themeId ?? DEFAULT_THEME_ID}
           onChange={(themeId) => {
@@ -53,16 +53,16 @@ function ProfilePage() {
       {session.user.role !== "client" && (
         <DesktopDevices key={session.user.id} userId={session.user.id} />
       )}
-      <div className="mt-8" id="connected-apps">
+      <div className="account-profile-block" id="connected-apps">
         <OAuthConnections key={session.user.id} userId={session.user.id} />
       </div>
       {session.user.role === "client" && session.clientId && (
-        <div className="mt-8" id="family">
+        <div className="account-profile-block" id="family">
           <FamilyManager scope="own" />
         </div>
       )}
       {session.user.role === "client" && session.clientId && (
-        <div className="mt-8">
+        <div className="account-profile-block">
           <IntakeRecord onDirtyChange={setIntakeDirty} />
         </div>
       )}

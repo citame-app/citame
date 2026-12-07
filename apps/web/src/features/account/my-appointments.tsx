@@ -110,7 +110,7 @@ export function MyAppointments({
             </Link>
           </EmptyState>
         ) : (
-          <ul className="space-y-4">
+          <ul className="appointment-grid">
             {split.upcoming.map((appointment) => (
               <li key={appointment.id}>
                 <AppointmentCard
@@ -133,7 +133,7 @@ export function MyAppointments({
           <h2 id="history-title" className="mb-4 text-heading">
             {t("account.history")}
           </h2>
-          <ul className="space-y-4">
+          <ul className="appointment-grid">
             {split.history.map((appointment) => (
               <li key={appointment.id}>
                 <AppointmentCard

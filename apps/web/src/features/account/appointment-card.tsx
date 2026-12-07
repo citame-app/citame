@@ -48,14 +48,14 @@ export function AppointmentCard({
       data-appointment-id={appointment.id}
       aria-label={formatDateLong(localDateOf(appointment.startsAt, timeZone), locale)}
       className={cn(
-        "client-appointment rounded-xl border bg-surface p-5 shadow-sm transition-colors",
+        "client-appointment rounded-xl border bg-surface p-5 transition-colors",
         highlighted ? "border-accent ring-2 ring-accent/30" : "border-line",
       )}
     >
       <div className="flex items-start justify-between gap-3">
         <div>
           {highlighted && (
-            <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-accent-text">
+            <p className="mb-1 text-sm font-semibold text-accent-text">
               {t("appointment.justBooked")}
             </p>
           )}

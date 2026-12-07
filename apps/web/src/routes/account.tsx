@@ -33,8 +33,7 @@ export const Route = createFileRoute("/account")({
   component: AccountLayout,
 });
 
-const tabClass =
-  "inline-flex min-h-11 items-center rounded-md px-4 text-[0.95rem] font-medium text-muted transition-colors hover:text-fg [&.active]:bg-accent-soft [&.active]:text-accent-soft-fg";
+const tabClass = "account-tab";
 
 function AccountLayout() {
   const { t } = useI18n();
@@ -44,13 +43,15 @@ function AccountLayout() {
     ? t("reviews.title")
     : pathname.endsWith("/waitlist")
       ? t("waitlist.title")
-      : pathname.endsWith("/rewards")
-        ? t("rewards.title")
-        : pathname.endsWith("/profile")
-          ? t("account.profile.title")
-          : pathname.endsWith("/notifications")
-            ? t("notify.title")
-            : t("account.title");
+      : pathname.endsWith("/messages")
+        ? t("messages.title")
+        : pathname.endsWith("/rewards")
+          ? t("rewards.title")
+          : pathname.endsWith("/profile")
+            ? t("account.profile.title")
+            : pathname.endsWith("/notifications")
+              ? t("notify.title")
+              : t("account.title");
   const { session } = Route.useRouteContext();
   const notices = useStampNoticeCount(
     "client",
@@ -59,13 +60,13 @@ function AccountLayout() {
   );
   return (
     <PageContainer width="max-w-6xl">
-      <div className="account-layout py-8 sm:py-12">
+      <div className="account-layout">
         <PageHeading
           title={title}
           lead={session ? t("common.greeting", { name: session.user.name }) : undefined}
         />
-        <div className="account-navigation mb-8 flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
-          <nav aria-label={t("account.nav.label")} className="-ml-4 flex flex-wrap gap-1">
+        <div className="account-navigation">
+          <nav aria-label={t("account.nav.label")}>
             <Link to="/account" activeOptions={{ exact: true }} className={tabClass}>
               {t("account.nav.appointments")}
             </Link>
@@ -91,7 +92,7 @@ function AccountLayout() {
               <Link to="/account/notifications" className={tabClass}>
                 {t("account.nav.notifications")}
                 <span
-                  className="ml-2 min-w-6 rounded-full bg-accent-soft px-1 text-center text-xs text-accent-soft-fg tabular-nums"
+                  className="account-tab-count"
                   style={{ visibility: notices ? "visible" : "hidden" }}
                 >
                   {notices > 99 ? "99+" : notices}
