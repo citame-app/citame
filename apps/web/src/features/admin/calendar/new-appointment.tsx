@@ -11,6 +11,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useMemo, useRef, useState } from "react";
 import { Button } from "~/components/ui/button";
+import { Checkbox, Radio } from "~/components/ui/checkbox";
 import { ConfirmDialog } from "~/components/ui/dialog";
 import { TextField } from "~/components/ui/field";
 import { SelectField, TextAreaField } from "~/components/ui/select-field";
@@ -488,8 +489,7 @@ function AppointmentDraft({
           <div className="flex gap-2">
             {(["existing", "new"] as const).map((mode) => (
               <label key={mode} className="relative flex-1">
-                <input
-                  type="radio"
+                <Radio
                   name="client-mode"
                   className="peer absolute inset-0 m-0 size-full cursor-pointer opacity-0"
                   checked={values.clientMode === mode}
@@ -546,8 +546,7 @@ function AppointmentDraft({
                       key={client.id}
                       className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md border border-line px-3 hover:bg-sunken has-[:checked]:border-accent has-[:checked]:bg-accent-soft"
                     >
-                      <input
-                        type="radio"
+                      <Radio
                         name="client"
                         checked={values.clientId === client.id}
                         onChange={() => {
@@ -835,8 +834,7 @@ function AppointmentDraft({
 
         <BookingForms state={intake} />
         <label className="flex items-start gap-3">
-          <input
-            type="checkbox"
+          <Checkbox
             className="mt-1 size-5 accent-[var(--accent)]"
             checked={values.override}
             onChange={(e) => set("override", e.target.checked)}

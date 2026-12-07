@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Radio } from "~/components/ui/checkbox";
 import { LOCALES, type Locale, localeCookieValue } from "~/i18n";
 import { useI18n } from "~/i18n/react";
 import { cn } from "~/lib/cn";
@@ -63,9 +64,8 @@ export function LocaleSwitch({
       <legend className="sr-only">{t("locale.label")}</legend>
       {LOCALES.map((option) => (
         <span key={option} className="relative">
-          <input
+          <Radio
             id={`locale-${option}`}
-            type="radio"
             name="locale"
             className="peer absolute inset-0 z-10 m-0 size-full cursor-pointer opacity-0"
             checked={selected === option}

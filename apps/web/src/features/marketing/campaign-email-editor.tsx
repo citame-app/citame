@@ -5,6 +5,7 @@ import {
 } from "@sob/contracts";
 import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "~/components/ui/button";
+import { Radio } from "~/components/ui/checkbox";
 import { TextField } from "~/components/ui/field";
 import { SelectField, TextAreaField } from "~/components/ui/select-field";
 import { preparePrivatePhoto } from "~/features/admin/clients/prepare-photo";
@@ -72,8 +73,7 @@ export function CampaignEmailEditor({
       <div className="flex flex-wrap gap-x-5">
         {[false, true].map((formatted) => (
           <label key={String(formatted)} className="flex min-h-12 items-center gap-2 text-sm">
-            <input
-              type="radio"
+            <Radio
               name={formatName}
               checked={Boolean(layout) === formatted}
               onChange={() => setFormat(formatted)}

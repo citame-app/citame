@@ -2,6 +2,7 @@ import type { StaffCapacity } from "@sob/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { Button } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
 import { ConfirmDialog } from "~/components/ui/dialog";
 import { SelectField } from "~/components/ui/select-field";
 import { ErrorState, Skeleton, useOnline } from "~/components/ui/states";
@@ -116,8 +117,7 @@ function CapacityForm({
         {editable && (
           <>
             <label className="flex min-h-11 items-start gap-3">
-              <input
-                type="checkbox"
+              <Checkbox
                 className="mt-1.5"
                 checked={confirmed}
                 disabled={disabled}

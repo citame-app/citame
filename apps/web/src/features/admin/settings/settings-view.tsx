@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { Button } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
 import { TextField } from "~/components/ui/field";
 import { SelectField } from "~/components/ui/select-field";
 import { ErrorState, Skeleton } from "~/components/ui/states";
@@ -187,8 +188,7 @@ export function SettingsView({
           {t("settings.section.booking")}
         </h2>
         <label className="flex min-h-11 items-start gap-3">
-          <input
-            type="checkbox"
+          <Checkbox
             role="switch"
             {...{ switch: "" }}
             checked={form.onlineBookingEnabled}

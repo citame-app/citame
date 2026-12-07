@@ -12,6 +12,7 @@ import {
   useState,
 } from "react";
 import { Button } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -21,6 +22,7 @@ import {
   RefreshIcon,
   SearchIcon,
 } from "~/components/ui/icons";
+import { Input } from "~/components/ui/input";
 import { EmptyState, ErrorState, Skeleton } from "~/components/ui/states";
 import { useI18n } from "~/i18n/react";
 import { adminStaffQuery, calendarEntryQuery, calendarQuery } from "~/lib/admin-queries";
@@ -585,16 +587,14 @@ export function CalendarView({
             <details className="calendar-filter-section" open>
               <summary>{t("calendar.staffFilter")}</summary>
               <label className="calendar-filter-check">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={!!search.working}
                   onChange={(event) => go({ working: event.target.checked || undefined })}
                 />
                 {t("calendar.workingOnly")}
               </label>
               <label className="calendar-filter-check">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={selectedIds.length === 0}
                   onChange={() => go({ staff: undefined })}
                 />
@@ -604,8 +604,7 @@ export function CalendarView({
                 .filter((member) => !("active" in member) || member.active)
                 .map((member) => (
                   <label key={member.id} className="calendar-filter-check">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={selectedIds.length === 0 || selectedIds.includes(member.id)}
                       onChange={(event) => {
                         const current = selectedIds.length
@@ -655,8 +654,7 @@ export function CalendarView({
               ))}
             </select>
             <label className="calendar-filter-check">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={showCancelled}
                 onChange={(event) => {
                   setShowCancelled(event.target.checked);
@@ -768,9 +766,9 @@ export function CalendarView({
                       />
                       <label className="mt-3 block text-xs text-muted">
                         {t("calendar.goToDate")}
-                        <input
+                        <Input
                           type="date"
-                          className="mt-1 block w-full rounded border border-line bg-surface p-2 text-fg"
+                          className="mt-1"
                           value={search.date}
                           onChange={(event) => {
                             if (/^\d{4}-\d{2}-\d{2}$/.test(event.target.value)) {

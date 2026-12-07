@@ -2,6 +2,7 @@ import { type ReviewCreate, type ReviewPrivate, reviewEditSchema } from "@sob/co
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
 import { TextField } from "~/components/ui/field";
 import { SelectField, TextAreaField } from "~/components/ui/select-field";
 import { ErrorState } from "~/components/ui/states";
@@ -144,8 +145,7 @@ export function ReviewEditor({
         }}
       />
       <label className="flex min-h-11 items-center gap-3">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={share}
           disabled={disabled}
           onChange={(event) => {
@@ -156,8 +156,7 @@ export function ReviewEditor({
         <span>{t("reviews.share")}</span>
       </label>
       <label className="flex min-h-11 items-center gap-3">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={confirmed}
           disabled={disabled}
           onChange={(event) => {
@@ -168,8 +167,7 @@ export function ReviewEditor({
         <span>{t("reviews.confirm")}</span>
       </label>
       <label className="flex min-h-11 items-center gap-3">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={social}
           disabled={disabled}
           aria-describedby={socialHint}

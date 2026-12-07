@@ -10,6 +10,7 @@ import { createColumnHelper, type SortingState } from "@tanstack/react-table";
 import { lazy, type ReactNode, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "~/components/ui/button";
 import { ChartFrame } from "~/components/ui/chart-frame";
+import { Radio } from "~/components/ui/checkbox";
 import { DataTable, type DataTableFeatures } from "~/components/ui/data-table";
 import { TextField } from "~/components/ui/field";
 import { DownloadIcon } from "~/components/ui/icons";
@@ -305,8 +306,7 @@ export function ReportsView({
           <legend className="sr-only">{t("reports.preset.label")}</legend>
           {[...REPORT_PRESETS, "custom" as const].map((preset) => (
             <span key={preset} className="relative">
-              <input
-                type="radio"
+              <Radio
                 name="report-preset"
                 aria-label={t(`reports.preset.${preset}`)}
                 className="peer absolute inset-0 z-10 m-0 size-full cursor-pointer opacity-0"

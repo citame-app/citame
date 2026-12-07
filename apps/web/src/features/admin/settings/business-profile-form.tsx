@@ -12,6 +12,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { Button } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
 import { TextField } from "~/components/ui/field";
 import { TextAreaField } from "~/components/ui/select-field";
 import { ErrorState, Skeleton, useOnline } from "~/components/ui/states";
@@ -192,8 +193,7 @@ function ProfileEditor({ latest }: { latest: Snapshot }) {
           <legend className="mb-2 text-sm font-medium">{t("settings.profile.amenities")}</legend>
           {BUSINESS_AMENITIES.map((item) => (
             <label key={item} className="flex min-h-11 items-center gap-2 text-sm">
-              <input
-                type="checkbox"
+              <Checkbox
                 name={item}
                 checked={form.amenities.includes(item)}
                 onChange={(event) =>
@@ -219,8 +219,7 @@ function ProfileEditor({ latest }: { latest: Snapshot }) {
         />
         {(["mobileService", "published"] as const).map((key) => (
           <label key={key} className="flex min-h-11 items-center gap-2 text-sm">
-            <input
-              type="checkbox"
+            <Checkbox
               name={key}
               checked={form[key]}
               onChange={(event) => edit(key, event.currentTarget.checked)}

@@ -7,6 +7,7 @@ import {
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Button } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
 import { ConfirmDialog } from "~/components/ui/dialog";
 import { TextField } from "~/components/ui/field";
 import { SelectField, TextAreaField } from "~/components/ui/select-field";
@@ -250,8 +251,7 @@ export function IntakeAdmin({ onDirtyChange }: { onDirtyChange?: (dirty: boolean
             {(["requiredAtBooking", "allowTeamResponses", "allServices"] as const).map(
               (name, index) => (
                 <label key={name} className="flex min-h-11 items-start gap-3 py-2">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     className="mt-1 size-5 shrink-0 accent-accent"
                     checked={draft[name]}
                     onChange={(event) =>
@@ -283,8 +283,7 @@ export function IntakeAdmin({ onDirtyChange }: { onDirtyChange?: (dirty: boolean
                 )}
                 {services.data?.map((service) => (
                   <label key={service.id} className="flex min-h-11 items-center gap-3">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       className="size-5 shrink-0 accent-accent"
                       checked={draft.serviceIds.includes(service.id)}
                       onChange={(event) =>
@@ -328,8 +327,7 @@ export function IntakeAdmin({ onDirtyChange }: { onDirtyChange?: (dirty: boolean
                   onChange={(kind) => field(index, question(kind as IntakeField["kind"], value))}
                 />
                 <label className="flex min-h-11 items-center gap-3">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     className="size-5 accent-accent"
                     checked={value.required}
                     onChange={(event) => field(index, { ...value, required: event.target.checked })}

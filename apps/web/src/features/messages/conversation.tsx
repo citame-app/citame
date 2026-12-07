@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "~/components/ui/button";
 import { ErrorState, Skeleton, useOnline } from "~/components/ui/states";
+import { Textarea } from "~/components/ui/textarea";
 import { useI18n } from "~/i18n/react";
 import { cn } from "~/lib/cn";
 
@@ -115,9 +116,9 @@ export function Conversation({
         <label htmlFor={`${label}-draft`} className="block text-sm font-medium">
           {t("messages.write")}
         </label>
-        <textarea
+        <Textarea
           id={`${label}-draft`}
-          className="min-h-24 w-full rounded-md border border-line-strong bg-surface px-3 py-2 text-base text-fg"
+          className="min-h-24"
           maxLength={MESSAGE_MAX_LENGTH}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}

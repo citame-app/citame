@@ -2,6 +2,7 @@ import { type DeskTeam, deskPinSchema, deskSettingsSchema } from "@sob/contracts
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
 import { TextField } from "~/components/ui/field";
 import { ErrorState, Skeleton, useOnline } from "~/components/ui/states";
 import { useToast } from "~/components/ui/toast";
@@ -58,9 +59,8 @@ function DeskSettingsForm({ team, owner }: { team: DeskTeam; owner: boolean }) {
       <fieldset className="space-y-4" disabled={!owner || save.isPending}>
         <legend className="sr-only">{t("desk.title")}</legend>
         <label className="flex min-h-11 items-center gap-3">
-          <input
+          <Checkbox
             className="size-5 accent-accent"
-            type="checkbox"
             checked={enabled}
             onChange={(event) => setEnabled(event.target.checked)}
           />

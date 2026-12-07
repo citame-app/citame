@@ -2,6 +2,7 @@ import type { Service, Staff } from "@sob/contracts";
 import { useId, useState } from "react";
 import { Button } from "~/components/ui/button";
 import { TextField } from "~/components/ui/field";
+import { NativeSelect } from "~/components/ui/native-select";
 import { useI18n } from "~/i18n/react";
 import { CatalogChoices } from "./catalog-choices";
 import { serviceFamily } from "./catalog-selection";
@@ -64,17 +65,16 @@ export function CatalogBrowser({
           <label htmlFor={categoryId} className="mb-1.5 block text-sm font-medium">
             {t("services.category")}
           </label>
-          <select
+          <NativeSelect
             id={categoryId}
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="min-h-11 w-full rounded-md border border-line-strong bg-surface px-3 text-base"
           >
             <option value="">{t("services.allCategories")}</option>
             {categories.map((name) => (
               <option key={name}>{name}</option>
             ))}
-          </select>
+          </NativeSelect>
         </div>
       </div>
       {!visible.length ? (

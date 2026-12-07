@@ -2,6 +2,7 @@ import { type Promotion, promotionInputSchema } from "@sob/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useRef, useState } from "react";
 import { Button } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
 import { ConfirmDialog } from "~/components/ui/dialog";
 import { TextField } from "~/components/ui/field";
 import { SelectField } from "~/components/ui/select-field";
@@ -334,8 +335,7 @@ function PromotionEditor({
         <fieldset className="space-y-3 rounded-xl border border-line p-4">
           <legend className="font-medium">{t("timedPromotions.enable")}</legend>
           <label className="flex min-h-11 items-center gap-3">
-            <input
-              type="checkbox"
+            <Checkbox
               className="size-6 shrink-0 accent-accent"
               checked={form.timed}
               onChange={(e) =>
@@ -358,8 +358,7 @@ function PromotionEditor({
                 <div className="flex flex-wrap gap-x-4">
                   {[1, 2, 3, 4, 5, 6, 7].map((day) => (
                     <label key={day} className="flex min-h-11 items-center gap-2">
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         className="size-6 shrink-0 accent-accent"
                         checked={form.weekdays.includes(day)}
                         onChange={(e) =>
@@ -401,8 +400,7 @@ function PromotionEditor({
                 />
               </div>
               <label className="flex min-h-11 items-center gap-3">
-                <input
-                  type="checkbox"
+                <Checkbox
                   className="size-6 shrink-0 accent-accent"
                   checked={form.beforeTime === "24:00"}
                   onChange={(e) =>
@@ -420,8 +418,7 @@ function PromotionEditor({
           <div className="flex flex-wrap gap-4">
             {(["service", "product", "custom"] as const).map((kind) => (
               <label key={kind} className="flex min-h-11 items-center gap-3">
-                <input
-                  type="checkbox"
+                <Checkbox
                   className="size-6 shrink-0 accent-accent"
                   checked={form.kinds.includes(kind)}
                   disabled={form.timed}
@@ -455,8 +452,7 @@ function PromotionEditor({
             <div className="grid max-h-56 gap-2 overflow-y-auto sm:grid-cols-2">
               {catalog.data.services.map((s) => (
                 <label key={s.id} className="flex min-h-11 items-center gap-3">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     className="size-6 shrink-0 accent-accent"
                     checked={form.services.includes(s.id)}
                     onChange={(e) =>
@@ -476,8 +472,7 @@ function PromotionEditor({
           )}
         </fieldset>
         <label className="flex min-h-11 items-center gap-3">
-          <input
-            type="checkbox"
+          <Checkbox
             className="size-6 shrink-0 accent-accent"
             checked={form.active}
             onChange={(e) => setForm({ ...form, active: e.target.checked })}
@@ -485,8 +480,7 @@ function PromotionEditor({
           {t("promotions.active")}
         </label>
         <label className="flex min-h-11 items-center gap-3">
-          <input
-            type="checkbox"
+          <Checkbox
             className="size-6 shrink-0 accent-accent"
             checked={form.showOnline}
             aria-describedby={publicationHelpId}

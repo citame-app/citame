@@ -1,4 +1,5 @@
 import { type GiftDedication, giftDedicationSchema } from "@sob/contracts";
+import { Checkbox } from "~/components/ui/checkbox";
 import { TextField } from "~/components/ui/field";
 import { useI18n } from "~/i18n/react";
 
@@ -48,11 +49,7 @@ export function GiftDedicationFields({
   return (
     <fieldset className="space-y-3 sm:col-span-2" disabled={disabled}>
       <label className="flex min-h-11 items-center gap-2 font-medium">
-        <input
-          type="checkbox"
-          checked={draft.on}
-          onChange={(event) => set({ on: event.target.checked })}
-        />
+        <Checkbox checked={draft.on} onChange={(event) => set({ on: event.target.checked })} />
         {t("gift.for.toggle")}
       </label>
       {draft.on && (

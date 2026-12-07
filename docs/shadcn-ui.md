@@ -35,4 +35,12 @@ Revisa siempre el componente añadido. Los controles deben medir al menos 44 px 
 
 `Button`, `Badge`, `Tabs`, `Dialog` y `Sheet` siguen la estructura de shadcn (`cva`, `data-slot`, piezas como `DialogContent`), pero conservan su API y su aspecto. `Button` y `Badge` también aceptan los nombres de variante de shadcn (`default`, `outline`, `destructive`, `secondary`).
 
+## Controles de formulario
+
+Para controles sin etiqueta propia se usan `Input`, `Textarea`, `NativeSelect`, `Checkbox` y `Radio`. Para un campo con etiqueta, ayuda y error, `TextField`, `SelectField` y `TextAreaField`. Todos comparten la clase `inputClasses`, con altura mínima de 44 px y borde rojo cuando `aria-invalid`.
+
+`Checkbox`, `Radio` y `NativeSelect` siguen siendo elementos nativos. Así, `onChange`, los formularios y el comportamiento del teclado y del lector de pantalla no cambian, y en el móvil se abre el selector del sistema. Por eso no se usan los componentes Checkbox y Select de shadcn, que cambiarían todos los manejadores.
+
+Quedan como elementos nativos con estilo propio: la búsqueda y los selectores de la barra del calendario (`calendar.css`), los campos de archivo, que están ocultos tras un botón, y los campos ocultos.
+
 `cn` combina clases con `tailwind-merge`, así que una clase posterior sustituye a otra anterior del mismo tipo. Reconoce la escala tipográfica propia (`text-display`, `text-title`, `text-heading`) para no confundirla con colores.

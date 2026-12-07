@@ -4,6 +4,7 @@ import { createColumnHelper, type SortingState } from "@tanstack/react-table";
 import { useMemo, useState } from "react";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
 import { DataTable, type DataTableFeatures } from "~/components/ui/data-table";
 import { ConfirmDialog } from "~/components/ui/dialog";
 import { PasswordField, TextField } from "~/components/ui/field";
@@ -309,8 +310,7 @@ function CreateAccountSheet({
         />
         <div>
           <label className="flex min-h-11 items-start gap-3 text-[0.95rem]">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={invite}
               onChange={(e) => setInvite(e.target.checked)}
               className="mt-1 size-5 accent-[var(--accent)]"

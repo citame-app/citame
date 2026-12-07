@@ -2,6 +2,7 @@ import { type ClientPhoto, clientPhotoUpdateSchema, clientPhotoUploadSchema } fr
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
 import { ConfirmDialog } from "~/components/ui/dialog";
 import { TextField } from "~/components/ui/field";
 import { Sheet } from "~/components/ui/sheet";
@@ -350,8 +351,7 @@ function PhotoForm({
             />
             {!photo && (
               <label className="flex items-start gap-3 text-sm">
-                <input
-                  type="checkbox"
+                <Checkbox
                   className="mt-0.5 size-5 shrink-0 accent-accent"
                   checked={permission}
                   onChange={(event) => setPermission(event.target.checked)}

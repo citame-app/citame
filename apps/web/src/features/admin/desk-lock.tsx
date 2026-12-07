@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
 import { useAuth } from "~/features/auth/use-auth";
 import { useI18n } from "~/i18n/react";
 import { ApiError } from "~/lib/api/client";
@@ -116,10 +117,10 @@ function LockScreen({ minutes }: { minutes: number }) {
           {t("desk.lockTitle")}
         </h1>
         <p className="text-sm text-muted">{t("desk.lockLead", { minutes })}</p>
-        <input
+        <Input
           ref={input}
           aria-label={t("desk.lockTitle")}
-          className="w-full rounded-lg border border-line bg-surface py-3 text-center font-mono text-3xl tracking-[0.6em]"
+          className="rounded-lg py-3 text-center font-mono text-3xl tracking-[0.6em]"
           type="password"
           inputMode="numeric"
           autoComplete="off"

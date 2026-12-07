@@ -21,6 +21,7 @@ import {
   useState,
 } from "react";
 import { Button, buttonClasses } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
 import { TextField } from "~/components/ui/field";
 import { SelectField, TextAreaField } from "~/components/ui/select-field";
 import { EmptyState, ErrorState, Skeleton, useOnline } from "~/components/ui/states";
@@ -426,8 +427,7 @@ export function InventoryView({
               }}
             />
             <label className="flex min-h-11 items-center gap-2">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={lowStock}
                 onChange={(e) => {
                   setStockFilter({ section: currentSection, lowOnly: e.target.checked });
@@ -1017,8 +1017,7 @@ function ProductEditor({
           }}
         />
         <label className="flex min-h-11 items-center gap-3">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={resellable}
             onChange={(e) => {
               setResellable(e.target.checked);

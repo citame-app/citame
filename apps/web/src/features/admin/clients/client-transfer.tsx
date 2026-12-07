@@ -7,6 +7,7 @@ import {
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useRef, useState } from "react";
 import { Button } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
 import { ConfirmDialog } from "~/components/ui/dialog";
 import { TextAreaField } from "~/components/ui/select-field";
 import { Sheet } from "~/components/ui/sheet";
@@ -291,8 +292,7 @@ export function ClientTransfer({ search }: { search?: string }) {
                     {review.rows.map((row) => (
                       <li key={row.row} className="rounded-lg border border-line p-3">
                         <label className="flex items-start gap-3">
-                          <input
-                            type="checkbox"
+                          <Checkbox
                             className="mt-1 size-5 shrink-0 accent-accent"
                             checked={selected.includes(row.row)}
                             disabled={busy || row.status !== "create"}

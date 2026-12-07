@@ -10,6 +10,7 @@ import {
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
 import { ConfirmDialog } from "~/components/ui/dialog";
 import { TextField } from "~/components/ui/field";
 import { SelectField, TextAreaField } from "~/components/ui/select-field";
@@ -252,8 +253,7 @@ export function CombinationEditor({
             }}
           />
           <label className="flex min-h-11 items-center gap-3">
-            <input
-              type="checkbox"
+            <Checkbox
               name="active"
               checked={values.active}
               disabled={disabled || removingInternalTerms}
@@ -285,8 +285,7 @@ export function CombinationEditor({
             }}
           />
           <label className="flex min-h-12 items-center gap-3">
-            <input
-              type="checkbox"
+            <Checkbox
               name="fixed"
               checked={values.fixed}
               disabled={disabled}
@@ -331,8 +330,7 @@ export function CombinationEditor({
                 <legend className="text-sm font-medium">{t("combinations.fixedStaff")}</legend>
                 {staffChoices.map((member) => (
                   <label key={member.id} className="flex min-h-12 items-center gap-3">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       name="staff"
                       aria-invalid={staffError || undefined}
                       aria-describedby={staffError ? `${form}-staff-error` : undefined}

@@ -2,6 +2,7 @@ import type { StockLot } from "@sob/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
 import { TextField } from "~/components/ui/field";
 import { ErrorState, Skeleton, useOnline } from "~/components/ui/states";
 import { useToast } from "~/components/ui/toast";
@@ -40,11 +41,7 @@ export function InventoryExpiry({ canWrite }: { canWrite: boolean }) {
       </h2>
       <p className="max-w-prose text-sm text-muted">{t("inventory.expiry.lead")}</p>
       <label className="flex min-h-11 items-center gap-3">
-        <input
-          type="checkbox"
-          checked={expiring}
-          onChange={(event) => setExpiring(event.target.checked)}
-        />
+        <Checkbox checked={expiring} onChange={(event) => setExpiring(event.target.checked)} />
         <span>{t("inventory.expiry.onlySoon")}</span>
       </label>
       {query.isPending ? (

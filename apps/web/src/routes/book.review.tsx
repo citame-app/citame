@@ -5,6 +5,7 @@ import { useStore } from "@tanstack/react-store";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { buttonClasses } from "~/components/ui/button";
 import { ErrorState } from "~/components/ui/states";
+import { Textarea } from "~/components/ui/textarea";
 import { useToast } from "~/components/ui/toast";
 import { InlineAuth } from "~/features/booking/auth-panel";
 import { matchesFixedCombinationQuote } from "~/features/booking/fixed-combination";
@@ -495,7 +496,7 @@ function SingleReviewStep() {
           <label htmlFor="booking-notes" className="mb-1.5 block text-sm font-medium">
             {t("booking.review.notes")}
           </label>
-          <textarea
+          <Textarea
             id="booking-notes"
             disabled={confirm.isPending || uncertain}
             rows={3}
@@ -503,7 +504,6 @@ function SingleReviewStep() {
             value={notes}
             onChange={(event) => bookingActions.setNotes(event.target.value)}
             aria-describedby="booking-notes-hint"
-            className="block w-full rounded-md border border-line-strong bg-surface px-3.5 py-2.5 text-base text-fg placeholder:text-muted/70 hover:border-fg/60 focus:border-ring"
           />
           <p id="booking-notes-hint" className="mt-1.5 text-sm text-muted">
             {t("booking.review.notesHint")}

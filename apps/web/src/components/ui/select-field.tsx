@@ -1,10 +1,7 @@
 import { type SelectHTMLAttributes, type TextareaHTMLAttributes, useId } from "react";
 import { cn } from "~/lib/cn";
 import { ChevronDownIcon } from "./icons";
-
-const controlClasses =
-  "block min-h-11 w-full rounded-md border bg-surface px-3.5 py-2.5 text-base text-fg transition-colors " +
-  "disabled:opacity-60 border-line-strong hover:border-fg/60 focus:border-ring";
+import { inputClasses } from "./input";
 
 function Message({ id, hint, error }: { id: string; hint?: string; error?: string }) {
   return (
@@ -69,7 +66,7 @@ export function SelectField({
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy(id, hint, error)}
           {...props}
-          className={cn(controlClasses, "appearance-none pr-10", error && "border-danger-fg")}
+          className={cn(inputClasses, "appearance-none pr-10", error && "border-danger-fg")}
         >
           {options.map((option) => (
             <option key={option.value} value={option.value} disabled={option.disabled}>
@@ -105,7 +102,7 @@ export function TextAreaField({ label, hint, error, className, ...props }: TextA
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(id, hint, error)}
         {...props}
-        className={cn(controlClasses, "resize-y", error && "border-danger-fg")}
+        className={cn(inputClasses, "resize-y", error && "border-danger-fg")}
       />
       <Message id={id} hint={hint} error={error} />
     </div>

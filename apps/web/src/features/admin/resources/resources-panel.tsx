@@ -10,16 +10,16 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "~/components/ui/button";
+import { Checkbox, Radio } from "~/components/ui/checkbox";
 import { ConfirmDialog } from "~/components/ui/dialog";
 import { TextField } from "~/components/ui/field";
+import { NativeSelect } from "~/components/ui/native-select";
 import { Sheet } from "~/components/ui/sheet";
 import { EmptyState, ErrorState, useOnline } from "~/components/ui/states";
 import { useI18n } from "~/i18n/react";
 import { api } from "~/lib/api/instance";
 import { UnsavedGuard } from "../unsaved-guard";
 
-const selectClass =
-  "min-h-11 w-full rounded-md border border-line-strong bg-surface px-3 text-base text-fg";
 const requirementsKey = (id: string) => ["admin", "resources", "service", id];
 const resourceQuery = { queryKey: ["admin", "resources"], queryFn: () => api().resources.list() };
 type DraftProps = { onDirty: (dirty: boolean) => void; onBusy: (busy: boolean) => void };
@@ -155,9 +155,8 @@ export function ResourcesPanel({ services }: { services: Pick<AdminService, "id"
                   <label htmlFor={selectId} className="block font-medium">
                     {t("resources.service")}
                   </label>
-                  <select
+                  <NativeSelect
                     id={selectId}
-                    className={selectClass}
                     value={serviceId}
                     disabled={busy}
                     onChange={(e) => {
@@ -171,7 +170,7 @@ export function ResourcesPanel({ services }: { services: Pick<AdminService, "id"
                         {s.name}
                       </option>
                     ))}
-                  </select>
+                  </NativeSelect>
                   {serviceId && (
                     <RequirementLoader
                       key={serviceId}
@@ -291,9 +290,8 @@ function ResourceForm({ initial, ...props }: { initial: Resource | null } & Draf
         <label htmlFor={kindId} className="mb-1.5 block text-sm font-medium">
           {t("resources.kind")}
         </label>
-        <select
+        <NativeSelect
           id={kindId}
-          className={selectClass}
           value={kind}
           disabled={busy}
           onChange={(e) => setKind(resourceKindSchema.parse(e.target.value))}
@@ -303,7 +301,7 @@ function ResourceForm({ initial, ...props }: { initial: Resource | null } & Draf
               {t(`resources.${k}`)}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </div>
       <TextField
         disabled={busy}
@@ -318,9 +316,8 @@ function ResourceForm({ initial, ...props }: { initial: Resource | null } & Draf
       />
       {base && (
         <label className="flex min-h-11 items-center gap-3">
-          <input
+          <Checkbox
             className="size-5 accent-accent"
-            type="checkbox"
             checked={active}
             disabled={busy}
             onChange={(e) => setActive(e.target.checked)}
@@ -482,8 +479,7 @@ function RequirementForm({
         <legend className="mb-1 text-sm font-medium">{t("resources.selectionMode")}</legend>
         {(["all", "one_of"] as const).map((mode) => (
           <label key={mode} className="flex min-h-12 cursor-pointer items-center gap-2 text-sm">
-            <input
-              type="radio"
+            <Radio
               name={modeId}
               value={mode}
               checked={selectionMode === mode}
@@ -507,8 +503,7 @@ function RequirementForm({
             const checked = Number(values[r.id]) > 0;
             return (
               <label key={r.id} className="flex min-h-12 items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
+                <Checkbox
                   name="resource"
                   value={r.id}
                   checked={checked}

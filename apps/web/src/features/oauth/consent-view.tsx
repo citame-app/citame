@@ -6,6 +6,7 @@ import {
 } from "@sob/contracts";
 import { useId, useState } from "react";
 import { Button } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
 import { useI18n } from "~/i18n/react";
 import { cn } from "~/lib/cn";
 import { consentScopes, type OAuthRequest, redirectHost } from "./logic";
@@ -111,9 +112,8 @@ export function ConsentView({
                     required ? "bg-sunken" : "cursor-pointer hover:bg-sunken",
                   )}
                 >
-                  <input
+                  <Checkbox
                     id={id}
-                    type="checkbox"
                     className="mt-1 size-5 shrink-0 accent-[var(--color-accent)]"
                     checked={granted[scope] ?? false}
                     disabled={required || pending !== null}

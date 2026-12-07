@@ -7,6 +7,7 @@ import {
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useState } from "react";
 import { Button } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
 import { DataTable } from "~/components/ui/data-table";
 import { ConfirmDialog } from "~/components/ui/dialog";
 import { TextField } from "~/components/ui/field";
@@ -633,8 +634,7 @@ function WarehouseEditor({
         />
         {initial !== "new" && (
           <label className="flex w-fit items-center gap-2">
-            <input
-              type="checkbox"
+            <Checkbox
               name="active"
               checked={active}
               onChange={(event) => setActive(event.target.checked)}

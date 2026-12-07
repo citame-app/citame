@@ -6,6 +6,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
 import { TextField } from "~/components/ui/field";
 import { ErrorState, Skeleton, useOnline } from "~/components/ui/states";
 import { useI18n } from "~/i18n/react";
@@ -142,8 +143,7 @@ function ProgramEditor({ initial }: { initial: ReviewedLoyaltyPolicy }) {
       <h3 className="text-heading">{t("loyalty.program")}</h3>
       <p className="text-sm text-muted">{t("loyalty.programHelp")}</p>
       <label className="flex min-h-11 items-center gap-3">
-        <input
-          type="checkbox"
+        <Checkbox
           name="enabled"
           className="size-5 accent-accent"
           checked={form.enabled}

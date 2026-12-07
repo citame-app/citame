@@ -19,6 +19,7 @@ import {
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Button } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
 import { ConfirmDialog } from "~/components/ui/dialog";
 import { TextField } from "~/components/ui/field";
 import { SelectField, TextAreaField } from "~/components/ui/select-field";
@@ -262,8 +263,7 @@ export function MarkSheet({
             onChange={(event) => set({ note: event.target.value })}
           />
           <label className="flex items-start gap-3">
-            <input
-              type="checkbox"
+            <Checkbox
               className="mt-1 size-5 accent-[var(--accent)]"
               checked={draft.avoidIpl}
               onChange={(event) => set({ avoidIpl: event.target.checked })}

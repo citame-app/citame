@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
 import { TextField } from "~/components/ui/field";
 import { SelectField, TextAreaField } from "~/components/ui/select-field";
 import { ErrorState, Skeleton } from "~/components/ui/states";
@@ -479,8 +480,7 @@ export function SocialCreative({
                 rows={8}
               />
               <label className="flex min-h-11 items-start gap-3">
-                <input
-                  type="checkbox"
+                <Checkbox
                   className="mt-1.5"
                   checked={reviewed}
                   disabled={busy}

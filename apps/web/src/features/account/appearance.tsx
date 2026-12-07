@@ -1,5 +1,6 @@
 import { THEMES, type ThemeDefinition } from "@sob/contracts";
 import { useMutation } from "@tanstack/react-query";
+import { Radio } from "~/components/ui/checkbox";
 import { useI18n } from "~/i18n/react";
 import { api } from "~/lib/api/instance";
 import { FONT_STACKS } from "~/lib/skin";
@@ -54,8 +55,7 @@ export function ThemePicker({
           >
             <Sample theme={theme} />
             <span className="flex min-h-11 items-center gap-3 font-medium">
-              <input
-                type="radio"
+              <Radio
                 name="theme"
                 className="size-5 accent-[var(--accent)]"
                 value={theme.id}
