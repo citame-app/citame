@@ -23,6 +23,9 @@ export const chainEn = {
   "chain.error.not_shared":
     "Its key does not include this. Give the key that permission in that centre.",
   "chain.refresh": "Check now",
+  "chain.enter": "Sign in to {name}",
+  "chain.enterShort": "Sign in",
+  "chain.enterFailed": "Could not sign you in. That centre needs an owner account with your email.",
   "chain.shares": "Lets you: {list}",
   "chain.sharesNothing": "Its key gives no chain permission.",
   "chain.showInBooking": "Offer it on the booking page",
@@ -80,6 +83,10 @@ export const chainEsES: Record<keyof typeof chainEn, string> = {
     "Ha respondido con cifras que esta versión no puede leer. Actualiza los dos centros.",
   "chain.error.not_shared": "Su clave no incluye esto. Dale ese permiso a la clave en ese centro.",
   "chain.refresh": "Comprobar ahora",
+  "chain.enter": "Entrar en {name}",
+  "chain.enterShort": "Entrar",
+  "chain.enterFailed":
+    "No hemos podido iniciar tu sesión. Ese centro necesita una cuenta de propietario con tu correo.",
   "chain.shares": "Permite: {list}",
   "chain.sharesNothing": "Su clave no da ningún permiso de cadena.",
   "chain.showInBooking": "Ofrecerlo en la página de reservas",

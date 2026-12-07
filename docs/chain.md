@@ -37,7 +37,16 @@ Para las fechas elegidas, cada centro aparece en una fila con:
 
 Debajo aparece el total de los centros que han respondido. Cada centro lee las fechas en su propia zona horaria, y los importes están en euros.
 
-Un centro que no responde, que ha rechazado la clave o que tiene una versión incompatible aparece con el motivo, y no se suma al total. El enlace «Abrir» lleva a los informes de ese centro, donde hay que iniciar sesión con la cuenta de ese centro.
+Un centro que no responde, que ha rechazado la clave o que tiene una versión incompatible aparece con el motivo, y no se suma al total. Sin el permiso de entrada, el enlace «Abrir» lleva a los informes de ese centro, donde hay que iniciar sesión con la cuenta de ese centro.
+
+## Entrar en otro centro sin volver a iniciar sesión
+
+Si la clave del otro centro incluye el permiso «Dejar que la propiedad del otro centro entre aquí con el mismo correo» (`chain:sign-in`), en Informes → Cadena aparece «Entrar» junto a ese centro.
+
+- Al pulsarlo, este centro pide al otro un pase de un solo uso para tu correo. El navegador lo envía al otro centro, que abre tu sesión allí y te lleva a su panel.
+- El pase caduca en 60 segundos, se guarda en Valkey solo como huella y deja constancia en el registro de auditoría de los dos centros.
+- Solo funciona para cuentas de propietario con el correo verificado y con el mismo correo en los dos centros. Las profesionales y la clientela no pueden usarlo.
+- Quien tenga esa clave puede entrar como propietario en el otro centro, así que dale este permiso solo a centros de los mismos dueños.
 
 ## Seguridad
 
@@ -50,7 +59,7 @@ Un centro que no responde, que ha rechazado la clave o que tiene una versión in
 ## Lo que no hace
 
 - Las clientas no son compartidas: si una va a los dos centros, tiene una ficha en cada uno, con sus bonos, sus tarjetas regalo y sus puntos.
-- No hay inicio de sesión único: cada centro tiene sus propias cuentas.
+- Cada centro tiene sus propias cuentas. El inicio de sesión único solo enlaza cuentas de propietario con el mismo correo.
 - No se pueden traspasar productos entre centros.
 - Una profesional que trabaja en los dos centros tiene una agenda en cada uno, y no se evita que le reserven a la misma hora en ambos.
 - La aplicación de escritorio no muestra la cadena.

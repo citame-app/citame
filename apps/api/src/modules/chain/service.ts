@@ -9,13 +9,15 @@ import {
   type ChainOverview,
   type ChainOverviewRow,
   type ChainQuery,
+  type ChainSignIn,
   chainCentreSummarySchema,
   chainHelloSchema,
+  chainSignInTicketSchema,
   type IntegrationScope,
   integrationScopeSchema,
   type PublicChain,
 } from "@sob/contracts";
-import { chainCentre, type Database } from "@sob/db";
+import { chainCentre, type Database, user } from "@sob/db";
 import { asc, count, eq } from "drizzle-orm";
 import { recordAudit } from "../../audit";
 import { requireRole } from "../../auth/policy";
@@ -283,4 +285,31 @@ export async function publicChain(db: Database): Promise<PublicChain> {
       bookingUrl: `${row.url}/book`,
     })),
   };
+}
+
+/** Asks a linked centre for a one-time pass that lets this owner into its dashboard. */
+export async function signInAt(
+  deps: ChainDeps,
+  principal: Principal,
+  id: string,
+): Promise<ChainSignIn> {
+  requireRole(principal, "owner");
+  const centre = await requireCentre(deps.db, id);
+  const [me] = await deps.db
+    .select({ email: user.email })
+    .from(user)
+    .where(eq(user.id, principal.userId));
+  if (!me) throw new DomainError("unauthorized", "Sign in again");
+  const pass = await callLinked(deps, centre, "chain:sign-in", "sign-in", chainSignInTicketSchema, {
+    method: "POST",
+    body: { email: me.email },
+  });
+  if ("error" in pass) {
+    if (pass.code === "not_found")
+      throw new DomainError("not_found", "That centre has no owner account with your email");
+    if (pass.error === "not_shared")
+      throw new DomainError("forbidden", "That centre's key does not allow signing in");
+    throw new DomainError("invalid_state", "That centre did not answer");
+  }
+  return { ticket: pass.data.ticket, enterUrl: `${centre.url}/api/chain/enter` };
 }

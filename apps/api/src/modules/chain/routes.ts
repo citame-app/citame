@@ -18,6 +18,7 @@ import {
   publicChain,
   refreshCentres,
   removeCentre,
+  signInAt,
   updateCentre,
 } from "./service";
 
@@ -60,6 +61,10 @@ export function chainAdminRoutes(app: AppDeps) {
       requireRole(c.get("principal"), "owner");
       await refreshCentres(deps);
       return c.json(await listCentres(deps, c.get("principal")));
+    })
+    .post("/centres/:id/sign-in", async (c) => {
+      const id = parseOrThrow(idSchema, c.req.param("id"));
+      return c.json(await signInAt(deps, c.get("principal"), id));
     })
     .delete("/centres/:id", async (c) => {
       await removeCentre(deps, c.get("principal"), parseOrThrow(idSchema, c.req.param("id")));

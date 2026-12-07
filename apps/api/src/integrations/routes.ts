@@ -2,6 +2,7 @@ import {
   apiKeyInputSchema,
   apiKeyListSchema,
   chainQuerySchema,
+  chainSignInRequestSchema,
   createdApiKeySchema,
   type IntegrationScope,
   idSchema,
@@ -19,6 +20,7 @@ import { DomainError } from "../errors";
 import { errorBody, parseOrThrow, readJson } from "../http";
 import { findAvailability } from "../modules/availability/service";
 import { centreHello, centreSummary } from "../modules/chain/service";
+import { issueSignInTicket } from "../modules/chain/sign-in";
 import { previewPeakSlot } from "../modules/peak-prices/service";
 import { listServices } from "../modules/services/service";
 import { getSalonSettings } from "../modules/settings/service";
@@ -66,7 +68,8 @@ export async function catalog(db: AppDeps["db"]) {
 }
 
 /** REST for integrations: `Authorization: Bearer ctm_…`. Cookies are never read here. */
-export function integrationRoutes({ db, now = () => new Date() }: AppDeps) {
+export function integrationRoutes(deps: AppDeps) {
+  const { db, now = () => new Date() } = deps;
   const app = new Hono<KeyEnv>();
   app.use("*", async (c, next) => {
     c.header("Cache-Control", "private, no-store");
@@ -93,6 +96,10 @@ export function integrationRoutes({ db, now = () => new Date() }: AppDeps) {
       if (!scopes.some((item) => item.startsWith("chain:")))
         throw new DomainError("forbidden", "This key has no chain permission");
       return c.json(await centreHello(db, scopes));
+    })
+    .post("/chain/sign-in", scope("chain:sign-in"), limit, async (c) => {
+      const { email } = parseOrThrow(chainSignInRequestSchema, await readJson(c));
+      return c.json(await issueSignInTicket(deps, email, c.get("apiKey").id));
     })
     .get("/chain/summary", scope("chain:read"), async (c) => {
       const query = parseOrThrow(chainQuerySchema, c.req.query());

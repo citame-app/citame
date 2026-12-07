@@ -115,3 +115,12 @@ export const publicChainSchema = z.object({
   ),
 });
 export type PublicChain = z.infer<typeof publicChainSchema>;
+
+/** Asks another centre to let this centre's owner in, matched by email. */
+export const chainSignInRequestSchema = z.object({ email: z.email().max(254) });
+/** A one-time pass, valid for a minute, posted by the browser to `enterUrl`. */
+export const chainSignInTicketSchema = z.object({
+  ticket: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+});
+export const chainSignInSchema = chainSignInTicketSchema.extend({ enterUrl: z.url() });
+export type ChainSignIn = z.infer<typeof chainSignInSchema>;

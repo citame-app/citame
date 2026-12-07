@@ -29,6 +29,11 @@ beforeEach(() => {
     const url = String(input instanceof Request ? input.url : input);
     const method = init?.method ?? "GET";
     requests.push({ url, method, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+    if (method === "POST" && url.endsWith("/sign-in"))
+      return Response.json({
+        ticket: "a".repeat(43),
+        enterUrl: "https://sisters2.example/api/chain/enter",
+      });
     if (method === "POST")
       return Response.json(
         { error: { code: "validation_error", message: "The other centre did not answer" } },
@@ -42,6 +47,9 @@ beforeEach(() => {
             name: "Sisters 2",
             url: "https://sisters2.example",
             keyPrefix: "ctm_abcdefgh",
+            scopes: ["chain:read", "chain:sign-in"],
+            address: "Calle Mayor 2",
+            showInBooking: true,
             createdAt: "2026-12-01T10:00:00.000Z",
             lastSeenAt: null,
             lastError: "rejected",
@@ -95,9 +103,7 @@ test("the chain shows each centre, the totals and which centre refused its key",
   const table = screen.getByRole("table");
   expect(within(table).getByText("Sisters 1 (este centro)")).toBeTruthy();
   expect(within(table).getByText(/Ha rechazado la clave/)).toBeTruthy();
-  expect(within(table).getByRole("link", { name: "Abrir Sisters 2" }).getAttribute("href")).toBe(
-    "https://sisters2.example/admin/reports",
-  );
+  expect(await within(table).findByRole("button", { name: "Entrar en Sisters 2" })).toBeTruthy();
   expect(requests.some((request) => request.url.includes("overview?from=2026-12-01"))).toBe(true);
 });
 
@@ -122,4 +128,28 @@ test("linking a centre that cannot be read explains what to check", async () => 
       apiKey: "ctm_secret",
     }),
   );
+});
+
+test("an owner signs in to another centre with a one-time pass", async () => {
+  const submitted: { action: string; ticket: string }[] = [];
+  const submit = HTMLFormElement.prototype.submit;
+  HTMLFormElement.prototype.submit = function (this: HTMLFormElement) {
+    const ticket = this.querySelector("input")?.value ?? "";
+    submitted.push({ action: this.action, ticket });
+  };
+  try {
+    renderApp(
+      <ChainReport range={{ from: "2026-12-01", to: "2026-12-07" }} onRangeChange={() => {}} />,
+      { locale: "es-ES" },
+    );
+    expect(await screen.findByText(/Permite: .*Dejar que la propiedad/)).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: "Entrar en Sisters 2" }));
+    await waitFor(() =>
+      expect(submitted).toEqual([
+        { action: "https://sisters2.example/api/chain/enter", ticket: "a".repeat(43) },
+      ]),
+    );
+  } finally {
+    HTMLFormElement.prototype.submit = submit;
+  }
 });

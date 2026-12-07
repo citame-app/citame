@@ -21,6 +21,7 @@ import type { BooksySourceReadModel } from "./modules/booksy-transfer/source-rea
 import { booksySourceRoutes } from "./modules/booksy-transfer/source-routes";
 import { calendarImportRoutes } from "./modules/calendar-import/routes";
 import { chainAdminRoutes, publicChainRoutes } from "./modules/chain/routes";
+import { chainEnterRoutes } from "./modules/chain/sign-in";
 import { clientAdminRoutes } from "./modules/clients/admin-routes";
 import {
   intakeAdminRoutes,
@@ -488,6 +489,12 @@ export function createApp(input: AppDeps): App {
 
   // Public catalog and availability: anonymous visitors browse before they sign up.
   app.route("/salon/chain", publicChainRoutes(deps));
+  app.route(
+    "/chain",
+    chainEnterRoutes(deps, (userId) =>
+      auth.api.createDesktopBrowserSession({ body: { userId }, asResponse: true }),
+    ),
+  );
   app.route("/salon", salonRoutes(deps));
   app.route("/reviews", reviewPublicRoutes(deps));
   app.route("/portfolio", portfolioPublicRoutes(deps));

@@ -157,3 +157,38 @@ test("the booking page offers the linked centres the owner chooses", async () =>
   expect(refreshed.status).toBe(200);
   expect(fetched.at(-1)).toBe("https://centro2.example/api/integrations/v1/chain/hello");
 });
+
+test("an owner opens another centre without signing in again, once per pass", async () => {
+  const readOnly = await key(["chain:read"]);
+  const first = (await (
+    await add("https://centro2.example", readOnly.secret)
+  ).json()) as ChainCentre;
+  const refused = await json(t.app, `/admin/chain/centres/${first.id}/sign-in`, "POST", {}, owner);
+  expect(refused.status).toBe(403);
+  await json(t.app, `/admin/chain/centres/${first.id}`, "DELETE", undefined, owner);
+
+  const { secret } = await key(["chain:read", "chain:sign-in"]);
+  const centre = (await (await add("https://centro2.example", secret)).json()) as ChainCentre;
+  expect(centre.scopes).toEqual(["chain:read", "chain:sign-in"]);
+  const res = await json(t.app, `/admin/chain/centres/${centre.id}/sign-in`, "POST", {}, owner);
+  expect(res.status).toBe(200);
+  const pass = (await res.json()) as { ticket: string; enterUrl: string };
+  expect(pass.enterUrl).toBe("https://centro2.example/api/chain/enter");
+
+  const enter = () =>
+    t.app.request("/chain/enter", {
+      method: "POST",
+      headers: {
+        origin: "https://centro1.example",
+        "content-type": "application/x-www-form-urlencoded",
+      },
+      body: new URLSearchParams({ ticket: pass.ticket }).toString(),
+    });
+  const entered = await enter();
+  expect(entered.status).toBe(303);
+  expect(entered.headers.get("location")).toBe("/admin");
+  expect(entered.headers.getSetCookie().join(";")).toContain("session_token");
+  const again = await enter();
+  expect(again.headers.get("location")).toBe("/sign-in");
+  expect(again.headers.getSetCookie()).toEqual([]);
+});

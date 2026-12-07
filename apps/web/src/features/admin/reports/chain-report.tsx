@@ -2,6 +2,7 @@ import {
   CHAIN_MAX_CENTRES,
   type ChainCentre,
   type ChainOverviewRow,
+  type ChainSignIn,
   chainCentreInputSchema,
 } from "@sob/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -170,17 +171,7 @@ function CentreRow({ row, money }: { row: ChainOverviewRow; money: (cents: numbe
     <tr className="align-top">
       <th scope="row" className="p-3 text-left font-medium">
         <span className="block">{name}</span>
-        {row.url && (
-          <a
-            href={`${row.url}/admin/reports`}
-            target="_blank"
-            rel="noreferrer"
-            aria-label={t("chain.open", { name: row.name })}
-            className="text-xs font-medium text-accent-text hover:underline"
-          >
-            {t("chain.openShort")}
-          </a>
-        )}
+        {row.url && row.centreId && <OpenCentre id={row.centreId} url={row.url} name={row.name} />}
         {summary && summary.topServices.length > 0 && (
           <span className="block text-xs font-normal text-muted">
             {t("chain.topServices", {
@@ -208,6 +199,66 @@ function CentreRow({ row, money }: { row: ChainOverviewRow; money: (cents: numbe
         </td>
       )}
     </tr>
+  );
+}
+
+/** Posts a one-time pass to the other centre, which signs the same owner in there. */
+export function enterCentre(pass: ChainSignIn) {
+  const form = document.createElement("form");
+  form.method = "POST";
+  form.action = pass.enterUrl;
+  const input = document.createElement("input");
+  input.type = "hidden";
+  input.name = "ticket";
+  input.value = pass.ticket;
+  form.append(input);
+  document.body.append(form);
+  form.submit();
+}
+
+function OpenCentre({ id, url, name }: { id: string; url: string; name: string }) {
+  const { t } = useI18n();
+  const centres = useQuery({
+    queryKey: chainCentresKey,
+    queryFn: ({ signal }) => api().chain.centres(signal),
+  });
+  const signIn = useMutation({
+    mutationFn: () => api().chain.signIn(id),
+    onSuccess: enterCentre,
+  });
+  const canSignIn = centres.data?.centres
+    .find((centre) => centre.id === id)
+    ?.scopes.includes("chain:sign-in");
+  if (!canSignIn)
+    return (
+      <a
+        href={`${url}/admin/reports`}
+        target="_blank"
+        rel="noreferrer"
+        aria-label={t("chain.open", { name })}
+        className="text-xs font-medium text-accent-text hover:underline"
+      >
+        {t("chain.openShort")}
+      </a>
+    );
+  return (
+    <span className="block">
+      <Button
+        variant="ghost"
+        className="min-h-9 px-0 text-xs"
+        loading={signIn.isPending}
+        disabled={signIn.isPending}
+        aria-label={t("chain.enter", { name })}
+        onClick={() => signIn.mutate()}
+      >
+        {t("chain.enterShort")}
+      </Button>
+      {signIn.isError && (
+        <span role="alert" className="block text-xs font-normal text-danger-fg">
+          {t("chain.enterFailed")}
+        </span>
+      )}
+    </span>
   );
 }
 

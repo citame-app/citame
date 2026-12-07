@@ -13,6 +13,7 @@ solo su huella (SHA-256).
 | `bookings:read` | Ver las próximas citas de un teléfono |
 | `bookings:write` | Reservar y cancelar |
 | `chain:read` | Cifras totales del centro para otro centro de la misma cadena ([cadenas](chain.md)) |
+| `chain:sign-in` | Pases de un solo uso para que la propiedad del otro centro entre aquí con el mismo correo |
 
 ## API REST
 
@@ -27,6 +28,7 @@ Base: `https://tu-centro.example/api/integrations/v1` · cabecera `Authorization
 | `POST /appointments` | `bookings:write` | Reservar |
 | `POST /appointments/{id}/cancel` `{phone}` | `bookings:write` | Cancelar |
 | `GET /chain/hello` | cualquier permiso `chain:*` | Nombre y dirección del centro y permisos de cadena de la clave |
+| `POST /chain/sign-in` `{email}` | `chain:sign-in` | Pase de un solo uso (60 s) que el navegador envía a `/api/chain/enter` |
 | `GET /chain/summary?from=2026-12-01&to=2026-12-31` | `chain:read` | Totales del centro en esas fechas, sin datos de personas |
 
 ```bash

@@ -4,6 +4,7 @@ import {
   chainCentreListSchema,
   chainCentreSchema,
   chainOverviewSchema,
+  chainSignInSchema,
   publicChainSchema,
 } from "@sob/contracts";
 import { z } from "zod";
@@ -26,6 +27,8 @@ export function chainEndpoints(client: ApiClient) {
     refreshCentres: () => client.post("/admin/chain/centres/refresh", {}, chainCentreListSchema),
     publicCentres: (signal?: AbortSignal) =>
       client.get("/salon/chain", publicChainSchema, { signal }),
+    signIn: (id: string) =>
+      client.post(`/admin/chain/centres/${id}/sign-in`, {}, chainSignInSchema),
     removeCentre: (id: string) => client.delete(`/admin/chain/centres/${id}`, z.null()),
     overview: (range: { from: string; to: string }, signal?: AbortSignal) =>
       client.get("/admin/chain/overview", chainOverviewSchema, { query: range, signal }),
