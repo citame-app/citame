@@ -2,7 +2,9 @@
 @import "@fontsource-variable/nunito-sans/wght.css";
 @import "@fontsource-variable/lora/wght.css";
 @import "./tokens.css";
+@import "./scale.css";
 @import "./redesign.css";
+@import "./public.css";
 @import "./calendar.css";
 @import "./admin.css";
 @import "./commerce.css";
@@ -154,7 +156,6 @@ main#main:not([data-area="admin"]):not([data-area="widget"]) {
     color: var(--fg);
     line-height: 1.55;
     -webkit-font-smoothing: antialiased;
-    overflow-x: hidden;
   }
   h1,
   h2,

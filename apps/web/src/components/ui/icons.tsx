@@ -134,7 +134,7 @@ export const Spinner = (p: IconProps) => (
     height="18"
     fill="none"
     aria-hidden="true"
-    className="animate-spin"
+    className="animate-spin motion-reduce:animate-[spin_2s_linear_infinite]"
     {...p}
   >
     <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="3" />

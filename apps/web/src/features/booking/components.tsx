@@ -61,7 +61,7 @@ export function ServiceChoice({
       />
       <label
         htmlFor={inputId}
-        className={cn(choiceCard, disabled && "opacity-65 cursor-not-allowed")}
+        className={cn(choiceCard, disabled && "cursor-not-allowed bg-sunken! opacity-65")}
       >
         <span
           aria-hidden="true"
@@ -295,7 +295,7 @@ export function DateStrip({
               )}
             >
               <span className="sr-only">{formatDateLong(date, locale)}</span>
-              <span aria-hidden="true" className="sub text-xs font-medium uppercase tracking-wide">
+              <span aria-hidden="true" className="sub text-xs font-medium">
                 {weekdayShort(date, locale)}
               </span>
               <span aria-hidden="true" className="font-display text-2xl font-semibold leading-none">
@@ -342,7 +342,7 @@ export function TimeSlotGrid({
     <div className="space-y-6">
       {groups.map((group) => (
         <fieldset key={group.part} aria-label={t(`booking.part.${group.part}`)}>
-          <legend className="mb-2.5 text-sm font-semibold uppercase tracking-wide text-muted">
+          <legend className="mb-2.5 text-sm font-semibold text-muted">
             {t(`booking.part.${group.part}`)}
           </legend>
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-5">

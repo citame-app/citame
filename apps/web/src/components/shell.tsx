@@ -56,7 +56,10 @@ export function LocaleSwitch({
   useEffect(() => setReady(true), []);
   useEffect(() => setSelected(locale), [locale]);
   return (
-    <fieldset disabled={!ready} className="inline-flex rounded-md border border-line p-0.5">
+    <fieldset
+      disabled={!ready}
+      className="locale-switch inline-flex rounded-md border border-line p-0.5"
+    >
       <legend className="sr-only">{t("locale.label")}</legend>
       {LOCALES.map((option) => (
         <span key={option} className="relative">
@@ -77,7 +80,7 @@ export function LocaleSwitch({
             lang={option}
             className={cn(
               "flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded px-2.5 text-sm font-medium text-muted transition-colors",
-              "peer-checked:bg-accent peer-checked:text-accent-fg peer-focus-visible:outline-3 peer-focus-visible:outline-ring",
+              "peer-checked:bg-sunken peer-checked:text-fg peer-focus-visible:outline-3 peer-focus-visible:outline-ring",
             )}
           >
             <span aria-hidden="true" className="sm:hidden">

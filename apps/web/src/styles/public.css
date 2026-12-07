@@ -1,0 +1,651 @@
+/* Hallmark · shape: menu-led salon page · genre: editorial · theme: brand · redesign: full
+ * paper: var(--bg) · accent: var(--accent) · display: var(--font-display) · body: var(--font-text) · hero: Stage (/), Banner (/portfolio, /reviews), Split (/sign-in) · nav: edge-aligned bar · footer: mast · signature: the service menu as a printed price list
+ * axes: skin paper/skin display/skin accent · posture: Restrained · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H5 E4 S4 R4 V3 · weakest: V, every skin keeps its own faces and palette, so the page varies by composition: the menu beside a pinned photograph, the steps as numerals across */
+/* Hallmark · dismissed 85 · the sign-in page is a form by job, not a page that closes on a mailing list */
+
+/*
+ * The public pages: home, booking, sign-in and the public collections. Every colour and face is a
+ * role from tokens.css or the active skin in themes.css; every length comes from scale.css.
+ */
+
+/* ---- Canvas ---- */
+.editorial-wrap,
+.header-bar {
+  width: 100%;
+  max-width: var(--container);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+.editorial-section {
+  scroll-margin-top: var(--space-3xl);
+}
+.editorial-section-heading {
+  display: grid;
+  gap: var(--space-md);
+  margin-bottom: var(--space-2xl);
+}
+.editorial-section-heading h2 {
+  max-width: 16ch;
+  text-wrap: balance;
+  font-size: var(--step-section);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+.editorial-section-heading p {
+  max-width: 46ch;
+  color: var(--fg-muted);
+  font-size: var(--step-lead);
+  line-height: 1.45;
+}
+/* A label beside its subject: the body face, sentence case, untracked. */
+.editorial-kicker {
+  color: var(--fg-muted);
+  font-size: var(--step-sm);
+  font-weight: 600;
+}
+
+/* ---- Header: an edge-aligned bar ---- */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky-nav);
+  isolation: isolate;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+}
+.header-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-xl);
+  min-height: 72px;
+}
+.brand-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 44px;
+  margin-right: auto;
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: var(--display-weight, 400);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+}
+.brand-mark i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.brand-mark i:nth-child(2) {
+  transform: translateY(-4px);
+}
+.header-discovery {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xl);
+  color: var(--fg-muted);
+  font-size: var(--step-sm);
+  font-weight: 600;
+}
+.header-discovery a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  white-space: nowrap;
+  transition: color var(--dur-short) var(--ease-out);
+}
+.header-discovery a:hover {
+  color: var(--fg);
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+.header-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin-left: auto;
+}
+.locale-switch {
+  border-color: var(--border);
+}
+
+@media (max-width: 68rem) {
+  .header-discovery {
+    order: 3;
+    flex-basis: 100%;
+    gap: var(--space-lg);
+    min-height: 48px;
+    overflow-x: auto;
+    border-top: 1px solid var(--border);
+    scrollbar-width: none;
+  }
+}
+@media (max-width: 40rem) {
+  .header-bar {
+    column-gap: var(--space-xs);
+    min-height: 64px;
+  }
+  .brand-wordmark {
+    font-size: 1.0625rem;
+  }
+  .brand-mark {
+    display: none;
+  }
+  .header-tools {
+    gap: 0;
+  }
+}
+@media (max-width: 22.5rem) {
+  .brand-wordmark {
+    flex-basis: 100%;
+    justify-content: center;
+    margin-right: 0;
+  }
+  .header-tools {
+    margin-inline: auto;
+  }
+}
+
+/* ---- Home hero: Stage, the head on five columns and the photograph on seven ---- */
+.salon-hero {
+  padding-block: var(--space-xl) var(--space-2xl);
+}
+.salon-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: center;
+  gap: var(--space-2xl);
+  min-height: calc(100svh - 72px - var(--space-xl) - var(--space-2xl));
+}
+.salon-hero-copy {
+  display: grid;
+  align-content: center;
+  gap: var(--space-xl);
+  min-width: 0;
+}
+.salon-hero h1 {
+  max-width: 11ch;
+  font-size: var(--step-display);
+  font-weight: var(--display-weight, 400);
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  overflow-wrap: break-word;
+}
+.salon-hero-action {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-lg);
+}
+.salon-hero-lead {
+  max-width: 36ch;
+  font-size: var(--step-lead);
+  line-height: 1.45;
+}
+.salon-hero .hero-fact {
+  max-width: 44ch;
+  color: var(--fg-muted);
+  font-size: var(--step-sm);
+}
+.salon-hero-byline {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+.salon-hero-byline:not(:has(img)) {
+  display: none;
+}
+.salon-hero-media {
+  height: min(72svh, 760px);
+  min-height: 440px;
+  overflow: hidden;
+  border-radius: min(1vw, var(--radius-lg));
+  outline: 1px solid color-mix(in oklab, var(--fg) 8%, transparent);
+  outline-offset: -1px;
+}
+.salon-hero-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 45%;
+}
+
+/* ---- The service menu: rows beside a pinned photograph ---- */
+.salon-offer {
+  padding-block: var(--section-gap-s);
+  border-block: 1px solid var(--border);
+  background: var(--surface);
+}
+.salon-offer-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: start;
+  gap: var(--space-2xl);
+}
+.salon-offer-aside {
+  position: sticky;
+  top: calc(72px + var(--space-xl));
+  display: grid;
+  gap: var(--space-xl);
+}
+.salon-offer-aside .editorial-section-heading {
+  margin-bottom: 0;
+}
+.salon-offer-photo {
+  aspect-ratio: 1;
+  margin: 0;
+  overflow: hidden;
+  border-radius: min(1vw, var(--radius-lg));
+}
+.salon-offer-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.service-menu {
+  min-width: 0;
+  border-top: 1px solid var(--fg);
+}
+.service-menu li {
+  border-bottom: 1px solid var(--border);
+}
+.service-menu-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--space-lg);
+  padding-block: var(--space-lg);
+}
+.service-menu-row > :first-child {
+  overflow-wrap: anywhere;
+}
+.service-menu-name {
+  display: block;
+  font-family: var(--font-display);
+  font-size: var(--step-title);
+  font-weight: var(--display-weight, 400);
+  line-height: 1.2;
+  transition: color var(--dur-short) var(--ease-out);
+}
+.service-menu-description {
+  display: block;
+  max-width: 52ch;
+  margin-top: var(--space-2xs);
+  color: var(--fg-muted);
+}
+.service-menu-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin-top: var(--space-xs);
+  color: var(--fg-muted);
+  font-size: var(--step-sm);
+}
+.service-menu-price {
+  display: flex;
+  flex-direction: column;
+  align-items: end;
+  gap: var(--space-xs);
+  font-family: var(--font-display);
+  font-size: var(--step-title);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.service-menu-book {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  color: var(--accent-text);
+  font-family: var(--font-text);
+  font-size: var(--step-sm);
+  font-weight: 600;
+}
+.service-menu-row:hover .service-menu-name {
+  color: var(--accent-text);
+}
+.service-menu-row:hover .service-menu-book {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* ---- How to book: the three steps as numerals across, the team beneath ---- */
+.salon-how {
+  padding-block: var(--section-gap-s);
+}
+.booking-instructions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap-columns);
+  counter-reset: booking-step;
+}
+.booking-instructions li {
+  padding-top: var(--space-lg);
+  border-top: 1px solid var(--fg);
+  counter-increment: booking-step;
+}
+.booking-instructions li::before {
+  content: counter(booking-step);
+  display: block;
+  margin-bottom: var(--space-lg);
+  color: var(--accent-text);
+  font-family: var(--font-display);
+  font-size: clamp(3.5rem, 6vw, 5.5rem);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.booking-instructions p {
+  max-width: 28ch;
+  font-size: var(--step-lead);
+  line-height: 1.45;
+}
+.salon-team {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-md) var(--space-xl);
+  margin-top: var(--space-2xl);
+  padding-top: var(--space-lg);
+  border-top: 1px solid var(--border);
+}
+.salon-team .team-label {
+  font-weight: 600;
+}
+.salon-team ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm) var(--space-lg);
+}
+.salon-team li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+.salon-team li > span {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  color: var(--accent-text);
+  font-family: var(--font-display);
+}
+
+/* ---- The close: a band in the accent's soft field, the name set large ---- */
+.salon-close {
+  padding-block: var(--section-gap-s);
+  background: var(--accent-soft);
+  color: var(--accent-soft-fg);
+}
+.salon-signoff {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  align-items: end;
+  gap: var(--space-2xl);
+}
+.salon-wordmark {
+  font-family: var(--font-display);
+  font-size: clamp(3.5rem, 8vw, 8rem);
+  font-weight: var(--display-weight, 400);
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+.salon-signoff > div {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-lg);
+}
+.salon-signoff h2 {
+  max-width: 18ch;
+  font-size: var(--step-title);
+  line-height: 1.2;
+}
+
+/* ---- Footer: a mast, the name large over the links ---- */
+.site-footer {
+  padding-block: var(--space-2xl) calc(var(--space-xl) + var(--booking-summary-height, 0px));
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+.footer-wordmark {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-family: var(--font-display);
+  font-size: var(--step-title);
+  font-weight: var(--display-weight, 400);
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+.footer-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--space-lg) var(--space-2xl);
+  margin-top: var(--space-xl);
+  padding-top: var(--space-xl);
+  border-top: 1px solid var(--border);
+}
+.footer-about {
+  display: grid;
+  gap: var(--space-xs);
+  max-width: 40ch;
+  color: var(--fg-muted);
+}
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: start;
+  gap: 0 var(--space-xl);
+}
+.footer-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.footer-links a:hover,
+.footer-wordmark:hover {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+.footer-legal {
+  margin-top: var(--space-xl);
+  color: var(--fg-muted);
+  font-size: var(--step-sm);
+}
+
+/* ---- Public collections: portfolio and reviews ---- */
+.page-container:has(> .public-collection) {
+  max-width: var(--container);
+  padding-inline: var(--gutter);
+}
+.public-collection {
+  padding-block: var(--space-2xl) var(--section-gap-s);
+}
+.public-collection .page-heading {
+  max-width: none;
+  margin-bottom: var(--space-xl);
+  padding-bottom: var(--space-xl);
+  border-bottom: 1px solid var(--fg);
+}
+.public-collection .page-heading h1 {
+  font-size: var(--step-display);
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+}
+
+/* ---- Sign-in, sign-up and recovery: the form beside one photograph ---- */
+.auth-frame {
+  max-width: var(--container);
+  min-height: calc(100svh - 72px);
+  padding: var(--space-xl) var(--gutter) var(--space-3xl);
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  align-items: center;
+  gap: var(--space-3xl);
+}
+.auth-editorial {
+  order: 2;
+  height: min(78svh, 820px);
+  min-height: 480px;
+  overflow: hidden;
+  border-radius: min(1vw, var(--radius-lg));
+}
+.auth-editorial img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.auth-content {
+  max-width: 30rem;
+}
+.auth-content .page-heading {
+  margin-bottom: var(--space-xl);
+  padding-bottom: 0;
+  border: 0;
+}
+.auth-content .page-heading h1 {
+  font-size: var(--step-section);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+.auth-content > div > div[class*="bg-surface"] {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.auth-content form {
+  max-width: 28rem;
+}
+.auth-signature {
+  margin-top: var(--space-xl);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--border);
+  color: var(--fg-muted);
+  font-size: var(--step-sm);
+}
+
+/* ---- Booking: the steps, the choices and the summary ---- */
+.page-container:has(> .booking-frame) {
+  max-width: 76rem;
+  padding-inline: var(--gutter);
+}
+.booking-frame {
+  padding-top: var(--space-xl);
+}
+.booking-progress {
+  padding-bottom: var(--space-lg);
+  border-bottom: 1px solid var(--border);
+}
+.booking-progress > ol {
+  flex-wrap: wrap;
+  row-gap: var(--space-xs);
+}
+.booking-content > header {
+  padding-top: var(--space-md);
+}
+.booking-content > header h1 {
+  font-size: var(--step-section);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+.booking-content > header p {
+  font-size: var(--step-lead);
+}
+.booking-choice {
+  padding: var(--space-md) var(--space-lg);
+  border-radius: var(--radius-lg);
+}
+.booking-choice > span:last-child {
+  font-family: var(--font-display);
+  font-weight: var(--display-weight, 400);
+}
+.booking-summary {
+  box-shadow: var(--elev-md);
+}
+.booking-summary > div > h2 {
+  padding-bottom: var(--space-md);
+  border-bottom: 1px solid var(--border);
+}
+
+@media (min-width: 64rem) {
+  .booking-summary {
+    border-top: 2px solid var(--accent);
+    box-shadow: none;
+  }
+}
+
+/* ---- One column under 60rem ---- */
+@media (max-width: 60rem) {
+  .salon-hero {
+    padding-block: var(--space-lg) var(--space-xl);
+  }
+  .salon-hero-grid,
+  .salon-offer-grid,
+  .salon-signoff,
+  .footer-columns,
+  .auth-frame {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .salon-hero-grid {
+    min-height: 0;
+    gap: var(--space-xl);
+  }
+  .salon-hero-media {
+    height: clamp(260px, 48svh, 460px);
+    min-height: 0;
+  }
+  .salon-offer-aside {
+    position: static;
+  }
+  .salon-offer-photo {
+    aspect-ratio: 16 / 10;
+  }
+  .booking-instructions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .auth-frame {
+    min-height: 0;
+    padding-block: var(--space-xl) var(--space-2xl);
+  }
+  .auth-editorial {
+    display: none;
+  }
+}
+@media (max-width: 40rem) {
+  .service-menu-row {
+    gap: var(--space-md);
+  }
+  .service-menu-price {
+    font-size: 1.125rem;
+  }
+  .booking-choice {
+    padding: var(--space-md);
+  }
+}
+
+/* ---- Pressed states: a one-pixel settle, never a colour jump ---- */
+.service-menu-row:active .service-menu-name,
+.header-discovery a:active,
+.footer-links a:active,
+.footer-wordmark:active {
+  color: var(--accent-hover);
+}
+.service-menu-row:active {
+  transform: translateY(1px);
+}
+.auth-content > div:first-child {
+  padding-block: 0;
+}

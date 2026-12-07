@@ -83,7 +83,7 @@ export const Route = createFileRoute("/")({
 
 function HomeSkeleton() {
   return (
-    <PageContainer>
+    <PageContainer width="max-w-7xl">
       <div className="space-y-6 py-16" aria-busy="true">
         <Skeleton className="h-6 w-40" />
         <Skeleton className="h-16 w-full max-w-xl" />
@@ -131,65 +131,61 @@ function Home() {
   return (
     <>
       <section className="hero hero--place salon-hero" data-enter="" aria-labelledby="home-title">
-        <div className="wrap editorial-wrap">
-          <div className="hero-text">
-            <div className="hero__media salon-hero-media m-zoom" data-enter-media="">
-              {cover ? (
+        <div className="wrap editorial-wrap salon-hero-grid">
+          <div className="salon-hero-copy">
+            <h1 id="home-title" data-enter-whole="">
+              {t("home.title")}
+            </h1>
+            <div className="salon-hero-action">
+              <p className="salon-hero-lead">{t("home.lead", { name: salon.name })}</p>
+              <Link to="/book" className={buttonClasses({ size: "lg" })}>
+                {t("home.cta")}
+                <ChevronRightIcon />
+              </Link>
+              <p className="hero-fact">
+                {t("home.window", {
+                  days: salon.maxDaysAhead,
+                  timezone: salon.timezone.replaceAll("_", " "),
+                })}
+              </p>
+            </div>
+            <div className="salon-hero-byline">
+              {logo && (
                 <img
-                  src={publicProfileImageUrl(cover)}
-                  alt={cover.alt}
-                  width={cover.width}
-                  height={cover.height}
-                  fetchPriority="high"
-                />
-              ) : (
-                <img
-                  src="/images/editorial/hair-v1-1536.webp"
-                  srcSet="/images/editorial/hair-v1-640.webp 640w, /images/editorial/hair-v1-1024.webp 1024w, /images/editorial/hair-v1-1536.webp 1536w"
-                  sizes="(min-width: 1280px) 1152px, calc(100vw - 48px)"
-                  width="1536"
-                  height="1024"
-                  fetchPriority="high"
-                  alt={
-                    locale === "en"
-                      ? "Hair being gently combed, beauty editorial illustration"
-                      : "Cuidado del cabello con un peine, ilustración editorial de belleza"
-                  }
+                  src={publicProfileImageUrl(logo)}
+                  alt={logo.alt}
+                  width={logo.width}
+                  height={logo.height}
+                  className="size-12 rounded-md object-contain"
                 />
               )}
+              <p className="editorial-kicker">{salon.name}</p>
             </div>
-            <div className="salon-hero-copy">
-              <div>
-                <div className="flex items-center gap-3">
-                  {logo && (
-                    <img
-                      src={publicProfileImageUrl(logo)}
-                      alt={logo.alt}
-                      width={logo.width}
-                      height={logo.height}
-                      className="size-12 rounded-md object-contain"
-                    />
-                  )}
-                  <p className="editorial-kicker">{salon.name}</p>
-                </div>
-                <h1 id="home-title" data-enter-whole="">
-                  {t("home.title")}
-                </h1>
-              </div>
-              <div className="salon-hero-action">
-                <p>{t("home.lead", { name: salon.name })}</p>
-                <Link to="/book" className={buttonClasses({ size: "lg" })}>
-                  {t("home.cta")}
-                  <ChevronRightIcon />
-                </Link>
-                <p className="hero-fact">
-                  {t("home.window", {
-                    days: salon.maxDaysAhead,
-                    timezone: salon.timezone.replaceAll("_", " "),
-                  })}
-                </p>
-              </div>
-            </div>
+          </div>
+          <div className="hero__media salon-hero-media m-zoom" data-enter-media="">
+            {cover ? (
+              <img
+                src={publicProfileImageUrl(cover)}
+                alt={cover.alt}
+                width={cover.width}
+                height={cover.height}
+                fetchPriority="high"
+              />
+            ) : (
+              <img
+                src="/images/editorial/hair-v1-1536.webp"
+                srcSet="/images/editorial/hair-v1-640.webp 640w, /images/editorial/hair-v1-1024.webp 1024w, /images/editorial/hair-v1-1536.webp 1536w"
+                sizes="(min-width: 960px) 58vw, 100vw"
+                width="1536"
+                height="1024"
+                fetchPriority="high"
+                alt={
+                  locale === "en"
+                    ? "Hair being gently combed, beauty editorial illustration"
+                    : "Cuidado del cabello con un peine, ilustración editorial de belleza"
+                }
+              />
+            )}
           </div>
         </div>
       </section>
@@ -199,41 +195,12 @@ function Home() {
         aria-labelledby="services-title"
         className="salon-offer editorial-section"
       >
-        <div className="wrap editorial-wrap">
-          <header className="editorial-section-heading">
-            <h2 id="services-title">{t("home.services.title")}</h2>
-            <p>{t("home.services.lead")}</p>
-          </header>
-          <div className="salon-offer-grid">
-            <ul className="service-menu">
-              {services.map((service) => (
-                <li key={service.id}>
-                  <Link
-                    to="/book"
-                    search={{ services: service.id }}
-                    className="service-menu-row group"
-                  >
-                    <span className="min-w-0">
-                      <span className="service-menu-name">{service.name}</span>
-                      {service.description && (
-                        <span className="mt-1 block text-muted">{service.description}</span>
-                      )}
-                      <span className="mt-2 flex items-center gap-1.5 text-sm text-muted">
-                        <ClockIcon width={16} height={16} />
-                        {formatDuration(service.durationMinutes, locale)}
-                      </span>
-                    </span>
-                    <span className="service-menu-price">
-                      {priceLabel(t, locale, service)}
-                      <span className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-accent-text">
-                        {t("home.services.book")}
-                        <ChevronRightIcon width={16} height={16} />
-                      </span>
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+        <div className="wrap editorial-wrap salon-offer-grid">
+          <div className="salon-offer-aside">
+            <header className="editorial-section-heading">
+              <h2 id="services-title">{t("home.services.title")}</h2>
+              <p>{t("home.services.lead")}</p>
+            </header>
             <figure
               ref={momentRef}
               className="frame frame--photo salon-offer-photo m-zoom"
@@ -243,7 +210,7 @@ function Home() {
               <img
                 src="/images/editorial/nails-v1-800.webp"
                 srcSet="/images/editorial/nails-v1-480.webp 480w, /images/editorial/nails-v1-800.webp 800w"
-                sizes="(min-width: 1024px) 45vw, 100vw"
+                sizes="(min-width: 960px) 36vw, 100vw"
                 width="800"
                 height="800"
                 loading="lazy"
@@ -256,6 +223,35 @@ function Home() {
               />
             </figure>
           </div>
+          <ul className="service-menu">
+            {services.map((service) => (
+              <li key={service.id}>
+                <Link
+                  to="/book"
+                  search={{ services: service.id }}
+                  className="service-menu-row group"
+                >
+                  <span className="min-w-0">
+                    <span className="service-menu-name">{service.name}</span>
+                    {service.description && (
+                      <span className="service-menu-description">{service.description}</span>
+                    )}
+                    <span className="service-menu-meta">
+                      <ClockIcon width={16} height={16} />
+                      {formatDuration(service.durationMinutes, locale)}
+                    </span>
+                  </span>
+                  <span className="service-menu-price">
+                    {priceLabel(t, locale, service)}
+                    <span className="service-menu-book">
+                      {t("home.services.book")}
+                      <ChevronRightIcon width={16} height={16} />
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
@@ -277,15 +273,14 @@ function Home() {
           timezone={salon.timezone}
         />
       )}
-      <section aria-labelledby="how-title" className="salon-close editorial-section">
-        <div className="wrap editorial-wrap">
+      <section aria-labelledby="how-title" className="salon-how editorial-section">
+        <div className="wrap editorial-wrap salon-how-grid">
           <header className="editorial-section-heading">
             <h2 id="how-title">{t("home.how.title")}</h2>
           </header>
           <ol className="booking-instructions">
-            {steps.map((key, index) => (
+            {steps.map((key) => (
               <li key={key}>
-                <span aria-hidden="true">0{index + 1}</span>
                 <p>{t(key)}</p>
               </li>
             ))}
@@ -303,15 +298,17 @@ function Home() {
               </ul>
             </div>
           )}
-          <div className="salon-signoff">
-            <p className="salon-wordmark">{salon.name}</p>
-            <div>
-              <h3>{t("home.final.title")}</h3>
-              <Link to="/book" className={buttonClasses({ size: "lg" })}>
-                {t("home.cta")}
-                <ChevronRightIcon />
-              </Link>
-            </div>
+        </div>
+      </section>
+      <section aria-labelledby="final-title" className="salon-close">
+        <div className="wrap editorial-wrap salon-signoff">
+          <p className="salon-wordmark">{salon.name}</p>
+          <div>
+            <h2 id="final-title">{t("home.final.title")}</h2>
+            <Link to="/book" className={buttonClasses({ size: "lg" })}>
+              {t("home.cta")}
+              <ChevronRightIcon />
+            </Link>
           </div>
         </div>
       </section>

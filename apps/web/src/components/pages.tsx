@@ -57,12 +57,12 @@ export function PageHeading({
 }) {
   return (
     <header className="page-heading mb-8">
+      <h1 className="text-title">{title}</h1>
       {eyebrow && (
-        <p className="mb-2 text-sm font-semibold uppercase tracking-[0.14em] text-accent-text">
+        <p className="page-heading-context mt-2 text-sm font-semibold text-accent-text">
           {eyebrow}
         </p>
       )}
-      <h1 className="text-title">{title}</h1>
       {lead && <p className="mt-2 max-w-prose text-lg text-muted">{lead}</p>}
     </header>
   );

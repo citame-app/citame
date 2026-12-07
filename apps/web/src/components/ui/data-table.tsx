@@ -312,10 +312,7 @@ function ColumnMenu<T extends RowData>({
         <Popover.Positioner sideOffset={8} align="end" className="z-50">
           <Popover.Popup className="min-w-52 rounded-lg border border-line bg-surface p-2 shadow-lg">
             <fieldset aria-labelledby={groupId} className="m-0 border-0 p-0">
-              <legend
-                id={groupId}
-                className="px-2 py-1 text-xs font-semibold uppercase tracking-wide text-muted"
-              >
+              <legend id={groupId} className="px-2 py-1 text-xs font-semibold text-muted">
                 {t("table.columnsLabel")}
               </legend>
               {hideable.map((column) => (

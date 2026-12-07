@@ -102,18 +102,11 @@ export function Header({
       </>
     );
   return (
-    <header
-      data-discovery={showDiscovery || undefined}
-      className="nav site-header sticky top-0 z-30 border-b border-line bg-surface"
-    >
+    <header data-discovery={showDiscovery || undefined} className="nav site-header">
       <SkipLink />
-      <div className="wrap header-bar mx-auto flex min-h-16 w-full max-w-7xl items-center justify-between gap-2 px-4 sm:px-6">
-        <Link
-          to="/"
-          className="brand-wordmark flex min-h-11 items-center font-display text-lg tracking-tight sm:text-xl"
-          aria-label={salonName}
-        >
-          <span aria-hidden="true" className="brand-mark mr-3">
+      <div className="wrap header-bar">
+        <Link to="/" className="brand-wordmark" aria-label={salonName}>
+          <span aria-hidden="true" className="brand-mark">
             <i />
             <i />
             <i />
@@ -122,16 +115,13 @@ export function Header({
         </Link>
 
         {showDiscovery && (
-          <nav
-            aria-label={t("home.ctaSecondary")}
-            className="header-discovery flex items-center gap-6"
-          >
+          <nav aria-label={t("home.ctaSecondary")} className="header-discovery">
             <a href="/#services">{t("home.services.title")}</a>
             <Link to="/reviews">{t("reviews.title")}</Link>
             <Link to="/portfolio">{t("portfolio.title")}</Link>
           </nav>
         )}
-        <nav aria-label={t("nav.main")} className="flex items-center gap-1 sm:gap-2">
+        <nav aria-label={t("nav.main")} className="header-tools">
           {staff && (
             <CalendarInbox
               userId={session.user.id}
@@ -192,30 +182,28 @@ export function Header({
 export function Footer({ salonName, timeZone }: { salonName: string; timeZone: string }) {
   const { t, locale } = useI18n();
   return (
-    <footer className="closing site-footer border-t border-line bg-surface">
+    <footer className="closing site-footer">
       <div className="wrap editorial-wrap">
-        <div className="footer-columns grid gap-6 py-10 sm:grid-cols-2">
-          <div>
-            <Link to="/" className="inline-flex min-h-11 items-center font-display text-2xl">
-              {salonName}
-            </Link>
-            <p className="mt-3 max-w-xs text-sm text-muted">{t("footer.tagline")}</p>
-            <p className="mt-3 text-sm text-muted">
-              {t("footer.timezone", { timezone: timeZone.replaceAll("_", " ") })}
-            </p>
+        <Link to="/" className="footer-wordmark">
+          {salonName}
+        </Link>
+        <div className="footer-columns">
+          <div className="footer-about">
+            <p>{t("footer.tagline")}</p>
+            <p>{t("footer.timezone", { timezone: timeZone.replaceAll("_", " ") })}</p>
           </div>
-          <nav aria-label={t("home.services.title")} className="flex flex-col items-start text-sm">
+          <nav aria-label={t("home.services.title")} className="footer-links">
             <Link to="/book">{t("nav.book")}</Link>
             <Link to="/portfolio">{t("portfolio.title")}</Link>
             <Link to="/reviews">{t("reviews.title")}</Link>
             <Link to="/account">{t("nav.account")}</Link>
           </nav>
         </div>
-        <div className="border-t border-line py-5 text-xs text-muted">
+        <p className="footer-legal">
           {locale === "en"
             ? "Editorial illustrations generated with AI. Client work appears in the portfolio."
             : "Ilustraciones editoriales generadas con IA. Los trabajos del salón aparecen en el portfolio."}
-        </div>
+        </p>
       </div>
     </footer>
   );
