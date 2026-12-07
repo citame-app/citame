@@ -112,7 +112,7 @@ const STATUSES: [(Option<&str>, Key); 6] = [
         Key::SalesStatusPartiallyRefunded,
     ),
 ];
-pub(super) const METHODS: [(Option<&str>, Key); 8] = [
+pub(super) const METHODS: [(Option<&str>, Key); 9] = [
     (None, Key::SalesAllMethods),
     (Some("cash"), Key::CheckoutCash),
     (Some("external_card"), Key::CheckoutExternalCard),
@@ -121,6 +121,7 @@ pub(super) const METHODS: [(Option<&str>, Key); 8] = [
     (Some("gift_card"), Key::SalesGiftCard),
     (Some("package"), Key::SalesPackage),
     (Some("membership"), Key::SalesMembership),
+    (Some("chain"), Key::SalesChain),
 ];
 
 fn read_date(field: &Entity<TextField>, cx: &App) -> Option<Option<NaiveDate>> {

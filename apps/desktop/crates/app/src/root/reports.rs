@@ -5,6 +5,7 @@ use sob_core::reports::{
 };
 use sob_core::sync::TransportError;
 
+mod chain;
 mod clients;
 mod financial;
 mod outcomes;
@@ -123,6 +124,7 @@ pub(super) struct Desk {
     export_notice: Option<Key>,
     outcomes: outcomes::Desk,
     ranking: ranking::Desk,
+    chain: chain::Desk,
 }
 
 fn occupancy_label(rate: Option<f64>) -> String {
@@ -212,6 +214,7 @@ impl Root {
             export_notice: None,
             outcomes: outcomes::Desk::default(),
             ranking: ranking::Desk::default(),
+            chain: chain::Desk::default(),
         }));
         self.submit_report(cx);
     }
@@ -243,6 +246,7 @@ impl Root {
             desk.profitability_draft = None;
             desk.outcomes.reset_page();
             desk.ranking.reset_page();
+            desk.chain.reset();
             desk.error = Some(Key::ReportRange);
             cx.notify();
             return;
@@ -391,6 +395,7 @@ impl Root {
                         desk.can_view_financial_reports = summary.can_report_clients;
                         desk.summary = Some(*summary);
                         root.refresh_outcome_page(cx);
+                        root.load_chain(cx);
                     }
                     Ok(ReportData::Clients(report)) => {
                         desk.client_report = Some(report);
@@ -775,6 +780,9 @@ impl Root {
                                         })
                                         .when_some(desk.staff_work.as_ref(), |view, work| {
                                             view.child(self.render_staff_work(desk, work, cx))
+                                        })
+                                        .when_some(self.render_chain(desk, cx), |view, chain| {
+                                            view.child(chain)
                                         })
                                 })
                                 .when_some(desk.mode.outcome(), |view, status| {

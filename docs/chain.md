@@ -114,4 +114,4 @@ Cada centro lo calcula con su propio registro, así que los dos ven las mismas c
 - Cada centro tiene sus propias cuentas. El inicio de sesión único solo enlaza cuentas de propietario con el mismo correo.
 - Los envíos de stock no llevan lote ni caducidad, y no hay un albarán de entrada en el centro que recibe: queda el movimiento en su historial.
 - Una profesional que trabaja en los dos centros tiene una agenda en cada uno. Sus citas en el otro centro se copian como bloqueos, con hasta dos minutos de retraso.
-- La aplicación de escritorio no muestra la cadena.
+- En la aplicación de escritorio, la propiedad ve la cadena y la liquidación debajo del resumen de Informes, y los cobros con saldo de otro centro en Ventas. Vincular centros, entrar en otro centro, enviar stock, buscar clientes y cobrar con saldo de otro centro se hacen en la web.

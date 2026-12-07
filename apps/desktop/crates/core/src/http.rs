@@ -2106,6 +2106,33 @@ impl HttpTransport {
         )
     }
 
+    /// The chain section of the reports. Owner only: others get `Forbidden`.
+    pub fn report_chain(
+        &self,
+        query: &ReportQuery,
+    ) -> Result<crate::reports::ChainReport, TransportError> {
+        let overview = read_response(
+            self.get(
+                &self.agent,
+                &query.chain_path("overview"),
+                Some("application/json"),
+            )?,
+            false,
+        )?;
+        let settlement = read_response(
+            self.get(
+                &self.agent,
+                &query.chain_path("settlement"),
+                Some("application/json"),
+            )?,
+            false,
+        )?;
+        Ok(crate::reports::ChainReport {
+            overview,
+            settlement,
+        })
+    }
+
     pub fn write_report_client_ranking_csv(
         &self,
         query: &ReportQuery,
