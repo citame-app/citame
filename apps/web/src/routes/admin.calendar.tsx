@@ -19,7 +19,8 @@ export const Route = createFileRoute("/admin/calendar")({
   validateSearch: (raw: Record<string, unknown>): RawSearch => {
     const parsed = validateCalendarSearch(raw, "");
     return {
-      view: parsed.view,
+      // Day is the default view: like the date, it stays out of the URL until someone picks one.
+      view: parsed.view === raw.view ? parsed.view : undefined,
       // The router retains raw keys that a validator omits, including unsupported date aliases.
       date: parsed.date || undefined,
       ...(parsed.staff ? { staff: parsed.staff } : {}),
