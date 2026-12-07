@@ -26,10 +26,12 @@ const adminPaths = [
 /** Follow the real workspace links: full reloads would reconnect SSE on every section. */
 async function openAdminSection(page: Page, path: string) {
   const sidebar = page.getByRole("navigation", { name: "Dashboard sections", exact: true });
+  const bar = page.getByRole("navigation", { name: "Dashboard sections (mobile)", exact: true });
+  // isVisible() does not wait: let the workspace render one of its navigations before choosing.
+  await expect(sidebar.or(bar).first()).toBeVisible();
   if (await sidebar.isVisible()) {
     await sidebar.locator(`a[href="${path}"]`).click();
   } else {
-    const bar = page.getByRole("navigation", { name: "Dashboard sections (mobile)", exact: true });
     const link = bar.locator(`a[href="${path}"]`);
     if (await link.count()) await link.click();
     else {
