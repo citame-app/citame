@@ -1,12 +1,14 @@
 import {
+  type ConnectChainCalendar,
   type ConnectExternalCalendar,
+  chainStaffBusySchema,
   EXTERNAL_CALENDARS_PER_STAFF,
   type ExternalCalendar,
   type ExternalCalendarError,
   type ExternalCalendars,
 } from "@sob/contracts";
-import { type Database, externalCalendar, timeOff } from "@sob/db";
-import { and, asc, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import { chainCentre, type Database, externalCalendar, timeOff } from "@sob/db";
+import { and, asc, eq, gt, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { recordAudit } from "../../audit";
 import { authorizeStaffScheduleRead, authorizeTimeOffManage } from "../../auth/policy";
 import type { Principal } from "../../auth/principal";
@@ -22,6 +24,7 @@ import {
   systemLookup,
 } from "../../outbound";
 import { lockCalendars } from "../../tx";
+import { type ChainDeps, callLinked } from "../chain/remote";
 import { getSalonSettings } from "../settings/service";
 import { requireStaff } from "../staff/admin";
 import { parseBusy } from "./ics";
@@ -33,6 +36,8 @@ import { parseBusy } from "./ics";
 const MAX_BYTES = 3 * 1024 * 1024;
 const MAX_REDIRECTS = 3;
 const REFRESH_MS = 15 * 60_000;
+/** Another centre of the chain is read more often: a double booking there is a real clash. */
+const CHAIN_REFRESH_MS = 2 * 60_000;
 /** A manual "sync now" re-reads at most once a minute. */
 const MANUAL_THROTTLE_MS = 60_000;
 
@@ -43,6 +48,8 @@ export interface CalendarImportDeps {
   fetch?: Fetch;
   /** Resolves a host name to its addresses; tests pass a fixed table. */
   lookup?: Lookup;
+  /** Reads of the other centres of the chain. */
+  chain?: ChainDeps;
 }
 
 class FeedError extends Error {
@@ -129,9 +136,12 @@ async function window(deps: CalendarImportDeps) {
  * Replaces the copied busy times inside the booking window with the feed's current ones.
  * Unchanged times keep their rows, so devices only sync what really changed.
  */
-async function apply(deps: CalendarImportDeps, row: CalendarRow, text: string) {
-  const span = await window(deps);
-  const parsed = parseBusy(text, { timeZone: span.timeZone, from: span.from, to: span.to });
+async function apply(
+  deps: CalendarImportDeps,
+  row: CalendarRow,
+  span: Awaited<ReturnType<typeof window>>,
+  busy: { startsAt: Date; endsAt: Date }[],
+) {
   await deps.db.transaction(async (tx) => {
     await lockCalendars(tx, [row.staffId]);
     const [still] = await tx
@@ -152,7 +162,7 @@ async function apply(deps: CalendarImportDeps, row: CalendarRow, text: string) {
       );
     const keyOf = (b: { startsAt: Date; endsAt: Date }) =>
       `${b.startsAt.getTime()}:${b.endsAt.getTime()}`;
-    const wanted = new Map(parsed.busy.map((b) => [keyOf(b), b]));
+    const wanted = new Map(busy.map((b) => [keyOf(b), b]));
     const kept = new Set<string>();
     const stale: string[] = [];
     for (const existing of current) {
@@ -184,7 +194,47 @@ async function apply(deps: CalendarImportDeps, row: CalendarRow, text: string) {
       })
       .where(eq(externalCalendar.id, row.id));
   });
+}
+
+/** Reads an iCal feed and copies its busy times. */
+async function applyFeed(deps: CalendarImportDeps, row: CalendarRow, text: string) {
+  const span = await window(deps);
+  const parsed = parseBusy(text, { timeZone: span.timeZone, from: span.from, to: span.to });
+  await apply(deps, row, span, parsed.busy);
   return parsed;
+}
+
+/** The professional's appointments in another centre of the chain, as busy times. */
+async function chainBusy(deps: CalendarImportDeps, centreId: string, email: string) {
+  if (!deps.chain) throw new FeedError("unreachable");
+  const centre = await deps.db
+    .select()
+    .from(chainCentre)
+    .where(eq(chainCentre.id, centreId))
+    .then((rows) => rows[0]);
+  if (!centre) throw new FeedError("rejected");
+  const span = await window(deps);
+  const answer = await callLinked(
+    deps.chain,
+    centre,
+    "chain:staff",
+    "staff-busy",
+    chainStaffBusySchema,
+    {
+      query: { email, from: span.from.toISOString(), to: span.to.toISOString() },
+    },
+  );
+  if ("error" in answer) {
+    if (answer.code === "not_found") throw new FeedError("not_found");
+    throw new FeedError(
+      answer.error === "rejected" || answer.error === "not_shared" ? "rejected" : "unreachable",
+    );
+  }
+  const busy = answer.data.busy.map((block) => ({
+    startsAt: new Date(block.startsAt),
+    endsAt: new Date(block.endsAt),
+  }));
+  return { span, busy };
 }
 
 async function fail(deps: CalendarImportDeps, row: CalendarRow, code: ExternalCalendarError) {
@@ -198,8 +248,17 @@ async function fail(deps: CalendarImportDeps, row: CalendarRow, code: ExternalCa
 /** Reads one feed and updates its copy; errors are recorded on the calendar, not thrown. */
 export async function syncExternalCalendar(deps: CalendarImportDeps, row: CalendarRow) {
   try {
+    if (row.chainCentreId) {
+      const { span, busy } = await chainBusy(
+        deps,
+        row.chainCentreId,
+        open(deps.secret, row.sealedUrl),
+      );
+      await apply(deps, row, span, busy);
+      return null;
+    }
     const text = await download(deps, open(deps.secret, row.sealedUrl));
-    await apply(deps, row, text);
+    await applyFeed(deps, row, text);
     return null;
   } catch (error) {
     const code = error instanceof FeedError ? error.code : "unreachable";
@@ -239,6 +298,7 @@ async function describe(deps: CalendarImportDeps, staffId: string): Promise<Exte
     lastError: (row.lastError as ExternalCalendarError | null) ?? null,
     busyCount: row.busyCount,
     conflicts: counts.get(row.id) ?? 0,
+    chainCentreId: row.chainCentreId,
   }));
 }
 
@@ -275,6 +335,7 @@ const ERROR_MESSAGES: Record<ExternalCalendarError, string> = {
   not_calendar: "That address does not return a calendar in iCal format",
   too_large: "The calendar is too large to import",
   rejected: "The calendar address was refused; copy it again from your calendar",
+  not_found: "That centre has no professional with this email",
 };
 
 export async function connectExternalCalendar(
@@ -289,7 +350,7 @@ export async function connectExternalCalendar(
   const [{ n } = { n: 0 }] = await deps.db
     .select({ n: sql<number>`count(*)::int` })
     .from(externalCalendar)
-    .where(eq(externalCalendar.staffId, staffId));
+    .where(and(eq(externalCalendar.staffId, staffId), isNull(externalCalendar.chainCentreId)));
   if (Number(n) >= EXTERNAL_CALENDARS_PER_STAFF)
     throw new DomainError(
       "validation_error",
@@ -327,7 +388,7 @@ export async function connectExternalCalendar(
     return inserted;
   });
   if (!row) throw new Error("Calendar insert returned no row");
-  await apply(deps, row, text);
+  await applyFeed(deps, row, text);
   return listExternalCalendars(deps, p, staffId);
 }
 
@@ -392,6 +453,10 @@ export async function refreshDueCalendars(deps: CalendarImportDeps, batch = 5) {
         or(
           isNull(externalCalendar.lastAttemptAt),
           lt(externalCalendar.lastAttemptAt, new Date(now.getTime() - REFRESH_MS)),
+          and(
+            isNotNull(externalCalendar.chainCentreId),
+            lt(externalCalendar.lastAttemptAt, new Date(now.getTime() - CHAIN_REFRESH_MS)),
+          ),
         ),
       )
       .orderBy(sql`${externalCalendar.lastAttemptAt} asc nulls first`, asc(externalCalendar.id))
@@ -406,4 +471,86 @@ export async function refreshDueCalendars(deps: CalendarImportDeps, batch = 5) {
   });
   for (const row of due) await syncExternalCalendar(deps, row);
   return due.length;
+}
+
+/** Copies this professional's appointments in another centre of the chain as busy times. */
+export async function connectChainCalendar(
+  deps: CalendarImportDeps,
+  p: Principal,
+  staffId: string,
+  input: ConnectChainCalendar,
+): Promise<ExternalCalendars> {
+  authorizeTimeOffManage(p, staffId);
+  await requireStaff(deps.db, staffId);
+  const [centre] = await deps.db
+    .select()
+    .from(chainCentre)
+    .where(eq(chainCentre.id, input.centreId));
+  if (!centre) throw new DomainError("not_found", "Centre not found");
+  const email = input.email.trim().toLowerCase();
+  let read: Awaited<ReturnType<typeof chainBusy>>;
+  try {
+    read = await chainBusy(deps, centre.id, email);
+  } catch (error) {
+    const code = error instanceof FeedError ? error.code : "unreachable";
+    throw new DomainError(
+      "validation_error",
+      code === "rejected" ? "That centre's key does not share appointments" : ERROR_MESSAGES[code],
+    );
+  }
+  const now = deps.now();
+  const row = await deps.db.transaction(async (tx) => {
+    const [inserted] = await tx
+      .insert(externalCalendar)
+      .values({
+        staffId,
+        label: centre.name.slice(0, 60),
+        sealedUrl: seal(deps.secret, email),
+        host: new URL(centre.url).host,
+        chainCentreId: centre.id,
+        createdBy: p.userId,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .onConflictDoNothing()
+      .returning();
+    if (!inserted)
+      throw new DomainError("invalid_state", "This professional is already linked to that centre");
+    await recordAudit(tx, {
+      actorUserId: p.userId,
+      action: "external_calendar.connect_chain",
+      entity: "external_calendar",
+      entityId: inserted.id,
+      metadata: { staffId, centreId: centre.id },
+    });
+    return inserted;
+  });
+  await apply(deps, row, read.span, read.busy);
+  return listExternalCalendars(deps, p, staffId);
+}
+
+/** Before a centre leaves the chain, its upcoming copied times are removed. */
+export async function releaseChainCalendars(deps: CalendarImportDeps, centreId: string) {
+  const rows = await deps.db
+    .select({ id: externalCalendar.id, staffId: externalCalendar.staffId })
+    .from(externalCalendar)
+    .where(eq(externalCalendar.chainCentreId, centreId));
+  if (!rows.length) return;
+  const now = deps.now();
+  await deps.db.transaction(async (tx) => {
+    await lockCalendars(tx, [...new Set(rows.map((row) => row.staffId))]);
+    await tx
+      .update(timeOff)
+      .set({ deletedAt: now })
+      .where(
+        and(
+          inArray(
+            timeOff.externalCalendarId,
+            rows.map((row) => row.id),
+          ),
+          isNull(timeOff.deletedAt),
+          gt(timeOff.endsAt, now),
+        ),
+      );
+  });
 }

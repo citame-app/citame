@@ -39,3 +39,8 @@ Solo se descargan direcciones `https://` (o `webcal://`, que se trata como https
 | DELETE | `/api/admin/staff-calendars/:staffId/:id` | Dejar de importar |
 
 Las ausencias importadas llevan `external: true` en la agenda, en la lista de ausencias y en la sincronización de Desktop, que las muestra como de solo lectura. Cada alta y baja queda en la auditoría como `external_calendar.*`.
+
+
+## Otros centros de la cadena
+
+Una profesional que también trabaja en otro centro vinculado puede copiar aquí sus citas de allí con «También trabaja en otro centro». Se guardan como un calendario importado más, se leen cada dos minutos por la API de la cadena (no por iCal) y no cuentan para el límite de tres calendarios. Detalles en [cadenas](chain.md).

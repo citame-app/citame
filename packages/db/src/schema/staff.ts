@@ -11,9 +11,11 @@ import {
   text,
   time,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { user } from "./auth";
+import { chainCentre } from "./chain";
 import { createdAt, deletedAt, primaryId, timestamptz, updatedAt } from "./helpers";
 import { service } from "./service";
 
@@ -127,6 +129,11 @@ export const externalCalendar = pgTable(
     lastAttemptAt: timestamptz(),
     lastError: text(),
     busyCount: integer().notNull().default(0),
+    /**
+     * Set when the busy times come from another centre of the chain, where this professional also
+     * works; `sealedUrl` then holds their email there.
+     */
+    chainCentreId: uuid().references(() => chainCentre.id, { onDelete: "cascade" }),
     createdBy: text().references(() => user.id, { onDelete: "set null" }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -137,6 +144,12 @@ export const externalCalendar = pgTable(
       sql`length(btrim(${t.label})) between 1 and 60 and ${t.busyCount} >= 0`,
     ),
     index("external_calendar_staff_idx").on(t.staffId),
+    index("external_calendar_chain_idx")
+      .on(t.chainCentreId)
+      .where(sql`${t.chainCentreId} is not null`),
+    uniqueIndex("external_calendar_chain_staff_unique")
+      .on(t.staffId, t.chainCentreId)
+      .where(sql`${t.chainCentreId} is not null`),
   ],
 );
 

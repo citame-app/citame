@@ -3,9 +3,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "~/components/ui/button";
 import { TextField } from "~/components/ui/field";
+import { SelectField } from "~/components/ui/select-field";
 import { ErrorState, Skeleton, useOnline } from "~/components/ui/states";
 import { useToast } from "~/components/ui/toast";
 import { useI18n } from "~/i18n/react";
+import { chainCentresKey } from "~/lib/api/chain-endpoints";
 import { ApiError } from "~/lib/api/client";
 import { externalCalendarsKey } from "~/lib/api/external-calendar-endpoints";
 import { api } from "~/lib/api/instance";
@@ -19,7 +21,7 @@ export function ExternalCalendars({ staffId }: { staffId: string }) {
   const online = useOnline();
   const toast = useToast();
   const client = useQueryClient();
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<"feed" | "chain" | null>(null);
   const list = useQuery({
     queryKey: externalCalendarsKey(staffId),
     queryFn: ({ signal }) => api().externalCalendars.list(staffId, signal),
@@ -84,22 +86,44 @@ export function ExternalCalendars({ staffId }: { staffId: string }) {
       {refresh.isError && <ErrorState error={refresh.error} />}
       {remove.isError && <ErrorState error={remove.error} />}
       {canManage &&
-        (adding ? (
+        (adding === "feed" ? (
           <ConnectForm
             staffId={staffId}
             onDone={(data) => {
-              setAdding(false);
+              setAdding(null);
               if (data) changed(data);
             }}
           />
-        ) : calendars.length < EXTERNAL_CALENDARS_PER_STAFF ? (
-          <Button variant="secondary" onClick={() => setAdding(true)}>
-            {t("extcal.add")}
-          </Button>
+        ) : adding === "chain" ? (
+          <ChainForm
+            staffId={staffId}
+            linked={calendars.flatMap((calendar) =>
+              calendar.chainCentreId ? [calendar.chainCentreId] : [],
+            )}
+            onDone={(data) => {
+              setAdding(null);
+              if (data) changed(data);
+            }}
+          />
         ) : (
-          <p className="text-sm text-muted">
-            {t("extcal.limit", { count: EXTERNAL_CALENDARS_PER_STAFF })}
-          </p>
+          <div className="flex flex-wrap gap-2">
+            {calendars.filter((calendar) => !calendar.chainCentreId).length <
+            EXTERNAL_CALENDARS_PER_STAFF ? (
+              <Button variant="secondary" onClick={() => setAdding("feed")}>
+                {t("extcal.add")}
+              </Button>
+            ) : (
+              <p className="text-sm text-muted">
+                {t("extcal.limit", { count: EXTERNAL_CALENDARS_PER_STAFF })}
+              </p>
+            )}
+            <ChainButton
+              linked={calendars.flatMap((calendar) =>
+                calendar.chainCentreId ? [calendar.chainCentreId] : [],
+              )}
+              onClick={() => setAdding("chain")}
+            />
+          </div>
         ))}
     </section>
   );
@@ -121,7 +145,11 @@ function CalendarRow({
     <li className="space-y-2 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
-          <p className="break-words font-medium">{calendar.label}</p>
+          <p className="break-words font-medium">
+            {calendar.chainCentreId
+              ? t("extcal.chain.row", { name: calendar.label })
+              : calendar.label}
+          </p>
           <p className="break-words text-sm text-muted">
             {calendar.host} ·{" "}
             {calendar.lastSyncedAt
@@ -205,6 +233,95 @@ function ConnectForm({
         (connect.error instanceof ApiError && connect.error.code === "validation_error" ? (
           <p role="alert" className="text-sm text-danger-fg">
             {t("extcal.connectFailed")}
+          </p>
+        ) : (
+          <ErrorState error={connect.error} />
+        ))}
+    </form>
+  );
+}
+
+/** Centres of the chain whose key shares their professionals' appointments. Owners only. */
+function useStaffCentres(linked: string[]) {
+  const centres = useQuery({
+    queryKey: chainCentresKey,
+    queryFn: ({ signal }) => api().chain.centres(signal),
+    retry: false,
+  });
+  return (centres.data?.centres ?? []).filter(
+    (centre) => centre.scopes.includes("chain:staff") && !linked.includes(centre.id),
+  );
+}
+
+function ChainButton({ linked, onClick }: { linked: string[]; onClick: () => void }) {
+  const { t } = useI18n();
+  if (useStaffCentres(linked).length === 0) return null;
+  return (
+    <Button variant="secondary" onClick={onClick}>
+      {t("extcal.chain.add")}
+    </Button>
+  );
+}
+
+function ChainForm({
+  staffId,
+  linked,
+  onDone,
+}: {
+  staffId: string;
+  linked: string[];
+  onDone: (
+    data?: Awaited<ReturnType<ReturnType<typeof api>["externalCalendars"]["connectChain"]>>,
+  ) => void;
+}) {
+  const { t } = useI18n();
+  const online = useOnline();
+  const centres = useStaffCentres(linked);
+  const [centreId, setCentreId] = useState("");
+  const [email, setEmail] = useState("");
+  const chosen = centreId || centres[0]?.id || "";
+  const connect = useMutation({
+    mutationFn: () =>
+      api().externalCalendars.connectChain(staffId, { centreId: chosen, email: email.trim() }),
+    onSuccess: (data) => onDone(data),
+  });
+  const ready = Boolean(chosen) && /^\S+@\S+\.\S+$/.test(email.trim());
+  return (
+    <form
+      className="space-y-3 rounded-xl border border-line p-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (ready) connect.mutate();
+      }}
+    >
+      <p className="text-sm text-muted">{t("extcal.chain.lead")}</p>
+      <SelectField
+        label={t("extcal.chain.centre")}
+        value={chosen}
+        options={centres.map((centre) => ({ value: centre.id, label: centre.name }))}
+        onChange={setCentreId}
+      />
+      <TextField
+        label={t("extcal.chain.email")}
+        hint={t("extcal.chain.emailHint")}
+        type="email"
+        autoComplete="off"
+        value={email}
+        maxLength={254}
+        onChange={(event) => setEmail(event.target.value)}
+      />
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" disabled={!online || !ready || connect.isPending}>
+          {t("extcal.chain.connect")}
+        </Button>
+        <Button type="button" variant="ghost" onClick={() => onDone()}>
+          {t("extcal.cancel")}
+        </Button>
+      </div>
+      {connect.isError &&
+        (connect.error instanceof ApiError && connect.error.code === "validation_error" ? (
+          <p role="alert" className="text-sm text-danger-fg">
+            {t("extcal.chain.failed")}
           </p>
         ) : (
           <ErrorState error={connect.error} />

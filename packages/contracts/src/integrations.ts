@@ -8,6 +8,7 @@ export const INTEGRATION_SCOPES = [
   "bookings:write",
   "chain:read",
   "chain:sign-in",
+  "chain:staff",
 ] as const;
 export const integrationScopeSchema = z.enum(INTEGRATION_SCOPES);
 export type IntegrationScope = z.infer<typeof integrationScopeSchema>;

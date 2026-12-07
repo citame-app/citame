@@ -31,6 +31,18 @@ export const externalCalendarsEn = {
   "extcal.error.too_large": "The last update failed: the calendar is too large.",
   "extcal.error.rejected":
     "The last update failed: the address was refused. Copy it again from your calendar.",
+  "extcal.error.not_found":
+    "The last update failed: that centre no longer has a professional with this email.",
+  "extcal.chain.add": "Also works in another centre",
+  "extcal.chain.lead":
+    "Their appointments in the other centre of the chain block these times here, updated every two minutes. Only the times are copied.",
+  "extcal.chain.centre": "Centre",
+  "extcal.chain.email": "Their email in that centre",
+  "extcal.chain.emailHint": "The email of their account in the other centre.",
+  "extcal.chain.connect": "Link appointments",
+  "extcal.chain.failed":
+    "That centre has no professional with this email, or its key does not share appointments.",
+  "extcal.chain.row": "Appointments at {name}",
 };
 
 export const externalCalendarsEsES: Record<keyof typeof externalCalendarsEn, string> = {
@@ -68,4 +80,16 @@ export const externalCalendarsEsES: Record<keyof typeof externalCalendarsEn, str
   "extcal.error.too_large": "La última actualización falló: el calendario es demasiado grande.",
   "extcal.error.rejected":
     "La última actualización falló: se rechazó la dirección. Cópiala de nuevo desde tu calendario.",
+  "extcal.error.not_found":
+    "La última actualización falló: ese centro ya no tiene ninguna profesional con este correo.",
+  "extcal.chain.add": "También trabaja en otro centro",
+  "extcal.chain.lead":
+    "Sus citas en el otro centro de la cadena bloquean esas horas aquí y se actualizan cada dos minutos. Solo se copian las horas.",
+  "extcal.chain.centre": "Centro",
+  "extcal.chain.email": "Su correo en ese centro",
+  "extcal.chain.emailHint": "El correo de su cuenta en el otro centro.",
+  "extcal.chain.connect": "Vincular citas",
+  "extcal.chain.failed":
+    "Ese centro no tiene ninguna profesional con este correo, o su clave no comparte las citas.",
+  "extcal.chain.row": "Citas en {name}",
 };

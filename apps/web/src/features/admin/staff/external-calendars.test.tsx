@@ -7,6 +7,7 @@ import { ExternalCalendars } from "./external-calendars";
 const originalFetch = globalThis.fetch;
 const STAFF = "0198f5a0-7b1c-7000-8000-000000000201";
 const CAL = "0198f5a0-7b1c-7000-8000-000000000601";
+const CENTRE = "0198f5a0-7b1c-7000-8000-000000000701";
 let calendars: ExternalCalendar[];
 let canManage: boolean;
 let requests: { method: string; path: string; body: unknown }[];
@@ -31,6 +32,27 @@ beforeEach(() => {
     const method = init?.method ?? "GET";
     const body = init?.body ? JSON.parse(String(init.body)) : undefined;
     requests.push({ method, path: url.pathname, body });
+    if (url.pathname.endsWith("/admin/chain/centres"))
+      return Response.json({
+        centres: [
+          {
+            id: CENTRE,
+            name: "Sisters 2",
+            url: "https://sisters2.example",
+            keyPrefix: "ctm_abcdefgh",
+            scopes: ["chain:staff"],
+            address: null,
+            showInBooking: true,
+            createdAt: "2026-12-01T10:00:00.000Z",
+            lastSeenAt: null,
+            lastError: null,
+          },
+        ],
+      });
+    if (method === "POST" && url.pathname.endsWith("/chain"))
+      calendars = [
+        { ...google, label: "Sisters 2", host: "sisters2.example", chainCentreId: CENTRE },
+      ];
     if (method === "POST" && url.pathname.endsWith(STAFF)) {
       if (!String(body.url).includes("google"))
         return Response.json(
@@ -96,4 +118,18 @@ test("failures, overlapping appointments and read-only access are explained", as
   ).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Actualizar ahora" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Importar calendario" })).toBeNull();
+});
+
+test("a professional who also works in another centre gets those appointments blocked here", async () => {
+  renderApp(<ExternalCalendars staffId={STAFF} />, { locale: "es-ES" });
+  fireEvent.click(await screen.findByRole("button", { name: "También trabaja en otro centro" }));
+  fireEvent.change(screen.getByLabelText("Su correo en ese centro"), {
+    target: { value: "ana@example.com" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Vincular citas" }));
+  expect(await screen.findByText("Citas en Sisters 2")).toBeTruthy();
+  expect(requests.find((request) => request.path.endsWith("/chain"))?.body).toEqual({
+    centreId: CENTRE,
+    email: "ana@example.com",
+  });
 });

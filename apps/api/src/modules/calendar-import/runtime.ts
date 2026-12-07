@@ -9,7 +9,8 @@ export function startCalendarImport(db: Database, secret: string) {
   let timer: ReturnType<typeof setTimeout>;
   const tick = () => {
     if (stopped) return;
-    running = refreshDueCalendars({ db, secret, now: () => new Date() })
+    const now = () => new Date();
+    running = refreshDueCalendars({ db, secret, now, chain: { db, secret, now } })
       .catch(() => rootLogger.error("calendar import refresh failed"))
       .finally(() => {
         if (!stopped) timer = setTimeout(tick, 60_000);

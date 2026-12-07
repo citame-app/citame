@@ -3,6 +3,7 @@ import {
   apiKeyListSchema,
   chainQuerySchema,
   chainSignInRequestSchema,
+  chainStaffBusyQuerySchema,
   createdApiKeySchema,
   type IntegrationScope,
   idSchema,
@@ -21,6 +22,7 @@ import { errorBody, parseOrThrow, readJson } from "../http";
 import { findAvailability } from "../modules/availability/service";
 import { centreHello, centreSummary } from "../modules/chain/service";
 import { issueSignInTicket } from "../modules/chain/sign-in";
+import { staffBusy } from "../modules/chain/staff-busy";
 import { previewPeakSlot } from "../modules/peak-prices/service";
 import { listServices } from "../modules/services/service";
 import { getSalonSettings } from "../modules/settings/service";
@@ -100,6 +102,10 @@ export function integrationRoutes(deps: AppDeps) {
     .post("/chain/sign-in", scope("chain:sign-in"), limit, async (c) => {
       const { email } = parseOrThrow(chainSignInRequestSchema, await readJson(c));
       return c.json(await issueSignInTicket(deps, email, c.get("apiKey").id));
+    })
+    .get("/chain/staff-busy", scope("chain:staff"), async (c) => {
+      const query = parseOrThrow(chainStaffBusyQuerySchema, c.req.query());
+      return c.json(await staffBusy(db, query));
     })
     .get("/chain/summary", scope("chain:read"), async (c) => {
       const query = parseOrThrow(chainQuerySchema, c.req.query());

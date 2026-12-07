@@ -24,6 +24,7 @@ import { requireRole } from "../../auth/policy";
 import type { Principal } from "../../auth/principal";
 import { DomainError } from "../../errors";
 import { publicHttpsUrl } from "../../outbound";
+import { releaseChainCalendars } from "../calendar-import/service";
 import { reportSummary } from "../reports/service";
 import { reviewPublicProfile } from "../settings/profile-media";
 import { getSalonSettings } from "../settings/service";
@@ -171,6 +172,8 @@ export async function updateCentre(
 
 export async function removeCentre(deps: ChainDeps, principal: Principal, id: string) {
   requireRole(principal, "owner");
+  await requireCentre(deps.db, id);
+  await releaseChainCalendars(deps, id);
   await deps.db.transaction(async (tx) => {
     const [row] = await tx.delete(chainCentre).where(eq(chainCentre.id, id)).returning();
     if (!row) throw new DomainError("not_found", "Centre not found");

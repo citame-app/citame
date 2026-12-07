@@ -1,10 +1,16 @@
-import { connectExternalCalendarSchema, idSchema } from "@sob/contracts";
+import {
+  connectChainCalendarSchema,
+  connectExternalCalendarSchema,
+  idSchema,
+} from "@sob/contracts";
 import { Hono } from "hono";
 import type { AppDeps } from "../../app";
 import type { AppEnv } from "../../auth/principal";
 import { parseOrThrow, readJson } from "../../http";
+import { chainDeps } from "../chain/routes";
 import {
   type CalendarImportDeps,
+  connectChainCalendar,
   connectExternalCalendar,
   listExternalCalendars,
   refreshExternalCalendar,
@@ -14,19 +20,15 @@ import {
 const id = (value: string | undefined) => parseOrThrow(idSchema, value);
 
 /** Mounted at `/admin/staff-calendars/:staffId`. */
-export function calendarImportRoutes({
-  db,
-  config,
-  calendarFetch,
-  calendarLookup,
-  now = () => new Date(),
-}: AppDeps) {
+export function calendarImportRoutes(app: AppDeps) {
+  const { db, config, calendarFetch, calendarLookup, now = () => new Date() } = app;
   const deps: CalendarImportDeps = {
     db,
     secret: config.auth.secret,
     now,
     fetch: calendarFetch,
     lookup: calendarLookup,
+    chain: chainDeps(app),
   };
   return new Hono<AppEnv>()
     .use("*", async (c, next) => {
@@ -43,6 +45,17 @@ export function calendarImportRoutes({
           c.get("principal"),
           id(c.req.param("staffId")),
           parseOrThrow(connectExternalCalendarSchema, await readJson(c)),
+        ),
+        201,
+      ),
+    )
+    .post("/:staffId/chain", async (c) =>
+      c.json(
+        await connectChainCalendar(
+          deps,
+          c.get("principal"),
+          id(c.req.param("staffId")),
+          parseOrThrow(connectChainCalendarSchema, await readJson(c)),
         ),
         201,
       ),

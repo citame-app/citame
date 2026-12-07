@@ -124,3 +124,17 @@ export const chainSignInTicketSchema = z.object({
 });
 export const chainSignInSchema = chainSignInTicketSchema.extend({ enterUrl: z.url() });
 export type ChainSignIn = z.infer<typeof chainSignInSchema>;
+
+export const CHAIN_STAFF_BUSY_LIMIT = 5000;
+export const chainStaffBusyQuerySchema = z.object({
+  email: z.email().max(254),
+  from: instantSchema,
+  to: instantSchema,
+});
+/** When a professional is busy in this centre: times only, never who with or what for. */
+export const chainStaffBusySchema = z.object({
+  busy: z
+    .array(z.object({ startsAt: instantSchema, endsAt: instantSchema }))
+    .max(CHAIN_STAFF_BUSY_LIMIT),
+});
+export type ChainStaffBusy = z.infer<typeof chainStaffBusySchema>;

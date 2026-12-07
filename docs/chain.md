@@ -48,6 +48,16 @@ Si la clave del otro centro incluye el permiso «Dejar que la propiedad del otro
 - Solo funciona para cuentas de propietario con el correo verificado y con el mismo correo en los dos centros. Las profesionales y la clientela no pueden usarlo.
 - Quien tenga esa clave puede entrar como propietario en el otro centro, así que dale este permiso solo a centros de los mismos dueños.
 
+## Profesionales que trabajan en varios centros
+
+Si la clave del otro centro incluye «Compartir cuándo están ocupadas aquí las profesionales que también trabajan en otro centro» (`chain:staff`), en la ficha de la profesional, en Calendarios importados, aparece «También trabaja en otro centro». Se elige el centro y el correo de su cuenta allí.
+
+- Desde ese momento, sus citas en el otro centro bloquean esas horas aquí, como un calendario importado. Son bloqueos de solo lectura: no se pueden editar aquí, la reserva online no ofrece esas horas y la agenda las muestra.
+- Se actualizan cada dos minutos y con «Actualizar». Solo viajan las horas, sin clienta ni servicio.
+- Cada centro comparte solo sus propias citas, no las horas que ha copiado de otros, así que dos centros vinculados en los dos sentidos no se devuelven las horas uno a otro.
+- Entre una reserva en un centro y la siguiente actualización pasan como mucho dos minutos. En ese tiempo, el otro centro todavía podría dar esa hora.
+- Al quitar el centro de la cadena, se borran los bloqueos futuros y se conservan los pasados.
+
 ## Seguridad
 
 - Solo la propiedad puede vincular centros o ver la cadena.
@@ -61,5 +71,5 @@ Si la clave del otro centro incluye el permiso «Dejar que la propiedad del otro
 - Las clientas no son compartidas: si una va a los dos centros, tiene una ficha en cada uno, con sus bonos, sus tarjetas regalo y sus puntos.
 - Cada centro tiene sus propias cuentas. El inicio de sesión único solo enlaza cuentas de propietario con el mismo correo.
 - No se pueden traspasar productos entre centros.
-- Una profesional que trabaja en los dos centros tiene una agenda en cada uno, y no se evita que le reserven a la misma hora en ambos.
+- Una profesional que trabaja en los dos centros tiene una agenda en cada uno. Sus citas en el otro centro se copian como bloqueos, con hasta dos minutos de retraso.
 - La aplicación de escritorio no muestra la cadena.

@@ -1,11 +1,21 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
 import { type ChainCentre, type ChainOverview, chainCentreSummarySchema } from "@sob/contracts";
-import { auditLog, chainCentre } from "@sob/db";
+import { auditLog, chainCentre, timeOff } from "@sob/db";
+import { eq } from "drizzle-orm";
 import type { Hono } from "hono";
-import { type ApiTest, actor, json, seedFixtures, setupApiTest } from "../../../test/helpers";
+import {
+  type ApiTest,
+  actor,
+  type Fixtures,
+  json,
+  MONDAY_0900,
+  seedFixtures,
+  setupApiTest,
+} from "../../../test/helpers";
 
 let t: ApiTest;
 let owner: string;
+let fx: Fixtures;
 let fetched: string[];
 let hosts: Record<string, string[]>;
 
@@ -17,6 +27,7 @@ beforeAll(async () => {
   t = await setupApiTest({
     dbSuffix: "chain",
     deps: {
+      now: () => new Date("2026-03-02T12:00:00Z"),
       chainLookup: async (host) => {
         const found = hosts[host];
         if (!found) throw new Error("ENOTFOUND");
@@ -35,7 +46,7 @@ afterAll(async () => {
 });
 beforeEach(async () => {
   await t.reset();
-  await seedFixtures(t.db);
+  fx = await seedFixtures(t.db);
   owner = (await actor(t, "owner", "owner@example.com")).cookie;
   fetched = [];
   hosts = { "centro2.example": ["93.184.216.34"], "intranet.example": ["10.0.0.4"] };
@@ -191,4 +202,63 @@ test("an owner opens another centre without signing in again, once per pass", as
   const again = await enter();
   expect(again.headers.get("location")).toBe("/sign-in");
   expect(again.headers.getSetCookie()).toEqual([]);
+});
+
+test("a professional who also works in another centre is busy here when booked there", async () => {
+  await actor(t, "staff", "ana@example.com", { staffProfileId: fx.anaId });
+  const booker = await key(["bookings:write"]);
+  const booked = await t.app.request("/integrations/v1/appointments", {
+    method: "POST",
+    headers: { authorization: `Bearer ${booker.secret}`, "content-type": "application/json" },
+    body: JSON.stringify({
+      name: "Marta",
+      phone: "+34600112233",
+      serviceIds: [fx.haircutId],
+      staffId: fx.anaId,
+      startsAt: MONDAY_0900,
+      requestId: crypto.randomUUID(),
+    }),
+  });
+  expect(booked.status).toBe(201);
+
+  const readOnly = await key(["chain:read"]);
+  const centre = (await (
+    await add("https://centro2.example", readOnly.secret)
+  ).json()) as ChainCentre;
+  const link = (email: string) =>
+    json(
+      t.app,
+      `/admin/staff-calendars/${fx.beaId}/chain`,
+      "POST",
+      { centreId: centre.id, email },
+      owner,
+    );
+  expect((await link("ana@example.com")).status).toBe(400);
+  await json(t.app, `/admin/chain/centres/${centre.id}`, "DELETE", undefined, owner);
+
+  const { secret } = await key(["chain:staff"]);
+  const staffCentre = (await (await add("https://centro2.example", secret)).json()) as ChainCentre;
+  const linkStaff = (email: string) =>
+    json(
+      t.app,
+      `/admin/staff-calendars/${fx.beaId}/chain`,
+      "POST",
+      { centreId: staffCentre.id, email },
+      owner,
+    );
+  expect((await linkStaff("nadie@example.com")).status).toBe(400);
+  const linked = await linkStaff("ana@example.com");
+  expect(linked.status).toBe(201);
+  const body = (await linked.json()) as {
+    calendars: { chainCentreId: string | null; busyCount: number }[];
+  };
+  expect(body.calendars).toMatchObject([{ chainCentreId: staffCentre.id, busyCount: 1 }]);
+  const copies = await t.db.select().from(timeOff).where(eq(timeOff.staffId, fx.beaId));
+  expect(copies.map((row) => row.startsAt.toISOString())).toEqual([MONDAY_0900]);
+  expect(copies[0]?.externalCalendarId).not.toBeNull();
+
+  // Leaving the chain removes the upcoming copies.
+  await json(t.app, `/admin/chain/centres/${staffCentre.id}`, "DELETE", undefined, owner);
+  const after = await t.db.select().from(timeOff).where(eq(timeOff.staffId, fx.beaId));
+  expect(after.every((row) => row.deletedAt !== null)).toBe(true);
 });

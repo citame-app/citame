@@ -12,6 +12,8 @@ export const externalCalendarErrorSchema = z.enum([
   "not_calendar",
   "too_large",
   "rejected",
+  /** The other centre of the chain no longer has a professional with that email. */
+  "not_found",
 ]);
 export type ExternalCalendarError = z.infer<typeof externalCalendarErrorSchema>;
 
@@ -27,6 +29,8 @@ export const externalCalendarSchema = z.object({
   busyCount: z.number().int().nonnegative(),
   /** Upcoming appointments that overlap a copied busy time. */
   conflicts: z.number().int().nonnegative(),
+  /** Set when the busy times are this professional's appointments in another centre of the chain. */
+  chainCentreId: idSchema.nullable().optional(),
 });
 export type ExternalCalendar = z.infer<typeof externalCalendarSchema>;
 
@@ -45,3 +49,10 @@ export const connectExternalCalendarSchema = z.object({
     .regex(/^(https|webcal):\/\//i, "Use the calendar's https:// or webcal:// address"),
 });
 export type ConnectExternalCalendar = z.infer<typeof connectExternalCalendarSchema>;
+
+/** The same professional's appointments in another centre of the chain, matched by email. */
+export const connectChainCalendarSchema = z.object({
+  centreId: idSchema,
+  email: z.email().max(254),
+});
+export type ConnectChainCalendar = z.infer<typeof connectChainCalendarSchema>;
