@@ -157,8 +157,8 @@ for (const scheme of ["light", "dark"] as const)
       const original = await name.inputValue();
       await name.fill("Unsaved design review");
       const index = page.getByRole("navigation", { name: "Settings", exact: true });
-      await index.getByRole("button", { name: "Forms and consent", exact: true }).click();
-      await index.getByRole("button", { name: "Business settings", exact: true }).click();
+      await index.getByRole("link", { name: "Forms and consent", exact: true }).click();
+      await index.getByRole("link", { name: "Business settings", exact: true }).click();
       await expect(name).toHaveValue("Unsaved design review");
       await name.fill(original);
       expect(errors).toEqual([]);
