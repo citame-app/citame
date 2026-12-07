@@ -1,6 +1,8 @@
 import {
   chainCentreInputSchema,
   chainCentreUpdateSchema,
+  chainClientImportSchema,
+  chainClientLookupSchema,
   chainQuerySchema,
   chainShipmentInputSchema,
   idSchema,
@@ -11,6 +13,7 @@ import type { AppDeps } from "../../app";
 import { requireRole } from "../../auth/policy";
 import type { AppEnv } from "../../auth/principal";
 import { parseOrThrow, readJson } from "../../http";
+import { importChainClient, listClientCentres, searchChainClients } from "./clients";
 import {
   addCentre,
   type ChainDeps,
@@ -41,7 +44,7 @@ export function chainDeps({
   };
 }
 
-/** Owner-only, mounted at `/admin/chain`. */
+/** Mounted at `/admin/chain`; each service checks its own permission (centres are owner-only). */
 export function chainAdminRoutes(app: AppDeps) {
   const deps = chainDeps(app);
   return new Hono<AppEnv>()
@@ -80,6 +83,17 @@ export function chainAdminRoutes(app: AppDeps) {
     .post("/shipments/:id/cancel", async (c) => {
       const id = parseOrThrow(idSchema, c.req.param("id"));
       return c.json(await cancelShipment(deps, c.get("principal"), id));
+    })
+    .get("/clients/centres", async (c) =>
+      c.json(await listClientCentres(deps.db, c.get("principal"))),
+    )
+    .post("/clients/search", bodyLimit({ maxSize: 1024 }), async (c) => {
+      const query = parseOrThrow(chainClientLookupSchema, await readJson(c));
+      return c.json(await searchChainClients(deps, c.get("principal"), query));
+    })
+    .post("/clients/import", bodyLimit({ maxSize: 1024 }), async (c) => {
+      const input = parseOrThrow(chainClientImportSchema, await readJson(c));
+      return c.json(await importChainClient(deps, c.get("principal"), input), 201);
     })
     .get("/overview", async (c) => {
       const query = parseOrThrow(chainQuerySchema, c.req.query());

@@ -1,6 +1,11 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
-import { type ChainCentre, type ChainOverview, chainCentreSummarySchema } from "@sob/contracts";
-import { auditLog, chainCentre, timeOff } from "@sob/db";
+import {
+  type ChainCentre,
+  type ChainClientSearch,
+  type ChainOverview,
+  chainCentreSummarySchema,
+} from "@sob/contracts";
+import { auditLog, chainCentre, clientProfile, timeOff } from "@sob/db";
 import { eq } from "drizzle-orm";
 import type { Hono } from "hono";
 import {
@@ -261,4 +266,78 @@ test("a professional who also works in another centre is busy here when booked t
   await json(t.app, `/admin/chain/centres/${staffCentre.id}`, "DELETE", undefined, owner);
   const after = await t.db.select().from(timeOff).where(eq(timeOff.staffId, fx.beaId));
   expect(after.every((row) => row.deletedAt !== null)).toBe(true);
+});
+
+test("a client of another centre is found by phone and copied here with her contact details", async () => {
+  const booker = await key(["bookings:write"]);
+  const booked = await t.app.request("/integrations/v1/appointments", {
+    method: "POST",
+    headers: { authorization: `Bearer ${booker.secret}`, "content-type": "application/json" },
+    body: JSON.stringify({
+      name: "Marta",
+      phone: "+34600112233",
+      serviceIds: [fx.haircutId],
+      staffId: fx.anaId,
+      startsAt: MONDAY_0900,
+      requestId: crypto.randomUUID(),
+    }),
+  });
+  expect(booked.status).toBe(201);
+
+  // A centre shared without the clients permission is not asked.
+  const readOnly = await key(["chain:read"]);
+  expect((await add("https://centro2.example", readOnly.secret)).status).toBe(201);
+  const search = (body: unknown, cookie = owner) =>
+    json(t.app, "/admin/chain/clients/search", "POST", body, cookie);
+  expect(
+    ((await (await search({ phone: "600112233" })).json()) as { centres: [] }).centres,
+  ).toEqual([]);
+  await t.db.delete(chainCentre);
+
+  const shared = await key(["chain:clients"]);
+  const centre = (await (
+    await add("https://centro2.example", shared.secret)
+  ).json()) as ChainCentre;
+  expect(centre.scopes).toEqual(["chain:clients"]);
+  const listed = await json(t.app, "/admin/chain/clients/centres", "GET", undefined, owner);
+  expect(await listed.json()).toEqual({ centres: [{ id: centre.id, name: "Centro 2" }] });
+  expect((await search({})).status).toBe(400);
+  const res = await search({ phone: "600 11 22 33" });
+  expect(res.status, await res.clone().text()).toBe(200);
+  const found = (await res.json()) as ChainClientSearch;
+  expect(found.centres).toHaveLength(1);
+  const [match] = found.centres[0]?.clients ?? [];
+  expect(found.centres[0]?.error).toBeNull();
+  expect(match).toMatchObject({ name: "Marta", phone: "+34600112233", visits: 0, points: 0 });
+  expect(match?.upcoming).toEqual([{ startsAt: MONDAY_0900, services: ["Haircut"] }]);
+  const none = (await (await search({ email: "nadie@example.com" })).json()) as ChainClientSearch;
+  expect(none.centres[0]?.clients).toEqual([]);
+
+  const customer = (await actor(t, "client", "cliente@example.com")).cookie;
+  expect((await search({ phone: "600112233" }, customer)).status).toBe(403);
+
+  const id = crypto.randomUUID();
+  const imported = await json(
+    t.app,
+    "/admin/chain/clients/import",
+    "POST",
+    { centreId: centre.id, ref: match?.ref, id },
+    owner,
+  );
+  expect(imported.status, await imported.clone().text()).toBe(201);
+  const [copy] = await t.db.select().from(clientProfile).where(eq(clientProfile.id, id));
+  expect(copy).toMatchObject({ name: "Marta", phone: "+34600112233", notes: null });
+  const missing = await json(
+    t.app,
+    "/admin/chain/clients/import",
+    "POST",
+    { centreId: centre.id, ref: crypto.randomUUID(), id: crypto.randomUUID() },
+    owner,
+  );
+  expect(missing.status).toBe(404);
+
+  const actions = (await t.db.select().from(auditLog)).map((row) => row.action);
+  expect(actions).toEqual(
+    expect.arrayContaining(["chain.client_lookup", "chain.client_read", "chain.client_search"]),
+  );
 });

@@ -36,6 +36,9 @@ function ClientsPage() {
       )}
       <ClientsView
         search={search}
+        canImport={Boolean(
+          session && permissionsFor(session.user.role, session.accessPreset).editClients,
+        )}
         onSearchChange={(next) => void navigate({ search: next, replace: true })}
         onOpenClient={(id) => void navigate({ to: "/admin/clients/$id", params: { id } })}
       />

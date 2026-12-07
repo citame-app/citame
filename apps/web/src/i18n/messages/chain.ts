@@ -88,6 +88,34 @@ export const chainEn = {
   "chain.addFailed":
     "That centre could not be read. Check the address and that the key has the chain permission.",
   "chain.max": "You can link up to {count} centres.",
+  "chain.clients.title": "In other centres of the chain",
+  "chain.clients.lead":
+    "Look up this client in the other centres by phone or email: visits, upcoming appointments, passes and points. Care notes and photos stay in each centre.",
+  "chain.clients.search": "Look up in the chain",
+  "chain.clients.noContact": "Add a phone or an email to look this client up in the other centres.",
+  "chain.clients.none": "Not a client at {name}.",
+  "chain.clients.error": "{name} did not answer. Try again later.",
+  "chain.clients.visits_one": "{count} visit",
+  "chain.clients.visits_other": "{count} visits",
+  "chain.clients.lastVisit": "Last visit: {date}",
+  "chain.clients.points": "{count} points",
+  "chain.clients.upcoming": "Upcoming",
+  "chain.clients.history": "Latest visits",
+  "chain.clients.passes": "Passes",
+  "chain.clients.passUses": "{name}: {count} left",
+  "chain.clients.passEnds": "until {date}",
+  "chain.clients.with": "with {name}",
+  "chain.clients.tab": "From the chain",
+  "chain.clients.findLead":
+    "Find a client of another centre by phone or email and copy their contact details here.",
+  "chain.clients.phone": "Phone",
+  "chain.clients.email": "Email",
+  "chain.clients.find": "Search",
+  "chain.clients.needOne": "Enter a phone or an email.",
+  "chain.clients.import": "Copy to this centre",
+  "chain.clients.importNamed": "Copy {name} from {centre} to this centre",
+  "chain.clients.imported": "Client copied to this centre",
+  "chain.clients.lookOther": "Look in the other centres",
 } as const;
 
 export const chainEsES: Record<keyof typeof chainEn, string> = {
@@ -182,4 +210,33 @@ export const chainEsES: Record<keyof typeof chainEn, string> = {
   "chain.addFailed":
     "No hemos podido leer ese centro. Revisa la dirección y que la clave tenga el permiso de la cadena.",
   "chain.max": "Puedes vincular hasta {count} centros.",
+  "chain.clients.title": "En otros centros de la cadena",
+  "chain.clients.lead":
+    "Busca a este cliente en los otros centros por teléfono o email: visitas, próximas citas, bonos y puntos. Las notas de cuidado y las fotos se quedan en cada centro.",
+  "chain.clients.search": "Buscar en la cadena",
+  "chain.clients.noContact":
+    "Añade un teléfono o un email para buscar a este cliente en los otros centros.",
+  "chain.clients.none": "No consta como cliente en {name}.",
+  "chain.clients.error": "{name} no ha respondido. Inténtalo más tarde.",
+  "chain.clients.visits_one": "{count} visita",
+  "chain.clients.visits_other": "{count} visitas",
+  "chain.clients.lastVisit": "Última visita: {date}",
+  "chain.clients.points": "{count} puntos",
+  "chain.clients.upcoming": "Próximas citas",
+  "chain.clients.history": "Últimas visitas",
+  "chain.clients.passes": "Bonos",
+  "chain.clients.passUses": "{name}: quedan {count}",
+  "chain.clients.passEnds": "hasta el {date}",
+  "chain.clients.with": "con {name}",
+  "chain.clients.tab": "De la cadena",
+  "chain.clients.findLead":
+    "Busca a un cliente de otro centro por teléfono o email y copia sus datos de contacto aquí.",
+  "chain.clients.phone": "Teléfono",
+  "chain.clients.email": "Email",
+  "chain.clients.find": "Buscar",
+  "chain.clients.needOne": "Escribe un teléfono o un email.",
+  "chain.clients.import": "Copiar a este centro",
+  "chain.clients.importNamed": "Copiar la ficha de {name} de {centre} a este centro",
+  "chain.clients.imported": "Ficha copiada a este centro",
+  "chain.clients.lookOther": "Buscar en los otros centros",
 };

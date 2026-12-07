@@ -1,9 +1,14 @@
 import {
+  adminClientSchema,
   type ChainCentreInput,
   type ChainCentreUpdate,
+  type ChainClientImport,
+  type ChainClientLookup,
   type ChainShipmentInput,
   chainCentreListSchema,
   chainCentreSchema,
+  chainClientCentresSchema,
+  chainClientSearchSchema,
   chainOverviewSchema,
   chainShipmentListSchema,
   chainShipmentSchema,
@@ -16,6 +21,9 @@ import type { ApiClient } from "./client";
 export const chainKey = ["admin", "chain"] as const;
 export const publicChainKey = ["salon", "chain"] as const;
 export const chainShipmentsKey = ["admin", "chain-shipments"] as const;
+export const chainClientCentresKey = ["admin", "chain-client-centres"] as const;
+export const chainClientSearchKey = (lookup: ChainClientLookup) =>
+  ["admin", "chain-client-search", lookup.phone ?? "", lookup.email ?? ""] as const;
 export const chainCentresKey = [...chainKey, "centres"] as const;
 export const chainOverviewKey = (from: string, to: string) =>
   [...chainKey, "overview", from, to] as const;
@@ -37,6 +45,12 @@ export function chainEndpoints(client: ApiClient) {
       client.post("/admin/chain/shipments", input, chainShipmentSchema),
     cancelShipment: (id: string) =>
       client.post(`/admin/chain/shipments/${id}/cancel`, {}, chainShipmentSchema),
+    clientCentres: (signal?: AbortSignal) =>
+      client.get("/admin/chain/clients/centres", chainClientCentresSchema, { signal }),
+    searchClients: (lookup: ChainClientLookup, signal?: AbortSignal) =>
+      client.post("/admin/chain/clients/search", lookup, chainClientSearchSchema, { signal }),
+    importClient: (input: ChainClientImport) =>
+      client.post("/admin/chain/clients/import", input, adminClientSchema),
     signIn: (id: string) =>
       client.post(`/admin/chain/centres/${id}/sign-in`, {}, chainSignInSchema),
     removeCentre: (id: string) => client.delete(`/admin/chain/centres/${id}`, z.null()),

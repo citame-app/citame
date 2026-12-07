@@ -219,3 +219,71 @@ export const chainArrivalSchema = z.object({
   receivedAt: instantSchema,
 });
 export type ChainArrival = z.infer<typeof chainArrivalSchema>;
+
+/* Clients shared across the chain ------------------------------------------------------------ */
+
+export const CHAIN_CLIENT_MATCHES = 5;
+export const chainClientLookupSchema = z
+  .object({
+    phone: z.string().trim().min(6).max(32).optional(),
+    email: z.email().max(254).optional(),
+  })
+  .refine((value) => value.phone || value.email, "Give a phone or an email");
+export type ChainClientLookup = z.infer<typeof chainClientLookupSchema>;
+
+/** What a centre tells the rest of the chain about a client: contact, visits and balances. */
+export const chainClientSchema = z.object({
+  ref: idSchema,
+  name: z.string(),
+  phone: z.string().nullable(),
+  email: z.string().nullable(),
+  birthday: z
+    .object({ month: z.number().int(), day: z.number().int(), year: z.number().int().nullish() })
+    .nullable(),
+  visits: count,
+  lastVisit: localDateSchema.nullable(),
+  upcoming: z.array(z.object({ startsAt: instantSchema, services: z.array(z.string()) })).max(5),
+  history: z
+    .array(z.object({ date: localDateSchema, services: z.array(z.string()), staff: z.string() }))
+    .max(10),
+  passes: z
+    .array(
+      z.object({
+        name: z.string(),
+        availableUses: count,
+        endsAt: instantSchema.nullable(),
+      }),
+    )
+    .max(20),
+  points: z.number().int(),
+});
+export type ChainClient = z.infer<typeof chainClientSchema>;
+export const chainClientMatchesSchema = z.object({
+  clients: z.array(chainClientSchema).max(CHAIN_CLIENT_MATCHES),
+});
+
+export const chainClientSearchSchema = z.object({
+  centres: z.array(
+    z.object({
+      centreId: idSchema,
+      centreName: z.string(),
+      clients: z.array(chainClientSchema),
+      error: chainCentreErrorSchema.nullable(),
+    }),
+  ),
+});
+export type ChainClientSearch = z.infer<typeof chainClientSearchSchema>;
+
+/** Copies a client of another centre into this one, with the id the form generated. */
+export const chainClientImportSchema = z.object({
+  centreId: idSchema,
+  ref: idSchema,
+  id: idSchema,
+});
+export type ChainClientImport = z.infer<typeof chainClientImportSchema>;
+
+/** The other centres this one may ask about a client. */
+export const chainClientCentresSchema = z.object({
+  centres: z.array(z.object({ id: idSchema, name: z.string() })),
+});
+export type ChainClientCentres = z.infer<typeof chainClientCentresSchema>;

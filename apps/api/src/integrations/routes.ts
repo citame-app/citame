@@ -2,6 +2,7 @@ import {
   apiKeyInputSchema,
   apiKeyListSchema,
   chainArrivalInputSchema,
+  chainClientLookupSchema,
   chainQuerySchema,
   chainSignInRequestSchema,
   chainStaffBusyQuerySchema,
@@ -21,6 +22,7 @@ import type { AppEnv } from "../auth/principal";
 import { DomainError } from "../errors";
 import { errorBody, parseOrThrow, readJson } from "../http";
 import { findAvailability } from "../modules/availability/service";
+import { clientByRef, lookupClients } from "../modules/chain/clients";
 import { centreHello, centreSummary } from "../modules/chain/service";
 import { issueSignInTicket } from "../modules/chain/sign-in";
 import { staffBusy } from "../modules/chain/staff-busy";
@@ -121,6 +123,14 @@ export function integrationRoutes(deps: AppDeps) {
     .get("/chain/stock-arrivals/:id", scope("chain:stock"), async (c) =>
       c.json(await getArrival(db, parseOrThrow(idSchema, c.req.param("id")))),
     )
+    .post("/chain/clients/lookup", scope("chain:clients"), limit, async (c) => {
+      const query = parseOrThrow(chainClientLookupSchema, await readJson(c));
+      return c.json(await lookupClients(db, query, c.get("apiKey").id, now()));
+    })
+    .get("/chain/clients/:ref", scope("chain:clients"), async (c) => {
+      const ref = parseOrThrow(idSchema, c.req.param("ref"));
+      return c.json(await clientByRef(db, ref, c.get("apiKey").id, now()));
+    })
     .get("/chain/summary", scope("chain:read"), async (c) => {
       const query = parseOrThrow(chainQuerySchema, c.req.query());
       return c.json(await centreSummary(db, query));

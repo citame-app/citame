@@ -35,6 +35,7 @@ import { describeProblem } from "../problems";
 import { UnsavedGuard } from "../unsaved-guard";
 import { useNow } from "../use-now";
 import { ClientCare } from "./care/client-care";
+import { ChainClientPanel } from "./chain-clients";
 import { ClientControlsEditor } from "./client-controls";
 import { ClientMerge } from "./client-merge";
 import { ClientPhotos } from "./client-photos";
@@ -497,6 +498,9 @@ export function ClientDetail({
           <div className="max-w-xl">
             <FamilyManager scope={{ clientId }} editable={permissions.editClients} />
           </div>
+        )}
+        {permissions.clients && !isAlias && (
+          <ChainClientPanel phone={client.phone} email={client.email} />
         )}
 
         {identity && (

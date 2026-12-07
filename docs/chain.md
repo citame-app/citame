@@ -67,17 +67,27 @@ Si la clave del otro centro incluye «Recibir stock enviado por otro centro de l
 - Si el otro centro no responde, se reintenta cada minuto durante una hora. Recibir el mismo envío dos veces no duplica el stock.
 - Si el otro centro no tiene algún producto, el envío queda como «No entregado» con la lista de productos que faltan. Se pueden crear allí y enviar de nuevo, o cancelar el envío. Al cancelar, las unidades vuelven a este centro, pero antes se pregunta al otro centro si ya lo recibió, para no duplicarlas.
 
+## Clientes en otros centros
+
+Si la clave del otro centro incluye «Buscar clientes por teléfono o email» (`chain:clients`), cualquiera con acceso a clientes puede consultar ese centro:
+
+- En la ficha de un cliente, **En otros centros de la cadena** busca, al pulsar el botón, por su teléfono y su email en cada centro. De cada coincidencia muestra el nombre, el contacto, las visitas completadas y la última, las próximas citas, los bonos activos con los usos que quedan, los puntos y las diez últimas visitas con servicios y profesional.
+- En Clientes, la pestaña **De la cadena** busca por teléfono o email y, con permiso para editar clientes, **Copiar a este centro** crea la ficha aquí con el nombre, el teléfono, el email y el cumpleaños. Si una búsqueda de la lista no encuentra a nadie, ofrece buscar en los otros centros.
+- Cada centro conserva su propia ficha. Las notas, las notas de cuidado, las alertas de salud, las fotos, los documentos y los consentimientos no salen nunca del centro.
+- Cada consulta queda en el registro de actividad de los dos centros: `chain.client_search` en el que pregunta, y `chain.client_lookup` o `chain.client_read` en el que responde.
+- Compartir datos de clientes entre centros con facturación distinta es una cesión de datos. La propiedad debe tener una base legal (por ejemplo, el mismo responsable del tratamiento o el consentimiento del cliente) e informar de ello en su política de privacidad antes de dar este permiso.
+
 ## Seguridad
 
-- Solo la propiedad puede vincular centros o ver la cadena.
+- Solo la propiedad puede vincular centros o ver las cifras de la cadena. La búsqueda de clientes sigue el permiso de clientes de cada cuenta.
 - La clave del otro centro se guarda cifrada (AES-GCM, con una clave derivada de `BETTER_AUTH_SECRET`). Solo se muestran sus primeros caracteres.
 - Citame solo se conecta a direcciones https públicas. Comprueba el DNS en cada lectura, no sigue redirecciones, espera como máximo 8 s y lee como máximo 64 KB.
-- Lo que un centro comparte son totales, sin nombres, teléfonos ni notas. La lectura se hace en `GET /api/integrations/v1/chain/summary?from=&to=` y cuenta para el límite de peticiones de las integraciones.
+- Con `chain:read`, lo que un centro comparte son totales, sin nombres, teléfonos ni notas. Solo `chain:clients` comparte datos de clientes, y solo de quien coincide con el teléfono o el email buscado (como máximo cinco). La lectura se hace en `GET /api/integrations/v1/chain/summary?from=&to=` y cuenta para el límite de peticiones de las integraciones.
 - Para cortar el acceso a un centro, revoca su clave en ese centro. Quitarlo de la cadena solo deja de mostrar sus cifras.
 
 ## Lo que no hace
 
-- Las clientas no son compartidas: si una va a los dos centros, tiene una ficha en cada uno, con sus bonos, sus tarjetas regalo y sus puntos.
+- Un cliente que va a los dos centros tiene una ficha en cada uno. Copiar la ficha trae solo los datos de contacto, no el historial ni los saldos.
 - Cada centro tiene sus propias cuentas. El inicio de sesión único solo enlaza cuentas de propietario con el mismo correo.
 - Los envíos de stock no llevan lote ni caducidad, y no hay un albarán de entrada en el centro que recibe: queda el movimiento en su historial.
 - Una profesional que trabaja en los dos centros tiene una agenda en cada uno. Sus citas en el otro centro se copian como bloqueos, con hasta dos minutos de retraso.

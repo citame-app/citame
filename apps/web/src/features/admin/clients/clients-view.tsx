@@ -12,6 +12,7 @@ import { clientsQuery } from "~/lib/admin-queries";
 import { api } from "~/lib/api/instance";
 import { formatDateWithYear, localDateOf } from "~/lib/format";
 import { useDebounced } from "../use-debounced";
+import { ChainClientFinder, useChainClientCentres } from "./chain-clients";
 import { type ClientsSearch, searchToQuery, sortingToSearch } from "./search";
 
 const helper = createColumnHelper<DataTableFeatures, AdminClient>();
@@ -20,14 +21,18 @@ export function ClientsView({
   search,
   onSearchChange,
   onOpenClient,
+  canImport = false,
 }: {
   search: ClientsSearch;
   onSearchChange: (search: ClientsSearch) => void;
   onOpenClient: (id: string) => void;
+  canImport?: boolean;
 }) {
   const { t, locale, timeZone } = useI18n();
   const query = useQuery(clientsQuery(searchToQuery(search)));
-  const [tab, setTab] = useState<"list" | "groups">("list");
+  const [tab, setTab] = useState<"list" | "groups" | "chain">("list");
+  const chain = useChainClientCentres();
+  const inChain = Boolean(chain.data?.centres.length);
   const groups = useQuery({
     queryKey: ["admin", "clients", "groups"],
     queryFn: () => api().admin.clients.groups(),
@@ -117,6 +122,11 @@ export function ClientsView({
         <button type="button" aria-pressed={tab === "groups"} onClick={() => setTab("groups")}>
           {t("pos.clientGroups")}
         </button>
+        {inChain && (
+          <button type="button" aria-pressed={tab === "chain"} onClick={() => setTab("chain")}>
+            {t("chain.clients.tab")}
+          </button>
+        )}
       </nav>
       {tab === "list" && search.group && (
         <div className="mb-4 flex items-center gap-3">
@@ -132,7 +142,14 @@ export function ClientsView({
           </Button>
         </div>
       )}
-      {tab === "groups" ? (
+      {tab === "chain" && inChain ? (
+        <ChainClientFinder
+          key={search.q ?? ""}
+          initial={search.q ?? ""}
+          canImport={canImport}
+          onImported={onOpenClient}
+        />
+      ) : tab === "groups" ? (
         groups.isError ? (
           <ErrorState error={groups.error} onRetry={() => void groups.refetch()} />
         ) : groups.isPending ? (
@@ -201,6 +218,11 @@ export function ClientsView({
                 >
                   {t("clients.noMatch.clear")}
                 </Button>
+                {inChain && (
+                  <Button variant="ghost" onClick={() => setTab("chain")}>
+                    {t("chain.clients.lookOther")}
+                  </Button>
+                )}
               </EmptyState>
             ) : (
               <EmptyState
