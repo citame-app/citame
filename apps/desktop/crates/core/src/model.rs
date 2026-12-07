@@ -599,6 +599,9 @@ pub struct WireMutation {
     pub created_at: String,
     pub kind: String,
     pub payload: Value,
+    /// Front-desk mode: the professional who had unlocked the app when the change was made.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub operator_staff_id: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
@@ -726,11 +729,17 @@ impl OutboxEntry {
         {
             fields.remove("_reviewed");
         }
+        // Stamped by the store at enqueue time; travels beside the payload, not in it.
+        let operator_staff_id = payload
+            .as_object_mut()
+            .and_then(|fields| fields.remove(crate::store::OPERATOR_FIELD))
+            .and_then(|value| value.as_str().map(str::to_owned));
         WireMutation {
             mutation_id: self.mutation_id.clone(),
             created_at: self.created_at.clone(),
             kind: self.kind.clone(),
             payload,
+            operator_staff_id,
         }
     }
 }

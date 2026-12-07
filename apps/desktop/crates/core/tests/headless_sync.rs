@@ -6381,6 +6381,7 @@ fn resending_a_mutation_is_idempotent_and_deletes_arrive_as_tombstones() {
             created_at: Utc::now().to_rfc3339(),
             kind: "client.create".into(),
             payload: json!({"id": id, "name": "Replay Rosa"}),
+            operator_staff_id: None,
         }],
     };
     let first = a.transport.push(&req).unwrap();

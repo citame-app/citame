@@ -1,3 +1,4 @@
+import { deskHeaders } from "../desk-operator";
 import { createApiClient } from "./client";
 import { createEndpoints, type Endpoints } from "./endpoints";
 import { currentRequestContext } from "./request-context";
@@ -53,6 +54,8 @@ export function serverEndpoints(cookie?: string | null, requestId?: string | nul
  */
 export function api(): Endpoints {
   if (typeof window === "undefined") return serverEndpoints();
-  browserEndpoints ??= createEndpoints(createApiClient({ restBase: "/api", authBase: "" }));
+  browserEndpoints ??= createEndpoints(
+    createApiClient({ restBase: "/api", authBase: "", headers: deskHeaders }),
+  );
   return browserEndpoints;
 }

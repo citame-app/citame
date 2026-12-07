@@ -1,4 +1,5 @@
 import {
+  DESK_OPERATOR_HEADER,
   DESKTOP_CLIENT_ID,
   DESKTOP_PROXY_ROUTE,
   DESKTOP_SIGN_IN_SCOPE,
@@ -7,13 +8,27 @@ import {
 } from "@sob/contracts";
 import { clientProfile, type Database, staffProfile, user } from "@sob/db";
 import { and, eq, isNull } from "drizzle-orm";
-import type { MiddlewareHandler } from "hono";
+import type { Context, MiddlewareHandler } from "hono";
 import type { McpAuditSource } from "../audit";
 import { clientIdentityIds } from "../client-identity";
 import { DomainError } from "../errors";
 import { BearerError, type TokenVerifier } from "../mcp/verify";
+import { resolveOperator } from "../modules/desk/service";
 import type { Tx } from "../tx";
 import type { Auth } from "./auth";
+
+/** The replica and the account stay the device's; queued changes carry their own operator. */
+const DESK_DEVICE_PATHS = new Set([
+  "/me",
+  "/me/desktop-workspaces",
+  "/me/appearance",
+  "/sync/pull",
+  "/sync/push",
+  "/sync/stream",
+  "/admin/desk/operators",
+  "/admin/desk/settings",
+  "/admin/desk/unlock",
+]);
 
 /** The authenticated caller as the authorization layer sees it. */
 export interface Principal {
@@ -88,6 +103,18 @@ export async function loadPrincipal(db: Database | Tx, userId: string): Promise<
     clientId: client?.id ?? null,
     ...(identities.length > 1 ? { clientIds: identities } : {}),
   };
+}
+
+/**
+ * Front-desk mode: the professional who unlocked the app or the page acts, within the rights of
+ * the signed-in account.
+ */
+async function actingPrincipal(db: Database, c: Context<AppEnv>, signedIn: Principal) {
+  const operatorId = c.req.header(DESK_OPERATOR_HEADER);
+  if (!operatorId || DESK_DEVICE_PATHS.has(c.req.path)) return signedIn;
+  const operator = await resolveOperator(db, signedIn, operatorId);
+  if (!operator) throw new DomainError("forbidden", "Unlock the front desk again");
+  return operator;
 }
 
 /** Requires a valid session cookie and exposes the principal as `c.get("principal")`. */
@@ -244,7 +271,7 @@ export function requireAuth(
           identity.principal.role === "client"
         )
           throw new DomainError("forbidden", "A centre account is required");
-        c.set("principal", identity.principal);
+        c.set("principal", await actingPrincipal(db, c, identity.principal));
         c.set("desktopRequest", true);
       } catch (error) {
         if (!(error instanceof BearerError)) throw error;
@@ -256,7 +283,7 @@ export function requireAuth(
     const session = await auth.api.getSession({ headers: c.req.raw.headers });
     const principal = session ? await loadPrincipal(db, session.user.id) : null;
     if (!principal) throw new DomainError("unauthorized", "Authentication required");
-    c.set("principal", principal);
+    c.set("principal", await actingPrincipal(db, c, principal));
     await next();
   };
 }

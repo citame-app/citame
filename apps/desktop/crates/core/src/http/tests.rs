@@ -1160,6 +1160,7 @@ fn req() -> PushRequest {
             created_at: "2026-03-09T11:58:03.120Z".into(),
             kind: "client.create".into(),
             payload: serde_json::json!({"id": "c1", "name": "Lucia"}),
+            operator_staff_id: None,
         }],
     }
 }

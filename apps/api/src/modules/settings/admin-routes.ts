@@ -18,7 +18,13 @@ import { DomainError } from "../../errors";
 import { parseOrThrow, readJson } from "../../http";
 import { getBookingPolicy, publishBookingPolicy } from "../booking-protection/policy";
 import { advanceInventoryNumbering, reviewInventoryNumbering } from "./inventory-numbering";
-import { readProfileImage, reviewProfileMedia, saveProfileMedia } from "./profile-media";
+import {
+  readAppBrand,
+  readAppLogo,
+  readProfileImage,
+  reviewProfileMedia,
+  saveProfileMedia,
+} from "./profile-media";
 import {
   getSalonSettings,
   toOwnerSettings,
@@ -92,6 +98,14 @@ export function settingsAdminRoutes({ db, config }: AppDeps) {
           "Cache-Control": "private, no-store",
         },
       );
+    })
+    .get("/brand", async (c) => {
+      requireRole(c.get("principal"), "owner", "staff");
+      return c.json(await readAppBrand(db), 200, { "Cache-Control": "private, no-store" });
+    })
+    .get("/brand/logo/:version", (c) => {
+      requireRole(c.get("principal"), "owner", "staff");
+      return readAppLogo(db, parseOrThrow(idSchema, c.req.param("version")));
     })
     .get("/profile/images", async (c) => {
       requireRole(c.get("principal"), "owner");

@@ -215,6 +215,9 @@ export function ProfileMediaEditor() {
             <h3 id={`profile-images-${kind}`} className="font-medium">
               {t(`settings.media.${kind}`)}
             </h3>
+            {kind === "logo" && (
+              <p className="text-sm text-muted">{t("settings.media.logoHelp")}</p>
+            )}
             {images.map((image) => (
               <article
                 key={image.id}

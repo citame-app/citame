@@ -41,6 +41,12 @@ fn pending_commission_payout_key(staff_id: uuid::Uuid, actor: &str) -> String {
 }
 
 pub(crate) const INITIAL_GENERATION: &str = "initial";
+/// Payload field naming who had unlocked the front desk; sent beside the mutation.
+pub const OPERATOR_FIELD: &str = "_operator";
+const DESK_OPERATOR_KEY: &str = "desk_operator";
+const DESK_OPERATORS_KEY: &str = "desk_operators";
+/// The salon logo shown in the rail, as `version:base64 JPEG`, so it also shows offline.
+const APP_LOGO_KEY: &str = "app_logo";
 const GENERATION_KEY: &str = "sync_generation";
 const REBUILD_KEY: &str = "sync_rebuilding";
 const CALENDAR_VISIBILITY_EPOCH: &str = "waitlist_visibility_epoch";
@@ -711,6 +717,66 @@ impl Store {
 
     pub fn set_meta(&self, key: &str, value: &str) -> Result<()> {
         Self::set_meta_at(&self.conn, key, value)
+    }
+
+    /// Who unlocked the front desk; every change queued from now on carries it.
+    pub fn set_desk_operator(&self, staff_id: Option<&str>) -> Result<()> {
+        match staff_id {
+            Some(id) => Self::set_meta_at(&self.conn, DESK_OPERATOR_KEY, id),
+            None => {
+                self.conn.execute(
+                    "DELETE FROM meta WHERE key = ?1",
+                    params![DESK_OPERATOR_KEY],
+                )?;
+                Ok(())
+            }
+        }
+    }
+
+    /// The last front-desk configuration received, to unlock without a connection.
+    pub fn desk_operators(&self) -> Result<Option<crate::desk::DeskOperators>> {
+        Ok(self
+            .get_meta(DESK_OPERATORS_KEY)?
+            .and_then(|json| serde_json::from_str(&json).ok()))
+    }
+
+    pub fn cache_desk_operators(&self, desk: &crate::desk::DeskOperators) -> Result<()> {
+        Self::set_meta_at(
+            &self.conn,
+            DESK_OPERATORS_KEY,
+            &serde_json::to_string(desk)?,
+        )
+    }
+
+    /// The cached salon logo: its version and JPEG bytes.
+    pub fn app_logo(&self) -> Result<Option<(String, Vec<u8>)>> {
+        use base64::Engine as _;
+        Ok(self.get_meta(APP_LOGO_KEY)?.and_then(|value| {
+            let (version, data) = value.split_once(':')?;
+            let bytes = base64::engine::general_purpose::STANDARD
+                .decode(data)
+                .ok()?;
+            Some((version.to_owned(), bytes))
+        }))
+    }
+
+    pub fn cache_app_logo(&self, logo: Option<(&str, &[u8])>) -> Result<()> {
+        use base64::Engine as _;
+        match logo {
+            Some((version, bytes)) => Self::set_meta_at(
+                &self.conn,
+                APP_LOGO_KEY,
+                &format!(
+                    "{version}:{}",
+                    base64::engine::general_purpose::STANDARD.encode(bytes)
+                ),
+            ),
+            None => {
+                self.conn
+                    .execute("DELETE FROM meta WHERE key = ?1", params![APP_LOGO_KEY])?;
+                Ok(())
+            }
+        }
     }
 
     pub fn cache_salon_configuration(
@@ -2271,7 +2337,10 @@ impl Store {
         let mutation_id = uuid::Uuid::now_v7().to_string();
         let inserted = self.conn.execute(
             "INSERT INTO outbox (mutation_id, created_at, kind, entity_id, payload)
-             SELECT ?1, ?2, ?3, ?4, ?5
+             SELECT ?1, ?2, ?3, ?4, CASE
+                 WHEN EXISTS (SELECT 1 FROM meta WHERE key = 'desk_operator')
+                 THEN json_set(?5, '$._operator', (SELECT value FROM meta WHERE key = 'desk_operator'))
+                 ELSE ?5 END
              WHERE coalesce((SELECT value FROM meta WHERE key = ?6), ?7) = ?8
                AND NOT EXISTS (SELECT 1 FROM meta WHERE key = ?9)",
             params![

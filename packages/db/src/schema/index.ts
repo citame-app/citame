@@ -16,6 +16,7 @@ export * from "./client-merge";
 export * from "./client-photo";
 export * from "./commerce";
 export * from "./date-shifts";
+export * from "./desk";
 export * from "./desktop-device";
 export * from "./email-delivery";
 export * from "./family";

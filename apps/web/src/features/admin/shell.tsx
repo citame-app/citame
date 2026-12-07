@@ -1,4 +1,5 @@
 import { permissionsFor, type StaffAccessPreset, type UserRole } from "@sob/contracts";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type ComponentType, type ReactNode, useEffect, useState } from "react";
 import {
@@ -17,6 +18,7 @@ import {
 import { Sheet } from "~/components/ui/sheet";
 import type { TranslationKey } from "~/i18n";
 import { useI18n } from "~/i18n/react";
+import { api } from "~/lib/api/instance";
 import { cn } from "~/lib/cn";
 import { CalendarLiveProvider } from "./calendar/live-provider";
 import { type AdminSection, adminNavFor } from "./nav";
@@ -93,7 +95,7 @@ export function AdminShell({
             aria-label="Citame"
             className="admin-rail-brand"
           >
-            <span aria-hidden="true">C</span>
+            <AppLogo />
           </Link>
           <nav
             aria-label={t("admin.nav.label")}
@@ -213,5 +215,25 @@ export function AdminShell({
         </Sheet>
       </div>
     </CalendarLiveProvider>
+  );
+}
+
+/** The salon logo from Settings › Profile; the Citame mark until one is uploaded. */
+function AppLogo() {
+  const brand = useQuery({
+    queryKey: ["admin", "settings", "brand"],
+    queryFn: ({ signal }) => api().admin.settings.brand(signal),
+    staleTime: 5 * 60_000,
+  });
+  const logo = brand.data?.logo;
+  if (!logo) return <span aria-hidden="true">C</span>;
+  return (
+    <img
+      src={`/api/admin/settings/brand/logo/${logo.version}`}
+      alt=""
+      width={logo.width}
+      height={logo.height}
+      className="size-14 rounded-lg bg-surface object-contain"
+    />
   );
 }

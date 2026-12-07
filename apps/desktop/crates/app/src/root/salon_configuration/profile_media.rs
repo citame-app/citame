@@ -177,6 +177,10 @@ impl Root {
                 if !Arc::ptr_eq(&root.svc.session, &session) {
                     return;
                 }
+                if written {
+                    // A new or removed logo shows in the rail on the next tick.
+                    root.recheck_app_logo();
+                }
                 let Overlay::SalonConfiguration(desk) = &mut root.overlay else {
                     return;
                 };

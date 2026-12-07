@@ -30,6 +30,8 @@ export const settingsEn = {
   "settings.media.help":
     "Upload images as drafts. Published images appear when the business profile is public.",
   "settings.media.logo": "Logo",
+  "settings.media.logoHelp":
+    "Your team also sees it in the web admin and on Desktop, even while it is a draft.",
   "settings.media.cover": "Cover",
   "settings.media.gallery": "Centre photos",
   "settings.media.add": "Add image",
@@ -149,6 +151,8 @@ export const settingsEsES: Record<keyof typeof settingsEn, string> = {
   "settings.media.help":
     "Sube imágenes como borradores. Las imágenes publicadas aparecen cuando la ficha del centro es pública.",
   "settings.media.logo": "Logotipo",
+  "settings.media.logoHelp":
+    "Tu equipo también lo ve en la gestión web y en la app de escritorio, aunque sea un borrador.",
   "settings.media.cover": "Portada",
   "settings.media.gallery": "Fotos del centro",
   "settings.media.add": "Añadir imagen",

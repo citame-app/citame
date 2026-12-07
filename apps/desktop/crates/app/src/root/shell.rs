@@ -173,7 +173,15 @@ impl Root {
                     .font_family(theme::display_font())
                     .font_weight(FontWeight::BOLD)
                     .text_xl()
-                    .child(mark),
+                    .map(|cell| match &self.app_logo.image {
+                        Some((_, logo)) => cell.overflow_hidden().bg(theme::panel()).child(
+                            gpui::img(logo.clone())
+                                .size_full()
+                                .object_fit(gpui::ObjectFit::Contain)
+                                .debug_selector(|| "rail-salon-logo".to_owned()),
+                        ),
+                        None => cell.child(mark),
+                    }),
             )
             .child(self.rail_item(
                 "rail-agenda",
@@ -612,6 +620,7 @@ impl Root {
                     ),
             )
             .child(div().flex_1())
+            .children(self.render_desk_operator(cx))
             .child(self.status_pill(cx))
             .child(self.icon_button(
                 "open-backups",

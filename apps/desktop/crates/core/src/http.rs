@@ -66,6 +66,8 @@ pub struct HttpTransport {
     auth: Arc<dyn AuthProvider>,
     authorization: Mutex<bool>,
     token_store: Option<Arc<dyn TokenStore>>,
+    /// Front-desk mode: requests act as whoever unlocked the app.
+    operator: crate::desk::OperatorHandle,
 }
 
 mod booking_links;
@@ -118,7 +120,8 @@ pub use date_shifts::{
     DatedShiftReview, DatedShiftSelection, MAX_DATE_SHIFT_RANGES, ReviewedDatedShift,
 };
 pub use profile_media::{
-    PROFILE_GALLERY_LIMIT, ProfileImage, ProfileImageAction, ProfileImageKind, ProfileImageSnapshot,
+    AppBrand, AppLogo, PROFILE_GALLERY_LIMIT, ProfileImage, ProfileImageAction, ProfileImageKind,
+    ProfileImageSnapshot,
 };
 pub use salon_configuration::{
     BusinessAmenity, BusinessProfile, OPENING_EXCEPTION_LIMIT, OpeningException, OpeningSchedule,
@@ -161,7 +164,25 @@ impl HttpTransport {
             auth,
             authorization: Mutex::new(false),
             token_store: None,
+            operator: Default::default(),
         }
+    }
+
+    pub fn with_operator(mut self, operator: crate::desk::OperatorHandle) -> Self {
+        self.operator = operator;
+        self
+    }
+
+    /// Who may unlock the front desk and how to check their PINs offline.
+    pub fn desk_operators(&self) -> Result<crate::desk::DeskOperators, TransportError> {
+        read_response(
+            self.get(
+                &self.agent,
+                "/admin/desk/operators",
+                Some("application/json"),
+            )?,
+            false,
+        )
     }
 
     pub fn with_token_store(mut self, token_store: Arc<dyn TokenStore>) -> Self {
@@ -205,6 +226,10 @@ impl HttpTransport {
             }
             *current = Some(session);
             *pending_save = false;
+        }
+        let mut headers = headers;
+        if let Some(staff_id) = self.operator.read().expect("operator lock").clone() {
+            headers.push((crate::desk::OPERATOR_HEADER.to_owned(), staff_id));
         }
         Ok(headers)
     }

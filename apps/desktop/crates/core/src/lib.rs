@@ -12,6 +12,7 @@ pub mod calendar;
 pub mod care;
 pub mod combinations;
 pub mod csv_file;
+pub mod desk;
 pub mod error;
 pub mod http;
 pub mod i18n;

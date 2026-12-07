@@ -26,6 +26,8 @@ pub struct Services {
     pub config: Config,
     pub auth: Arc<BetterAuthSession>,
     pub session: SessionHandle,
+    /// Front-desk mode: whoever unlocked the app; every request and queued change acts as them.
+    pub desk_operator: sob_core::desk::OperatorHandle,
     pub tokens: Arc<FileTokenStore>,
     /// The UI's own connection; the worker has another one on the same WAL database.
     pub store: Store,
@@ -40,6 +42,7 @@ impl Services {
         Ok(Self {
             auth: Arc::new(BetterAuthSession::new(&config.network_origin())),
             session: Arc::new(RwLock::new(None)),
+            desk_operator: Default::default(),
             tokens: Arc::new(FileTokenStore::new(config.session_path())),
             store,
             config,
@@ -107,7 +110,8 @@ impl Services {
                 self.session.clone(),
                 self.auth.clone() as Arc<dyn AuthProvider>,
             )
-            .with_token_store(self.tokens.clone()),
+            .with_token_store(self.tokens.clone())
+            .with_operator(self.desk_operator.clone()),
         );
         let status: SharedStatus = Default::default();
         let core = RunnerCore::new(
@@ -165,7 +169,16 @@ impl Services {
         }
     }
 
+    /// Who works at the front desk from now on; `None` locks it.
+    pub fn set_desk_operator(&self, staff_id: Option<&str>) {
+        *self.desk_operator.write().expect("operator lock") = staff_id.map(str::to_owned);
+        if let Err(error) = self.store.set_desk_operator(staff_id) {
+            eprintln!("could not record the front-desk operator: {error}");
+        }
+    }
+
     pub fn sign_out(&mut self) -> Option<Session> {
+        self.set_desk_operator(None);
         self.stop_sync();
         if let Err(error) = self.store.clear_gift_register() {
             eprintln!("could not clear the offline gift register: {error}");

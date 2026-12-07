@@ -8,6 +8,7 @@ import {
   adminServiceSchema,
   adminStaffSchema,
   apiKeyListSchema,
+  appBrandSchema,
   appearanceSchema,
   appointmentContextSchema,
   appointmentSchema,
@@ -122,6 +123,7 @@ import type { ApiClient } from "./client";
 import { combinationEndpoints } from "./combination-endpoints";
 import { commerceEndpoints } from "./commerce-endpoints";
 import { dateShiftEndpoints } from "./date-shift-endpoints";
+import { deskEndpoints } from "./desk-endpoints";
 import { externalCalendarEndpoints } from "./external-calendar-endpoints";
 import { familyEndpoints } from "./family-endpoints";
 import { fiscalEndpoints } from "./fiscal-endpoints";
@@ -205,6 +207,7 @@ export function createEndpoints(client: ApiClient) {
     rewards: rewardEndpoints(client),
     resources: resourceEndpoints(client),
     timeClock: timeClockEndpoints(client),
+    desk: deskEndpoints(client),
     appointmentSeries: seriesEndpoints(client),
     visits: visitEndpoints(client),
     waitlist: waitlistEndpoints(client),
@@ -531,6 +534,8 @@ export function createEndpoints(client: ApiClient) {
             request,
             inventoryNumberingStateSchema,
           ),
+        brand: (signal?: AbortSignal) =>
+          client.get("/admin/settings/brand", appBrandSchema, { signal }),
         profileImages: () =>
           client.get("/admin/settings/profile/images", profileMediaSnapshotSchema),
         saveProfileImage: (request: ProfileMediaWrite) =>

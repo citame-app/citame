@@ -1825,3 +1825,51 @@ fn resource_denial_survives_a_busy_write_and_offline_restart() {
     );
     assert!(reopened.resource_day(date).unwrap().is_some());
 }
+
+#[test]
+fn changes_queued_at_the_front_desk_carry_who_unlocked_it() {
+    let mut store = Store::open_in_memory().unwrap();
+    store.set_desk_operator(Some("ana")).unwrap();
+    store
+        .enqueue("client.create", "c1", json!({"id": "c1", "name": "Lucía"}))
+        .unwrap();
+    store.set_desk_operator(None).unwrap();
+    store
+        .enqueue("client.create", "c2", json!({"id": "c2", "name": "Marta"}))
+        .unwrap();
+    let wire: Vec<_> = store
+        .outbox(10)
+        .unwrap()
+        .iter()
+        .map(OutboxEntry::to_wire)
+        .collect();
+    assert_eq!(wire[0].operator_staff_id.as_deref(), Some("ana"));
+    assert_eq!(wire[0].payload, json!({"id": "c1", "name": "Lucía"}));
+    assert_eq!(wire[1].operator_staff_id, None);
+    assert_eq!(
+        serde_json::to_value(&wire[0]).unwrap()["operatorStaffId"],
+        json!("ana")
+    );
+
+    let desk = crate::desk::DeskOperators {
+        enabled: true,
+        idle_minutes: 2,
+        operators: vec![],
+    };
+    store.cache_desk_operators(&desk).unwrap();
+    assert_eq!(store.desk_operators().unwrap(), Some(desk));
+}
+
+#[test]
+fn the_salon_logo_is_kept_for_offline_starts_and_cleared_when_removed() {
+    let store = Store::open_in_memory().unwrap();
+    assert_eq!(store.app_logo().unwrap(), None);
+    let jpeg = [255u8, 216, 255, 0, 1, 2];
+    store.cache_app_logo(Some(("v1", &jpeg))).unwrap();
+    assert_eq!(
+        store.app_logo().unwrap(),
+        Some(("v1".to_owned(), jpeg.to_vec()))
+    );
+    store.cache_app_logo(None).unwrap();
+    assert_eq!(store.app_logo().unwrap(), None);
+}

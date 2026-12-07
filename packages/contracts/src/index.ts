@@ -29,6 +29,7 @@ export * from "./clients";
 export * from "./commerce";
 export * from "./common";
 export * from "./date-shifts";
+export * from "./desk";
 export * from "./email-delivery";
 export * from "./errors";
 export * from "./external-calendars";

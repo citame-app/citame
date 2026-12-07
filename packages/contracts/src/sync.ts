@@ -93,6 +93,8 @@ const envelope = {
    * forever. Appointments are server-authoritative and ignore it.
    */
   createdAt: instantSchema,
+  /** Front-desk mode: the professional who unlocked the app when the change was made. */
+  operatorStaffId: idSchema.optional(),
 };
 
 const exactlyOneClient = (value: { clientId?: string; client?: unknown }) =>
