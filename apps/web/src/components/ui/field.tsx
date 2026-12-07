@@ -23,11 +23,12 @@ export function TextField({ label, hint, error, trailing, className, ...props }:
   const describedBy = [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(" ");
   return (
     <div className={className}>
-      <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-fg">
+      <label data-slot="label" htmlFor={id} className="mb-1.5 block text-sm font-medium text-fg">
         {label}
       </label>
       <div className="relative">
         <input
+          data-slot="input"
           id={id}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy || undefined}

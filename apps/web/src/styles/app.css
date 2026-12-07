@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 @import "@fontsource-variable/nunito-sans/wght.css";
 @import "@fontsource-variable/lora/wght.css";
 @import "./tokens.css";
@@ -118,6 +119,27 @@ main#main:not([data-area="admin"]):not([data-area="widget"]) {
   --color-warning-soft: var(--warning-soft);
   --color-warning-fg: var(--warning-fg);
   --color-scrim: var(--scrim);
+
+  /*
+   * shadcn/ui roles, resolved to Citame's tokens so every theme and dark mode keep working.
+   * shadcn's `accent` and `muted` backgrounds clash with Citame's names (brand colour and
+   * secondary text); `bun run ui:add` rewrites them to `sunken` in the components it adds.
+   */
+  --color-background: var(--bg);
+  --color-foreground: var(--fg);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--fg);
+  --color-popover: var(--surface);
+  --color-popover-foreground: var(--fg);
+  --color-primary: var(--accent);
+  --color-primary-foreground: var(--accent-fg);
+  --color-secondary: var(--surface-sunken);
+  --color-secondary-foreground: var(--fg);
+  --color-muted-foreground: var(--fg-muted);
+  --color-accent-foreground: var(--fg);
+  --color-destructive: var(--danger-fg);
+  --color-border: var(--border);
+  --color-input: var(--border-strong);
 
   --font-sans:
     "Nunito Sans Variable", "Nunito Sans Fallback", "Nunito Sans Fallback Android", ui-sans-serif,

@@ -54,6 +54,7 @@ export function SelectField({
   return (
     <div className={className}>
       <label
+        data-slot="label"
         htmlFor={id}
         className={cn("mb-1.5 block text-sm font-medium text-fg", hideLabel && "sr-only")}
       >
@@ -61,6 +62,7 @@ export function SelectField({
       </label>
       <div className="relative">
         <select
+          data-slot="select"
           id={id}
           value={value}
           onChange={(event) => onChange(event.target.value)}
@@ -93,10 +95,11 @@ export function TextAreaField({ label, hint, error, className, ...props }: TextA
   const id = useId();
   return (
     <div className={className}>
-      <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-fg">
+      <label data-slot="label" htmlFor={id} className="mb-1.5 block text-sm font-medium text-fg">
         {label}
       </label>
       <textarea
+        data-slot="textarea"
         id={id}
         rows={3}
         aria-invalid={error ? true : undefined}
