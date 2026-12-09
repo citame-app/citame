@@ -44,6 +44,7 @@ mod booking_policy;
 mod calendar_date;
 mod calendar_overview;
 mod calendar_shortcuts;
+mod centres;
 mod commissions;
 mod offline_payments;
 mod resource_calendar;
@@ -437,6 +438,7 @@ pub struct Root {
     disconnect_failed: bool,
     /// The first click on Sign out asks for confirmation; a stray click must not lock the desk.
     sign_out_armed: bool,
+    centre_menu: Option<centres::CentreMenu>,
     /// The content area from the last frame, so fixed-size dialogs never outgrow a small window.
     modal_viewport: gpui::Size<gpui::Pixels>,
     /// While a rail workspace renders, its dialog frame becomes a full page of this size.
@@ -551,6 +553,7 @@ impl Root {
             disconnecting: false,
             disconnect_failed: false,
             sign_out_armed: false,
+            centre_menu: None,
             modal_viewport: gpui::size(px(1280.), px(800.)),
             page_frame: std::cell::Cell::new(None),
             pending_focus: None,
@@ -786,6 +789,7 @@ impl Root {
 
     fn enter_main(&mut self, cx: &mut Context<Self>) {
         self.screen = Screen::Main;
+        self.remember_current_centre();
         self.tz = calendar::salon_tz(&self.svc.store).unwrap_or(Tz::UTC);
         self.pending_local_today = self.svc.config.start_date.is_none()
             && self.svc.store.salon_settings().ok().flatten().is_none();
@@ -892,6 +896,7 @@ impl Root {
         self.disconnecting = false;
         self.disconnect_failed = false;
         self.sign_out_armed = false;
+        self.centre_menu = None;
         self.overlay = Overlay::None;
         self.notices.clear();
         cx.notify();
@@ -5395,6 +5400,7 @@ impl Render for Root {
                             .child(self.render_rail(cx))
                             .children(overlay)
                             .children(self.render_account_popover(cx))
+                            .children(self.render_centre_menu(cx))
                     } else {
                         let main_viewport = gpui::size(
                             (content_viewport.width
@@ -5486,6 +5492,7 @@ impl Render for Root {
                             )
                             .children(self.render_slot_tooltip(viewport, title_height))
                             .children(self.render_account_popover(cx))
+                            .children(self.render_centre_menu(cx))
                             .children(overlay)
                     }
                 }

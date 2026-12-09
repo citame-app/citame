@@ -162,6 +162,12 @@ impl Root {
             .gap(px(2.))
             .child(
                 div()
+                    .id("rail-centre")
+                    .debug_selector(|| "rail-centre".to_owned())
+                    .when(!self.svc.config.api_url_locked, |cell| {
+                        cell.cursor_pointer()
+                            .on_click(cx.listener(|this, _, _, cx| this.toggle_centre_menu(cx)))
+                    })
                     .size(px(38.))
                     .mb_3()
                     .flex()

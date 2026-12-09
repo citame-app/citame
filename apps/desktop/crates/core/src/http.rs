@@ -71,6 +71,7 @@ pub struct HttpTransport {
 }
 
 mod booking_links;
+pub mod chain;
 mod checkout_rewards;
 pub mod client_controls;
 pub mod email_delivery;

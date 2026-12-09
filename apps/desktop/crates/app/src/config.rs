@@ -7,6 +7,16 @@ use sob_core::i18n::Locale;
 use url::{Host, Url};
 
 const DEFAULT_API_ORIGIN: &str = "http://127.0.0.1:3000";
+const MAX_KNOWN_CENTRES: usize = 20;
+
+/// A centre this device has signed in to, for the centre selector.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KnownCentre {
+    pub url: String,
+    pub name: String,
+    /// A saved session opens it without signing in again.
+    pub has_session: bool,
+}
 
 #[derive(Debug, Clone)]
 pub struct Config {
@@ -114,6 +124,50 @@ impl Config {
             .unwrap_or(origin)
     }
 
+    /// The centres this device has opened, most recent first.
+    pub fn known_centres(&self) -> Vec<KnownCentre> {
+        std::fs::read_to_string(self.data_dir.join("centres"))
+            .unwrap_or_default()
+            .lines()
+            .filter_map(|line| {
+                let (url, name) = line.split_once('\t')?;
+                let url = server_origin(url)?;
+                Some(KnownCentre {
+                    has_session: sob_core::auth::server_data_dir(&self.data_dir, &url)
+                        .join("session.json")
+                        .is_file(),
+                    url,
+                    name: name.trim().to_owned(),
+                })
+            })
+            .take(MAX_KNOWN_CENTRES)
+            .collect()
+    }
+
+    /// Puts this centre first, with its current name.
+    pub fn remember_centre(&self, name: &str) -> std::io::Result<()> {
+        let Some(url) = server_origin(&self.api_url) else {
+            return Ok(());
+        };
+        let name: String = name
+            .chars()
+            .map(|ch| if ch.is_control() { ' ' } else { ch })
+            .collect();
+        let mut lines = vec![format!("{url}\t{}", name.trim())];
+        lines.extend(
+            self.known_centres()
+                .into_iter()
+                .filter(|centre| centre.url != url)
+                .map(|centre| format!("{}\t{}", centre.url, centre.name)),
+        );
+        lines.truncate(MAX_KNOWN_CENTRES);
+        std::fs::create_dir_all(&self.data_dir)?;
+        let path = self.data_dir.join("centres");
+        let temporary = path.with_extension(format!("{}.tmp", std::process::id()));
+        std::fs::write(&temporary, lines.join("\n") + "\n")?;
+        std::fs::rename(temporary, path)
+    }
+
     pub fn saved_theme(&self) -> Option<bool> {
         match std::fs::read_to_string(self.data_dir.join("theme"))
             .ok()?
@@ -211,6 +265,55 @@ mod tests {
             config.retained_server_key("https://another.example".into()),
             "https://another.example"
         );
+    }
+
+    #[test]
+    fn the_device_remembers_its_centres_most_recent_first_with_their_sessions() {
+        let data = tempfile::tempdir().unwrap();
+        let at = |url: &str| Config {
+            api_url: url.into(),
+            api_url_locked: false,
+            data_dir: data.path().to_path_buf(),
+            locale: Locale::En,
+            start_date: None,
+            start_view: None,
+        };
+        assert!(at("https://uno.example").known_centres().is_empty());
+        at("https://uno.example")
+            .remember_centre("Centro\tUno\n")
+            .unwrap();
+        at("https://dos.example")
+            .remember_centre("Centro Dos")
+            .unwrap();
+        std::fs::create_dir_all(at("https://uno.example").session_path().parent().unwrap())
+            .unwrap();
+        std::fs::write(at("https://uno.example").session_path(), "{}").unwrap();
+        at("https://uno.example")
+            .remember_centre("Centro Uno")
+            .unwrap();
+        let known = at("https://dos.example").known_centres();
+        assert_eq!(
+            known,
+            vec![
+                KnownCentre {
+                    url: "https://uno.example".into(),
+                    name: "Centro Uno".into(),
+                    has_session: true
+                },
+                KnownCentre {
+                    url: "https://dos.example".into(),
+                    name: "Centro Dos".into(),
+                    has_session: false
+                },
+            ]
+        );
+        // A damaged line is skipped, not fatal.
+        std::fs::write(
+            data.path().join("centres"),
+            "nonsense\nhttps://tres.example\tTres\n",
+        )
+        .unwrap();
+        assert_eq!(at("https://uno.example").known_centres().len(), 1);
     }
 
     #[test]
