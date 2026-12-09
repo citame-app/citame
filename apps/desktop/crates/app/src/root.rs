@@ -2223,6 +2223,8 @@ impl Root {
                     .when_some(self.login.error, |d, e| {
                         d.child(
                             div()
+                                .id("login-error")
+                                .debug_selector(|| "login-error".to_owned())
                                 .flex()
                                 .items_center()
                                 .gap_2()
@@ -2232,7 +2234,16 @@ impl Root {
                                 .text_sm()
                                 .text_color(theme::conflict_fg())
                                 .child(ui::icon(ui::Icon::Alert, px(16.), theme::conflict_fg()))
-                                .child(div().flex_1().child(t(e))),
+                                // `min_w_0` lets the message wrap inside the box instead of
+                                // running past it.
+                                .child(
+                                    div()
+                                        .id("login-error-text")
+                                        .flex_1()
+                                        .min_w_0()
+                                        .debug_selector(|| "login-error-text".to_owned())
+                                        .child(t(e)),
+                                ),
                         )
                     })
                     .child(
@@ -6522,6 +6533,32 @@ mod tests {
         cx.simulate_click(confirm.center(), Default::default());
         cx.run_until_parked();
         root.update(cx, |root, _| assert!(matches!(root.screen, Screen::Login)));
+    }
+
+    #[gpui::test]
+    async fn a_long_sign_in_error_wraps_inside_its_box(cx: &mut TestAppContext) {
+        let (_dir, config) = desk();
+        let (root, cx) = cx.add_window_view(|window, cx| Root::new(config, window, cx));
+        cx.simulate_resize(gpui::size(px(1100.), px(740.)));
+        root.update(cx, |root, cx| {
+            root.svc.stop_sync();
+            root.screen = Screen::Login;
+            root.login.error = Some(Key::ErrServerResponse);
+            cx.notify();
+        });
+        cx.run_until_parked();
+        let (frame, text) = (
+            cx.debug_bounds("login-error").expect("the error box"),
+            cx.debug_bounds("login-error-text").expect("the error text"),
+        );
+        assert!(
+            text.right() <= frame.right() && text.left() >= frame.left(),
+            "the message ({text:?}) must stay inside its box ({frame:?})"
+        );
+        assert!(
+            text.size.height > px(20.),
+            "a message this long takes more than one line"
+        );
     }
 
     #[gpui::test]
