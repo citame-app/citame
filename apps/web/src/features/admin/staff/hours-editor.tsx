@@ -155,8 +155,9 @@ export function HoursEditor({ staffId, editable }: { staffId: string; editable: 
                             className={cn("w-auto px-3 tabular-nums", issue && "border-danger-fg")}
                           />
                           {editable && (
-                            <button
-                              type="button"
+                            <Button
+                              variant="ghost"
+                              size="icon"
                               disabled={locked}
                               aria-label={t("hours.removeRange", { day: name, n })}
                               onClick={() =>
@@ -165,10 +166,10 @@ export function HoursEditor({ staffId, editable }: { staffId: string; editable: 
                                   day.filter((_, i) => i !== index),
                                 )
                               }
-                              className="inline-flex size-11 items-center justify-center rounded-md text-muted hover:bg-sunken hover:text-danger-fg"
+                              className="text-muted hover:bg-sunken hover:text-danger-fg"
                             >
                               <TrashIcon />
-                            </button>
+                            </Button>
                           )}
                         </div>
                         {issue && (

@@ -119,14 +119,15 @@ export function BookingSummary({
                       {priceLabel(t, locale, service, revealHiddenPrices)}
                     </span>
                     {onRemoveService && (
-                      <button
-                        type="button"
+                      <Button
+                        variant="ghost"
+                        size="icon"
                         onClick={() => onRemoveService(service.id)}
                         aria-label={t("booking.summary.remove", { name: service.name })}
-                        className="-mr-2 inline-flex size-11 items-center justify-center rounded-md text-muted hover:bg-sunken hover:text-fg"
+                        className="-mr-2 text-muted hover:bg-sunken hover:text-fg"
                       >
                         <CloseIcon width={18} height={18} />
-                      </button>
+                      </Button>
                     )}
                   </div>
                 </li>

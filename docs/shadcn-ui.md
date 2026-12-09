@@ -44,3 +44,15 @@ Para controles sin etiqueta propia se usan `Input`, `Textarea`, `NativeSelect`, 
 Quedan como elementos nativos con estilo propio: la búsqueda y los selectores de la barra del calendario (`calendar.css`), los campos de archivo, que están ocultos tras un botón, y los campos ocultos.
 
 `cn` combina clases con `tailwind-merge`, así que una clase posterior sustituye a otra anterior del mismo tipo. Reconoce la escala tipográfica propia (`text-display`, `text-title`, `text-heading`) para no confundirla con colores.
+
+## Qué no usa shadcn, y por qué
+
+Estas piezas siguen con su propio código a propósito. Antes de migrarlas, comprueba que el cambio no rompe lo que se indica.
+
+- **Pantalla de bloqueo del modo recepción** (`features/admin/desk-lock.tsx`). Es opaca para que quien llega no vea los datos de la persona anterior. El `Dialog` de shadcn deja ver la página bajo un velo. El resto de la página ya está inerte, así que no hace falta su trampa de foco. Tiene pruebas en `desk-lock.test.tsx`.
+- **Calendario, caja y ficha de clienta.** Sus botones (`calendar-icon-button`, `pos-catalog-item`, `care-chip`...) son piezas con diseño y CSS propios (`calendar.css`...), como celdas, fichas y filas. Cambiarlos a `Button` alteraría el diseño y las pruebas visuales del calendario.
+- **Pestañas de sección** (`commerce-section-nav` y similares). Las estiliza el CSS de la navegación a partir de `aria-pressed`.
+- **Filas y tarjetas pulsables.** Son enlaces o botones de ancho completo con contenido libre, no botones con etiqueta.
+- **Casillas, radios y desplegables nativos**, como se explica arriba.
+
+Los botones con etiqueta o solo con icono, sin diseño propio, usan `Button`.
