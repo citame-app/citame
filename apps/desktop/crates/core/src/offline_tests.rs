@@ -157,6 +157,82 @@ fn up(seq: i64, entity: &str, id: &str, data: serde_json::Value) -> RawChange {
 const T0: &str = "2026-03-01T10:00:00.000Z";
 
 #[test]
+fn each_professional_keeps_their_own_price_offline_and_a_new_one_is_queued() {
+    let directory = tempfile::tempdir().unwrap();
+    let mut store = Store::open(&directory.path().join("staff-prices.sqlite")).unwrap();
+    seed(&mut store);
+    store
+        .apply_page(
+            &[
+                up(10, "service", CUT, json!({
+                    "id": CUT, "name": "Haircut", "description": null, "category": "Hair",
+                    "priceCents": 1200, "currency": "ARS", "sortOrder": 0, "onlineBooking": true,
+                    "durationMinutes": 45, "bufferMinutes": 15, "active": true,
+                    "updatedAt": T0, "version": 1, "quoteHash": "a".repeat(64),
+                    "staffPrices": [{"staffId": ANA, "priceCents": 1500}],
+                })),
+                up(11, "service_staff", "link-ana", json!({"id": "link-ana", "serviceId": CUT, "staffId": ANA})),
+                up(12, "service_staff", "link-bea", json!({"id": "link-bea", "serviceId": CUT, "staffId": BEA})),
+            ],
+            12,
+        )
+        .unwrap();
+    let haircut = store
+        .services()
+        .unwrap()
+        .into_iter()
+        .find(|row| row.id == CUT)
+        .unwrap();
+    assert_eq!(haircut.price_with(Some(ANA)), 1500);
+    assert_eq!(
+        haircut.price_with(Some(BEA)),
+        1200,
+        "Bea charges the catalogue price"
+    );
+    assert_eq!(
+        haircut.price_with(None),
+        1200,
+        "anyone available pays the catalogue price"
+    );
+
+    let review = store.reviewed_catalogue().unwrap();
+    let original = review.services.iter().find(|row| row.id == CUT).unwrap();
+    assert_eq!(original.staff_prices, [(ANA.to_owned(), 1500)].into());
+    let queue = |store: &mut Store, prices: &[(&str, u32)]| {
+        let prices = prices
+            .iter()
+            .map(|(id, cents)| ((*id).to_owned(), *cents))
+            .collect();
+        store.queue_priced_service_edit(
+            &review.generation,
+            original,
+            &original.details,
+            &original.staff_ids,
+            &prices,
+            None,
+            None,
+        )
+    };
+    assert!(
+        !queue(&mut store, &[(ANA, 1500)]).unwrap(),
+        "nothing changed"
+    );
+    assert!(queue(&mut store, &[(ANA, 100_000_000)]).is_err());
+    assert!(queue(&mut store, &[(BEA, 1800)]).unwrap());
+    let queued = store.outbox(5).unwrap();
+    assert_eq!(queued.len(), 1);
+    assert_eq!(
+        queued[0].payload["assignment"],
+        json!({
+            "reviewedStaffIds": [ANA, BEA],
+            "staffIds": [ANA, BEA],
+            "staffPrices": [{"staffId": BEA, "priceCents": 1800}],
+        })
+    );
+    assert!(queued[0].payload.get("service").is_none());
+}
+
+#[test]
 fn a_reviewed_offline_service_edit_reopens_without_mutating_the_booking_replica() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("reviewed-catalogue.sqlite");

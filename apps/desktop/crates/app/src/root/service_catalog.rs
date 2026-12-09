@@ -114,9 +114,27 @@ struct Editor {
     visible: bool,
     active: bool,
     assigned: BTreeSet<String>,
+    /// Each professional's own price; empty charges the catalogue price.
+    prices: BTreeMap<String, Entity<TextField>>,
     options: Option<OptionsEditor>,
     creation: Option<creation::Draft>,
     recovery: Option<Recovery>,
+}
+
+fn price_text(cents: Option<u32>) -> String {
+    cents.map_or_else(String::new, |cents| {
+        format!("{}.{:02}", cents / 100, cents % 100)
+    })
+}
+
+fn staff_price_input(cents: Option<u32>, cx: &mut Context<Root>) -> Entity<TextField> {
+    let input = cx.new(|cx| {
+        let mut input = TextField::new("", false, cx);
+        input.set_text(&price_text(cents), cx);
+        input
+    });
+    cx.observe(&input, |_, _, cx| cx.notify()).detach();
+    input
 }
 
 impl Editor {
@@ -132,12 +150,21 @@ impl Editor {
             catalogue_lines(field, labels[index], &baseline.fields[index], cx)
         });
         let options = base.catalog.clone().map(|row| OptionsEditor::new(row, cx));
+        let prices = base
+            .staff_ids
+            .iter()
+            .map(|id| {
+                let cents = base.staff_prices.get(id).copied();
+                (id.clone(), staff_price_input(cents, cx))
+            })
+            .collect();
         Self {
             generation,
             price_type: baseline.price_type,
             visible: baseline.online_booking,
             active: baseline.active,
             assigned: base.staff_ids.clone(),
+            prices,
             options,
             base,
             baseline,
@@ -165,7 +192,45 @@ impl Editor {
     fn dirty(&self, cx: &App) -> bool {
         self.form(cx) != self.baseline
             || self.assigned != self.base.staff_ids
+            || self.staff_prices(cx).as_ref() != Some(&self.base_prices())
             || self.options_value(cx) != self.base.catalog
+    }
+
+    /// The own prices of the people assigned now, or `None` while one cannot be read.
+    fn staff_prices(&self, cx: &App) -> Option<BTreeMap<String, u32>> {
+        let mut prices = BTreeMap::new();
+        for id in &self.assigned {
+            let Some(input) = self.prices.get(id) else {
+                continue;
+            };
+            let text = input.read(cx).text().trim();
+            if text.is_empty() {
+                continue;
+            }
+            let cents = sob_core::billing::parse_reviewed_amount(text)?;
+            prices.insert(id.clone(), cents);
+        }
+        Some(prices)
+    }
+
+    fn base_prices(&self) -> BTreeMap<String, u32> {
+        self.base
+            .staff_prices
+            .iter()
+            .filter(|(id, _)| self.assigned.contains(*id))
+            .map(|(id, cents)| (id.clone(), *cents))
+            .collect()
+    }
+
+    fn toggle_staff(&mut self, id: &str, cx: &mut Context<Root>) {
+        if !self.assigned.remove(id) {
+            self.assigned.insert(id.to_owned());
+            if !self.prices.contains_key(id) {
+                let cents = self.base.staff_prices.get(id).copied();
+                self.prices
+                    .insert(id.to_owned(), staff_price_input(cents, cx));
+            }
+        }
     }
 
     fn options_value(&self, cx: &App) -> Option<ServiceOption> {
@@ -202,6 +267,21 @@ impl Editor {
         self.active = reviewed.active;
         self.assigned =
             ServiceAssignment::reapply(&self.base.staff_ids, &self.assigned, &current.staff_ids);
+        // Prices nobody touched here follow the latest ones; typed prices stay.
+        for id in &self.assigned {
+            let before = price_text(self.base.staff_prices.get(id).copied());
+            let latest = current.staff_prices.get(id).copied();
+            match self.prices.get(id) {
+                Some(input) if input.read(cx).text().trim() == before => {
+                    input.update(cx, |input, cx| input.set_text(&price_text(latest), cx));
+                }
+                Some(_) => {}
+                None => {
+                    self.prices
+                        .insert(id.clone(), staff_price_input(latest, cx));
+                }
+            }
+        }
         let options = match &self.options {
             Some(options) => options.value(cx).review_change(
                 self.base.catalog.as_ref(),
@@ -606,6 +686,10 @@ impl Root {
             .or(desk.list.as_ref())
             .map(|list| list.generation.clone())
             .unwrap_or_default();
+        let known_prices = desk
+            .latest()
+            .and_then(|(_, row)| (row.id == edit.id).then(|| row.staff_prices.clone()))
+            .unwrap_or_default();
         let mut editor = Editor::new(
             CatalogService {
                 id: edit.id,
@@ -617,6 +701,7 @@ impl Root {
                     .as_ref()
                     .map(|team| team.reviewed_staff_ids.clone())
                     .unwrap_or_default(),
+                staff_prices: known_prices,
             },
             generation,
             labels,
@@ -638,7 +723,21 @@ impl Root {
             .as_ref()
             .map(|team| team.reviewed_staff_ids.clone());
         if let Some(team) = edit.assignment {
+            for id in &team.staff_ids {
+                if !editor.assigned.contains(id) {
+                    editor.toggle_staff(id, cx);
+                }
+            }
             editor.assigned = team.staff_ids;
+            if let Some(prices) = team.staff_prices {
+                for (id, input) in &editor.prices {
+                    let cents = prices
+                        .iter()
+                        .find(|price| &price.staff_id == id)
+                        .map(|price| price.price_cents);
+                    input.update(cx, |input, cx| input.set_text(&price_text(cents), cx));
+                }
+            }
         }
         if let Some(proposed) = proposed_options {
             editor.options = Some(OptionsEditor::new(proposed, cx));
@@ -695,7 +794,10 @@ impl Root {
         {
             return;
         }
-        let Some(input) = editor.form(cx).details(&editor.base.details) else {
+        let (Some(input), Some(staff_prices)) = (
+            editor.form(cx).details(&editor.base.details),
+            editor.staff_prices(cx),
+        ) else {
             desk.notice = Some(Key::CatalogInvalid);
             cx.notify();
             return;
@@ -704,11 +806,12 @@ impl Root {
             .recovery
             .as_ref()
             .map(|recovery| recovery.mutation_id.as_str());
-        match self.svc.store.queue_service_edit(
+        match self.svc.store.queue_priced_service_edit(
             &editor.generation,
             &editor.base,
             &input,
             &editor.assigned,
+            &staff_prices,
             editor.options_value(cx).as_ref(),
             replaces,
         ) {
@@ -1408,9 +1511,8 @@ impl Root {
                                 if let Overlay::ServiceCatalog(desk) = &mut root.overlay
                                     && !desk.denied
                                     && let Some(editor) = &mut desk.editor
-                                    && !editor.assigned.remove(&id)
                                 {
-                                    editor.assigned.insert(id.clone());
+                                    editor.toggle_staff(&id, cx);
                                 }
                                 cx.notify();
                             }),
@@ -1418,6 +1520,65 @@ impl Root {
                         .into_any_element()
                     })),
             )
+            .when(
+                !editor.assigned.is_empty() && editor.price_type.requires_amount(),
+                |body| body.child(self.render_staff_prices(editor, selectable, cx)),
+            )
+    }
+
+    /// What each assigned professional charges; empty means the catalogue price.
+    fn render_staff_prices(
+        &self,
+        editor: &Editor,
+        editable: bool,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .gap_2()
+            .pt_2()
+            .child(div().text_sm().child(self.t(Key::CatalogStaffPrices)))
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(theme::muted())
+                    .child(self.t(Key::CatalogStaffPricesHelp)),
+            )
+            .children(editor.assigned.iter().filter_map(|id| {
+                let input = editor.prices.get(id)?;
+                let text = input.read(cx).text().trim();
+                let invalid =
+                    !text.is_empty() && sob_core::billing::parse_reviewed_amount(text).is_none();
+                Some(
+                    div()
+                        .id(SharedString::from(format!("catalog-staff-price-{id}")))
+                        .flex()
+                        .items_center()
+                        .gap_2()
+                        .child(div().flex_1().text_sm().child(self.staff_name(id)))
+                        .child(if editable {
+                            div().w(px(140.)).child(input.clone()).into_any_element()
+                        } else {
+                            div()
+                                .text_sm()
+                                .child(if text.is_empty() {
+                                    self.t(Key::CatalogStaffPriceDefault).to_owned()
+                                } else {
+                                    text.to_owned()
+                                })
+                                .into_any_element()
+                        })
+                        .when(invalid, |row| {
+                            row.child(
+                                div()
+                                    .text_xs()
+                                    .text_color(theme::conflict_fg())
+                                    .child(self.t(Key::CatalogInvalid)),
+                            )
+                        }),
+                )
+            }))
     }
 }
 
@@ -1491,6 +1652,56 @@ mod tests {
             let confirmed = root.svc.store.reviewed_catalogue().unwrap();
             assert_eq!(confirmed.services[0].details.price_cents, 2000);
             assert!(confirmed.services[0].staff_ids.is_empty());
+        }).unwrap();
+    }
+
+    #[gpui::test]
+    async fn the_native_editor_sets_what_each_professional_charges(cx: &mut TestAppContext) {
+        let (_directory, window) = super::super::tests::open(cx);
+        window.update(cx, |root, _, cx| {
+            let id = "0198f5a0-7b1c-7000-8000-000000000301";
+            let ana = "0198f5a0-7b1c-7000-8000-000000000302";
+            let bea = "0198f5a0-7b1c-7000-8000-000000000303";
+            let staff = |seq, id: &str, name: &str| RawChange {
+                seq, entity: "staff".into(), id: id.into(), op: "upsert".into(),
+                data: Some(serde_json::json!({
+                    "id": id, "displayName": name, "active": true,
+                    "updatedAt": "2026-03-01T10:00:00Z",
+                })),
+            };
+            root.svc.store.apply_page(&[RawChange {
+                seq: 1000, entity: "service".into(), id: id.into(), op: "upsert".into(),
+                data: Some(serde_json::json!({
+                    "id": id, "version": 2, "name": "Colour", "durationMinutes": 60,
+                    "bufferMinutes": 0, "priceCents": 4000, "sortOrder": 1, "currency": "EUR",
+                    "onlineBooking": true, "active": true, "updatedAt": "2026-03-01T10:00:00Z",
+                    "staffPrices": [{"staffId": ana, "priceCents": 4500}],
+                })),
+            }, staff(1001, ana, "Ana"), staff(1002, bea, "Bea"), RawChange {
+                seq: 1003, entity: "service_staff".into(), id: "colour-ana".into(), op: "upsert".into(),
+                data: Some(serde_json::json!({"id": "colour-ana", "serviceId": id, "staffId": ana})),
+            }], 1003).unwrap();
+            root.status.connectivity = Connectivity::Offline;
+            root.open_service_catalog(cx);
+            root.select_catalog_service(id, cx);
+            let Overlay::ServiceCatalog(desk) = &mut root.overlay else { panic!("Catalogue is closed") };
+            let editor = desk.editor.as_mut().unwrap();
+            assert_eq!(editor.prices[ana].read(cx).text(), "45.00");
+            assert!(!editor.dirty(cx));
+            editor.toggle_staff(bea, cx);
+            editor.prices[bea].update(cx, |field, cx| field.set_text("38,50 €", cx));
+            editor.prices[ana].update(cx, |field, cx| field.set_text("", cx));
+            assert!(editor.dirty(cx));
+            root.save_catalog_service(cx);
+            let pending = root.svc.store.pending_service_edits().unwrap();
+            assert_eq!(pending.len(), 1);
+            let team = pending[0].assignment.as_ref().unwrap();
+            assert_eq!(team.staff_ids, [ana.to_owned(), bea.to_owned()].into());
+            assert_eq!(
+                team.staff_prices,
+                Some(vec![sob_core::model::StaffPrice { staff_id: bea.into(), price_cents: 3850 }]),
+                "Ana goes back to the catalogue price and Bea charges her own"
+            );
         }).unwrap();
     }
 

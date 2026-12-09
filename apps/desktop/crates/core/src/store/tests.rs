@@ -488,9 +488,33 @@ fn a_changed_imported_balance_replaces_the_previous_collectible_balance() {
 }
 
 #[test]
+fn upgrading_pulls_the_services_again_to_learn_each_professional_price() {
+    let conn = Connection::open_in_memory().unwrap();
+    let previous = MIGRATIONS.len() - 1;
+    for sql in &MIGRATIONS[..previous] {
+        conn.execute_batch(sql).unwrap();
+    }
+    conn.pragma_update(None, "user_version", i32::try_from(previous).unwrap())
+        .unwrap();
+    conn.execute_batch(
+        "INSERT INTO service (id, json) VALUES ('cut', '{}');
+         INSERT INTO meta (key, value) VALUES ('cursor', '42');
+         INSERT INTO outbox (mutation_id, created_at, kind, entity_id, payload)
+         VALUES ('queued', '2026-12-09T09:00:00Z', 'service.configure', 'cut', '{}');",
+    )
+    .unwrap();
+    let store = Store::init(conn).unwrap();
+    assert_eq!(store.cursor().unwrap(), 0);
+    assert_eq!(store.outbox(1).unwrap()[0].mutation_id, "queued");
+}
+
+#[test]
 fn upgrading_a_legacy_booksy_balance_hold_replays_without_dropping_edits() {
     let mut conn = Connection::open_in_memory().unwrap();
-    let previous = MIGRATIONS.len() - 1;
+    let previous = MIGRATIONS
+        .iter()
+        .rposition(|sql| *sql == REPLAY_LEGACY_BOOKSY_HOLDS)
+        .unwrap();
     for sql in &MIGRATIONS[..previous] {
         conn.execute_batch(sql).unwrap();
     }

@@ -422,6 +422,25 @@ pub struct Service {
     pub currency: String,
     pub active: bool,
     pub updated_at: DateTime<Utc>,
+    /// What each professional charges when it differs from the catalogue price.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub staff_prices: Vec<StaffPrice>,
+}
+
+impl Service {
+    /// The price with that professional; without one (anyone) the catalogue price applies.
+    pub fn price_with(&self, staff_id: Option<&str>) -> i64 {
+        staff_id
+            .and_then(|id| self.staff_prices.iter().find(|p| p.staff_id == id))
+            .map_or(self.price_cents, |p| i64::from(p.price_cents))
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StaffPrice {
+    pub staff_id: String,
+    pub price_cents: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

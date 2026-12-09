@@ -292,6 +292,8 @@ const serviceConfigure = z.object({
         .strictObject({
           staffIds: setServiceStaffRequestSchema.shape.staffIds.max(200),
           reviewedStaffIds: setServiceStaffRequestSchema.shape.staffIds,
+          /** Omitted keeps the current prices; a list replaces every own price of the team. */
+          staffPrices: setServiceStaffRequestSchema.shape.staffPrices,
         })
         .optional(),
     })

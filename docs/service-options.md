@@ -27,8 +27,9 @@ From an existing parent editor, **Add variant** or **Add extra** starts a relate
 
 ## Price with a particular professional
 
-The service editor lets each assigned professional have their own price, optionally. Left
-empty, they charge the catalogue price. Variable and free services have none.
+The service editor, on the web and in the desktop app, lets each assigned professional have their
+own price, optionally. Left empty, they charge the catalogue price. Variable and free services
+have none. The desktop app can set it offline: the change is queued and sent when it reconnects.
 
 - The own price applies when that professional is chosen: by the client online, or by the salon
   when booking into their calendar. A client who asks for anyone pays the catalogue price, even
@@ -37,5 +38,5 @@ empty, they charge the catalogue price. Variable and free services have none.
 - Peak-time surcharges are calculated on top of the own price.
 - Booked appointments keep their price, also when moved to another professional.
 - Fixed combinations keep the combination's price.
-- The desktop app shows the catalogue price while booking; the server applies the own price.
+- The desktop app shows the price with the chosen professional while booking, also offline.
 - Sales added by hand at checkout, without an appointment, use the catalogue price.

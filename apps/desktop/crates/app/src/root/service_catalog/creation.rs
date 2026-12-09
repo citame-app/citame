@@ -159,6 +159,7 @@ impl Root {
                 details: input.details,
                 catalog: input.catalog.clone(),
                 staff_ids: input.staff_ids.clone(),
+                staff_prices: BTreeMap::new(),
             },
             generation.unwrap_or_default(),
             labels,

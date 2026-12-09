@@ -99,7 +99,7 @@ pub use portfolio::{
 };
 pub use service_catalog::{
     CatalogService, CatalogWriteError, NewCatalogService, ReviewedCatalog, ServiceCreation,
-    ServiceDetails,
+    ServiceDetails, staff_prices,
 };
 pub use service_catalog_form::{CatalogForm, ServiceField};
 pub use staff_access::{

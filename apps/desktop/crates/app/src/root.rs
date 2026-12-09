@@ -3353,7 +3353,14 @@ impl Root {
             && !f.services.is_empty();
         let offline_price = if review_offline_price {
             salon_local_instant(self.tz, f.date, f.minutes)
-                .map(|start| ops::offline_peak_quote(&self.svc.store, start, &f.services))
+                .map(|start| {
+                    ops::offline_peak_quote(
+                        &self.svc.store,
+                        start,
+                        &f.services,
+                        f.staff_id.as_deref(),
+                    )
+                })
                 .transpose()
                 .map(Option::flatten)
         } else {
@@ -3591,8 +3598,9 @@ impl Root {
             .filter(|service| f.services.contains(&service.id))
             .map(|service| service.duration_minutes)
             .sum();
-        // The catalogue price of the selection, so the client hears it before confirming. Hidden
-        // prices or mixed currencies show nothing rather than a misleading figure.
+        // The price of the selection with this professional, so the client hears it before
+        // confirming. Hidden prices or mixed currencies show nothing rather than a misleading
+        // figure.
         let selected_price = {
             let chosen: Vec<_> = self
                 .services
@@ -3613,7 +3621,8 @@ impl Root {
             currency
                 .filter(|_| !hidden && f.combination.is_none())
                 .map(|currency| {
-                    let total = chosen.iter().map(|service| service.price_cents).sum();
+                    let staff = f.staff_id.as_deref();
+                    let total = chosen.iter().map(|service| service.price_with(staff)).sum();
                     i18n::fill(
                         self.t(if from {
                             Key::ServiceSelectionPriceFrom

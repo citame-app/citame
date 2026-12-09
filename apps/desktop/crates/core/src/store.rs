@@ -257,6 +257,10 @@ const MIGRATIONS: &[&str] = &[
     "#,
     // Reproject a balance hold that an older server response encoded as unknown_amount.
     REPLAY_LEGACY_BOOKSY_HOLDS,
+    // Older binaries dropped each professional's own price: pull the services again.
+    r#"
+    UPDATE meta SET value = '0' WHERE key = 'cursor' AND EXISTS (SELECT 1 FROM service);
+    "#,
 ];
 
 const MIRROR_TABLES: &[&str] = &[

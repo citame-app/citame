@@ -9136,7 +9136,7 @@ fn a_rust_offline_peak_quote_is_accepted_and_an_outdated_one_becomes_a_conflict(
     offline.sync();
     let at = free_slot(&offline, &c.staff);
     let input = || booking(&c, &c.staff, &client, at);
-    let local = ops::offline_peak_quote(&offline.store, at, &input().service_ids)
+    let local = ops::offline_peak_quote(&offline.store, at, &input().service_ids, None)
         .unwrap()
         .unwrap();
     let terms = BookingTerms::prepare(&offline.store, input(), None).unwrap();
@@ -9162,7 +9162,7 @@ fn a_rust_offline_peak_quote_is_accepted_and_an_outdated_one_becomes_a_conflict(
 
     let later = free_slot(&offline, &c.staff);
     let outdated = booking(&c, &c.staff, &client, later);
-    let local = ops::offline_peak_quote(&offline.store, later, &outdated.service_ids)
+    let local = ops::offline_peak_quote(&offline.store, later, &outdated.service_ids, None)
         .unwrap()
         .unwrap();
     let rejected =
@@ -9341,4 +9341,112 @@ fn the_theme_chosen_on_the_web_reaches_the_native_replica() {
         .unwrap();
     choose("citame");
     assert_eq!(saved.as_deref(), Some("medianoche"));
+}
+
+#[test]
+#[ignore = "needs the real API (see README)"]
+fn a_professional_price_set_on_the_desktop_reaches_the_web_and_prices_their_bookings() {
+    let mut desk = Device::sign_in();
+    let mut other = Device::sign_in();
+    desk.sync();
+    let c = catalog(&desk);
+    let review = desk.store.reviewed_catalogue().unwrap();
+    let base = review
+        .services
+        .iter()
+        .find(|row| row.id == c.haircut)
+        .unwrap()
+        .clone();
+    assert!(
+        base.staff_ids.contains(&c.staff),
+        "the seed assigns Haircut"
+    );
+    let own = base.details.price_cents + 700;
+    let prices = [(c.staff.clone(), own)].into();
+    assert!(
+        desk.store
+            .queue_priced_service_edit(
+                &review.generation,
+                &base,
+                &base.details,
+                &base.staff_ids,
+                &prices,
+                None,
+                None,
+            )
+            .unwrap()
+    );
+    assert_eq!(desk.sync().push.applied, 1);
+
+    let web = desk.rest_get("/admin/services");
+    let row = web["services"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["id"] == c.haircut.as_str())
+        .unwrap();
+    assert_eq!(
+        row["staffPrices"],
+        json!([{"staffId": c.staff, "priceCents": own}])
+    );
+
+    other.sync();
+    let haircut = other
+        .store
+        .services()
+        .unwrap()
+        .into_iter()
+        .find(|row| row.id == c.haircut)
+        .unwrap();
+    assert_eq!(haircut.price_with(Some(&c.staff)), i64::from(own));
+    assert_eq!(
+        haircut.price_with(Some(&c.other_staff)),
+        i64::from(base.details.price_cents)
+    );
+
+    // Booked offline with that professional, the appointment carries their price.
+    let client = ops::create_client(&mut other.store, "Own price fixture", None).unwrap();
+    let at = free_slot(&other, &c.staff);
+    let review = ops::offline_peak_quote(
+        &other.store,
+        at,
+        std::slice::from_ref(&c.haircut),
+        Some(&c.staff),
+    )
+    .unwrap()
+    .and_then(|quote| quote.review);
+    let booked = ops::create_appointment_reviewed(
+        &mut other.store,
+        booking(&c, &c.staff, &client, at),
+        review.as_deref(),
+    )
+    .unwrap();
+    assert!(other.sync().push.applied >= 2);
+    desk.sync();
+    let line = &desk.store.appointment(&booked).unwrap().unwrap().services[0];
+    assert!(line.price_cents >= i64::from(own));
+
+    // Back to the catalogue price, so other tests see the seeded catalogue.
+    desk.sync();
+    let review = desk.store.reviewed_catalogue().unwrap();
+    let current = review
+        .services
+        .iter()
+        .find(|row| row.id == c.haircut)
+        .unwrap()
+        .clone();
+    assert!(
+        desk.store
+            .queue_priced_service_edit(
+                &review.generation,
+                &current,
+                &current.details,
+                &current.staff_ids,
+                &Default::default(),
+                None,
+                None,
+            )
+            .unwrap()
+    );
+    assert_eq!(desk.sync().push.applied, 1);
 }
