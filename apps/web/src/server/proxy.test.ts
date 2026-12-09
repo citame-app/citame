@@ -10,7 +10,10 @@ interface Seen {
 }
 
 function proxyWith(
-  options: { trustProxy?: boolean; upstream?: (seen: Seen) => Response | Promise<Response> } = {},
+  options: {
+    trustProxy?: boolean;
+    upstream?: (seen: Seen) => Response | Promise<Response>;
+  } = {},
 ) {
   const seen: Seen[] = [];
   const proxy = createProxy({
@@ -19,7 +22,9 @@ function proxyWith(
     fetch: (async (url: string, init: Seen["init"]) => {
       const call = { url, init };
       seen.push(call);
-      return options.upstream ? options.upstream(call) : new Response("{}", { status: 200 });
+      return options.upstream
+        ? options.upstream(call)
+        : new Response("{}", { status: 200 });
     }) as unknown as typeof fetch,
   });
   return { proxy, seen };
@@ -31,7 +36,9 @@ describe("route mapping", () => {
   test("browser API paths are matched without swallowing application routes", () => {
     const { proxy } = proxyWith();
     expect(proxy.matches(new URL("http://web/api/services"))).toBe(true);
-    expect(proxy.matches(new URL("http://web/api/auth/sign-in/email"))).toBe(true);
+    expect(proxy.matches(new URL("http://web/api/auth/sign-in/email"))).toBe(
+      true,
+    );
     expect(proxy.matches(new URL("http://web/apiary"))).toBe(false);
     expect(proxy.matches(new URL("http://web/book"))).toBe(false);
   });
@@ -54,6 +61,9 @@ describe("route mapping", () => {
       "/admin/fiscal/invoices?page=2",
       "/admin/fiscal/checkouts/aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa",
       "/admin/fiscal/checkouts/aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa/full",
+      "/admin/chain/overview?from=2026-03-01&to=2026-03-31",
+      "/admin/chain/settlement?from=2026-03-01&to=2026-03-31",
+      "/admin/chain/centres",
       "/admin/rewards/stamps/program",
       "/admin/rewards/stamps/notices?summary=true",
       "/admin/rewards/stamps/notices/read",
@@ -173,57 +183,113 @@ describe("route mapping", () => {
       expect(proxy.matches(new URL(request.url))).toBe(true);
       await proxy.handle(request, "203.0.113.9");
     }
-    expect(seen.map((entry) => entry.url)).toEqual(paths.map((path) => `http://api:3000${path}`));
+    expect(seen.map((entry) => entry.url)).toEqual(
+      paths.map((path) => `http://api:3000${path}`),
+    );
     expect(proxy.matches(new URL("http://web/sync/private"))).toBe(false);
-    expect(proxy.matches(new URL("http://web/appointments/booksy-context/import"))).toBe(false);
+    expect(
+      proxy.matches(new URL("http://web/appointments/booksy-context/import")),
+    ).toBe(false);
     expect(proxy.matches(new URL("http://web/appointments"))).toBe(false);
     expect(proxy.matches(new URL("http://web/admin/staff"))).toBe(false);
-    expect(proxy.matches(new URL("http://web/admin/staff/portrait-directory/private"))).toBe(false);
     expect(
       proxy.matches(
-        new URL("http://web/admin/staff/aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa/date-shifts/private"),
+        new URL("http://web/admin/staff/portrait-directory/private"),
       ),
     ).toBe(false);
-    expect(proxy.matches(new URL("http://web/admin/notifications"))).toBe(false);
-    expect(proxy.matches(new URL("http://web/admin/notifications/inbox/private"))).toBe(false);
+    expect(
+      proxy.matches(
+        new URL(
+          "http://web/admin/staff/aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa/date-shifts/private",
+        ),
+      ),
+    ).toBe(false);
+    expect(proxy.matches(new URL("http://web/admin/notifications"))).toBe(
+      false,
+    );
+    expect(
+      proxy.matches(new URL("http://web/admin/notifications/inbox/private")),
+    ).toBe(false);
     expect(proxy.matches(new URL("http://web/admin/waitlist"))).toBe(false);
     expect(proxy.matches(new URL("http://web/admin/commerce"))).toBe(false);
-    expect(proxy.matches(new URL("http://web/admin/commerce/payments"))).toBe(false);
+    expect(proxy.matches(new URL("http://web/admin/commerce/payments"))).toBe(
+      false,
+    );
     expect(proxy.matches(new URL("http://web/admin/reports"))).toBe(false);
-    expect(proxy.matches(new URL("http://web/admin/accounting/sales/private"))).toBe(false);
+    expect(
+      proxy.matches(new URL("http://web/admin/accounting/sales/private")),
+    ).toBe(false);
     expect(
       proxy.matches(
-        new URL("http://web/admin/accounting/staff/aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa/payouts"),
+        new URL(
+          "http://web/admin/accounting/staff/aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa/payouts",
+        ),
       ),
     ).toBe(false);
-    expect(proxy.matches(new URL("http://web/admin/reports/summary/private"))).toBe(false);
-    expect(proxy.matches(new URL("http://web/admin/reports/clients/private"))).toBe(false);
-    expect(proxy.matches(new URL("http://web/admin/reports/outcomes/private"))).toBe(false);
-    expect(proxy.matches(new URL("http://web/admin/inventory/products/export/private"))).toBe(
+    expect(
+      proxy.matches(new URL("http://web/admin/reports/summary/private")),
+    ).toBe(false);
+    expect(
+      proxy.matches(new URL("http://web/admin/reports/clients/private")),
+    ).toBe(false);
+    expect(
+      proxy.matches(new URL("http://web/admin/reports/outcomes/private")),
+    ).toBe(false);
+    expect(
+      proxy.matches(
+        new URL("http://web/admin/inventory/products/export/private"),
+      ),
+    ).toBe(false);
+    expect(
+      proxy.matches(new URL("http://web/admin/inventory/facets/private")),
+    ).toBe(false);
+    expect(
+      proxy.matches(
+        new URL("http://web/admin/inventory/movements/export/private"),
+      ),
+    ).toBe(false);
+    expect(
+      proxy.matches(
+        new URL(
+          "http://web/admin/reviews/aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa/social",
+        ),
+      ),
+    ).toBe(false);
+    expect(
+      proxy.matches(new URL("http://web/intake/submissions/example")),
+    ).toBe(false);
+    expect(
+      proxy.matches(
+        new URL(
+          "http://web/admin/clients/aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa",
+        ),
+      ),
+    ).toBe(false);
+    expect(
+      proxy.matches(
+        new URL(
+          "http://web/admin/clients/aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa/intake/invalid",
+        ),
+      ),
+    ).toBe(false);
+    expect(
+      proxy.matches(new URL("http://web/admin/intake-forms/invalid")),
+    ).toBe(false);
+    expect(
+      proxy.matches(
+        new URL(
+          "http://web/admin/intake-forms/aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa/responses",
+        ),
+      ),
+    ).toBe(false);
+    expect(proxy.matches(new URL("http://web/admin/chain/shipments"))).toBe(
       false,
     );
-    expect(proxy.matches(new URL("http://web/admin/inventory/facets/private"))).toBe(false);
-    expect(proxy.matches(new URL("http://web/admin/inventory/movements/export/private"))).toBe(
-      false,
-    );
     expect(
       proxy.matches(
-        new URL("http://web/admin/reviews/aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa/social"),
-      ),
-    ).toBe(false);
-    expect(proxy.matches(new URL("http://web/intake/submissions/example"))).toBe(false);
-    expect(
-      proxy.matches(new URL("http://web/admin/clients/aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa")),
-    ).toBe(false);
-    expect(
-      proxy.matches(
-        new URL("http://web/admin/clients/aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa/intake/invalid"),
-      ),
-    ).toBe(false);
-    expect(proxy.matches(new URL("http://web/admin/intake-forms/invalid"))).toBe(false);
-    expect(
-      proxy.matches(
-        new URL("http://web/admin/intake-forms/aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa/responses"),
+        new URL(
+          "http://web/admin/chain/centres/aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa/sign-in",
+        ),
       ),
     ).toBe(false);
     expect(proxy.matches(new URL("http://web/metrics"))).toBe(false);
@@ -231,9 +297,15 @@ describe("route mapping", () => {
 
   test("REST paths lose the /api prefix, auth paths keep it", async () => {
     const { proxy, seen } = proxyWith();
-    await proxy.handle(new Request("http://web/api/services?active=1"), "203.0.113.9");
     await proxy.handle(
-      new Request("http://web/api/auth/sign-in/email", { method: "POST", body: "{}" }),
+      new Request("http://web/api/services?active=1"),
+      "203.0.113.9",
+    );
+    await proxy.handle(
+      new Request("http://web/api/auth/sign-in/email", {
+        method: "POST",
+        body: "{}",
+      }),
       "203.0.113.9",
     );
     expect(seen.map((s) => s.url)).toEqual([
@@ -247,11 +319,15 @@ describe("OAuth discovery and MCP routes", () => {
   test("/mcp and /.well-known/* are handled by the proxy", () => {
     const { proxy } = proxyWith();
     expect(proxy.matches(new URL("http://web/mcp"))).toBe(true);
-    expect(proxy.matches(new URL("http://web/.well-known/oauth-protected-resource/mcp"))).toBe(
-      true,
-    );
     expect(
-      proxy.matches(new URL("http://web/.well-known/oauth-authorization-server/api/auth")),
+      proxy.matches(
+        new URL("http://web/.well-known/oauth-protected-resource/mcp"),
+      ),
+    ).toBe(true);
+    expect(
+      proxy.matches(
+        new URL("http://web/.well-known/oauth-authorization-server/api/auth"),
+      ),
     ).toBe(true);
     expect(proxy.matches(new URL("http://web/mcpx"))).toBe(false);
     expect(proxy.matches(new URL("http://web/.well-known-other"))).toBe(false);
@@ -295,14 +371,20 @@ describe("request forwarding", () => {
     expect(headersOf(call).get("cookie")).toBe("sob.session_token=abc");
     expect(headersOf(call).get("origin")).toBe("http://web");
     expect(headersOf(call).get("content-type")).toBe("application/json");
-    expect(await new Response(call?.init.body as BodyInit).text()).toBe('{"a":1}');
+    expect(await new Response(call?.init.body as BodyInit).text()).toBe(
+      '{"a":1}',
+    );
   });
 
   test("does not forward hop-by-hop headers or the original host", async () => {
     const { proxy, seen } = proxyWith();
     await proxy.handle(
       new Request("http://web/api/services", {
-        headers: { connection: "keep-alive", "transfer-encoding": "chunked", "keep-alive": "1" },
+        headers: {
+          connection: "keep-alive",
+          "transfer-encoding": "chunked",
+          "keep-alive": "1",
+        },
       }),
       "203.0.113.9",
     );
@@ -352,7 +434,10 @@ describe("forwarded headers and TRUST_PROXY semantics", () => {
 
   test("sets forwarded host and protocol from the public request", async () => {
     const { proxy, seen } = proxyWith();
-    await proxy.handle(new Request("https://salon.example/api/services"), "203.0.113.9");
+    await proxy.handle(
+      new Request("https://salon.example/api/services"),
+      "203.0.113.9",
+    );
     expect(headersOf(seen[0]).get("x-forwarded-host")).toBe("salon.example");
     expect(headersOf(seen[0]).get("x-forwarded-proto")).toBe("https");
   });
@@ -368,19 +453,31 @@ describe("response forwarding", () => {
   test("keeps status, body and every Set-Cookie header", async () => {
     const { proxy } = proxyWith({
       upstream: () => {
-        const headers = new Headers({ "content-type": "application/json", "retry-after": "30" });
+        const headers = new Headers({
+          "content-type": "application/json",
+          "retry-after": "30",
+        });
         headers.append("set-cookie", "a=1; HttpOnly");
         headers.append("set-cookie", "b=2; HttpOnly");
-        return new Response('{"error":{"code":"rate_limited","message":"slow down"}}', {
-          status: 429,
-          headers,
-        });
+        return new Response(
+          '{"error":{"code":"rate_limited","message":"slow down"}}',
+          {
+            status: 429,
+            headers,
+          },
+        );
       },
     });
-    const response = await proxy.handle(new Request("http://web/api/services"), "203.0.113.9");
+    const response = await proxy.handle(
+      new Request("http://web/api/services"),
+      "203.0.113.9",
+    );
     expect(response.status).toBe(429);
     expect(response.headers.get("retry-after")).toBe("30");
-    expect(response.headers.getSetCookie()).toEqual(["a=1; HttpOnly", "b=2; HttpOnly"]);
+    expect(response.headers.getSetCookie()).toEqual([
+      "a=1; HttpOnly",
+      "b=2; HttpOnly",
+    ]);
     expect(await response.json()).toEqual({
       error: { code: "rate_limited", message: "slow down" },
     });
@@ -392,7 +489,10 @@ describe("response forwarding", () => {
         throw new TypeError("connect ECONNREFUSED");
       },
     });
-    const response = await proxy.handle(new Request("http://web/api/services"), "203.0.113.9");
+    const response = await proxy.handle(
+      new Request("http://web/api/services"),
+      "203.0.113.9",
+    );
     expect(response.status).toBe(502);
     expect(await response.json()).toEqual({
       error: { code: "internal_error", message: "The API is unavailable" },
@@ -403,7 +503,10 @@ describe("response forwarding", () => {
 describe("operational endpoints stay internal", () => {
   test("/api/metrics is never forwarded: the scrape endpoint is not a public route", async () => {
     const { proxy, seen } = proxyWith();
-    const response = await proxy.handle(new Request("http://web/api/metrics"), "203.0.113.9");
+    const response = await proxy.handle(
+      new Request("http://web/api/metrics"),
+      "203.0.113.9",
+    );
     expect(response.status).toBe(404);
     expect(seen).toHaveLength(0);
   });
@@ -411,7 +514,9 @@ describe("operational endpoints stay internal", () => {
   test("the request id travels to the API", async () => {
     const { proxy, seen } = proxyWith();
     await proxy.handle(
-      new Request("http://web/api/services", { headers: { "x-request-id": "rid-0123456789" } }),
+      new Request("http://web/api/services", {
+        headers: { "x-request-id": "rid-0123456789" },
+      }),
       "203.0.113.9",
     );
     expect(headersOf(seen[0]).get("x-request-id")).toBe("rid-0123456789");
