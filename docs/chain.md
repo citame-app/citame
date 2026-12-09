@@ -48,6 +48,11 @@ Si la clave del otro centro incluye el permiso «Dejar que la propiedad del otro
 - Solo funciona para cuentas de propietario con el correo verificado y con el mismo correo en los dos centros. Las profesionales y la clientela no pueden usarlo.
 - Quien tenga esa clave puede entrar como propietario en el otro centro, así que dale este permiso solo a centros de los mismos dueños.
 
+## Cambiar de centro
+
+- **Web.** La propiedad tiene «Cambiar de centro» al final del menú lateral, y en el móvil dentro de «Más». Lista los centros vinculados: «Entrar» usa el pase de un solo uso descrito arriba y «Abrir» abre el panel del otro centro en otra pestaña.
+- **Escritorio.** Al pulsar el logotipo del centro, arriba del menú lateral, se abre «Centros». Lista los centros abiertos en ese equipo y, para la propiedad, los vinculados. Cada centro conserva en el equipo su sesión, su copia local y sus cambios pendientes: con una sesión guardada, «Abrir» entra directamente; si no, «Iniciar sesión» lleva al inicio de sesión de ese centro. Los cambios pendientes se sincronizan al volver al centro donde se hicieron. Si la dirección del servidor está fijada por configuración (`SOB_API_URL`), el selector no aparece.
+
 ## Profesionales que trabajan en varios centros
 
 Si la clave del otro centro incluye «Compartir cuándo están ocupadas aquí las profesionales que también trabajan en otro centro» (`chain:staff`), en la ficha de la profesional, en Calendarios importados, aparece «También trabaja en otro centro». Se elige el centro y el correo de su cuenta allí.
@@ -114,4 +119,4 @@ Cada centro lo calcula con su propio registro, así que los dos ven las mismas c
 - Cada centro tiene sus propias cuentas. El inicio de sesión único solo enlaza cuentas de propietario con el mismo correo.
 - Los envíos de stock no llevan lote ni caducidad, y no hay un albarán de entrada en el centro que recibe: queda el movimiento en su historial.
 - Una profesional que trabaja en los dos centros tiene una agenda en cada uno. Sus citas en el otro centro se copian como bloqueos, con hasta dos minutos de retraso.
-- En la aplicación de escritorio, la propiedad ve la cadena y la liquidación debajo del resumen de Informes, y los cobros con saldo de otro centro en Ventas. Vincular centros, entrar en otro centro, enviar stock, buscar clientes y cobrar con saldo de otro centro se hacen en la web.
+- En la aplicación de escritorio, la propiedad ve la cadena y la liquidación debajo del resumen de Informes, y los cobros con saldo de otro centro en Ventas. Vincular centros, enviar stock, buscar clientes y cobrar con saldo de otro centro se hacen en la web.

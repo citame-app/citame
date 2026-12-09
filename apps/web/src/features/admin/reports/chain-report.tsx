@@ -58,25 +58,36 @@ export function ChainReport({
           label={t("reports.from")}
           type="date"
           value={range.from}
-          onChange={(event) => onRangeChange({ ...range, from: event.target.value })}
+          onChange={(event) =>
+            onRangeChange({ ...range, from: event.target.value })
+          }
         />
         <TextField
           label={t("reports.to")}
           type="date"
           value={range.to}
-          onChange={(event) => onRangeChange({ ...range, to: event.target.value })}
+          onChange={(event) =>
+            onRangeChange({ ...range, to: event.target.value })
+          }
         />
       </div>
       {problem && (
         <p role="alert" className="font-medium text-danger-fg">
-          {t(problem === "order" ? "reports.error.order" : "reports.error.tooLong")}
+          {t(
+            problem === "order"
+              ? "reports.error.order"
+              : "reports.error.tooLong",
+          )}
         </p>
       )}
       {!problem &&
         (overview.isPending ? (
           <Skeleton className="h-48" />
         ) : overview.isError ? (
-          <ErrorState error={overview.error} onRetry={() => void overview.refetch()} />
+          <ErrorState
+            error={overview.error}
+            onRetry={() => void overview.refetch()}
+          />
         ) : (
           data && (
             <>
@@ -90,12 +101,21 @@ export function ChainReport({
                 </p>
                 <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                   {[
-                    [t("chain.completed"), String(data.totals.byStatus.completed)],
+                    [
+                      t("chain.completed"),
+                      String(data.totals.byStatus.completed),
+                    ],
                     [t("chain.revenue"), money(data.totals.revenueCents)],
-                    [t("chain.collected"), money(data.totals.netCollectedCents)],
+                    [
+                      t("chain.collected"),
+                      money(data.totals.netCollectedCents),
+                    ],
                     [t("chain.clients"), String(data.totals.visitingClients)],
                   ].map(([label, value]) => (
-                    <div key={label} className="rounded-xl border border-line bg-surface p-4">
+                    <div
+                      key={label}
+                      className="rounded-xl border border-line bg-surface p-4"
+                    >
                       <dt className="text-sm text-muted">{label}</dt>
                       <dd className="mt-1 font-display text-2xl font-semibold tabular-nums">
                         {value}
@@ -123,7 +143,11 @@ export function ChainReport({
                           "chain.lowStock",
                         ] as const
                       ).map((key) => (
-                        <th key={key} scope="col" className="p-3 text-right font-medium">
+                        <th
+                          key={key}
+                          scope="col"
+                          className="p-3 text-right font-medium"
+                        >
                           {t(key)}
                         </th>
                       ))}
@@ -131,7 +155,11 @@ export function ChainReport({
                   </thead>
                   <tbody className="divide-y divide-line">
                     {data.centres.map((row) => (
-                      <CentreRow key={row.centreId ?? "own"} row={row} money={money} />
+                      <CentreRow
+                        key={row.centreId ?? "own"}
+                        row={row}
+                        money={money}
+                      />
                     ))}
                   </tbody>
                   <tfoot>
@@ -139,7 +167,9 @@ export function ChainReport({
                       <th scope="row" className="p-3 text-left">
                         {t("chain.total")}
                       </th>
-                      <td className="p-3 text-right tabular-nums">{data.totals.appointments}</td>
+                      <td className="p-3 text-right tabular-nums">
+                        {data.totals.appointments}
+                      </td>
                       <td className="p-3 text-right tabular-nums">
                         {data.totals.byStatus.completed}
                       </td>
@@ -149,7 +179,9 @@ export function ChainReport({
                       <td className="p-3 text-right tabular-nums">
                         {money(data.totals.netCollectedCents)}
                       </td>
-                      <td className="p-3 text-right tabular-nums">{data.totals.visitingClients}</td>
+                      <td className="p-3 text-right tabular-nums">
+                        {data.totals.visitingClients}
+                      </td>
                       <td className="p-3 text-right">-</td>
                       <td className="p-3 text-right tabular-nums">
                         {formatRate(data.totals.noShowRate, locale)}
@@ -179,13 +211,16 @@ function Settlement({ range }: { range: Range }) {
     staleTime: 60_000,
   });
   const money = (cents: number) => formatMoney(cents, "EUR", locale);
-  const signed = (cents: number) => (cents > 0 ? `+${money(cents)}` : money(cents));
+  const signed = (cents: number) =>
+    cents > 0 ? `+${money(cents)}` : money(cents);
   return (
     <section aria-labelledby="chain-settlement" className="space-y-3">
       <h3 id="chain-settlement" className="font-semibold">
         {t("chain.settlement.title")}
       </h3>
-      <p className="max-w-prose text-sm text-muted">{t("chain.settlement.lead")}</p>
+      <p className="max-w-prose text-sm text-muted">
+        {t("chain.settlement.lead")}
+      </p>
       {query.isPending ? (
         <Skeleton className="h-24" />
       ) : query.isError ? (
@@ -220,13 +255,17 @@ function Settlement({ range }: { range: Range }) {
                   <td className="p-3 text-right tabular-nums">
                     {money(row.owedToUsCents)}
                     <span className="block text-xs text-muted">
-                      {t("chain.settlement.count", { count: row.owedToUsCount })}
+                      {t("chain.settlement.count", {
+                        count: row.owedToUsCount,
+                      })}
                     </span>
                   </td>
                   <td className="p-3 text-right tabular-nums">
                     {money(row.owedByUsCents)}
                     <span className="block text-xs text-muted">
-                      {t("chain.settlement.count", { count: row.owedByUsCount })}
+                      {t("chain.settlement.count", {
+                        count: row.owedByUsCount,
+                      })}
                     </span>
                   </td>
                   <td className="p-3 text-right font-semibold tabular-nums">
@@ -263,15 +302,25 @@ function Settlement({ range }: { range: Range }) {
   );
 }
 
-function CentreRow({ row, money }: { row: ChainOverviewRow; money: (cents: number) => string }) {
+function CentreRow({
+  row,
+  money,
+}: {
+  row: ChainOverviewRow;
+  money: (cents: number) => string;
+}) {
   const { t, locale } = useI18n();
   const summary = row.summary;
-  const name = row.centreId ? row.name : `${row.name} (${t("chain.thisCentre").toLowerCase()})`;
+  const name = row.centreId
+    ? row.name
+    : `${row.name} (${t("chain.thisCentre").toLowerCase()})`;
   return (
     <tr className="align-top">
       <th scope="row" className="p-3 text-left font-medium">
         <span className="block">{name}</span>
-        {row.url && row.centreId && <OpenCentre id={row.centreId} url={row.url} name={row.name} />}
+        {row.url && row.centreId && (
+          <OpenCentre id={row.centreId} url={row.url} name={row.name} />
+        )}
         {summary && summary.topServices.length > 0 && (
           <span className="block text-xs font-normal text-muted">
             {t("chain.topServices", {
@@ -282,16 +331,30 @@ function CentreRow({ row, money }: { row: ChainOverviewRow; money: (cents: numbe
       </th>
       {summary ? (
         <>
-          <td className="p-3 text-right tabular-nums">{summary.appointments}</td>
-          <td className="p-3 text-right tabular-nums">{summary.byStatus.completed}</td>
-          <td className="p-3 text-right tabular-nums">{money(summary.revenueCents)}</td>
-          <td className="p-3 text-right tabular-nums">{money(summary.netCollectedCents)}</td>
-          <td className="p-3 text-right tabular-nums">{summary.visitingClients}</td>
+          <td className="p-3 text-right tabular-nums">
+            {summary.appointments}
+          </td>
+          <td className="p-3 text-right tabular-nums">
+            {summary.byStatus.completed}
+          </td>
+          <td className="p-3 text-right tabular-nums">
+            {money(summary.revenueCents)}
+          </td>
+          <td className="p-3 text-right tabular-nums">
+            {money(summary.netCollectedCents)}
+          </td>
+          <td className="p-3 text-right tabular-nums">
+            {summary.visitingClients}
+          </td>
           <td className="p-3 text-right tabular-nums">
             {formatRate(summary.occupancyRate, locale)}
           </td>
-          <td className="p-3 text-right tabular-nums">{formatRate(summary.noShowRate, locale)}</td>
-          <td className="p-3 text-right tabular-nums">{summary.lowStockProducts}</td>
+          <td className="p-3 text-right tabular-nums">
+            {formatRate(summary.noShowRate, locale)}
+          </td>
+          <td className="p-3 text-right tabular-nums">
+            {summary.lowStockProducts}
+          </td>
         </>
       ) : (
         <td colSpan={8} className="p-3 text-danger-fg">
@@ -316,7 +379,19 @@ export function enterCentre(pass: ChainSignIn) {
   form.submit();
 }
 
-function OpenCentre({ id, url, name }: { id: string; url: string; name: string }) {
+/** Signs the owner in to another centre when its key allows it; otherwise opens it in a new tab. */
+export function OpenCentre({
+  id,
+  url,
+  name,
+  path = "/admin/reports",
+}: {
+  id: string;
+  url: string;
+  name: string;
+  /** Where "Abrir" lands in the other centre. */
+  path?: string;
+}) {
   const { t } = useI18n();
   const centres = useQuery({
     queryKey: chainCentresKey,
@@ -332,7 +407,7 @@ function OpenCentre({ id, url, name }: { id: string; url: string; name: string }
   if (!canSignIn)
     return (
       <a
-        href={`${url}/admin/reports`}
+        href={`${url}${path}`}
         target="_blank"
         rel="noreferrer"
         aria-label={t("chain.open", { name })}
@@ -396,8 +471,13 @@ function LinkedCentres() {
     },
   });
   const update = useMutation({
-    mutationFn: ({ id, showInBooking }: { id: string; showInBooking: boolean }) =>
-      api().chain.updateCentre(id, { showInBooking }),
+    mutationFn: ({
+      id,
+      showInBooking,
+    }: {
+      id: string;
+      showInBooking: boolean;
+    }) => api().chain.updateCentre(id, { showInBooking }),
     onSuccess: () => client.invalidateQueries({ queryKey: chainCentresKey }),
   });
   const refresh = useMutation({
@@ -425,7 +505,10 @@ function LinkedCentres() {
         )}
       </div>
       {centres.isError ? (
-        <ErrorState error={centres.error} onRetry={() => void centres.refetch()} />
+        <ErrorState
+          error={centres.error}
+          onRetry={() => void centres.refetch()}
+        />
       ) : !centres.data ? (
         <Skeleton className="h-20" />
       ) : count === 0 ? (
@@ -443,12 +526,17 @@ function LinkedCentres() {
                   {centre.url} · <code>{centre.keyPrefix}…</code>
                 </p>
                 {centre.lastError ? (
-                  <p className="text-sm text-danger-fg">{t(`chain.error.${centre.lastError}`)}</p>
+                  <p className="text-sm text-danger-fg">
+                    {t(`chain.error.${centre.lastError}`)}
+                  </p>
                 ) : (
                   centre.lastSeenAt && (
                     <p className="text-sm text-muted">
                       {t("chain.lastSeen", {
-                        date: formatDateWithYear(centre.lastSeenAt.slice(0, 10), locale),
+                        date: formatDateWithYear(
+                          centre.lastSeenAt.slice(0, 10),
+                          locale,
+                        ),
                       })}
                     </p>
                   )
@@ -467,7 +555,10 @@ function LinkedCentres() {
                     checked={centre.showInBooking}
                     disabled={update.isPending}
                     onChange={(event) =>
-                      update.mutate({ id: centre.id, showInBooking: event.target.checked })
+                      update.mutate({
+                        id: centre.id,
+                        showInBooking: event.target.checked,
+                      })
                     }
                   />
                   <span>{t("chain.showInBooking")}</span>
@@ -485,7 +576,10 @@ function LinkedCentres() {
         </ul>
       )}
       {count < CHAIN_MAX_CENTRES ? (
-        <form className="space-y-3 rounded-xl border border-line bg-surface p-5" onSubmit={submit}>
+        <form
+          className="space-y-3 rounded-xl border border-line bg-surface p-5"
+          onSubmit={submit}
+        >
           <h4 className="font-medium">{t("chain.add")}</h4>
           <p className="max-w-prose text-sm text-muted">{t("chain.addHelp")}</p>
           <div className="grid gap-3 md:grid-cols-3">
@@ -528,7 +622,9 @@ function LinkedCentres() {
           </Button>
         </form>
       ) : (
-        <p className="text-sm text-muted">{t("chain.max", { count: CHAIN_MAX_CENTRES })}</p>
+        <p className="text-sm text-muted">
+          {t("chain.max", { count: CHAIN_MAX_CENTRES })}
+        </p>
       )}
       <ConfirmDialog
         open={removing !== null}
