@@ -2,8 +2,7 @@
 //! Everything is read and saved online; the server numbers and issues every invoice.
 use super::*;
 use sob_core::http::fiscal::{
-    FiscalEnvironment, FiscalField, FiscalInvoiceKind, FiscalInvoicePage, FiscalSettings,
-    FiscalSettingsDraft,
+    FiscalEnvironment, FiscalField, FiscalInvoicePage, FiscalSettings, FiscalSettingsDraft,
 };
 
 #[derive(Default)]
@@ -111,15 +110,6 @@ fn field_notice(field: FiscalField) -> Key {
         FiscalField::Address => Key::FiscalAddressInvalid,
         FiscalField::Series => Key::FiscalSeriesInvalid,
         FiscalField::SeriesRepeated => Key::FiscalSeriesRepeated,
-    }
-}
-
-fn kind_label(kind: FiscalInvoiceKind) -> Key {
-    match kind {
-        FiscalInvoiceKind::F1 => Key::FiscalKindFull,
-        FiscalInvoiceKind::F2 => Key::FiscalKindSimplified,
-        FiscalInvoiceKind::F3 => Key::FiscalKindReplacement,
-        FiscalInvoiceKind::R1 | FiscalInvoiceKind::R5 => Key::FiscalKindRectifying,
     }
 }
 
@@ -461,16 +451,15 @@ impl Root {
                         .font_weight(FontWeight::SEMIBOLD)
                         .child(invoice.number.clone()),
                 )
-                .child(self.t(kind_label(invoice.kind)).to_owned())
+                .child(self.t(invoice.kind.label()).to_owned())
                 .child(invoice.issue_date.clone())
                 .child(self.amount_label(invoice.total_cents, "EUR"))
                 .child(recipient)
                 .when_some(invoice.corrects.as_ref(), |row, corrects| {
-                    row.child(
-                        div()
-                            .text_color(theme::muted())
-                            .child(format!("{} {corrects}", self.t(Key::FiscalCorrects))),
-                    )
+                    row.child(div().text_color(theme::muted()).child(i18n::fill(
+                        self.t(Key::FiscalCorrects),
+                        &[("number", corrects)],
+                    )))
                 })
         }))
         .when(last > 1, |body| {

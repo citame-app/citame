@@ -64,7 +64,9 @@ Esto deja preparada la facturación, pero **no es todavía un sistema VeriFactu 
 2. **Declaración responsable** del sistema informático. Hoy el registro declara al propio salón como productor del software; hay que revisarlo con la gestoría antes de producción.
 3. **IVA de bonos, tarjetas regalo y suscripciones.** Se facturan con el tipo de cada línea del cobro. Si una tarjeta regalo o un bono es un bono polivalente, su IVA se devenga al usarlo y no al venderlo; la gestoría debe confirmar el tratamiento.
 4. **Tipo 0 %.** Una línea sin IVA se declara como no sujeta (`N1`). Si se trata de una operación exenta, falta su causa de exención.
-5. **Desktop** muestra los recibos sin sus facturas; se imprimen desde Web.
+## Desktop
+
+Con conexión, Ajustes › Facturas edita los datos fiscales, las series y el entorno con la misma validación del NIF que la API, y muestra el registro de facturas con la comprobación de la cadena. Quien no gestiona la facturación ve los datos sin poder cambiarlos. Un recibo cobrado muestra sus facturas, las imprime con el QR de la AEAT dibujado en local y emite la factura completa con los datos del cliente. Sin conexión no se consulta ni se emite nada.
 
 ## API
 

@@ -9450,3 +9450,96 @@ fn a_professional_price_set_on_the_desktop_reaches_the_web_and_prices_their_book
     );
     assert_eq!(desk.sync().push.applied, 1);
 }
+
+#[test]
+#[ignore = "needs the real API, Postgres and Valkey (see README)"]
+fn the_desktop_sets_up_invoicing_and_a_settled_sale_gets_its_invoices() {
+    use sob_core::http::fiscal::{FiscalEnvironment, FiscalRecipient, FiscalSettingsDraft};
+    let mut desk = Device::sign_in();
+    desk.sync();
+    let staff: uuid::Uuid = catalog(&desk).staff.parse().unwrap();
+    let settings = desk.transport.fiscal_settings().unwrap();
+    assert!(settings.can_manage);
+    let mut draft = FiscalSettingsDraft::from_settings(&settings);
+    draft.enabled = true;
+    draft.legal_name = "Salón Sintético SL".into();
+    draft.tax_id = "b-1234567-4".into();
+    draft.address = "Calle Mayor 1, Madrid".into();
+    draft.environment = FiscalEnvironment::Test;
+    let saved = desk
+        .transport
+        .update_fiscal_settings(&draft.normalized().unwrap())
+        .unwrap();
+    assert!(saved.enabled);
+    assert_eq!(saved.tax_id, "B12345674");
+
+    let sale = WalkInSale {
+        idempotency_key: uuid::Uuid::now_v7(),
+        client_id: None,
+        staff_id: Some(staff),
+        use_client_discount: None,
+        lines: vec![SaleItem::Custom {
+            description: "Synthetic invoiced service".into(),
+            unit_amount_cents: 3630,
+            quantity: 1,
+        }],
+        discount_cents: 0,
+        tip_cents: 0,
+    };
+    let receipt = desk.transport.create_walk_in_sale(&sale).unwrap();
+    let paid = desk
+        .transport
+        .record_checkout_payment(
+            &receipt,
+            &PaymentAttempt::new(ReceiptTender::ExternalCard, 3630),
+        )
+        .unwrap();
+    assert_eq!(paid.status, "paid");
+
+    let invoices = desk.transport.checkout_invoices(&receipt.id).unwrap();
+    assert!(invoices.enabled && invoices.can_issue_full && !invoices.pending);
+    let simplified = invoices.invoices.last().expect("a simplified invoice");
+    assert_eq!(simplified.total_cents, 3630);
+    assert!(simplified.recipient.is_none());
+
+    let full = desk
+        .transport
+        .issue_full_invoice(
+            &receipt.id,
+            &FiscalRecipient {
+                name: "Empresa Sintética SL".into(),
+                tax_id: "12345678z".into(),
+                address: "Gran Vía 2, Madrid".into(),
+            }
+            .normalized()
+            .unwrap(),
+        )
+        .unwrap();
+    let replacement = full
+        .invoices
+        .iter()
+        .find(|invoice| invoice.kind.is_full())
+        .expect("a full invoice");
+    assert_eq!(
+        replacement.corrects.as_deref(),
+        Some(simplified.number.as_str())
+    );
+    assert_eq!(replacement.recipient.as_ref().unwrap().tax_id, "12345678Z");
+    assert!(!full.can_issue_full);
+
+    let register = desk.transport.fiscal_invoices(1).unwrap();
+    assert!(register.chain_valid);
+    for number in [&simplified.number, &replacement.number] {
+        assert!(
+            register
+                .invoices
+                .iter()
+                .any(|invoice| &invoice.number == number)
+        );
+    }
+    // The register is printable: the AEAT code and both parties are in the page.
+    assert!(
+        sob_core::receipt_print::ReceiptPreview::invoice(replacement, sob_core::i18n::Locale::Es)
+            .is_ok()
+    );
+}

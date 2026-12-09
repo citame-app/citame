@@ -191,6 +191,24 @@ pub enum FiscalInvoiceKind {
     R5,
 }
 
+impl FiscalInvoiceKind {
+    pub fn label(self) -> crate::i18n::Key {
+        use crate::i18n::Key;
+        match self {
+            Self::F1 => Key::FiscalKindF1,
+            Self::F2 => Key::FiscalKindF2,
+            Self::F3 => Key::FiscalKindF3,
+            Self::R1 => Key::FiscalKindR1,
+            Self::R5 => Key::FiscalKindR5,
+        }
+    }
+
+    /// Only full invoices name the customer.
+    pub fn is_full(self) -> bool {
+        matches!(self, Self::F1 | Self::F3)
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FiscalParty {

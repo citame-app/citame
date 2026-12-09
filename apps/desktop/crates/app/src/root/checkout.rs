@@ -17,6 +17,7 @@ pub(super) fn use_decimal_comma(locale: Locale) {
 }
 
 mod cloud;
+mod invoices;
 mod passes;
 mod print;
 mod reconciliation;
@@ -71,6 +72,7 @@ impl CheckoutReview {
             amount,
             print_opening: None,
             cloud_opening: None,
+            invoices: invoices::InvoiceDesk::default(),
             gift_code,
             _gift_code_changed: gift_code_changed,
             _amount_changed: amount_changed,
@@ -103,6 +105,7 @@ pub(super) struct ReceiptForm {
     amount: Entity<TextField>,
     print_opening: Option<Arc<()>>,
     cloud_opening: Option<Arc<()>>,
+    invoices: invoices::InvoiceDesk,
     gift_code: Entity<TextField>,
     _gift_code_changed: Subscription,
     _amount_changed: Subscription,
@@ -746,6 +749,7 @@ impl Root {
                     .when(form.can_print(), |view| {
                         view.child(self.render_print_receipt(form, cx))
                     })
+                    .child(self.render_receipt_invoices(form, cx))
                     .when(
                         self.status.connectivity == Connectivity::Online
                             && form.can_open_in_cloud(),
@@ -1161,6 +1165,7 @@ mod tests {
                     amount,
                     print_opening: None,
                     cloud_opening: None,
+                    invoices: invoices::InvoiceDesk::default(),
                     gift_code,
                     _gift_code_changed: gift_code_changed,
                     _amount_changed: amount_changed,
@@ -1216,6 +1221,7 @@ mod tests {
                     amount,
                     print_opening: None,
                     cloud_opening: None,
+                    invoices: invoices::InvoiceDesk::default(),
                     gift_code,
                     _gift_code_changed: gift_code_changed,
                     _amount_changed: amount_changed,

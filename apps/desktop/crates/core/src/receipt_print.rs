@@ -6,6 +6,7 @@ use std::time::{Duration, Instant};
 use chrono_tz::Tz;
 
 use crate::billing::AppointmentCheckout;
+use crate::http::fiscal::FiscalInvoice;
 use crate::http::gift_cards::{GiftReveal, GiftStatus};
 use crate::i18n::{Key, Locale, amount_label, fill, receipt_status_label, t};
 use crate::pkce::new_verifier;
@@ -53,6 +54,11 @@ impl ReceiptPreview {
             ));
         }
         Self::build(|nonce| gift_document(gift, salon, timezone, locale, nonce))
+    }
+
+    /// A printable fiscal invoice with its AEAT verification code.
+    pub fn invoice(invoice: &FiscalInvoice, locale: Locale) -> io::Result<Self> {
+        Self::build(|nonce| invoice_document(invoice, locale, nonce))
     }
 
     fn build(render: impl FnOnce(&str) -> String) -> io::Result<Self> {
@@ -410,10 +416,184 @@ button{{font:inherit;padding:.65rem 1rem;background:#823054;color:white;border:0
     )
 }
 
+/// A tax rate in basis points, as "21 %" or "21%".
+fn percent_label(locale: Locale, basis_points: i64) -> String {
+    let whole = basis_points / 100;
+    let fraction = (basis_points % 100).unsigned_abs();
+    let separator = if locale == Locale::Es { "," } else { "." };
+    let mut number = whole.to_string();
+    if fraction != 0 {
+        let digits = format!("{fraction:02}");
+        number = format!("{number}{separator}{}", digits.trim_end_matches('0'));
+    }
+    if locale == Locale::Es {
+        format!("{number} %")
+    } else {
+        format!("{number}%")
+    }
+}
+
+/// The AEAT verification code as inline SVG (level M, as the AEAT asks).
+fn qr_svg(url: &str) -> String {
+    let Ok(code) = qrcode::QrCode::with_error_correction_level(url.as_bytes(), qrcode::EcLevel::M)
+    else {
+        return String::new();
+    };
+    let width = code.width();
+    let size = width + 8;
+    let mut path = String::new();
+    for (index, color) in code.to_colors().iter().enumerate() {
+        if *color == qrcode::Color::Dark {
+            let _ = write!(path, "M{} {}h1v1h-1z", index % width + 4, index / width + 4);
+        }
+    }
+    format!(
+        r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {size} {size}" role="img" shape-rendering="crispEdges"><rect width="{size}" height="{size}" fill="#fff"/><path fill="#000" d="{path}"/></svg>"##
+    )
+}
+
+fn invoice_document(invoice: &FiscalInvoice, locale: Locale, nonce: &str) -> String {
+    let label = |key| t(locale, key);
+    let es = locale == Locale::Es;
+    let lang = if es { "es-ES" } else { "en" };
+    let money = |cents| escaped(&amount_label(locale, cents, "EUR"));
+    let date = chrono::NaiveDate::parse_from_str(&invoice.issue_date, "%Y-%m-%d").map_or_else(
+        |_| invoice.issue_date.clone(),
+        |date| {
+            date.format(if es { "%d/%m/%Y" } else { "%Y-%m-%d" })
+                .to_string()
+        },
+    );
+    let title = format!("{} {}", label(invoice.kind.label()), invoice.number);
+    let party = |party: &crate::http::fiscal::FiscalParty| {
+        format!(
+            "<p>{}</p><p>NIF {}</p><p>{}</p>",
+            escaped(&party.name),
+            escaped(&party.tax_id),
+            escaped(&party.address)
+        )
+    };
+    let mut body = String::new();
+    if let Some(corrects) = &invoice.corrects {
+        let _ = write!(
+            body,
+            "<p>{}</p>",
+            escaped(&fill(label(Key::FiscalCorrects), &[("number", corrects)]))
+        );
+    }
+    if let Some(recipient) = &invoice.recipient {
+        let _ = write!(
+            body,
+            "<h3>{}</h3>{}",
+            label(Key::FiscalRecipient),
+            party(recipient)
+        );
+    }
+    body.push_str("<table>");
+    for line in &invoice.lines {
+        let _ = write!(
+            body,
+            "<tr><td>{} × {}</td><td>{}</td><td>{}</td></tr>",
+            escaped(&line.description),
+            line.quantity,
+            escaped(&percent_label(locale, line.tax_basis_points)),
+            money(line.amount_cents)
+        );
+    }
+    body.push_str("</table>");
+    for part in &invoice.breakdown {
+        let rate = fill(
+            label(Key::FiscalTaxRate),
+            &[("rate", &percent_label(locale, part.tax_basis_points))],
+        );
+        let _ = write!(
+            body,
+            r#"<p class="sum">{} {} · {} {}</p>"#,
+            label(Key::FiscalBase),
+            money(part.base_cents),
+            escaped(&rate),
+            money(part.tax_cents)
+        );
+    }
+    format!(
+        r#"<!doctype html><html lang="{lang}">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title><style nonce="{nonce}">
+body{{margin:0;color:#171717;background:white;font:13px/1.5 system-ui,sans-serif}}
+main{{margin:auto;max-width:720px;padding:24px;overflow-wrap:anywhere}}
+header{{display:flex;justify-content:space-between;gap:24px;align-items:flex-start}}
+h1{{font-size:18px;margin:0}} h2{{font-size:16px}} h3{{font-size:14px;margin-bottom:0}} p{{margin:0}}
+figure{{margin:0;text-align:center;width:36mm}} figure svg{{width:36mm;height:36mm}} figcaption{{font-size:10px}}
+table{{width:100%;border-collapse:collapse;margin-top:16px}} tr{{border-bottom:1px solid #ddd}} td+td{{text-align:right}}
+.sum{{margin-top:8px;text-align:right}} .total{{font-size:16px;font-weight:700;text-align:right}} .hash{{font-size:9px;word-break:break-all;color:#555}}
+button{{font:inherit;padding:.65rem 1rem;background:#823054;color:white;border:0;border-radius:.35rem;margin-bottom:1.25rem}}
+@media print{{button{{display:none}} main{{max-width:none;padding:0}}}}
+</style>
+<main><button type="button" id="print">{print}</button>
+<header><div><h1>{issuer_name}</h1><p>NIF {issuer_tax_id}</p><p>{issuer_address}</p></div>
+<figure><p><strong>VERI*FACTU</strong></p>{qr}<figcaption>{verifiable}</figcaption></figure></header>
+<h2>{title}</h2><p>{date_label}: {date}</p>{body}
+<p class="total">{total_label} {total}</p><p class="hash">{hash_label}: {hash}</p></main>
+<script nonce="{nonce}">document.getElementById("print").addEventListener("click", () => window.print());</script></html>"#,
+        title = escaped(&title),
+        print = label(Key::FiscalPrint),
+        issuer_name = escaped(&invoice.issuer.name),
+        issuer_tax_id = escaped(&invoice.issuer.tax_id),
+        issuer_address = escaped(&invoice.issuer.address),
+        qr = qr_svg(&invoice.qr_url),
+        verifiable = label(Key::FiscalVerifiable),
+        date_label = label(Key::FiscalDate),
+        total_label = label(Key::FiscalTotal),
+        total = money(invoice.total_cents),
+        hash_label = label(Key::FiscalHash),
+        hash = escaped(&invoice.hash),
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::{billing::AppointmentCheckout, i18n::Locale};
+
+    #[test]
+    fn a_full_invoice_prints_its_parties_lines_taxes_and_the_aeat_code() {
+        let invoice: crate::http::fiscal::FiscalInvoice = serde_json::from_value(serde_json::json!({
+            "id": "0190c9c4-0000-7000-8000-000000000001", "kind": "F3", "number": "F2026-000007",
+            "checkoutId": "0190c9c4-0000-7000-8000-000000000002", "refundId": null,
+            "corrects": "T2026-000051", "replacedBy": null,
+            "issuedAt": "2026-12-09T10:00:00.000Z", "issueDate": "2026-12-09",
+            "issuer": {"name": "Salón <Uno>", "taxId": "B12345674", "address": "Calle Mayor 1"},
+            "recipient": {"name": "Empresa & Co", "taxId": "12345678Z", "address": "Gran Vía 2"},
+            "lines": [{"description": "Corte", "quantity": 2, "amountCents": 3630, "taxBasisPoints": 2100}],
+            "breakdown": [{"taxBasisPoints": 2100, "baseCents": 3000, "taxCents": 630}],
+            "totalCents": 3630, "taxCents": 630, "hash": "ABCDEF0123",
+            "qrUrl": "https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR?nif=B12345674&numserie=F2026-000007"
+        }))
+        .unwrap();
+        let page = invoice_document(&invoice, Locale::Es, "nonce");
+        for expected in [
+            "Factura en sustitución de simplificada F2026-000007",
+            "Salón &lt;Uno&gt;",
+            "NIF B12345674",
+            "Empresa &amp; Co",
+            "NIF 12345678Z",
+            "Rectifica T2026-000051",
+            "Corte × 2",
+            "21 %",
+            "Base imponible 30,00 €",
+            "IVA 21 % 6,30 €",
+            "Total 36,30 €",
+            "VERI*FACTU",
+            "Huella del registro: ABCDEF0123",
+            "09/12/2026",
+        ] {
+            assert!(page.contains(expected), "missing {expected}");
+        }
+        // The AEAT code is drawn inline: the page's policy blocks every image source.
+        assert!(page.contains("<svg") && !page.contains("<img"));
+        let preview = ReceiptPreview::invoice(&invoice, Locale::Es).unwrap();
+        assert!(preview.url().starts_with("http://127.0.0.1:"));
+    }
 
     #[test]
     fn printable_receipt_keeps_amounts_and_escapes_salon_and_service_names() {
