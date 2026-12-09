@@ -214,8 +214,10 @@ See [docs/operations.md](docs/operations.md).
 ## Common commands
 
 ```sh
-bun run typecheck   # tsc across workspaces (via Turborepo)
-bun run lint        # Biome
+bun check           # typecheck + lint (format included) across workspaces, via Turborepo
+bun run typecheck   # tsc across workspaces
+bun run lint        # Biome: lint, format and import order, without writing
+bun fmt             # Biome: apply formatting and safe fixes (never touches docs/)
 bun run test        # bun test; integration tests need the compose postgres and valkey
 bun run db:generate # drizzle-kit: generate a migration from schema changes
 bun run bootstrap:owner   # idempotent first owner from OWNER_EMAIL / OWNER_PASSWORD
