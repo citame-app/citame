@@ -183,18 +183,26 @@ impl Root {
                         None => cell.child(mark),
                     }),
             )
-            .child(self.rail_item(
-                "rail-agenda",
-                Icon::Agenda,
-                self.t(Key::Agenda),
-                Some(Section::Agenda),
-                None,
-                cx.listener(|this, _, _, cx| {
-                    if matches!(this.overlay, Overlay::None) {
-                        this.today(cx);
-                    }
-                }),
-            ))
+            .child(
+                self.rail_item(
+                    "rail-agenda",
+                    Icon::Agenda,
+                    self.t(Key::Agenda),
+                    Some(Section::Agenda),
+                    None,
+                    // From the calendar it jumps to today; from any other section it goes back to
+                    // the calendar, like every rail entry opens its section from anywhere.
+                    cx.listener(|this, _, _, cx| {
+                        if matches!(this.overlay, Overlay::None) {
+                            this.today(cx);
+                        } else {
+                            this.overlay = Overlay::None;
+                            cx.notify();
+                        }
+                    }),
+                )
+                .debug_selector(|| "rail-agenda".to_owned()),
+            )
             .when(self.directory_enabled(), |d| {
                 d.child(self.rail_item(
                     "directory",

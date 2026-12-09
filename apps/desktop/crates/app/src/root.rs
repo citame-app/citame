@@ -8028,4 +8028,26 @@ mod tests {
             assert!(matches!(root.overlay, Overlay::Waitlist(_)));
         });
     }
+
+    #[gpui::test]
+    async fn the_agenda_returns_to_the_calendar_from_another_section(cx: &mut TestAppContext) {
+        let (_dir, config) = desk();
+        let (root, cx) = cx.add_window_view(|window, cx| Root::new(config, window, cx));
+        cx.simulate_resize(gpui::size(px(1100.), px(740.)));
+        root.update(cx, |root, cx| {
+            root.svc.stop_sync();
+            root.status.connectivity = Connectivity::Offline;
+            root.open_reports(cx);
+        });
+        cx.run_until_parked();
+        let bounds = cx.debug_bounds("rail-agenda").expect("agenda in the rail");
+        cx.simulate_click(bounds.center(), gpui::Modifiers::none());
+        cx.run_until_parked();
+        root.update(cx, |root, _| {
+            assert!(
+                matches!(root.overlay, Overlay::None),
+                "the calendar is showing"
+            );
+        });
+    }
 }
