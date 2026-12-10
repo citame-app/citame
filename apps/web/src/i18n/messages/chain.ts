@@ -18,10 +18,8 @@ export const chainEn = {
   "chain.open": "Open {name}",
   "chain.openShort": "Open",
   "chain.error.unreachable": "Did not answer. Check that the centre is online.",
-  "chain.error.rejected":
-    "Refused the key. Create a new one in that centre and link it again.",
-  "chain.error.invalid":
-    "Answered with figures this version cannot read. Update both centres.",
+  "chain.error.rejected": "Refused the key. Create a new one in that centre and link it again.",
+  "chain.error.invalid": "Answered with figures this version cannot read. Update both centres.",
   "chain.error.not_shared":
     "Its key does not include this. Give the key that permission in that centre.",
   "chain.refresh": "Check now",
@@ -40,8 +38,7 @@ export const chainEn = {
   "chain.shipments.status.cancelled": "Cancelled, units returned",
   "chain.shipments.cancel": "Cancel the shipment to {name}",
   "chain.shipments.cancelShort": "Cancel and return units",
-  "chain.shipments.cancelled":
-    "Shipment cancelled; the units are back in stock",
+  "chain.shipments.cancelled": "Shipment cancelled; the units are back in stock",
   "chain.shipments.new": "Send stock",
   "chain.shipments.centre": "To centre",
   "chain.shipments.quantity": "{name} ({unit})",
@@ -50,27 +47,22 @@ export const chainEn = {
   "chain.shipments.note": "Note (optional)",
   "chain.shipments.send": "Send",
   "chain.shipments.delivered": "Stock sent and received by the other centre",
-  "chain.shipments.queued":
-    "Stock sent; it will arrive when the other centre answers",
+  "chain.shipments.queued": "Stock sent; it will arrive when the other centre answers",
   "chain.shipments.error.unknown":
     "The other centre does not have these products: {list}. Create them there with the same SKU or barcode, or cancel the shipment.",
-  "chain.shipments.error.retrying":
-    "The other centre did not answer. Retrying every minute.",
-  "chain.shipments.error.unreachable":
-    "The other centre did not answer for an hour.",
+  "chain.shipments.error.retrying": "The other centre did not answer. Retrying every minute.",
+  "chain.shipments.error.unreachable": "The other centre did not answer for an hour.",
   "chain.shipments.error.refused":
     "The other centre refused the key. It needs the stock permission.",
   "chain.shipments.error.left_chain": "That centre is no longer in the chain.",
-  "chain.shipments.error.invalid":
-    "The other centre could not take the shipment.",
+  "chain.shipments.error.invalid": "The other centre could not take the shipment.",
   "chain.enter": "Sign in to {name}",
   "chain.enterShort": "Sign in",
   "chain.switch": "Switch centre",
   "chain.switchTitle": "Your other centres",
   "chain.switchHelp":
     '"Sign in" opens that centre with this account when its key allows it; "Open" opens it in a new tab.',
-  "chain.enterFailed":
-    "Could not sign you in. That centre needs an owner account with your email.",
+  "chain.enterFailed": "Could not sign you in. That centre needs an owner account with your email.",
   "chain.shares": "Lets you: {list}",
   "chain.sharesNothing": "Its key gives no chain permission.",
   "chain.showInBooking": "Offer it on the booking page",
@@ -104,8 +96,7 @@ export const chainEn = {
   "chain.clients.lead":
     "Look up this client in the other centres by phone or email: visits, upcoming appointments, passes and points. Care notes and photos stay in each centre.",
   "chain.clients.search": "Look up in the chain",
-  "chain.clients.noContact":
-    "Add a phone or an email to look this client up in the other centres.",
+  "chain.clients.noContact": "Add a phone or an email to look this client up in the other centres.",
   "chain.clients.none": "Not a client at {name}.",
   "chain.clients.error": "{name} did not answer. Try again later.",
   "chain.clients.visits_one": "{count} visit",
@@ -141,10 +132,8 @@ export const chainEn = {
   "chain.pay.usePass_other": "Use 1 visit of {name} ({count} left)",
   "chain.pay.usePoints": "Use {count} points ({amount})",
   "chain.pay.done": "{amount} paid with a balance of another centre",
-  "chain.pay.error.refused":
-    "{name} does not let this centre spend its balances.",
-  "chain.pay.error.not_found":
-    "{name} does not recognise that code or balance.",
+  "chain.pay.error.refused": "{name} does not let this centre spend its balances.",
+  "chain.pay.error.not_found": "{name} does not recognise that code or balance.",
   "chain.pay.error.declined":
     "{name} declined it: there is no value left or it cannot be used here.",
   "chain.pay.error.unreachable":
@@ -187,14 +176,12 @@ export const chainEsES: Record<keyof typeof chainEn, string> = {
   "chain.totalHint": "Han respondido {count} de {total} centros",
   "chain.open": "Abrir {name}",
   "chain.openShort": "Abrir",
-  "chain.error.unreachable":
-    "No responde. Comprueba que el centro esté en línea.",
+  "chain.error.unreachable": "No responde. Comprueba que el centro esté en línea.",
   "chain.error.rejected":
     "Ha rechazado la clave. Crea una nueva en ese centro y vuelve a vincularlo.",
   "chain.error.invalid":
     "Ha respondido con cifras que esta versión no puede leer. Actualiza los dos centros.",
-  "chain.error.not_shared":
-    "Su clave no incluye esto. Dale ese permiso a la clave en ese centro.",
+  "chain.error.not_shared": "Su clave no incluye esto. Dale ese permiso a la clave en ese centro.",
   "chain.refresh": "Comprobar ahora",
   "chain.shipments.tab": "Envíos",
   "chain.shipments.title": "Stock enviado a otros centros",
@@ -220,19 +207,15 @@ export const chainEsES: Record<keyof typeof chainEn, string> = {
   "chain.shipments.note": "Nota (opcional)",
   "chain.shipments.send": "Enviar",
   "chain.shipments.delivered": "Stock enviado y recibido en el otro centro",
-  "chain.shipments.queued":
-    "Stock enviado: llegará cuando el otro centro responda",
+  "chain.shipments.queued": "Stock enviado: llegará cuando el otro centro responda",
   "chain.shipments.error.unknown":
     "El otro centro no tiene estos productos: {list}. Créalos allí con el mismo SKU o código de barras, o cancela el envío.",
-  "chain.shipments.error.retrying":
-    "El otro centro no ha respondido. Se reintenta cada minuto.",
-  "chain.shipments.error.unreachable":
-    "El otro centro no ha respondido durante una hora.",
+  "chain.shipments.error.retrying": "El otro centro no ha respondido. Se reintenta cada minuto.",
+  "chain.shipments.error.unreachable": "El otro centro no ha respondido durante una hora.",
   "chain.shipments.error.refused":
     "El otro centro ha rechazado la clave. Necesita el permiso de stock.",
   "chain.shipments.error.left_chain": "Ese centro ya no está en la cadena.",
-  "chain.shipments.error.invalid":
-    "El otro centro no ha podido recibir el envío.",
+  "chain.shipments.error.invalid": "El otro centro no ha podido recibir el envío.",
   "chain.enter": "Entrar en {name}",
   "chain.enterShort": "Entrar",
   "chain.switch": "Cambiar de centro",
@@ -296,8 +279,7 @@ export const chainEsES: Record<keyof typeof chainEn, string> = {
   "chain.clients.find": "Buscar",
   "chain.clients.needOne": "Escribe un teléfono o un email.",
   "chain.clients.import": "Copiar a este centro",
-  "chain.clients.importNamed":
-    "Copiar la ficha de {name} de {centre} a este centro",
+  "chain.clients.importNamed": "Copiar la ficha de {name} de {centre} a este centro",
   "chain.clients.imported": "Ficha copiada a este centro",
   "chain.clients.lookOther": "Buscar en los otros centros",
   "chain.pay.title": "Saldo de otro centro",
@@ -312,11 +294,9 @@ export const chainEsES: Record<keyof typeof chainEn, string> = {
   "chain.pay.usePass_other": "Usar 1 sesión de {name} (quedan {count})",
   "chain.pay.usePoints": "Usar {count} puntos ({amount})",
   "chain.pay.done": "{amount} cobrados con saldo de otro centro",
-  "chain.pay.error.refused":
-    "{name} no permite que este centro canjee sus saldos.",
+  "chain.pay.error.refused": "{name} no permite que este centro canjee sus saldos.",
   "chain.pay.error.not_found": "{name} no reconoce ese código o saldo.",
-  "chain.pay.error.declined":
-    "{name} lo ha rechazado: no queda saldo o no se puede usar aquí.",
+  "chain.pay.error.declined": "{name} lo ha rechazado: no queda saldo o no se puede usar aquí.",
   "chain.pay.error.unreachable":
     "{name} no ha respondido. No se ha cobrado nada; si llegó a descontar el saldo, se le devolverá.",
   "chain.pay.error.not_recorded":
@@ -330,8 +310,7 @@ export const chainEsES: Record<keyof typeof chainEn, string> = {
   "chain.settlement.net": "Saldo",
   "chain.settlement.count_one": "{count} cobro",
   "chain.settlement.count_other": "{count} cobros",
-  "chain.settlement.none":
-    "No hay saldos canjeados entre centros en estas fechas.",
+  "chain.settlement.none": "No hay saldos canjeados entre centros en estas fechas.",
   "chain.settlement.reversing_one":
     "{count} devolución espera a que el otro centro recupere el saldo.",
   "chain.settlement.reversing_other":

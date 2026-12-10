@@ -1,8 +1,4 @@
-import {
-  permissionsFor,
-  type StaffAccessPreset,
-  type UserRole,
-} from "@sob/contracts";
+import { permissionsFor, type StaffAccessPreset, type UserRole } from "@sob/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type ComponentType, type ReactNode, useEffect, useState } from "react";
@@ -28,10 +24,7 @@ import { CalendarLiveProvider } from "./calendar/live-provider";
 import { CentreSwitcher } from "./centre-switcher";
 import { type AdminSection, adminNavFor } from "./nav";
 
-const ICONS: Record<
-  AdminSection,
-  ComponentType<{ width?: number; height?: number }>
-> = {
+const ICONS: Record<AdminSection, ComponentType<{ width?: number; height?: number }>> = {
   calendar: CalendarIcon,
   waitlist: ClockIcon,
   commerce: CreditCardIcon,
@@ -48,11 +41,7 @@ const ICONS: Record<
 /** Phones fit this many sections in the bottom bar before the rest move behind "More". */
 const BOTTOM_BAR_MAX = 5;
 /** What the front desk reaches for most; the rest of the owner sections live under "More". */
-const BOTTOM_BAR_PRIORITY: readonly AdminSection[] = [
-  "calendar",
-  "commerce",
-  "clients",
-];
+const BOTTOM_BAR_PRIORITY: readonly AdminSection[] = ["calendar", "commerce", "clients"];
 
 function useNavLabel() {
   const { t } = useI18n();
@@ -84,12 +73,8 @@ export function AdminShell({
   const label = useNavLabel();
   const items = adminNavFor(role, accessPreset);
   const fits = items.length <= BOTTOM_BAR_MAX;
-  const inline = fits
-    ? items
-    : items.filter((i) => BOTTOM_BAR_PRIORITY.includes(i.section));
-  const overflow = fits
-    ? []
-    : items.filter((i) => !BOTTOM_BAR_PRIORITY.includes(i.section));
+  const inline = fits ? items : items.filter((i) => BOTTOM_BAR_PRIORITY.includes(i.section));
+  const overflow = fits ? [] : items.filter((i) => !BOTTOM_BAR_PRIORITY.includes(i.section));
   const [moreOpen, setMoreOpen] = useState(false);
 
   // The fixed bottom bar (56px, min-h-14) must not be covered by toasts: tell the toast viewport.
@@ -141,9 +126,7 @@ export function AdminShell({
                   <span className="admin-nav-label">
                     {label(
                       item.section,
-                      permissionsFor(role, accessPreset).editSchedules
-                        ? "owner"
-                        : role,
+                      permissionsFor(role, accessPreset).editSchedules ? "owner" : role,
                     )}
                   </span>
                 </Link>
@@ -178,9 +161,7 @@ export function AdminShell({
                     <span className="max-w-full truncate">
                       {label(
                         item.section,
-                        permissionsFor(role, accessPreset).editSchedules
-                          ? "owner"
-                          : role,
+                        permissionsFor(role, accessPreset).editSchedules ? "owner" : role,
                       )}
                     </span>
                   </Link>
@@ -193,17 +174,13 @@ export function AdminShell({
                   type="button"
                   onClick={() => setMoreOpen(true)}
                   aria-current={
-                    overflow.some((item) => item.section === active)
-                      ? "page"
-                      : undefined
+                    overflow.some((item) => item.section === active) ? "page" : undefined
                   }
                   aria-haspopup="dialog"
                   aria-expanded={moreOpen}
                   className={cn(
                     "flex min-h-14 w-full flex-col items-center justify-center gap-0.5 px-1 text-[0.7rem] font-medium",
-                    overflow.some((o) => o.section === active)
-                      ? "text-accent-text"
-                      : "text-muted",
+                    overflow.some((o) => o.section === active) ? "text-accent-text" : "text-muted",
                   )}
                 >
                   <MenuIcon width={22} height={22} />
@@ -214,11 +191,7 @@ export function AdminShell({
           </ul>
         </nav>
 
-        <Sheet
-          open={moreOpen}
-          onOpenChange={setMoreOpen}
-          title={t("admin.nav.more")}
-        >
+        <Sheet open={moreOpen} onOpenChange={setMoreOpen} title={t("admin.nav.more")}>
           <ul className="space-y-1">
             {overflow.map((item) => {
               const Icon = ICONS[item.section];
@@ -234,9 +207,7 @@ export function AdminShell({
                     <Icon width={22} height={22} />
                     {label(
                       item.section,
-                      permissionsFor(role, accessPreset).editSchedules
-                        ? "owner"
-                        : role,
+                      permissionsFor(role, accessPreset).editSchedules ? "owner" : role,
                     )}
                   </Link>
                 </li>
