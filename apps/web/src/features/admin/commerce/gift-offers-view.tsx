@@ -1,3 +1,4 @@
+import { ApiError } from "@sob/api-client";
 import {
   type GiftEligibleService,
   type GiftOffer,
@@ -15,7 +16,6 @@ import { SelectField, TextAreaField } from "~/components/ui/select-field";
 import { ErrorState, Skeleton, useOnline } from "~/components/ui/states";
 import { GiftOfferCard } from "~/features/booking/gift-storefront";
 import { useI18n } from "~/i18n/react";
-import { ApiError } from "~/lib/api/client";
 import { api } from "~/lib/api/instance";
 import { GiftServicePicker } from "./gift-service-picker";
 import { invalidateCommerce } from "./invalidate";

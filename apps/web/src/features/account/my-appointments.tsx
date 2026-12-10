@@ -1,3 +1,4 @@
+import { ApiError } from "@sob/api-client";
 import type { Appointment } from "@sob/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -8,7 +9,6 @@ import { CalendarIcon } from "~/components/ui/icons";
 import { EmptyState, ErrorState, Skeleton } from "~/components/ui/states";
 import { useToast } from "~/components/ui/toast";
 import { useI18n } from "~/i18n/react";
-import { ApiError } from "~/lib/api/client";
 import { api } from "~/lib/api/instance";
 import { myAppointmentsQuery, staffQuery } from "~/lib/queries";
 import { AppointmentCard } from "./appointment-card";

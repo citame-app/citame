@@ -1,6 +1,6 @@
+import { publicChainKey } from "@sob/api-client";
 import { useQuery } from "@tanstack/react-query";
 import { useI18n } from "~/i18n/react";
-import { publicChainKey } from "~/lib/api/chain-endpoints";
 import { api } from "~/lib/api/instance";
 
 /** When the centre belongs to a chain, the booking page lets the visitor switch centre. */

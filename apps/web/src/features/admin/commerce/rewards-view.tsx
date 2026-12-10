@@ -1,8 +1,8 @@
+import type { CommerceMode } from "@sob/api-client";
 import type { StaffAccessPreset, UserRole } from "@sob/contracts";
 import { useState } from "react";
 import { Button } from "~/components/ui/button";
 import { useI18n } from "~/i18n/react";
-import type { CommerceMode } from "~/lib/api/commerce-endpoints";
 import { GiftCardsView, type GiftNavigation } from "./gift-cards-view";
 import { LoyaltyView } from "./loyalty-view";
 import { PassesView } from "./passes-view";

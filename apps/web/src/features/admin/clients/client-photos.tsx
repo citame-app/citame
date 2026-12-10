@@ -1,3 +1,4 @@
+import { ApiError } from "@sob/api-client";
 import { type ClientPhoto, clientPhotoUpdateSchema, clientPhotoUploadSchema } from "@sob/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
@@ -8,7 +9,6 @@ import { Sheet } from "~/components/ui/sheet";
 import { ErrorState, Skeleton, useOnline } from "~/components/ui/states";
 import { useToast } from "~/components/ui/toast";
 import { useI18n } from "~/i18n/react";
-import { ApiError } from "~/lib/api/client";
 import { api } from "~/lib/api/instance";
 import { describeProblem } from "../problems";
 import { UnsavedGuard } from "../unsaved-guard";

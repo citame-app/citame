@@ -1,6 +1,6 @@
+import { ApiError, NetworkError, ResponseShapeError } from "@sob/api-client";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { ApiError, NetworkError, ResponseShapeError } from "~/lib/api/client";
 /** Retain a reviewed versioned change through an uncertain response; no browser persistence. */
 export function usePolicySubmission<Input, Output>(
   input: Input,

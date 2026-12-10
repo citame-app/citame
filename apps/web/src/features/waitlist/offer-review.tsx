@@ -1,3 +1,5 @@
+import type { CommerceMode } from "@sob/api-client";
+import { ApiError } from "@sob/api-client";
 import {
   type Appointment,
   permissionsFor,
@@ -23,8 +25,6 @@ import { BookingPolicyConsent } from "~/features/booking/protection";
 import { priceLabel, totalPriceLabel } from "~/features/booking/service-price";
 import { BookingForms, useBookingForms } from "~/features/intake/booking-forms";
 import { useI18n } from "~/i18n/react";
-import { ApiError } from "~/lib/api/client";
-import type { CommerceMode } from "~/lib/api/commerce-endpoints";
 import { api } from "~/lib/api/instance";
 import { formatDateLong, formatMoney, formatTime, localDateOf } from "~/lib/format";
 

@@ -43,6 +43,7 @@
         "@fontsource-variable/lora": "5.3.1",
         "@fontsource-variable/nunito-sans": "5.3.1",
         "@fontsource-variable/playfair-display": "5.3.1",
+        "@sob/api-client": "workspace:*",
         "@sob/contracts": "workspace:*",
         "@tanstack/react-query": "5.108.6",
         "@tanstack/react-router": "1.171.0",
@@ -79,6 +80,18 @@
         "jsqr": "1.4.0",
         "tailwindcss": "4.3.5",
         "vite": "8.4.1",
+      },
+    },
+    "packages/api-client": {
+      "name": "@sob/api-client",
+      "version": "0.1.0",
+      "dependencies": {
+        "@sob/contracts": "workspace:*",
+        "zod": "4.6.7",
+      },
+      "devDependencies": {
+        "@sob/config": "workspace:*",
+        "@types/bun": "1.4.5",
       },
     },
     "packages/config": {
@@ -398,6 +411,8 @@
     "@rolldown/pluginutils": ["@rolldown/pluginutils@1.1.1", "", {}, "sha512-glFIJDvLNDtJhT9qrMFWLPbvS+skxgt4L0K8Ei2YtnhPysAJnsI7nyxSJxKj4ADeKX0OLjC4ntRkwpLOoS3rwA=="],
 
     "@sob/api": ["@sob/api@workspace:apps/api"],
+
+    "@sob/api-client": ["@sob/api-client@workspace:packages/api-client"],
 
     "@sob/config": ["@sob/config@workspace:packages/config"],
 

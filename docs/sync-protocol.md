@@ -2,7 +2,7 @@
 
 Audience: implementers of the desktop client (Phase 5). Rationale and trade-offs: [ADR 0007](adr/0007-sync-protocol.md). The machine-readable definition is `packages/contracts/src/sync.ts` (zod); this document is the contract in prose plus examples.
 
-All endpoints live on the API origin and require either a Better Auth session cookie or a first-party desktop OAuth bearer token for the Citame desktop audience and are available to roles `owner` and `staff`. Anonymous calls get `401`, the `client` role gets `403`. All bodies are JSON (UTF-8), all timestamps ISO 8601 with offset, all ids UUIDs. Errors use the usual envelope `{ "error": { "code", "message" } }`.
+All endpoints live on the API origin and require either a Better Auth session cookie or a first-party desktop OAuth bearer token for the Citame desktop audience and are available to roles `owner` and `staff`. Citame app tokens (`ca1.`) are refused with `403`: the app works online. Anonymous calls get `401`, the `client` role gets `403`. All bodies are JSON (UTF-8), all timestamps ISO 8601 with offset, all ids UUIDs. Errors use the usual envelope `{ "error": { "code", "message" } }`.
 
 ## Concepts
 

@@ -1,3 +1,4 @@
+import { serviceUsageKey } from "@sob/api-client";
 import { type ServiceUsage, serviceUsageQuantitySchema } from "@sob/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
@@ -8,7 +9,6 @@ import { ErrorState, Skeleton, useOnline } from "~/components/ui/states";
 import { useToast } from "~/components/ui/toast";
 import { useI18n } from "~/i18n/react";
 import { api } from "~/lib/api/instance";
-import { serviceUsageKey } from "~/lib/api/inventory-endpoints";
 import { UnsavedGuard } from "../unsaved-guard";
 import { useDebounced } from "../use-debounced";
 

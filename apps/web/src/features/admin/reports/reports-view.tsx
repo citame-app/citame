@@ -1,3 +1,4 @@
+import { ApiError } from "@sob/api-client";
 import {
   type ReportBreakdownKind,
   type ReportBreakdownRow,
@@ -18,7 +19,6 @@ import { EmptyState, ErrorState, Skeleton } from "~/components/ui/states";
 import { useToast } from "~/components/ui/toast";
 import { useI18n } from "~/i18n/react";
 import { adminStaffQuery, reportQuery } from "~/lib/admin-queries";
-import { ApiError } from "~/lib/api/client";
 import { api } from "~/lib/api/instance";
 import { formatDateWithYear, formatMoney, localDateOf } from "~/lib/format";
 import { useNow } from "../use-now";

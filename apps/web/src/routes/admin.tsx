@@ -1,3 +1,4 @@
+import { ApiError } from "@sob/api-client";
 import type { MeResponse } from "@sob/contracts";
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Outlet, redirect, useRouter } from "@tanstack/react-router";
@@ -6,7 +7,6 @@ import { adminGuard, sectionOfPath } from "~/features/admin/nav";
 import { adminHead } from "~/features/admin/route-head";
 import { AdminShell } from "~/features/admin/shell";
 import { calendarScope, clearCalendarInbox } from "~/lib/admin-queries";
-import { ApiError } from "~/lib/api/client";
 import { api } from "~/lib/api/instance";
 import { resolveAccess } from "~/lib/auth/access";
 import { useRenderedPathname } from "~/lib/rendered-pathname";

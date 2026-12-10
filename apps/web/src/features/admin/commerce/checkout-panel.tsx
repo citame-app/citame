@@ -1,3 +1,4 @@
+import type { CommerceMode } from "@sob/api-client";
 import {
   type Checkout,
   giftCardCodeSchema,
@@ -14,7 +15,6 @@ import { SelectField } from "~/components/ui/select-field";
 import { ErrorState, Skeleton, useOnline } from "~/components/ui/states";
 import { CheckoutInvoices } from "~/features/fiscal/checkout-invoices";
 import { useI18n } from "~/i18n/react";
-import type { CommerceMode } from "~/lib/api/commerce-endpoints";
 import { api } from "~/lib/api/instance";
 import { dateFormatter, formatMoney } from "~/lib/format";
 import { ChainTender } from "./chain-tender";

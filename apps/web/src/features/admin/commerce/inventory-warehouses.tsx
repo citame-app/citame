@@ -1,3 +1,4 @@
+import { ApiError } from "@sob/api-client";
 import {
   type Product,
   type Warehouse,
@@ -14,7 +15,6 @@ import { SelectField } from "~/components/ui/select-field";
 import { ErrorState, useOnline } from "~/components/ui/states";
 import { useToast } from "~/components/ui/toast";
 import { useI18n } from "~/i18n/react";
-import { ApiError } from "~/lib/api/client";
 import { api } from "~/lib/api/instance";
 import { useInventoryLiveRevision } from "../calendar/live-provider";
 import { UnsavedGuard } from "../unsaved-guard";

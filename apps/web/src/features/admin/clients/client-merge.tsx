@@ -1,3 +1,4 @@
+import { ApiError, NetworkError, ResponseShapeError } from "@sob/api-client";
 import type {
   ClientMergeInput,
   ClientMergePreview,
@@ -11,7 +12,6 @@ import { TextField } from "~/components/ui/field";
 import { Sheet } from "~/components/ui/sheet";
 import { ErrorState, Skeleton, useOnline } from "~/components/ui/states";
 import { useI18n } from "~/i18n/react";
-import { ApiError, NetworkError, ResponseShapeError } from "~/lib/api/client";
 import { api } from "~/lib/api/instance";
 import { useDebounced } from "../use-debounced";
 

@@ -1,3 +1,4 @@
+import { chainCentresKey, chainKey, chainOverviewKey, chainSettlementKey } from "@sob/api-client";
 import {
   CHAIN_MAX_CENTRES,
   type ChainCentre,
@@ -13,12 +14,6 @@ import { TextField } from "~/components/ui/field";
 import { ErrorState, Skeleton, useOnline } from "~/components/ui/states";
 import { useToast } from "~/components/ui/toast";
 import { useI18n } from "~/i18n/react";
-import {
-  chainCentresKey,
-  chainKey,
-  chainOverviewKey,
-  chainSettlementKey,
-} from "~/lib/api/chain-endpoints";
 import { api } from "~/lib/api/instance";
 import { formatDateWithYear, formatMoney } from "~/lib/format";
 import { formatRate } from "./logic";

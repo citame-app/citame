@@ -1,3 +1,4 @@
+import { chainClientSearchKey, chainRedeemCentresKey } from "@sob/api-client";
 import { type ChainClient, type ChainPayment, giftCardCodeSchema } from "@sob/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -8,7 +9,6 @@ import { ErrorState, useOnline } from "~/components/ui/states";
 import { useToast } from "~/components/ui/toast";
 import { useI18n } from "~/i18n/react";
 import { clientDetailQuery } from "~/lib/admin-queries";
-import { chainClientSearchKey, chainRedeemCentresKey } from "~/lib/api/chain-endpoints";
 import { api } from "~/lib/api/instance";
 import { formatMoney } from "~/lib/format";
 import { invalidateCommerce } from "./invalidate";

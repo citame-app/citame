@@ -1,3 +1,4 @@
+import { ApiError } from "@sob/api-client";
 import type { AppointmentContextRow, CalendarAppointment } from "@sob/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -5,7 +6,6 @@ import { Button } from "~/components/ui/button";
 import { TextAreaField } from "~/components/ui/select-field";
 import { useI18n } from "~/i18n/react";
 import { calendarEntryQueryKey } from "~/lib/admin-queries";
-import { ApiError } from "~/lib/api/client";
 import { api } from "~/lib/api/instance";
 import { AppointmentBadges } from "./appointment-badges";
 import {

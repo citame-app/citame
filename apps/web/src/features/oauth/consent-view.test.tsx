@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
+import { ApiError } from "@sob/api-client";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
-import { ApiError } from "~/lib/api/client";
 import { renderApp } from "../../../test/render";
 import { ConsentView } from "./consent-view";
 import { type OAuthRequest, parseOAuthRequest } from "./logic";

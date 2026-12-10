@@ -1,3 +1,4 @@
+import { ApiError } from "@sob/api-client";
 import {
   type UserRole,
   type VisitCheckout as VisitCheckoutData,
@@ -10,7 +11,6 @@ import { z } from "zod";
 import { Button } from "~/components/ui/button";
 import { useOnline } from "~/components/ui/states";
 import { useI18n } from "~/i18n/react";
-import { ApiError } from "~/lib/api/client";
 import { api } from "~/lib/api/instance";
 import { formatMoney, formatTime } from "~/lib/format";
 import { CheckoutPanel } from "./checkout-panel";

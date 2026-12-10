@@ -1,3 +1,4 @@
+import { ApiError, reviewRequestQueryKey } from "@sob/api-client";
 import {
   REVIEW_REQUEST_MAX_PAGE,
   REVIEW_REQUEST_SEARCH_LENGTH,
@@ -12,9 +13,7 @@ import { TextField } from "~/components/ui/field";
 import { EmptyState, ErrorState, Skeleton } from "~/components/ui/states";
 import { useCalendarLive } from "~/features/admin/calendar/live-provider";
 import { useI18n } from "~/i18n/react";
-import { ApiError } from "~/lib/api/client";
 import { api } from "~/lib/api/instance";
-import { reviewRequestQueryKey } from "~/lib/api/review-endpoints";
 import { dateFormatter } from "~/lib/format";
 
 type Visit = z.infer<typeof reviewRequestsSchema>["visits"][number];

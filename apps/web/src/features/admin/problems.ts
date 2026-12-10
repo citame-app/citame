@@ -1,5 +1,5 @@
+import { ApiError, NetworkError } from "@sob/api-client";
 import type { TranslationKey } from "~/i18n";
-import { ApiError, NetworkError } from "~/lib/api/client";
 
 export type Recovery = "pickAnotherTime" | "reload" | "retry" | "resolveAppointments" | "none";
 

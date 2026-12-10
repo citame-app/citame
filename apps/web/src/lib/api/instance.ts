@@ -1,5 +1,4 @@
-import { createApiClient } from "./client";
-import { createEndpoints, type Endpoints } from "./endpoints";
+import { createApiClient, createEndpoints, type Endpoints } from "@sob/api-client";
 import { currentRequestContext } from "./request-context";
 
 const DEFAULT_RETRY_AFTER_SECONDS = 30;

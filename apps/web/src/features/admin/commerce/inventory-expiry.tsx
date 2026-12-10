@@ -1,3 +1,4 @@
+import { stockLotsKey } from "@sob/api-client";
 import type { StockLot } from "@sob/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -7,7 +8,6 @@ import { ErrorState, Skeleton, useOnline } from "~/components/ui/states";
 import { useToast } from "~/components/ui/toast";
 import { useI18n } from "~/i18n/react";
 import { api } from "~/lib/api/instance";
-import { stockLotsKey } from "~/lib/api/inventory-endpoints";
 
 const DAY = 86_400_000;
 const daysUntil = (from: string, to: string) =>

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { initialSyncGeneration, syncGenerationSchema } from "@sob/contracts";
 import { z } from "zod";
+import { type PushConfig, parsePushConfig } from "./modules/push/config";
 import type { AddonConfig } from "./payments/addon";
 import { paymentEncryptionKey } from "./payments/mandate-vault";
 import type { RedsysConfig } from "./payments/redsys";
@@ -207,6 +208,8 @@ export interface NotificationConfig {
   publicUrl: string;
   /** HMAC key for opt-out links, derived from the auth secret. */
   signingSecret: string;
+  /** Push providers of the Citame app (FCM, APNs); absent or empty means push is off. */
+  push?: PushConfig;
 }
 
 export interface MaintenanceConfig {
@@ -282,6 +285,8 @@ const FILE_BACKED = [
   "ADDON_REBATE_PASSWORD",
   "META_WHATSAPP_APP_SECRET",
   "META_WHATSAPP_VERIFY_TOKEN",
+  "FCM_SERVICE_ACCOUNT",
+  "APNS_KEY",
 ] as const;
 
 function readSecretFile(name: string, path: string) {
@@ -496,6 +501,7 @@ export function loadConfig(input: Record<string, string | undefined> = process.e
       defaultLocale: e.NOTIFY_DEFAULT_LOCALE,
       publicUrl: (e.NOTIFY_PUBLIC_URL ?? e.BETTER_AUTH_URL).replace(/\/+$/, ""),
       signingSecret: `sob.notifications.v1:${e.BETTER_AUTH_SECRET}`,
+      push: parsePushConfig(env),
     },
     maintenance: {
       enabled: e.MAINTENANCE_ENABLED,

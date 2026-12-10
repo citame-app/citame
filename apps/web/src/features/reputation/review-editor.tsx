@@ -1,3 +1,4 @@
+import { ApiError, NetworkError } from "@sob/api-client";
 import { type ReviewCreate, type ReviewPrivate, reviewEditSchema } from "@sob/contracts";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
@@ -7,7 +8,6 @@ import { SelectField, TextAreaField } from "~/components/ui/select-field";
 import { ErrorState } from "~/components/ui/states";
 import type { TranslationKey } from "~/i18n";
 import { useI18n } from "~/i18n/react";
-import { ApiError, NetworkError } from "~/lib/api/client";
 import { api } from "~/lib/api/instance";
 
 export function ReviewFailure({

@@ -25,6 +25,9 @@ export const messagePageSchema = z.object({
   unread: z.number().int().min(0),
 });
 export type MessagePage = z.infer<typeof messagePageSchema>;
+/** A page of a client's thread as the team reads it: with the client's display name. */
+export const staffMessagePageSchema = messagePageSchema.extend({ clientName: z.string() });
+export type StaffMessagePage = z.infer<typeof staffMessagePageSchema>;
 export const messagePageQuerySchema = z.object({ before: idSchema.optional() });
 
 export const sendMessageSchema = z

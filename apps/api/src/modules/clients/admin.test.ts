@@ -312,6 +312,35 @@ describe("PATCH /admin/clients/:id", () => {
     expect(row?.metadata).toEqual({ changed: ["name", "notes", "phone"] });
   });
 
+  test("a reviewed updatedAt refuses a save over newer changes", async () => {
+    const path = `/admin/clients/${marta}`;
+    const shown = clientDetailResponseSchema.parse(
+      await (await call(owner, "GET", path)).json(),
+    ).client;
+    await Bun.sleep(5);
+    const saved = await call(owner, "PATCH", path, {
+      notes: "Prefers mornings",
+      expectedUpdatedAt: shown.updatedAt,
+    });
+    expect(saved.status, await saved.clone().text()).toBe(200);
+    const after = adminClientSchema.parse(await saved.json());
+    expect(after.updatedAt).not.toBe(shown.updatedAt);
+
+    const stale = await call(owner, "PATCH", path, {
+      name: "Marta Stale",
+      expectedUpdatedAt: shown.updatedAt,
+    });
+    expect(stale.status).toBe(409);
+    expect(await errorCode(stale)).toBe("version_conflict");
+    const current = clientDetailResponseSchema.parse(
+      await (await call(owner, "GET", path)).json(),
+    ).client;
+    expect(current).toMatchObject({ name: "Marta Gomez", notes: "Prefers mornings" });
+    expect((await call(owner, "PATCH", path, { expectedUpdatedAt: after.updatedAt })).status).toBe(
+      400,
+    );
+  });
+
   test("null clears phone and notes", async () => {
     await call(owner, "PATCH", `/admin/clients/${marta}`, { notes: "x" });
     const res = await call(owner, "PATCH", `/admin/clients/${marta}`, { phone: null, notes: null });

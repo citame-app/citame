@@ -1,10 +1,10 @@
+import type { CommerceMode } from "@sob/api-client";
 import type { BookingPolicy, BookingProtection, UserRole } from "@sob/contracts";
 import { useState } from "react";
 import { Button } from "~/components/ui/button";
 import { Sheet } from "~/components/ui/sheet";
 import { CheckoutPanel } from "~/features/admin/commerce/checkout-panel";
 import { useI18n } from "~/i18n/react";
-import type { CommerceMode } from "~/lib/api/commerce-endpoints";
 import { formatMoney } from "~/lib/format";
 
 export function BookingPolicyConsent({

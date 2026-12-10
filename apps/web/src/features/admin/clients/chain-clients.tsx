@@ -1,3 +1,4 @@
+import { chainClientCentresKey, chainClientSearchKey } from "@sob/api-client";
 import type { ChainClient, ChainClientLookup, ChainClientSearch } from "@sob/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -6,7 +7,6 @@ import { TextField } from "~/components/ui/field";
 import { ErrorState, useOnline } from "~/components/ui/states";
 import { useToast } from "~/components/ui/toast";
 import { useI18n } from "~/i18n/react";
-import { chainClientCentresKey, chainClientSearchKey } from "~/lib/api/chain-endpoints";
 import { api } from "~/lib/api/instance";
 import { formatDateWithYear, formatTime, localDateOf } from "~/lib/format";
 

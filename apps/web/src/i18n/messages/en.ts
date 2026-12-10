@@ -177,6 +177,7 @@ export const en = {
   "auth.signUp.switchLink": "Sign in",
   "oauth.signIn.title": "Connect an app",
   "oauth.signIn.desktopTitle": "Sign in to Citame Desktop",
+  "oauth.signIn.appTitle": "Sign in to the Citame app",
   "oauth.signIn.desktopLead":
     "Use your owner or team account at {salon}. You will return to the app when you are done.",
   "oauth.signIn.desktopAccounts":
@@ -201,10 +202,12 @@ export const en = {
   "oauth.consent.invalid.title": "This link is not valid",
   "oauth.consent.invalid.body": "Start the connection again from the app you want to connect.",
   "oauth.consent.meta.description": "Review what an app is asking to do for you.",
-  "desktop.devices.title": "Desktop devices",
+  "desktop.devices.title": "Linked devices",
   "desktop.devices.lead":
-    "Each device stays linked until you disconnect it. Disconnecting a device stops it from syncing with this account.",
-  "desktop.devices.empty": "No desktop devices linked.",
+    "Citame Desktop computers and Citame app phones stay linked until you disconnect them. Disconnecting a device stops it from using this account.",
+  "desktop.devices.empty": "No devices linked.",
+  "desktop.devices.kind.desktop": "Citame Desktop",
+  "desktop.devices.kind.app": "Citame app",
   "desktop.devices.linked": "Linked on",
   "desktop.devices.activity": "Last sync access",
   "desktop.devices.revoke": "Disconnect",
@@ -219,11 +222,14 @@ export const en = {
   "oauth.connections.confirm": "Confirm removal",
   "oauth.connections.confirmDesktop":
     "This disconnects every Desktop device linked to your account.",
+  "oauth.connections.confirmApp":
+    "This disconnects every Citame app device linked to your account.",
   "oauth.connections.removed": "Access removed",
   "oauth.connections.failed": "Could not remove access",
   "oauth.scope.mcp:read": "View services, availability and the appointments you can see",
   "oauth.scope.mcp:book": "Book and cancel appointments for you",
   "oauth.scope.desktop:sign-in": "Sign in to Citame Desktop with your centre account",
+  "oauth.scope.app:sign-in": "Sign in to the Citame app with your centre account",
   "oauth.scope.schedule:read": "Read the staff schedule and look up clients",
   "oauth.scope.operations:read":
     "Read centre operations including sales, stock, reports, loyalty and appointment notices",

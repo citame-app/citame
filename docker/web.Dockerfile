@@ -1,7 +1,7 @@
 FROM oven/bun:1.4.4-slim AS base
 WORKDIR /app
 
-# Prune the monorepo down to @sob/web and its workspace dependencies (@sob/contracts).
+# Prune the monorepo down to @sob/web and its workspace dependencies (@sob/api-client, @sob/contracts).
 FROM base AS pruner
 COPY . .
 RUN bunx turbo@2.11.11 prune @sob/web --docker

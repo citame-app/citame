@@ -1,4 +1,7 @@
 import {
+  APP_CLIENT_ID,
+  APP_DEVICE_TOKEN_PREFIX,
+  APP_SIGN_IN_SCOPE,
   DESKTOP_CLIENT_ID,
   DESKTOP_PROXY_ROUTE,
   DESKTOP_SIGN_IN_SCOPE,
@@ -34,7 +37,13 @@ export const ownedClientIds = (principal: Pick<Principal, "clientId" | "clientId
   principal.clientIds ?? (principal.clientId ? [principal.clientId] : []);
 
 export type AppEnv = {
-  Variables: { principal: Principal; desktopRequest?: boolean; mcpAuditSource?: McpAuditSource };
+  Variables: {
+    principal: Principal;
+    desktopRequest?: boolean;
+    /** Authenticated with a Citame app device token (ADR 0033). */
+    appRequest?: boolean;
+    mcpAuditSource?: McpAuditSource;
+  };
 };
 
 /**
@@ -90,14 +99,46 @@ export async function loadPrincipal(db: Database | Tx, userId: string): Promise<
   };
 }
 
-/** Requires a valid session cookie and exposes the principal as `c.get("principal")`. */
+const appBearer = new RegExp(`^Bearer\\s+${APP_DEVICE_TOKEN_PREFIX.replace(".", "\\.")}`, "i");
+
+/**
+ * Requires a valid session cookie and exposes the principal as `c.get("principal")`.
+ *
+ * Bearer tokens: a Citame app device token (`ca1.`) is accepted for owner and staff accounts on
+ * every route a session is accepted on except `/sync`, because the routes enforce role and
+ * permissions themselves. Any other bearer goes through the Citame Desktop rules: an allowlist
+ * of routes and methods.
+ */
 export function requireAuth(
   auth: Auth,
   db: Database,
   desktop?: TokenVerifier,
+  app?: TokenVerifier,
 ): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
     const authorization = c.req.header("authorization");
+    if (app && authorization && appBearer.test(authorization)) {
+      const { path } = c.req;
+      // The app works online; offline replicas and their sync protocol are Citame Desktop's.
+      if (path === "/sync" || path.startsWith("/sync/"))
+        throw new DomainError("forbidden", "This route is outside app access");
+      try {
+        const identity = await app.verify(authorization);
+        if (
+          identity.clientId !== APP_CLIENT_ID ||
+          !identity.scopes.includes(APP_SIGN_IN_SCOPE) ||
+          identity.principal.role === "client"
+        )
+          throw new DomainError("forbidden", "A centre account is required");
+        c.set("principal", identity.principal);
+        c.set("appRequest", true);
+      } catch (error) {
+        if (!(error instanceof BearerError)) throw error;
+        throw new DomainError("unauthorized", "Invalid app authorization");
+      }
+      await next();
+      return;
+    }
     if (desktop && authorization) {
       const { path, method } = c.req;
       const inventoryAllowed =

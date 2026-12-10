@@ -1,3 +1,4 @@
+import { ApiError } from "@sob/api-client";
 import {
   type Appointment,
   AVOID_IPL_BY_DEFAULT,
@@ -27,7 +28,6 @@ import { SelectField, TextAreaField } from "~/components/ui/select-field";
 import { ErrorState, Skeleton, useOnline } from "~/components/ui/states";
 import { useToast } from "~/components/ui/toast";
 import { useI18n } from "~/i18n/react";
-import { ApiError } from "~/lib/api/client";
 import { api } from "~/lib/api/instance";
 import { formatDateWithYear } from "~/lib/format";
 import { describeProblem } from "../../problems";
@@ -262,9 +262,7 @@ export function ClientCare({
             <ul className="space-y-4">
               {byRegion.map(({ region, marks }) => (
                 <li key={region}>
-                  <p className="text-sm font-semibold text-muted">
-                    {regionLabel(region)}
-                  </p>
+                  <p className="text-sm font-semibold text-muted">{regionLabel(region)}</p>
                   <ul className="mt-1.5 space-y-1.5">
                     {marks.map((mark) => (
                       <li key={mark.id}>

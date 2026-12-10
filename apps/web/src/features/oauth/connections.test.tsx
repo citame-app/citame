@@ -50,6 +50,7 @@ test("removing Desktop access clears linked devices before the new fetch and dis
     devices: [
       {
         id: "0198f5a0-7b1c-7000-8000-000000000099",
+        kind: "desktop" as const,
         label: "Front desk laptop",
         linkedAt: time,
         lastSeenAt: time,
@@ -108,7 +109,7 @@ test("removing Desktop access clears linked devices before the new fetch and dis
     const confirm = screen.getByRole("button", { name: "Confirm removal" });
     expect(confirm).toHaveAccessibleDescription(/disconnects every Desktop device/i);
     await act(async () => fireEvent.click(confirm));
-    expect(await screen.findByText("No desktop devices linked.")).toBeVisible();
+    expect(await screen.findByText("No devices linked.")).toBeVisible();
     expect(screen.queryByText("Front desk laptop")).toBeNull();
     expect(pendingSignal?.aborted).toBe(true);
     expect(queryClient.getQueryData(colleague)).toEqual(devices);

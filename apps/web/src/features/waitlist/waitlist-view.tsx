@@ -1,3 +1,4 @@
+import type { CommerceMode } from "@sob/api-client";
 import type { Appointment, WaitlistEntry, WaitlistSourceEntry } from "@sob/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -13,7 +14,6 @@ import { BookingProtectionNotice } from "~/features/booking/protection";
 import { totalPriceLabel } from "~/features/booking/service-price";
 import { useI18n } from "~/i18n/react";
 import { calendarScope } from "~/lib/admin-queries";
-import type { CommerceMode } from "~/lib/api/commerce-endpoints";
 import { api } from "~/lib/api/instance";
 import { formatDateLong, formatTime, localDateOf } from "~/lib/format";
 import { waitlistQuery, waitlistUserKey } from "~/lib/waitlist-queries";

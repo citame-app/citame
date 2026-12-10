@@ -7,7 +7,16 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!**/drizzle", "!bun.lock", "!**/routeTree.gen.ts", "!apps/web/src/styles/themes.css", "!apps/web/public/taste"]
+    "includes": [
+      "**",
+      "!**/drizzle",
+      "!bun.lock",
+      "!**/routeTree.gen.ts",
+      "!apps/web/src/styles/themes.css",
+      "!apps/web/public/taste",
+      "!apps/app/ext/nsh-oauth2",
+      "!apps/app/assets/brand/*.svg"
+    ]
   },
   "formatter": {
     "enabled": true,

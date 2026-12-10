@@ -60,6 +60,7 @@ import { resolveAttendee } from "../family/service";
 import { homeVisitView, resolveHomeVisit } from "../home-visits/service";
 import { consumeAppointmentProducts, restoreAppointmentProducts } from "../inventory/service-usage";
 import { assertPeakReview, quotePeakSlot } from "../peak-prices/service";
+import { enqueueNoticePush } from "../push/service";
 import { reassignAppointmentResources, reserveResources } from "../resources/reservations";
 import { applyBookingPromotion } from "../rewards/booking";
 import { awardAppointmentStamp, reverseAppointmentStamp } from "../rewards/stamps";
@@ -358,7 +359,7 @@ export async function createAppointment(
         now,
       );
       if (actor) {
-        await recordAudit(tx, {
+        const noticeId = await recordAudit(tx, {
           actorUserId: actor.userId,
           action: "appointment.create",
           entity: "appointment",
@@ -393,6 +394,14 @@ export async function createAppointment(
             ...(request.override ? { override: true, noticeOverridden } : {}),
             ...(actor.via ? { via: actor.via } : {}),
           },
+        });
+        await enqueueNoticePush(tx, {
+          id: noticeId,
+          action: "appointment.create",
+          actorUserId: actor.userId,
+          appointmentId: row.id,
+          staffId: row.staffId,
+          now,
         });
       }
       await applyBookingPromotion(tx, row, request, actor?.userId, now);
@@ -822,9 +831,11 @@ export async function updateAppointment(
         await reassignAppointmentResources(tx, id, now);
       }
       if (updated && actor) {
-        await recordAudit(tx, {
+        const action =
+          transitionAction ?? (moving ? "appointment.reschedule" : "appointment.update");
+        const noticeId = await recordAudit(tx, {
           actorUserId: actor.userId,
-          action: transitionAction ?? (moving ? "appointment.reschedule" : "appointment.update"),
+          action,
           entity: "appointment",
           entityId: id,
           metadata: {
@@ -837,6 +848,14 @@ export async function updateAppointment(
             ...(slotChanges && request.override ? { override: true, noticeOverridden } : {}),
             ...(actor.via ? { via: actor.via } : {}),
           },
+        });
+        await enqueueNoticePush(tx, {
+          id: noticeId,
+          action,
+          actorUserId: actor.userId,
+          appointmentId: id,
+          staffId: updated.staffId,
+          now,
         });
       }
       if (updated) {

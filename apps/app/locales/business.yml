@@ -1,0 +1,851 @@
+_version: 2
+
+business.section:
+  en: Business
+  es: Negocio
+business.noAccessTitle:
+  en: Not available for your account
+  es: No disponible para tu cuenta
+business.save:
+  en: Save
+  es: Guardar
+business.money.invalid:
+  en: Enter an amount, like 25 or 25,50.
+  es: Escribe un importe, como 25 o 25,50.
+business.marketing.noAccess:
+  en: Ask the owner for access to marketing.
+  es: Pide a la dueña acceso a marketing.
+
+business.period.today:
+  en: Today
+  es: Hoy
+business.period.week:
+  en: Week
+  es: Semana
+business.period.month:
+  en: Month
+  es: Mes
+business.period.custom:
+  en: Dates
+  es: Fechas
+business.period.pick:
+  en: Choose the dates
+  es: Elige las fechas
+business.period.previousMonth:
+  en: Previous month
+  es: Mes anterior
+business.period.nextMonth:
+  en: Next month
+  es: Mes siguiente
+business.period.order:
+  en: The end date is before the start date.
+  es: La fecha final es anterior a la inicial.
+business.period.tooLong:
+  en: Choose a year at most.
+  es: Elige como mucho un año.
+
+business.kpi.noComparison:
+  en: Nothing to compare with
+  es: Sin datos para comparar
+business.kpi.same:
+  en: Same as before
+  es: Igual que antes
+
+business.reports.title:
+  en: Reports
+  es: Informes
+business.reports.subtitle:
+  en: Revenue, appointments, occupancy and clients
+  es: Facturación, citas, ocupación y clientas
+business.reports.noAccess:
+  en: Ask the owner for access to the financial reports.
+  es: Pide a la dueña acceso a los informes económicos.
+business.reports.overview:
+  en: Overview
+  es: Resumen
+business.reports.team:
+  en: Team
+  es: Equipo
+business.reports.teamHint:
+  en: Each professional's revenue, appointments and occupancy
+  es: Facturación, citas y ocupación de cada profesional
+business.reports.mixedCurrencies:
+  en: "Some sales are in other currencies; totals show %{currency}."
+  es: "Hay ventas en otras monedas; los totales están en %{currency}."
+business.reports.revenue:
+  en: Services
+  es: Servicios
+business.reports.unpriced:
+  en: "%{count} without price"
+  es: "%{count} sin precio"
+business.reports.collected:
+  en: Collected
+  es: Cobrado
+business.reports.appointments:
+  en: Appointments
+  es: Citas
+business.reports.completedCount:
+  en: "%{count} completed"
+  es: "%{count} completadas"
+business.reports.noShows:
+  en: No-shows
+  es: No presentadas
+business.reports.noShowCount:
+  en: "%{count} no-shows · %{cancelled} cancelled"
+  es: "%{count} sin presentarse · %{cancelled} canceladas"
+business.reports.occupancy:
+  en: Occupancy
+  es: Ocupación
+business.reports.averageTicket:
+  en: Average ticket
+  es: Ticket medio
+business.reports.visiting:
+  en: Clients who came
+  es: Clientas atendidas
+business.reports.newClients:
+  en: New clients
+  es: Clientas nuevas
+business.reports.returning:
+  en: "%{count} returning"
+  es: "%{count} repiten"
+business.reports.comparedWith:
+  en: "Compared with %{range}"
+  es: "Comparado con %{range}"
+business.reports.revenueByDay:
+  en: Services by day
+  es: Servicios por día
+business.reports.chartLabel:
+  en: "Services by day, %{range}: %{total} in total"
+  es: "Servicios por día, %{range}: %{total} en total"
+business.reports.topServices:
+  en: Top services
+  es: Servicios más vendidos
+business.reports.noServices:
+  en: No services in this period
+  es: Sin servicios en este periodo
+business.reports.timesDone:
+  en: "%{count} times"
+  es: "%{count} veces"
+business.reports.more:
+  en: More
+  es: Más
+business.reports.lowStock:
+  en: "%{count} products running low"
+  es: "%{count} productos con poco stock"
+business.reports.exportsOnWeb:
+  en: CSV exports and accounting files are on the web.
+  es: Las exportaciones CSV y los ficheros contables están en la web.
+business.reports.revenueByStaff:
+  en: Services by professional
+  es: Servicios por profesional
+business.reports.noStaff:
+  en: No appointments in this period
+  es: Sin citas en este periodo
+business.reports.staffOccupancy:
+  en: "Occupancy %{rate} · %{hours} h worked"
+  es: "Ocupación %{rate} · %{hours} h trabajadas"
+business.reports.seeCommissions:
+  en: See commissions
+  es: Ver comisiones
+
+business.commissions.title:
+  en: Commissions
+  es: Comisiones
+business.commissions.noAccess:
+  en: Ask the owner for access to commissions.
+  es: Pide a la dueña acceso a las comisiones.
+business.commissions.intro:
+  en: What each professional earned and what was paid to them.
+  es: Lo que ha generado cada profesional y lo que se le ha pagado.
+business.commissions.noStaff:
+  en: No professionals yet
+  es: Aún no hay profesionales
+business.commissions.editRates:
+  en: Rates
+  es: Porcentajes
+business.commissions.earned:
+  en: Earned
+  es: Generado
+business.commissions.paid:
+  en: Paid
+  es: Pagado
+business.commissions.outstanding:
+  en: To pay
+  es: Pendiente de pagar
+business.commissions.rates:
+  en: "Services %{services} · Products %{products}"
+  es: "Servicios %{services} · Productos %{products}"
+business.commissions.recordPayout:
+  en: Record payment
+  es: Registrar pago
+business.commissions.accruals:
+  en: Commissions
+  es: Comisiones
+business.commissions.noAccruals:
+  en: No commissions yet
+  es: Aún no hay comisiones
+business.commissions.moreOnWeb:
+  en: "Showing %{shown} of %{total}; the full statement is on the web."
+  es: "Se ven %{shown} de %{total}; el extracto completo está en la web."
+business.commissions.payouts:
+  en: Payments
+  es: Pagos
+business.commissions.noPayouts:
+  en: No payments yet
+  es: Aún no hay pagos
+business.commissions.paidDone:
+  en: "Payment of %{amount} recorded."
+  es: "Pago de %{amount} registrado."
+business.commissions.ratesSaved:
+  en: Rates saved.
+  es: Porcentajes guardados.
+business.commissions.overOutstanding:
+  en: That is more than is owed.
+  es: Es más de lo pendiente.
+business.commissions.referenceShort:
+  en: Write a reference of at least 8 characters (transfer, date…).
+  es: Escribe una referencia de al menos 8 caracteres (transferencia, fecha…).
+business.commissions.confirmTitle:
+  en: Record this payment?
+  es: ¿Registrar este pago?
+business.commissions.confirmMessage:
+  en: "%{amount} paid to %{name}. It can't be undone from the app."
+  es: "%{amount} pagados a %{name}. No se puede deshacer desde la app."
+business.commissions.confirmAction:
+  en: Record
+  es: Registrar
+business.commissions.amount:
+  en: Amount
+  es: Importe
+business.commissions.outstandingHint:
+  en: "Pending: %{amount}"
+  es: "Pendiente: %{amount}"
+business.commissions.reference:
+  en: Reference
+  es: Referencia
+business.commissions.referencePlaceholder:
+  en: Bank transfer December
+  es: Transferencia diciembre
+business.commissions.rateInvalid:
+  en: Enter percentages between 0 and 100.
+  es: Escribe porcentajes entre 0 y 100.
+business.commissions.serviceRate:
+  en: Services (%)
+  es: Servicios (%)
+business.commissions.productRate:
+  en: Products (%)
+  es: Productos (%)
+
+business.profit.title:
+  en: Profitability
+  es: Rentabilidad
+business.profit.net:
+  en: Net collected
+  es: Cobrado neto
+business.profit.sold:
+  en: Sold
+  es: Vendido
+business.profit.collected:
+  en: Collected
+  es: Cobrado
+business.profit.refunded:
+  en: Refunded
+  es: Devuelto
+business.profit.tax:
+  en: Taxes included
+  es: Impuestos incluidos
+business.profit.tips:
+  en: Tips
+  es: Propinas
+business.profit.productCost:
+  en: Product cost
+  es: Coste de productos
+business.profit.unknownCost:
+  en: "%{count} lines without a cost"
+  es: "%{count} líneas sin coste"
+business.profit.methods:
+  en: How it was paid
+  es: Formas de pago
+business.profit.methodRefunds:
+  en: "%{amount} refunded"
+  es: "%{amount} devueltos"
+business.profit.byFamily:
+  en: What was sold
+  es: Qué se vendió
+business.profit.margins:
+  en: Margin per appointment
+  es: Margen por cita
+business.profit.noMargins:
+  en: No settled appointments in this period
+  es: Sin citas cobradas en este periodo
+business.profit.webOnly:
+  en: Direct costs per appointment and the exports are edited on the web.
+  es: Los costes directos por cita y las exportaciones se editan en la web.
+business.profit.marginLine:
+  en: "Sales %{sales} · Products %{products} · Commission %{commission}"
+  es: "Ventas %{sales} · Productos %{products} · Comisión %{commission}"
+business.profit.method.cash:
+  en: Cash
+  es: Efectivo
+business.profit.method.card:
+  en: Card (terminal)
+  es: Tarjeta (datáfono)
+business.profit.method.onlineCard:
+  en: Card online
+  es: Tarjeta online
+business.profit.method.giftCard:
+  en: Gift card
+  es: Tarjeta regalo
+business.profit.method.package:
+  en: Pass
+  es: Bono
+business.profit.method.membership:
+  en: Membership
+  es: Membresía
+business.profit.method.chain:
+  en: Another centre
+  es: Otro centro
+business.profit.family.service:
+  en: Services
+  es: Servicios
+business.profit.family.product:
+  en: Products
+  es: Productos
+business.profit.family.custom:
+  en: Other items
+  es: Otros conceptos
+business.profit.family.gift_card:
+  en: Gift cards
+  es: Tarjetas regalo
+business.profit.family.package_purchase:
+  en: Passes
+  es: Bonos
+business.profit.family.membership_period:
+  en: Memberships
+  es: Membresías
+business.profit.family.other:
+  en: Other
+  es: Otros
+business.profit.family.unallocated:
+  en: Not allocated
+  es: Sin asignar
+business.profit.reason.missing_costs:
+  en: Missing costs
+  es: Faltan costes
+business.profit.reason.refund_review:
+  en: Refund to review
+  es: Devolución por revisar
+business.profit.reason.unallocated_receipt:
+  en: Receipt not allocated
+  es: Ticket sin asignar
+
+business.reviews.title:
+  en: Reviews
+  es: Reseñas
+business.reviews.pendingTab:
+  en: To review
+  es: Por revisar
+business.reviews.publishedTab:
+  en: Published
+  es: Publicadas
+business.reviews.hiddenTab:
+  en: Hidden
+  es: Ocultas
+business.reviews.all:
+  en: All
+  es: Todas
+business.reviews.pending:
+  en: To review
+  es: Por revisar
+business.reviews.published:
+  en: Published
+  es: Publicada
+business.reviews.hidden:
+  en: Hidden
+  es: Oculta
+business.reviews.withdrawn:
+  en: Withdrawn
+  es: Retirada
+business.reviews.anonymous:
+  en: Anonymous
+  es: Anónima
+business.reviews.stars:
+  en: "%{count} out of 5 stars"
+  es: "%{count} de 5 estrellas"
+business.reviews.hiddenBecause:
+  en: "Hidden: %{reason}"
+  es: "Oculta: %{reason}"
+business.reviews.yourReply:
+  en: Your reply
+  es: Tu respuesta
+business.reviews.reply:
+  en: Reply
+  es: Responder
+business.reviews.editReply:
+  en: Edit reply
+  es: Editar respuesta
+business.reviews.publish:
+  en: Publish
+  es: Publicar
+business.reviews.hide:
+  en: Hide
+  es: Ocultar
+business.reviews.notEligible:
+  en: This visit can no longer be published.
+  es: Esta visita ya no se puede publicar.
+business.reviews.emptyTitle:
+  en: No reviews here
+  es: No hay reseñas aquí
+business.reviews.emptyMessage:
+  en: Reviews clients leave after their visit show up here.
+  es: Aquí aparecen las reseñas que dejan las clientas tras su visita.
+business.reviews.publishTitle:
+  en: Publish this review?
+  es: ¿Publicar esta reseña?
+business.reviews.publishMessage:
+  en: "%{name}'s review will show on the booking site."
+  es: "La reseña de %{name} se verá en la web de reservas."
+business.reviews.hideTitle:
+  en: Hide review
+  es: Ocultar reseña
+business.reviews.replyTitle:
+  en: Reply in public
+  es: Responder en público
+business.reviews.reasonRequired:
+  en: Say why it is hidden.
+  es: Indica por qué se oculta.
+business.reviews.replyRequired:
+  en: Write the reply.
+  es: Escribe la respuesta.
+business.reviews.noChanges:
+  en: The reply hasn't changed.
+  es: La respuesta no ha cambiado.
+business.reviews.removeReply:
+  en: Remove reply
+  es: Quitar respuesta
+business.reviews.removeReplyTitle:
+  en: Remove the reply?
+  es: ¿Quitar la respuesta?
+business.reviews.removeReplyMessage:
+  en: It will no longer show under the review.
+  es: Dejará de verse bajo la reseña.
+business.reviews.reason:
+  en: Reason
+  es: Motivo
+business.reviews.reasonPlaceholder:
+  en: Personal data, offensive language…
+  es: Datos personales, lenguaje ofensivo…
+business.reviews.reasonHint:
+  en: Only the team sees it.
+  es: Solo lo ve el equipo.
+business.reviews.replyLabel:
+  en: Reply
+  es: Respuesta
+business.reviews.replyPlaceholder:
+  en: Thank you for coming…
+  es: Gracias por venir…
+business.reviews.replyHint:
+  en: Everyone visiting the booking site will see it.
+  es: La verá todo el que visite la web de reservas.
+business.reviews.sendReply:
+  en: Publish reply
+  es: Publicar respuesta
+
+business.campaigns.title:
+  en: Campaigns
+  es: Campañas
+business.campaigns.search:
+  en: Search campaigns
+  es: Buscar campañas
+business.campaigns.all:
+  en: All
+  es: Todas
+business.campaigns.sent:
+  en: Sent
+  es: Enviadas
+business.campaigns.status.draft:
+  en: Draft
+  es: Borrador
+business.campaigns.status.scheduled:
+  en: Scheduled
+  es: Programada
+business.campaigns.status.active:
+  en: Active
+  es: Activa
+business.campaigns.status.completed:
+  en: Sent
+  es: Enviada
+business.campaigns.status.cancelled:
+  en: Cancelled
+  es: Cancelada
+business.campaigns.channel.email:
+  en: Email
+  es: Email
+business.campaigns.channel.sms:
+  en: SMS
+  es: SMS
+business.campaigns.channel.optimized:
+  en: Email or SMS
+  es: Email o SMS
+business.campaigns.trigger.manual:
+  en: One-off
+  es: Puntual
+business.campaigns.trigger.firstVisit:
+  en: After the first visit
+  es: Tras la primera visita
+business.campaigns.trigger.inactive:
+  en: Clients who stopped coming
+  es: Clientas que no vuelven
+business.campaigns.trigger.birthday:
+  en: Birthday
+  es: Cumpleaños
+business.campaigns.sentCount:
+  en: "%{count} sent"
+  es: "%{count} enviados"
+business.campaigns.emptyTitle:
+  en: No campaigns
+  es: No hay campañas
+business.campaigns.emptyMessage:
+  en: Campaigns are written on the web.
+  es: Las campañas se redactan en la web.
+business.campaigns.createOnWeb:
+  en: New campaigns and their audiences are set up on the web.
+  es: Las campañas nuevas y su público se preparan en la web.
+business.campaigns.editOnWeb:
+  en: To change the message or the audience, open the campaign on the web.
+  es: Para cambiar el mensaje o el público, abre la campaña en la web.
+business.campaigns.scheduledFor:
+  en: "Scheduled for %{date}"
+  es: "Programada para el %{date}"
+business.campaigns.results:
+  en: Deliveries
+  es: Envíos
+business.campaigns.counts.sent:
+  en: Sent
+  es: Enviados
+business.campaigns.counts.pending:
+  en: Pending
+  es: Pendientes
+business.campaigns.counts.skipped:
+  en: Skipped
+  es: Omitidos
+business.campaigns.counts.failed:
+  en: Failed
+  es: Fallidos
+business.campaigns.counts.cancelled:
+  en: Cancelled
+  es: Cancelados
+business.campaigns.message:
+  en: Message
+  es: Mensaje
+business.campaigns.notConfigured:
+  en: Sending isn't set up for this channel. Check the settings on the web.
+  es: Los envíos de este canal no están configurados. Revisa los ajustes en la web.
+business.campaigns.reviewAudience:
+  en: Review audience and send
+  es: Revisar público y enviar
+business.campaigns.audience:
+  en: "%{count} clients will receive it"
+  es: "La recibirán %{count} clientas"
+business.campaigns.audienceDetail:
+  en: "%{email} by email · %{sms} by SMS · %{excluded} left out (no permission or contact)"
+  es: "%{email} por email · %{sms} por SMS · %{excluded} fuera (sin permiso o contacto)"
+business.campaigns.nobody:
+  en: "No client can receive it: none has given permission or has a contact."
+  es: "Ninguna clienta puede recibirla: no han dado permiso o no tienen contacto."
+business.campaigns.send:
+  en: Send now
+  es: Enviar ahora
+business.campaigns.activate:
+  en: Activate
+  es: Activar
+business.campaigns.sendTitle:
+  en: Send this campaign?
+  es: ¿Enviar esta campaña?
+business.campaigns.sendMessage:
+  en: "“%{name}” goes to %{count} clients now. It can't be undone once sent."
+  es: "«%{name}» se enviará ahora a %{count} clientas. Una vez enviada no se puede deshacer."
+business.campaigns.activateMessage:
+  en: "“%{name}” will be sent automatically to each client who qualifies."
+  es: "«%{name}» se enviará sola a cada clienta que cumpla las condiciones."
+business.campaigns.queued:
+  en: Campaign on its way.
+  es: Campaña en marcha.
+business.campaigns.cancel:
+  en: Cancel campaign
+  es: Cancelar campaña
+business.campaigns.keep:
+  en: Keep it
+  es: Mantener
+business.campaigns.cancelTitle:
+  en: Cancel this campaign?
+  es: ¿Cancelar esta campaña?
+business.campaigns.cancelMessage:
+  en: "Pending messages of “%{name}” won't be sent."
+  es: "Los mensajes pendientes de «%{name}» no se enviarán."
+business.campaigns.cancelled:
+  en: Campaign cancelled.
+  es: Campaña cancelada.
+business.campaigns.deliveries:
+  en: Latest deliveries
+  es: Últimos envíos
+business.campaigns.noDeliveries:
+  en: Nothing sent yet
+  es: Aún no se ha enviado nada
+business.campaigns.delivery.pending:
+  en: Pending
+  es: Pendiente
+business.campaigns.delivery.processing:
+  en: Sending
+  es: Enviando
+business.campaigns.delivery.sent:
+  en: Sent
+  es: Enviado
+business.campaigns.delivery.skipped:
+  en: Skipped
+  es: Omitido
+business.campaigns.delivery.failed:
+  en: Failed
+  es: Fallido
+business.campaigns.delivery.unknown:
+  en: Unknown
+  es: Desconocido
+business.campaigns.delivery.cancelled:
+  en: Cancelled
+  es: Cancelado
+
+business.portfolio.title:
+  en: Portfolio
+  es: Portfolio
+business.portfolio.add:
+  en: Add photo
+  es: Añadir foto
+business.portfolio.intro:
+  en: "%{count} of %{limit} photos. Published ones show on the booking site."
+  es: "%{count} de %{limit} fotos. Las publicadas se ven en la web de reservas."
+business.portfolio.emptyTitle:
+  en: No photos yet
+  es: Aún no hay fotos
+business.portfolio.emptyMessage:
+  en: Show your work on the booking site.
+  es: Enseña vuestro trabajo en la web de reservas.
+business.portfolio.full:
+  en: The portfolio is full. Remove a photo first.
+  es: El portfolio está lleno. Quita antes alguna foto.
+business.portfolio.tooLarge:
+  en: That photo is too large.
+  es: Esa foto es demasiado grande.
+business.portfolio.unavailable:
+  en: Not available
+  es: No disponible
+business.portfolio.published:
+  en: Published
+  es: Publicada
+business.portfolio.draft:
+  en: Not published
+  es: Sin publicar
+business.portfolio.photo:
+  en: Photo
+  es: Foto
+business.portfolio.publish:
+  en: Publish
+  es: Publicar
+business.portfolio.unpublish:
+  en: Take off the site
+  es: Quitar de la web
+business.portfolio.remove:
+  en: Delete photo
+  es: Eliminar foto
+business.portfolio.publishTitle:
+  en: Publish this photo?
+  es: ¿Publicar esta foto?
+business.portfolio.publishMessage:
+  en: Anyone will see it on the booking site. Make sure the client agreed.
+  es: Se verá en la web de reservas. Asegúrate de que la clienta ha dado su permiso.
+business.portfolio.removeTitle:
+  en: Delete this photo?
+  es: ¿Eliminar esta foto?
+business.portfolio.removeMessage:
+  en: It leaves the portfolio and the site for good.
+  es: Desaparece del portfolio y de la web para siempre.
+business.portfolio.publishedDone:
+  en: Photo published.
+  es: Foto publicada.
+business.portfolio.unpublishedDone:
+  en: Photo taken off the site.
+  es: Foto quitada de la web.
+business.portfolio.removedDone:
+  en: Photo deleted.
+  es: Foto eliminada.
+business.portfolio.uploaded:
+  en: Photo added, not published yet.
+  es: Foto añadida, aún sin publicar.
+business.portfolio.preview:
+  en: The photo to add
+  es: La foto que vas a añadir
+business.portfolio.caption:
+  en: Caption
+  es: Pie de foto
+business.portfolio.captionPlaceholder:
+  en: Nude French manicure
+  es: Manicura francesa nude
+business.portfolio.captionRequired:
+  en: Write a caption.
+  es: Escribe un pie de foto.
+business.portfolio.alt:
+  en: Description (optional)
+  es: Descripción (opcional)
+business.portfolio.altHint:
+  en: What the photo shows, for people who can't see it.
+  es: Lo que muestra la foto, para quien no puede verla.
+business.portfolio.draftHint:
+  en: It's saved unpublished; publish it once the client agrees.
+  es: Se guarda sin publicar; publícala cuando la clienta dé su permiso.
+business.portfolio.upload:
+  en: Add
+  es: Añadir
+
+business.inventory.title:
+  en: Inventory
+  es: Inventario
+business.inventory.subtitle:
+  en: Stock, low stock and movements
+  es: Stock, productos bajo mínimos y movimientos
+business.inventory.noAccess:
+  en: Ask the owner for access to the inventory.
+  es: Pide a la dueña acceso al inventario.
+business.inventory.movements:
+  en: Movements
+  es: Movimientos
+business.inventory.search:
+  en: Search by name, SKU or barcode
+  es: Buscar por nombre, referencia o código
+business.inventory.all:
+  en: All
+  es: Todos
+business.inventory.low:
+  en: Low stock
+  es: Bajo mínimos
+business.inventory.lowCount:
+  en: "Low stock (%{count})"
+  es: "Bajo mínimos (%{count})"
+business.inventory.lowPill:
+  en: Low
+  es: Bajo
+business.inventory.summary:
+  en: "%{products} products · %{units} units in stock"
+  es: "%{products} productos · %{units} unidades en stock"
+business.inventory.noResults:
+  en: No products match
+  es: Ningún producto coincide
+business.inventory.noLow:
+  en: Nothing running low
+  es: Nada bajo mínimos
+business.inventory.noLowMessage:
+  en: Every product is above its minimum.
+  es: Todos los productos están por encima de su mínimo.
+business.inventory.empty:
+  en: No products yet
+  es: Aún no hay productos
+business.inventory.product:
+  en: Product
+  es: Producto
+business.inventory.inactive:
+  en: Inactive
+  es: Inactivo
+business.inventory.onHand:
+  en: In stock
+  es: En stock
+business.inventory.available:
+  en: Available
+  es: Disponible
+business.inventory.reserved:
+  en: "%{count} reserved"
+  es: "%{count} reservadas"
+business.inventory.threshold:
+  en: Minimum
+  es: Mínimo
+business.inventory.target:
+  en: Target stock
+  es: Stock ideal
+business.inventory.price:
+  en: Price
+  es: Precio
+business.inventory.cost:
+  en: Cost
+  es: Coste
+business.inventory.receive:
+  en: Receive stock
+  es: Recibir stock
+business.inventory.consume:
+  en: Take out
+  es: Dar salida
+business.inventory.count:
+  en: Count
+  es: Recuento
+business.inventory.recent:
+  en: Latest movements
+  es: Últimos movimientos
+business.inventory.noMovements:
+  en: No movements yet
+  es: Aún no hay movimientos
+business.inventory.webOnly:
+  en: Orders, suppliers, lots and warehouses are managed on the web.
+  es: Pedidos, proveedores, lotes y almacenes se gestionan en la web.
+business.inventory.saved:
+  en: "Saved. In stock now: %{count}."
+  es: "Guardado. En stock ahora: %{count}."
+business.inventory.changed:
+  en: The stock changed meanwhile. Check it and try again.
+  es: El stock ha cambiado mientras tanto. Revísalo y vuelve a intentarlo.
+business.inventory.quantityInvalid:
+  en: Enter a whole number of units.
+  es: Escribe un número entero de unidades.
+business.inventory.notEnough:
+  en: There isn't that much in stock.
+  es: No hay tanto en stock.
+business.inventory.reasonShort:
+  en: Write a reason (at least 3 characters).
+  es: Escribe un motivo (mínimo 3 caracteres).
+business.inventory.current:
+  en: "%{name}: %{count} in stock."
+  es: "%{name}: %{count} en stock."
+business.inventory.quantity:
+  en: Units
+  es: Unidades
+business.inventory.counted:
+  en: Units counted
+  es: Unidades contadas
+business.inventory.reason:
+  en: Reason
+  es: Motivo
+business.inventory.reasonReceive:
+  en: Supplier delivery
+  es: Pedido del proveedor
+business.inventory.reasonConsume:
+  en: Used in the salon, broken, expired…
+  es: Uso en cabina, roto, caducado…
+business.inventory.reasonCount:
+  en: Monthly count
+  es: Recuento mensual
+business.inventory.kind.opening:
+  en: Opening stock
+  es: Stock inicial
+business.inventory.kind.receive:
+  en: Received
+  es: Entrada
+business.inventory.kind.consume:
+  en: Taken out
+  es: Salida
+business.inventory.kind.count:
+  en: Count
+  es: Recuento
+business.inventory.kind.sale:
+  en: Sale
+  es: Venta
+business.inventory.kind.return:
+  en: Return
+  es: Devolución
+business.inventory.kind.transfer:
+  en: Transfer
+  es: Traspaso

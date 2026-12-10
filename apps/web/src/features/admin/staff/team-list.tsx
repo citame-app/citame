@@ -1,3 +1,4 @@
+import { ApiError } from "@sob/api-client";
 import type { AdminStaff } from "@sob/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createColumnHelper, type SortingState } from "@tanstack/react-table";
@@ -13,7 +14,6 @@ import { EmptyState, ErrorState } from "~/components/ui/states";
 import { useToast } from "~/components/ui/toast";
 import { useI18n } from "~/i18n/react";
 import { adminStaffQuery } from "~/lib/admin-queries";
-import { ApiError } from "~/lib/api/client";
 import { api } from "~/lib/api/instance";
 import { describeProblem } from "../problems";
 import { BlockedPanel } from "./blocked-panel";

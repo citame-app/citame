@@ -90,6 +90,15 @@ test("a professional clocks in and out and sees today's time and own entries", a
   ]);
 });
 
+test("a punch from the Citame app is recorded as such", async () => {
+  const started = await call(ana, "/admin/time-clock/clock-in", "POST", { source: "app" });
+  expect(started.status, await started.clone().text()).toBe(201);
+  expect(await started.json()).toMatchObject({ source: "app", endedAt: null });
+  expect((await call(ana, "/admin/time-clock/clock-in", "POST", { source: "phone" })).status).toBe(
+    400,
+  );
+});
+
 test("professionals only see their own record; clients and accounts without a profile cannot clock", async () => {
   expect((await call(ana, `/admin/time-clock/entries?${period}&staffId=${f.beaId}`)).status).toBe(
     403,

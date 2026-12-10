@@ -1,3 +1,4 @@
+import { ApiError } from "@sob/api-client";
 import {
   clientEmailChangeSchema,
   LIMITS,
@@ -23,7 +24,6 @@ import { IntakeRecord } from "~/features/intake/record";
 import { MarketingConsent } from "~/features/marketing/consent";
 import { useI18n } from "~/i18n/react";
 import { adminStaffQuery, clientDetailQuery } from "~/lib/admin-queries";
-import { ApiError } from "~/lib/api/client";
 import { api } from "~/lib/api/instance";
 import { formatDateLong, formatTime, localDateOf } from "~/lib/format";
 import { StatusBadge } from "../calendar/status-badge";

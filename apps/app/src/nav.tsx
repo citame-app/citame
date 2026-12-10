@@ -1,0 +1,44 @@
+/**
+ * Every page of the signed-in app, and how a page opens another. Each tab is a navigation stack
+ * of these routes; a page reads `useNav()` to push, pop or replace in the stack it is in.
+ */
+import { context } from "nsh";
+import type { BusinessRoute } from "./screens/business/routes";
+import type { CatalogRoute } from "./screens/catalog/routes";
+import type { MoneyRoute } from "./screens/money/routes";
+import type { SalesRoute } from "./screens/sales/routes";
+import type { SettingsRoute } from "./screens/settings/routes";
+
+export type Route =
+  | { kind: "agenda" }
+  | { kind: "inbox" }
+  | { kind: "more" }
+  | { kind: "appointment"; id: string }
+  /** A new booking; `date` (the salon's `YYYY-MM-DD`), professional and client start chosen. */
+  | { kind: "newBooking"; date?: string; staffId?: string; clientId?: string }
+  | { kind: "reschedule"; appointmentId: string }
+  | { kind: "clients" }
+  | { kind: "client"; id: string }
+  | { kind: "waitlist" }
+  | { kind: "timeClock" }
+  | { kind: "messages" }
+  | { kind: "conversation"; clientId: string }
+  | MoneyRoute
+  | SalesRoute
+  | CatalogRoute
+  | BusinessRoute
+  | SettingsRoute;
+
+export interface Nav {
+  push(route: Route): void;
+  pop(): void;
+  replace(route: Route): void;
+  /** Goes back to the tab's first page. */
+  popToRoot(): void;
+}
+
+const fallback: Nav = { push() {}, pop() {}, replace() {}, popToRoot() {} };
+
+/** The stack the page is in. */
+export const NavContext = context<Nav>(fallback);
+export const useNav = () => NavContext();

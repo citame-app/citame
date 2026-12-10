@@ -1,3 +1,4 @@
+import { ApiError } from "@sob/api-client";
 import {
   idSchema,
   localDateSchema,
@@ -14,7 +15,6 @@ import { ErrorState, Skeleton } from "~/components/ui/states";
 import { TabPanel, Tabs } from "~/components/ui/tabs";
 import { useI18n } from "~/i18n/react";
 import { adminStaffQuery } from "~/lib/admin-queries";
-import { ApiError } from "~/lib/api/client";
 import { AccessPanel } from "./access-panel";
 import { CapacityPanel } from "./capacity-panel";
 import { DateShiftEditor } from "./date-shifts";
