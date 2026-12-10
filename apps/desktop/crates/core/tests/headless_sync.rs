@@ -8093,6 +8093,7 @@ fn native_purchase_orders_survive_restart_and_rebase_a_concurrent_cloud_delivery
                     lines: vec![RequestedProduct {
                         product_id,
                         quantity: 6,
+                        unit_cost_cents: None,
                     }],
                 }),
             }),
@@ -8661,6 +8662,9 @@ fn native_stock_adjustment_to_an_empty_warehouse_replays_and_reviews_after_resta
         version: balance.version,
         reviewed_on_hand: balance.on_hand,
         reason: "Offline stock intake".into(),
+        reason_code: None,
+        client_id: None,
+        staff_id: None,
     };
     store
         .queue_warehouse_adjustment(&generation, received.clone(), None)

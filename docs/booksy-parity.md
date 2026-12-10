@@ -31,7 +31,8 @@ El alcance acordado es la gestión del centro. Se excluyen Boost, la suscripció
 Revisión en solo lectura de todas las secciones de Booksy (salvo Boost y la suscripción a Booksy) contra el código de Citame. Las casillas marcan lo implementado después de la revisión.
 
 **Fiscalidad y cobro**
-- [x] IVA por servicio, régimen e IVA por defecto de servicios y productos; las líneas de servicio salían con tipo 0 (`N1`).
+- [x] IVA por servicio e IVA por defecto de servicios y productos; las líneas de servicio salían con tipo 0 (`N1`).
+- [ ] Régimen fiscal (IVA, IGIC, IPSI) y clave de régimen en VeriFactu.
 - [ ] Informe fiscal por tipo de IVA (base, cuota, total, CSV).
 - [ ] Enviar el recibo por correo.
 - [ ] Métodos de pago de mostrador configurables (Bizum, transferencia…).
@@ -59,11 +60,11 @@ Revisión en solo lectura de todas las secciones de Booksy (salvo Boost y la sus
 - [ ] Happy Hours semanal en una sola promoción.
 
 **Inventario**
-- [ ] Precio de compra por línea de entrega, último coste y coste medio.
-- [ ] Ajuste rápido ± en la lista con motivos tipificados; cliente y profesional en los consumos.
+- [x] Precio de compra por línea de entrega, último coste y coste medio.
+- [x] Ajuste rápido ± en la lista con motivos tipificados; cliente y profesional en los consumos.
 - [ ] Vista de tabla y acciones en bloque en Productos.
-- [ ] Historial de cambios del producto con valores anteriores y nuevos.
-- [ ] Botón «Vender» en la ficha de producto.
+- [x] Historial de cambios del producto con valores anteriores y nuevos.
+- [x] Botón «Vender» en la ficha de producto.
 
 **Equipo, bonos e informes**
 - [ ] Bonos con varios servicios y usos por servicio; nota interna del bono.

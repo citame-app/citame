@@ -27,6 +27,10 @@ impl ReceiptForm {
                 Some(RequestedProduct {
                     product_id: line.id,
                     quantity: line.quantity.read(cx).text().trim().parse().ok()?,
+                    unit_cost_cents: sob_core::inventory_documents::parse_cost(
+                        line.cost.read(cx).text(),
+                    )
+                    .ok()?,
                 })
             })
             .collect::<Option<Vec<_>>>()?;
@@ -64,6 +68,11 @@ impl Root {
             return;
         };
         let products = self.svc.store.reviewed_products().unwrap_or_default();
+        let costs: Vec<String> = fields
+            .lines
+            .iter()
+            .map(|line| self.cost_text(line.unit_cost_cents))
+            .collect();
         self.edit_inventory_receipt(None, cx);
         if let Some(panel) = self.document_panel()
             && let Some(Editor::Receipt(form)) = &mut panel.editor
@@ -78,13 +87,15 @@ impl Root {
             form.lines = fields
                 .lines
                 .iter()
-                .map(|line| LineEdit {
+                .zip(&costs)
+                .map(|(line, cost)| LineEdit {
                     id: line.product_id,
                     current: products
                         .iter()
                         .find(|product| product.id == line.product_id)
                         .cloned(),
                     quantity: cx.new(|cx| text_input(&line.quantity.to_string(), "", cx)),
+                    cost: cx.new(|cx| text_input(cost, "", cx)),
                 })
                 .collect();
             form.draft_order = Some(draft);
@@ -108,6 +119,7 @@ impl Root {
                         .map(|line| RequestedProduct {
                             product_id: line.product_id,
                             quantity: line.quantity,
+                            unit_cost_cents: line.unit_cost_cents,
                         })
                         .collect(),
                 },
@@ -188,6 +200,21 @@ impl Root {
 
     pub(super) fn start_order_delivery(&mut self, order: PurchaseOrder, cx: &mut Context<Self>) {
         let products = self.svc.store.reviewed_products().unwrap_or_default();
+        // The price agreed on the order, otherwise the latest purchase price of the product.
+        let costs: Vec<String> = order
+            .lines
+            .iter()
+            .filter(|line| line.remaining() > 0)
+            .map(|line| {
+                let ordered = line.unit_cost_cents;
+                self.cost_text(
+                    products
+                        .iter()
+                        .find(|product| product.id == line.product_id)
+                        .map_or(ordered, |product| product.suggested_purchase_cost(ordered)),
+                )
+            })
+            .collect();
         self.edit_inventory_receipt(None, cx);
         if let Some(panel) = self.document_panel()
             && let Some(Editor::Receipt(form)) = &mut panel.editor
@@ -197,13 +224,15 @@ impl Root {
                 .lines
                 .iter()
                 .filter(|line| line.remaining() > 0)
-                .map(|line| LineEdit {
+                .zip(&costs)
+                .map(|(line, cost)| LineEdit {
                     id: line.product_id,
                     current: products
                         .iter()
                         .find(|product| product.id == line.product_id)
                         .cloned(),
                     quantity: cx.new(|cx| text_input("0", "", cx)),
+                    cost: cx.new(|cx| text_input(cost, "", cx)),
                 })
                 .collect();
             form.purchase_order = Some(order);

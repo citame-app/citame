@@ -774,6 +774,39 @@ business.inventory.price:
 business.inventory.cost:
   en: Cost
   es: Coste
+business.inventory.lastCost:
+  en: Last purchase price
+  es: Último precio de compra
+business.inventory.averageCost:
+  en: Average purchase cost
+  es: Coste medio de compra
+business.inventory.stockValue:
+  en: Stock value
+  es: Valor del stock
+business.inventory.margin:
+  en: Unit margin
+  es: Margen por unidad
+business.inventory.reason.receipt:
+  en: Delivery
+  es: Recepción
+business.inventory.reason.internalUse:
+  en: Internal use
+  es: Consumo interno
+business.inventory.reason.breakage:
+  en: Breakage or shrinkage
+  es: Rotura o merma
+business.inventory.reason.expired:
+  en: Expired
+  es: Caducado
+business.inventory.reason.gift:
+  en: Gift or sample
+  es: Regalo o muestra
+business.inventory.reason.countCorrection:
+  en: Count correction
+  es: Corrección de recuento
+business.inventory.reason.other:
+  en: Other
+  es: Otro
 business.inventory.receive:
   en: Receive stock
   es: Recibir stock

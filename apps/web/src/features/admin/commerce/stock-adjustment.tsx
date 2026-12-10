@@ -1,6 +1,13 @@
 import { ApiError } from "@sob/api-client";
-import { type Product, type StockMovementInput, stockMovementInputSchema } from "@sob/contracts";
-import { useMutation } from "@tanstack/react-query";
+import {
+  type AdminClient,
+  type Product,
+  type StockMovementInput,
+  type StockMovementReasonCode,
+  stockMovementInputSchema,
+  stockMovementReasonCodeSchema,
+} from "@sob/contracts";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useId, useRef, useState } from "react";
 import { Button } from "~/components/ui/button";
 import { TextField } from "~/components/ui/field";
@@ -8,7 +15,9 @@ import { SelectField } from "~/components/ui/select-field";
 import { useOnline } from "~/components/ui/states";
 import { useToast } from "~/components/ui/toast";
 import { useI18n } from "~/i18n/react";
+import { adminStaffQuery } from "~/lib/admin-queries";
 import { api } from "~/lib/api/instance";
+import { useDebounced } from "../use-debounced";
 
 const kinds = ["receive", "consume", "count"] as const;
 
@@ -51,6 +60,10 @@ export function StockAdjustment({
   const [kind, setKind] = useState<StockMovementInput["kind"]>("receive");
   const [quantity, setQuantity] = useState("");
   const [reason, setReason] = useState("");
+  const [reasonCode, setReasonCode] = useState<StockMovementReasonCode | "">("");
+  const [staffId, setStaffId] = useState("");
+  const [client, setClient] = useState<AdminClient | null>(null);
+  const staff = useQuery(adminStaffQuery);
   const [lotCode, setLotCode] = useState("");
   const [expiresOn, setExpiresOn] = useState("");
   const [invalid, setInvalid] = useState<"quantity" | "reason">();
@@ -73,6 +86,9 @@ export function StockAdjustment({
       setStored({ command: null, failed: false });
       setQuantity("");
       setReason("");
+      setReasonCode("");
+      setStaffId("");
+      setClient(null);
       setLotCode("");
       setExpiresOn("");
       toast.success(t("inventory.saved"));
@@ -141,6 +157,7 @@ export function StockAdjustment({
   const submitting = save.isPending || review.isPending;
   const needsReview = rejection !== null || (!product.inventoryGeneration && !command);
   const restored = review.data?.history ? review.data : undefined;
+  const typedReason = Boolean(command ? command.reasonCode : reasonCode);
   return (
     <form
       method="post"
@@ -170,6 +187,9 @@ export function StockAdjustment({
                   : {}),
               quantity: /^\d+$/.test(quantity.trim()) ? Number(quantity) : undefined,
               reason,
+              ...(reasonCode ? { reasonCode } : {}),
+              ...(kind === "consume" && staffId ? { staffId } : {}),
+              ...(kind === "consume" && client ? { clientId: client.id } : {}),
               ...(kind === "receive" && (lotCode.trim() || expiresOn)
                 ? { lot: { code: lotCode.trim() || null, expiresOn: expiresOn || null } }
                 : {}),
@@ -232,12 +252,29 @@ export function StockAdjustment({
           setInvalid(undefined);
         }}
       />
+      <SelectField
+        name="reasonCode"
+        label={t("inventory.movementReasonCode")}
+        value={command ? (command.reasonCode ?? "") : reasonCode}
+        options={[
+          { value: "", label: t("inventory.reasonCode.none") },
+          ...stockMovementReasonCodeSchema.options.map((value) => ({
+            value,
+            label: t(`inventory.reasonCode.${value}`),
+          })),
+        ]}
+        onChange={(value) => {
+          setReasonCode(value ? stockMovementReasonCodeSchema.parse(value) : "");
+          setInvalid(undefined);
+        }}
+        disabled={Boolean(command) || submitting}
+      />
       <TextField
         name="reason"
-        label={t("inventory.reason")}
+        label={t(typedReason ? "inventory.quick.note" : "inventory.reason")}
         value={command?.reason ?? reason}
-        required
-        minLength={3}
+        required={!typedReason}
+        minLength={typedReason ? undefined : 3}
         maxLength={300}
         disabled={Boolean(command) || submitting}
         error={invalid === "reason" ? t("inventory.movementReasonError") : undefined}
@@ -246,6 +283,28 @@ export function StockAdjustment({
           setInvalid(undefined);
         }}
       />
+      {(command?.kind ?? kind) === "consume" && (
+        <>
+          <SelectField
+            name="staffId"
+            label={t("inventory.movementStaff")}
+            value={command?.kind === "consume" ? (command.staffId ?? "") : staffId}
+            options={[
+              { value: "", label: t("inventory.movementNoStaff") },
+              ...(staff.data ?? [])
+                .filter((member) => member.active || member.id === staffId)
+                .map((member) => ({ value: member.id, label: member.displayName })),
+            ]}
+            onChange={setStaffId}
+            disabled={Boolean(command) || submitting}
+          />
+          <UsageClient
+            client={client}
+            onChange={setClient}
+            disabled={Boolean(command) || submitting}
+          />
+        </>
+      )}
       {(command?.kind ?? kind) === "receive" && (
         <>
           <TextField
@@ -344,5 +403,72 @@ export function StockAdjustment({
         </Button>
       )}
     </form>
+  );
+}
+
+/** Optional client a salon use was for: search by name, phone or email, then pick. */
+function UsageClient({
+  client,
+  onChange,
+  disabled,
+}: {
+  client: AdminClient | null;
+  onChange: (client: AdminClient | null) => void;
+  disabled: boolean;
+}) {
+  const { t } = useI18n();
+  const [search, setSearch] = useState("");
+  const term = useDebounced(search.trim(), 200);
+  const results = useQuery({
+    queryKey: ["admin", "clients", "stock-usage", term],
+    queryFn: () =>
+      api().admin.clients.list({ search: term, pageSize: 8, sort: "name", order: "asc" }),
+    enabled: term.length > 1 && !client,
+  });
+  if (client)
+    return (
+      <div className="space-y-1.5">
+        <p className="text-sm font-medium">{t("inventory.movementClient")}</p>
+        <div className="flex items-center gap-2">
+          <span className="min-w-0 flex-1 break-words">{client.name}</span>
+          <Button type="button" variant="ghost" disabled={disabled} onClick={() => onChange(null)}>
+            {t("inventory.movementClientClear")}
+          </Button>
+        </div>
+      </div>
+    );
+  return (
+    <div className="space-y-2">
+      <TextField
+        type="search"
+        label={t("inventory.movementClient")}
+        placeholder={t("inventory.movementClientSearch")}
+        value={search}
+        autoComplete="off"
+        disabled={disabled}
+        onChange={(event) => setSearch(event.target.value)}
+      />
+      {results.data && results.data.clients.length > 0 && (
+        <ul className="divide-y divide-line rounded-md border border-line">
+          {results.data.clients.map((row) => (
+            <li key={row.id}>
+              <button
+                type="button"
+                className="w-full px-3 py-2 text-left hover:bg-sunken"
+                onClick={() => {
+                  onChange(row);
+                  setSearch("");
+                }}
+              >
+                {row.name}
+                {(row.phone ?? row.email) && (
+                  <span className="block text-sm text-muted">{row.phone ?? row.email}</span>
+                )}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

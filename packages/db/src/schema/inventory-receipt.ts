@@ -87,6 +87,7 @@ export const purchaseOrderLine = pgTable(
     sku: text().notNull(),
     quantity: integer().notNull(),
     receivedQuantity: integer().notNull().default(0),
+    unitCostCents: integer(),
   },
   (t) => [
     primaryKey({ columns: [t.orderId, t.productId] }),

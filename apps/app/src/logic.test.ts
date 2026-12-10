@@ -19,6 +19,11 @@ import {
   weekDays,
   weekRange,
 } from "./format";
+import {
+  formatCentsString,
+  formatMargin,
+  movementNote,
+} from "./screens/business/product-costs";
 import { countSummary, draftChanged, lineState, nextDraft } from "./screens/business/stock-take";
 
 describe("normalizeServer", () => {
@@ -254,5 +259,22 @@ describe("stock counts", () => {
     expect(draftChanged(draft, same)).toBe(false);
     same.set("b", line("b", "1", 0));
     expect(draftChanged(draft, same)).toBe(true);
+  });
+});
+
+describe("product costs", () => {
+  test("stock value stays exact beyond the safe integer range", () => {
+    expect(formatCentsString("900719925474099199", "en")).toBe("€9,007,199,254,740,991.99");
+    expect(formatCentsString("4000", "en")).toBe("€40.00");
+  });
+  test("a negative margin keeps its sign", () => {
+    const money = (cents: number) => `€${cents / 100}`;
+    expect(formatMargin(-250, money)).toBe("−€2.5");
+    expect(formatMargin(1200, money)).toBe("€12");
+  });
+  test("a movement note is hidden when it repeats the typed reason", () => {
+    expect(movementNote({ reason: "breakage", reasonCode: "breakage" })).toBe(null);
+    expect(movementNote({ reason: "Dropped", reasonCode: "breakage" })).toBe("Dropped");
+    expect(movementNote({ reason: "Legacy reason" })).toBe("Legacy reason");
   });
 });

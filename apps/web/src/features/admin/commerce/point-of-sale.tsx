@@ -3,6 +3,7 @@ import {
   type AdminClient,
   type CalendarAppointment,
   type Checkout,
+  type Product,
   permissionsFor,
   type Service,
   type StaffAccessPreset,
@@ -10,7 +11,7 @@ import {
 } from "@sob/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, buttonClasses } from "~/components/ui/button";
 import { TextField } from "~/components/ui/field";
 import { CloseIcon, CreditCardIcon, PlusIcon, SearchIcon, UserIcon } from "~/components/ui/icons";
@@ -34,6 +35,12 @@ import { SalePriceEditor } from "./sale-price-editor";
 
 type CatalogTab = "quick" | "due" | "services" | "extras" | "products" | "custom";
 
+export type PosPreset = {
+  key: string;
+  product: Pick<Product, "id" | "name" | "priceCents" | "available"> &
+    Partial<Pick<Product, "sellableAvailable">>;
+};
+
 export function PointOfSale({
   role,
   accessPreset,
@@ -41,6 +48,7 @@ export function PointOfSale({
   sales,
   onCreated,
   onBenefits,
+  preset,
 }: {
   role: UserRole;
   accessPreset?: StaffAccessPreset | null;
@@ -48,6 +56,8 @@ export function PointOfSale({
   sales: Checkout[];
   onCreated: (id: string) => void;
   onBenefits: (tab: "gift" | "packages" | "memberships") => void;
+  /** A product to put in the basket once, for example from "Sell" on the product detail. */
+  preset?: PosPreset;
 }) {
   const { t, locale } = useI18n();
   const permissions = permissionsFor(role, accessPreset);
@@ -144,6 +154,21 @@ export function PointOfSale({
     });
     changed();
   };
+  const presetKey = useRef<string | undefined>(undefined);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the preset key alone decides when to add.
+  useEffect(() => {
+    if (!preset || presetKey.current === preset.key) return;
+    presetKey.current = preset.key;
+    const { product } = preset;
+    add({
+      key: `product:${product.id}`,
+      kind: "product",
+      id: product.id,
+      name: product.name,
+      priceCents: product.priceCents,
+      available: product.sellableAvailable ?? product.available,
+    });
+  }, [preset]);
   const services = (catalog.data ?? []).filter((item) => item.currency === "EUR");
   const frequencies = useMemo(() => {
     const result = new Map<string, number>();

@@ -9,6 +9,7 @@ import {
   productSortSchema,
   type StaffAccessPreset,
   type StockLedgerQuery,
+  stockMovementReasonCodeSchema,
   type UserRole,
 } from "@sob/contracts";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -45,8 +46,15 @@ import { InventoryReceipts } from "./inventory-receipts";
 import { InventoryShipments, useChainShipments } from "./inventory-shipments";
 import { InventorySuppliers } from "./inventory-suppliers";
 import { InventoryUsage } from "./inventory-usage";
-import { centsInput, inputCents } from "./money";
+import { centsInput, inputCents, stockValue } from "./money";
+import {
+  MovementReason,
+  ProductChangeHistory,
+  ProductCosting,
+  SellProductButton,
+} from "./product-insights";
 import { ProductPhoto, ProductPhotoEditor } from "./product-photo";
+import { QuickStockAdjust } from "./quick-stock-adjust";
 import { reorderQuantity } from "./reorder";
 import { StockAdjustment } from "./stock-adjustment";
 
@@ -58,6 +66,7 @@ const InventoryWarehouses = lazy(async () => {
 type LedgerView = {
   search: string;
   kind: StockLedgerQuery["kind"];
+  reasonCode?: StockLedgerQuery["reasonCode"];
   warehouseId?: StockLedgerQuery["warehouseId"];
   page: number;
   anchor: StockLedgerQuery["anchor"];
@@ -73,15 +82,19 @@ export function InventoryView({
   userId,
   navigation,
   onNavigation,
+  onSell,
 }: {
   role: UserRole;
   userId?: string;
   accessPreset?: StaffAccessPreset | null;
   navigation?: InventoryNavigation;
   onNavigation?: (navigation: InventoryNavigation, replace?: boolean) => void;
+  /** Opens the point of sale with the product in the basket. */
+  onSell?: (product: Product) => void;
 }) {
   const { t, locale } = useI18n();
   const { readInventory, writeInventory, readCosts } = permissionsFor(role, accessPreset);
+  const queries = useQueryClient();
   const [search, setSearch] = useState("");
   const term = useDebounced(search.trim(), 200);
   const [category, setCategory] = useState("");
@@ -223,6 +236,7 @@ export function InventoryView({
           product={selected === "new" ? null : selected}
           latest={currentProduct.data}
           userId={userId}
+          onSell={onSell}
           onSaved={(product) =>
             setSelected((current) => (current === selected ? product : current))
           }
@@ -565,16 +579,28 @@ export function InventoryView({
                         {t("inventory.reorder", { count: reorderQuantity(p) })}
                       </p>
                     )}
-                    <Button
-                      variant="secondary"
-                      disabled={open.isPending}
-                      aria-label={
-                        writeInventory ? undefined : t("inventory.viewNamed", { name: p.name })
-                      }
-                      onClick={(event) => openProduct(p.id, event.currentTarget)}
-                    >
-                      {t(writeInventory ? "inventory.manage" : "inventory.view")}
-                    </Button>
+                    <div className="flex gap-2">
+                      <Button
+                        variant="secondary"
+                        className="flex-1"
+                        disabled={open.isPending}
+                        aria-label={
+                          writeInventory ? undefined : t("inventory.viewNamed", { name: p.name })
+                        }
+                        onClick={(event) => openProduct(p.id, event.currentTarget)}
+                      >
+                        {t(writeInventory ? "inventory.manage" : "inventory.view")}
+                      </Button>
+                      {writeInventory && (
+                        <QuickStockAdjust
+                          product={p}
+                          userId={userId}
+                          onSaved={() =>
+                            void queries.invalidateQueries({ queryKey: ["inventory"] })
+                          }
+                        />
+                      )}
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -611,6 +637,7 @@ export function InventoryView({
         <ProductOverview
           product={viewedProduct}
           readCosts={readCosts}
+          onSell={onSell}
           onBack={() => setSelected(null)}
         />
       )}
@@ -622,10 +649,12 @@ export function InventoryView({
 function ProductOverview({
   product,
   readCosts,
+  onSell,
   onBack,
 }: {
   product: Product;
   readCosts: boolean;
+  onSell?: (product: Product) => void;
   onBack: () => void;
 }) {
   const { t, locale } = useI18n();
@@ -693,22 +722,13 @@ function ProductOverview({
               </div>
             ))}
         </dl>
+        {onSell && <SellProductButton product={product} onSell={onSell} />}
       </div>
+      <ProductCosting product={product} />
       <StockHistory key={product.id} product={product} />
+      <ProductChangeHistory productId={product.id} />
     </section>
   );
-}
-
-function stockValue(cents: string, locale: string) {
-  const value = BigInt(cents);
-  const fraction = new Intl.NumberFormat(locale, {
-    minimumIntegerDigits: 2,
-    useGrouping: false,
-  }).format(Number(value % 100n));
-  return new Intl.NumberFormat(locale, { style: "currency", currency: "EUR" })
-    .formatToParts(value / 100n)
-    .map((part) => (part.type === "fraction" ? fraction : part.value))
-    .join("");
 }
 
 const packageFields = {
@@ -728,11 +748,13 @@ function ProductEditor({
   product,
   latest,
   userId,
+  onSell,
   onSaved,
 }: {
   product: Product | null;
   latest?: Product;
   userId?: string;
+  onSell?: (product: Product) => void;
   onSaved: (product: Product) => void;
 }) {
   const { t, locale } = useI18n();
@@ -1060,9 +1082,16 @@ function ProductEditor({
       </form>
       {product && stockProduct && (
         <>
+          {onSell && (
+            <div>
+              <SellProductButton product={stockProduct} onSell={onSell} />
+            </div>
+          )}
+          <ProductCosting product={stockProduct} />
           <ProductPhotoEditor product={product} />
           <StockAdjustment product={stockProduct} userId={userId} onSaved={stockChanged} />
           <StockHistory product={stockProduct} />
+          <ProductChangeHistory productId={product.id} />
         </>
       )}
     </div>
@@ -1103,7 +1132,7 @@ function StockHistory({ product }: { product: Product }) {
                 <div>
                   <p>
                     {move.transferId && <>{t("inventory.warehouse.transfer")} · </>}
-                    {move.reason}
+                    <MovementReason movement={move} />
                   </p>
                   {move.warehouseName && <p className="text-muted text-sm">{move.warehouseName}</p>}
                   <p className="text-sm text-muted">
@@ -1159,12 +1188,15 @@ function StockLedger({
   const { t, locale, timeZone } = useI18n();
   const cache = useQueryClient();
   const liveRevision = useInventoryLiveRevision();
-  const { page, search, kind, warehouseId, anchor, revision } = view;
+  const { page, search, kind, reasonCode, warehouseId, anchor, revision } = view;
   const term = useDebounced(search.trim(), 200);
-  const filters = { search: term, kind, warehouseId, anchor };
+  const filters = { search: term, kind, reasonCode, warehouseId, anchor };
   const settled = term === search.trim();
   const ledger = useQuery({
-    queryKey: ledgerPageKey({ page, term, kind, warehouseId, anchor, revision }, liveRevision),
+    queryKey: ledgerPageKey(
+      { page, term, kind, reasonCode, warehouseId, anchor, revision },
+      liveRevision,
+    ),
     queryFn: ({ signal }) => api().inventory.ledger({ page, ...filters }, signal),
     enabled: settled,
     placeholderData: (previous, previousQuery) => {
@@ -1172,6 +1204,7 @@ function StockLedger({
       return from?.page === page &&
         from.term === term &&
         from.kind === kind &&
+        from.reasonCode === reasonCode &&
         from.warehouseId === warehouseId &&
         from.anchor === anchor &&
         from.revision === revision
@@ -1185,7 +1218,10 @@ function StockLedger({
   useEffect(() => {
     if (!settled || anchor || !data?.anchor || ledger.isPlaceholderData) return;
     cache.setQueryData(
-      ledgerPageKey({ page, term, kind, warehouseId, anchor: data.anchor, revision }, liveRevision),
+      ledgerPageKey(
+        { page, term, kind, reasonCode, warehouseId, anchor: data.anchor, revision },
+        liveRevision,
+      ),
       data,
     );
     setView((current) => (current === view ? { ...current, anchor: data.anchor } : current));
@@ -1197,6 +1233,7 @@ function StockLedger({
     ledger.isPlaceholderData,
     liveRevision,
     page,
+    reasonCode,
     revision,
     setView,
     settled,
@@ -1208,7 +1245,9 @@ function StockLedger({
     queryKey: ["inventory", "warehouses"],
     queryFn: () => api().inventory.warehouses(),
   });
-  const showLatest = (updated: Partial<Pick<LedgerView, "search" | "kind" | "warehouseId">> = {}) =>
+  const showLatest = (
+    updated: Partial<Pick<LedgerView, "search" | "kind" | "reasonCode" | "warehouseId">> = {},
+  ) =>
     setView((current) => ({
       ...current,
       ...updated,
@@ -1246,6 +1285,23 @@ function StockLedger({
               ),
             })),
           ]}
+        />
+        <SelectField
+          name="reasonCode"
+          label={t("inventory.movementReasonCode")}
+          value={reasonCode ?? ""}
+          options={[
+            { value: "", label: t("inventory.reasonCode.all") },
+            ...stockMovementReasonCodeSchema.options.map((value) => ({
+              value,
+              label: t(`inventory.reasonCode.${value}`),
+            })),
+          ]}
+          onChange={(value) =>
+            showLatest({
+              reasonCode: value ? stockMovementReasonCodeSchema.parse(value) : undefined,
+            })
+          }
         />
         <SelectField
           name="warehouse"
@@ -1307,7 +1363,9 @@ function StockLedger({
                     )}
                     {row.warehouseName && <> · {row.warehouseName}</>}
                   </p>
-                  <p className="break-words text-sm">{row.reason}</p>
+                  <p className="break-words text-sm">
+                    <MovementReason movement={row} />
+                  </p>
                 </div>
                 <strong className="tabular-nums">
                   {row.quantityDelta > 0 ? "+" : ""}

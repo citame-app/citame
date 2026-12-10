@@ -59,6 +59,8 @@ const receiptLineSchema = z.strictObject({
   quantity,
   version: version.positive(),
   lot: stockLotInputSchema.optional(),
+  /** Unit purchase price, net of tax; without it the product's reference cost is kept. */
+  unitCostCents: moneyCentsSchema.nullable().optional(),
 });
 export const MAX_STOCK_RECEIPT_LINES = 50;
 export const stockReceiptInputSchema = z.strictObject({

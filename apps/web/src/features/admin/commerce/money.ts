@@ -19,3 +19,29 @@ export function inputCents(value: string): number | null {
 /** Cents as an editable amount; Spanish uses a decimal comma (`45,50`). */
 export const centsInput = (cents: number, locale?: string) =>
   `${Math.floor(cents / 100)}${locale?.startsWith("es") ? "," : "."}${String(cents % 100).padStart(2, "0")}`;
+
+/** Exact EUR amount from a string of cents that may exceed the safe integer range. */
+export function stockValue(cents: string, locale: string) {
+  const value = BigInt(cents);
+  const fraction = new Intl.NumberFormat(locale, {
+    minimumIntegerDigits: 2,
+    useGrouping: false,
+  }).format(Number(value % 100n));
+  return new Intl.NumberFormat(locale, { style: "currency", currency: "EUR" })
+    .formatToParts(value / 100n)
+    .map((part) => (part.type === "fraction" ? fraction : part.value))
+    .join("");
+}
+
+/**
+ * Purchase price a delivery line starts with: the cost agreed on the supplier order, otherwise
+ * the product's last purchase price; empty when neither is known.
+ */
+export function prefillUnitCost(
+  orderLineCents: number | null | undefined,
+  product: { costing?: { lastCostCents: number | null } },
+  locale?: string,
+) {
+  const cents = orderLineCents ?? product.costing?.lastCostCents ?? null;
+  return cents === null ? "" : centsInput(cents, locale);
+}

@@ -14,6 +14,7 @@ import { permissionsFor } from "@sob/contracts";
 import {
   checkout,
   checkoutLine,
+  clientProfile,
   type Database,
   inventoryClassification,
   pgErrorCode,
@@ -37,8 +38,9 @@ import {
   hasClassificationChanges,
   lockInventoryClassification,
 } from "./classification-fields";
+import { productChanges } from "./history";
 import { recordLot } from "./lots";
-import { movementView } from "./movement-view";
+import { movementPeople, movementView } from "./movement-view";
 import {
   lockActiveWarehouses,
   readWarehouseQuantity,
@@ -95,7 +97,7 @@ export function productView(
     targetStock: row.targetStock,
     currency: "EUR",
     priceCents: row.priceCents,
-    ...(permissions.readCosts ? { costCents: row.costCents } : {}),
+    ...(permissions.readCosts ? { costCents: row.costCents, costing: costing(row) } : {}),
     taxBasisPoints: row.taxBasisPoints,
     unitLabel: row.unitLabel,
     packageContent:
@@ -120,6 +122,38 @@ export function productView(
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
+}
+/** Sale price without tax, rounded to the cent. */
+export function netPriceCents(priceCents: number, taxBasisPoints: number) {
+  return Math.round((priceCents * 10000) / (10000 + taxBasisPoints));
+}
+function costing(row: ProductRow) {
+  const unitCost = row.averageCostCents ?? row.costCents;
+  return {
+    lastCostCents: row.lastCostCents,
+    lastCostAt: row.lastCostAt?.toISOString() ?? null,
+    averageCostCents: row.averageCostCents,
+    // Exact even beyond the safe integer range of the clients.
+    stockValueCents: unitCost === null ? null : String(BigInt(unitCost) * BigInt(row.stockOnHand)),
+    unitMarginCents:
+      unitCost === null ? null : netPriceCents(row.priceCents, row.taxBasisPoints) - unitCost,
+  };
+}
+/**
+ * Weighted average after receiving `quantity` units at `unitCostCents`, over the units on hand
+ * before the delivery. Units without a known cost count at the reference cost; with no stock
+ * (or no earlier cost) the new price becomes the average.
+ */
+export function weightedAverageCost(
+  row: Pick<ProductRow, "averageCostCents" | "costCents" | "stockOnHand">,
+  quantity: number,
+  unitCostCents: number,
+) {
+  const previous = row.averageCostCents ?? row.costCents;
+  if (previous === null || row.stockOnHand <= 0 || quantity <= 0) return unitCostCents;
+  return Math.round(
+    (row.stockOnHand * previous + quantity * unitCostCents) / (row.stockOnHand + quantity),
+  );
 }
 export async function productRow(db: Connection, id: string, lock = false): Promise<ProductRow> {
   const query = db.select().from(retailProduct).where(eq(retailProduct.id, id));
@@ -360,6 +394,7 @@ export async function updateProduct(
             ...(classification ? ["classification"] : []),
             ...(packageContent === undefined ? [] : ["packageContent"]),
           ],
+          changes: await productChanges(tx, row, updated),
         },
       });
       return productView(updated, writer);
@@ -374,7 +409,13 @@ export async function moveStock(
   reviewed: StockMovementInput,
   principal: Principal,
   executingGeneration: string,
-  document: { receiptId?: string; movementId?: string; reviewedOnHand?: number } = {},
+  document: {
+    receiptId?: string;
+    movementId?: string;
+    reviewedOnHand?: number;
+    /** Purchase price stated on a delivery line, net of tax. */
+    unitCostCents?: number | null;
+  } = {},
 ) {
   requirePermission(principal, "writeInventory");
   const { generation: reviewedGeneration, actorUserId, ...input } = reviewed;
@@ -424,6 +465,7 @@ export async function moveStock(
     const warehouseName = warehouseId
       ? (await lockActiveWarehouses(tx, [warehouseId])).get(warehouseId)
       : undefined;
+    const people = input.kind === "consume" ? await usagePeople(tx, input) : {};
     const delta =
       input.kind === "count"
         ? input.quantity - locationOnHand
@@ -439,9 +481,20 @@ export async function moveStock(
       );
     // Reducing an allocation frees units before reducing the total. Adding units works in reverse.
     if (warehouseId && delta < 0) await writeWarehouseQuantity(tx, id, warehouseId, nextAtLocation);
+    const purchaseCost = input.kind === "receive" ? (document.unitCostCents ?? null) : null;
     const [updated] = await tx
       .update(retailProduct)
-      .set({ stockOnHand: next, version: row.version + 1 })
+      .set({
+        stockOnHand: next,
+        version: row.version + 1,
+        ...(purchaseCost === null
+          ? {}
+          : {
+              lastCostCents: purchaseCost,
+              lastCostAt: new Date(),
+              averageCostCents: weightedAverageCost(row, delta, purchaseCost),
+            }),
+      })
       .where(eq(retailProduct.id, id))
       .returning();
     if (!updated) throw new Error("Stock update failed");
@@ -460,8 +513,11 @@ export async function moveStock(
         warehouseName,
         quantityDelta: delta,
         kind: input.kind,
-        reason: input.reason,
-        unitCostCents: row.costCents,
+        // A typed reason needs no note; the code stands in for the required text.
+        reason: input.reason || input.reasonCode || "",
+        reasonCode: input.reasonCode,
+        ...people,
+        unitCostCents: purchaseCost ?? row.costCents,
         idempotencyKey: input.idempotencyKey,
         requestHash,
         createdBy: current.userId,
@@ -480,13 +536,38 @@ export async function moveStock(
       action: "inventory.stock_moved",
       entity: "retail_product",
       entityId: id,
-      metadata: { kind: input.kind, quantityDelta: delta, ...(warehouseId ? { warehouseId } : {}) },
+      metadata: {
+        kind: input.kind,
+        quantityDelta: delta,
+        ...(input.reasonCode ? { reasonCode: input.reasonCode } : {}),
+        ...(warehouseId ? { warehouseId } : {}),
+      },
     });
     return productView(
       warehouseId ? { ...updated, stockAllocated: row.stockAllocated + delta } : updated,
       current,
     );
   });
+}
+async function usagePeople(tx: Tx, input: { clientId?: string; staffId?: string }) {
+  if (input.clientId) {
+    const [found] = await tx
+      .select({ id: clientProfile.id })
+      .from(clientProfile)
+      .where(and(eq(clientProfile.id, input.clientId), isNull(clientProfile.deletedAt)));
+    if (!found) throw new DomainError("invalid_state", "Choose an existing client");
+  }
+  if (input.staffId) {
+    const [found] = await tx
+      .select({ id: staffProfile.id })
+      .from(staffProfile)
+      .where(and(eq(staffProfile.id, input.staffId), isNull(staffProfile.deletedAt)));
+    if (!found) throw new DomainError("invalid_state", "Choose an existing staff member");
+  }
+  return {
+    ...(input.clientId ? { clientId: input.clientId } : {}),
+    ...(input.staffId ? { staffId: input.staffId } : {}),
+  };
 }
 export async function getStockAdjustment(db: Database, id: string, principal: Principal) {
   requirePermission(principal, "readInventory");
@@ -525,15 +606,21 @@ export async function listMovements(
         .from(stockMovement)
         .where(eq(stockMovement.productId, id));
       const rows = await tx
-        .select()
+        .select({ row: stockMovement, ...movementPeople })
         .from(stockMovement)
+        .leftJoin(clientProfile, eq(stockMovement.clientId, clientProfile.id))
+        .leftJoin(staffProfile, eq(stockMovement.staffId, staffProfile.id))
         .where(eq(stockMovement.productId, id))
         .orderBy(desc(stockMovement.createdAt), desc(stockMovement.id))
         .limit(pageSize)
         .offset((page - 1) * pageSize);
+      const permissions = permissionsFor(principal.role, principal.accessPreset);
       return {
-        movements: rows.map((row) =>
-          movementView(row, permissionsFor(principal.role, principal.accessPreset).readCosts),
+        movements: rows.map(({ row, ...people }) =>
+          movementView(row, permissions.readCosts, {
+            ...people,
+            readClients: permissions.clients,
+          }),
         ),
         pagination: { page, pageSize, total: total?.n ?? 0 },
       };

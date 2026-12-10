@@ -1043,6 +1043,7 @@ impl Root {
                         },
                     )
                     .child(self.document_field(Key::InventoryReceiptQuantity, &line.quantity))
+                    .child(self.document_field(Key::InventoryPurchaseCost, &line.cost))
                     .when(!busy && !linked, |row| {
                         row.child(self.button(
                             SharedString::from(format!("receipt-remove-{id}")),
@@ -1254,6 +1255,13 @@ impl Root {
                     .border_b_1()
                     .border_color(theme::line())
                     .child(format!("{} · {}", line.name, line.sku))
+                    .when_some(line.unit_cost_cents, |row, cents| {
+                        row.child(format!(
+                            "{} · {}",
+                            self.t(Key::InventoryPurchaseCost),
+                            self.amount_label(cents, "EUR")
+                        ))
+                    })
                     .child(div().text_sm().child(format!(
                         "{}: {} · {}: {} · {}: {}",
                         self.t(Key::InventoryOrderRequested),

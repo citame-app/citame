@@ -24,6 +24,7 @@ import { formatDateWithYear, formatMoney, localDateOf } from "~/lib/format";
 import { UnsavedGuard } from "../unsaved-guard";
 import { useDebounced } from "../use-debounced";
 import { receiptRequests } from "./inventory-requests";
+import { centsInput, inputCents, prefillUnitCost } from "./money";
 
 export function InventoryReceipts({
   canWrite,
@@ -246,7 +247,16 @@ export function InventoryPickerPager({
   );
 }
 
-type ReceiptLine = { product: Product; quantity: string; lotCode?: string; expiresOn?: string };
+type ReceiptLine = {
+  product: Product;
+  quantity: string;
+  lotCode?: string;
+  expiresOn?: string;
+  /** Net purchase price as typed; empty keeps the product's reference cost. */
+  unitCost?: string;
+};
+const savedCost = (cents: number | null | undefined) =>
+  cents === undefined ? undefined : cents === null ? "" : centsInput(cents);
 const lotFields = (lot?: { code: string | null; expiresOn: string | null }) =>
   lot ? { lotCode: lot.code ?? "", expiresOn: lot.expiresOn ?? "" } : {};
 export function orderReceiptKey(userId: string, orderId: string) {
@@ -307,13 +317,18 @@ async function loadOrderProducts(
           line.receivedQuantity < line.quantity ||
           input?.lines.some((row) => row.productId === line.productId),
       )
-      .map(async (line) => ({
-        product: await api().inventory.get(line.productId),
-        quantity: String(
-          input?.lines.find((row) => row.productId === line.productId)?.quantity ?? 0,
-        ),
-        ...lotFields(input?.lines.find((row) => row.productId === line.productId)?.lot),
-      })),
+      .map(async (line) => {
+        const product = await api().inventory.get(line.productId);
+        const reviewed = input?.lines.find((row) => row.productId === line.productId);
+        return {
+          product,
+          quantity: String(reviewed?.quantity ?? 0),
+          ...lotFields(reviewed?.lot),
+          unitCost: input
+            ? (savedCost(reviewed?.unitCostCents) ?? "")
+            : prefillUnitCost(line.unitCostCents, product),
+        };
+      }),
   );
 }
 
@@ -391,7 +406,7 @@ function ReceiptEditor({
         current.length >= MAX_STOCK_RECEIPT_LINES ||
         current.some((line) => line.product.id === product.id)
           ? current
-          : [...current, { product, quantity: "1" }],
+          : [...current, { product, quantity: "1", unitCost: prefillUnitCost(null, product) }],
       );
       setSearch("");
     },
@@ -426,6 +441,7 @@ function ReceiptEditor({
             product: await api().inventory.get(line.productId),
             quantity: String(line.quantity),
             ...lotFields(line.lot),
+            unitCost: savedCost(line.unitCostCents) ?? "",
           })),
         ),
         input.supplierId ? api().inventory.supplier(input.supplierId) : null,
@@ -493,10 +509,11 @@ function ReceiptEditor({
             actorUserId: userId,
             generation,
             idempotencyKey: crypto.randomUUID(),
-            lines: included.map(({ product, quantity, lotCode, expiresOn }) => ({
+            lines: included.map(({ product, quantity, lotCode, expiresOn, unitCost }) => ({
               productId: product.id,
               version: product.version,
               quantity: Number(quantity),
+              ...(unitCost?.trim() ? { unitCostCents: inputCents(unitCost) } : {}),
               ...(lotCode?.trim() || expiresOn
                 ? { lot: { code: lotCode?.trim() || null, expiresOn: expiresOn || null } }
                 : {}),
@@ -508,7 +525,8 @@ function ReceiptEditor({
             (warehouseId &&
               !warehouses.data?.warehouses.some((row) => row.id === warehouseId && row.active)) ||
             included.some(
-              ({ product, quantity }) =>
+              ({ product, quantity, unitCost }) =>
+                (unitCost?.trim() && inputCents(unitCost) === null) ||
                 (!order && !product.active) ||
                 (order && Number(quantity) > (remaining.get(product.id) ?? 0)) ||
                 product.inventoryGeneration !== generation ||
@@ -705,6 +723,27 @@ function ReceiptEditor({
                         current.map((row) =>
                           row.product.id === line.product.id
                             ? { ...row, quantity: event.target.value }
+                            : row,
+                        ),
+                      )
+                    }
+                  />
+                  <TextField
+                    name={`cost-${line.product.id}`}
+                    label={t("inventory.unitCost")}
+                    hint={t("inventory.unitCostHint")}
+                    inputMode="decimal"
+                    value={line.unitCost ?? ""}
+                    error={
+                      line.unitCost?.trim() && inputCents(line.unitCost) === null
+                        ? t("inventory.unitCostError")
+                        : undefined
+                    }
+                    onChange={(event) =>
+                      setLines((current) =>
+                        current.map((row) =>
+                          row.product.id === line.product.id
+                            ? { ...row, unitCost: event.target.value }
                             : row,
                         ),
                       )

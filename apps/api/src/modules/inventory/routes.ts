@@ -7,6 +7,7 @@ import {
   lowStockAlertSettingsSchema,
   productExportQuerySchema,
   productFiltersSchema,
+  productHistoryQuerySchema,
   productPhotoInputSchema,
   productQuerySchema,
   purchaseOrderCommandSchema,
@@ -42,6 +43,7 @@ import {
   reorderInventoryClassifications,
   saveInventoryClassification,
 } from "./classifications";
+import { productHistory } from "./history";
 import { exportStockLedger, inventoryFacets, stockLedger } from "./ledger";
 import { discardLot, listLots } from "./lots";
 import { getLowStockAlerts, setLowStockAlerts } from "./low-stock-alerts";
@@ -523,6 +525,20 @@ export function inventoryRoutes(deps: AppDeps) {
         inventoryGeneration: generation,
       }),
     )
+    .get("/products/:id/history", async (c) => {
+      const query = parseOrThrow(productHistoryQuerySchema, c.req.query());
+      return c.json(
+        await productHistory(
+          deps.db,
+          parseOrThrow(idSchema, c.req.param("id")),
+          query.page,
+          query.pageSize,
+          c.get("principal"),
+        ),
+        200,
+        { "Cache-Control": "private, no-store" },
+      );
+    })
     .get("/products/:id/movements", async (c) => {
       const query = parseOrThrow(productQuerySchema, c.req.query());
       return c.json(

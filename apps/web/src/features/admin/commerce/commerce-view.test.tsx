@@ -189,6 +189,28 @@ test.each([false, true])(
   },
 );
 
+test("selling from a product detail opens the sale with that product in the basket", async () => {
+  const product = {
+    id,
+    name: "Repair shampoo",
+    priceCents: 2420,
+    available: 4,
+  };
+  renderApp(
+    <PointOfSale
+      role="owner"
+      sales={[]}
+      onCreated={() => {}}
+      onBenefits={() => {}}
+      preset={{ key: "first", product }}
+    />,
+  );
+  const basket = screen.getByRole("complementary", { name: "Current receipt" });
+  expect(await within(basket).findByText("Repair shampoo")).toBeInTheDocument();
+  expect(within(basket).getByRole("button", { name: "Remove Repair shampoo" })).toBeEnabled();
+  expect(within(basket).getAllByText("Repair shampoo")).toHaveLength(1);
+});
+
 test("the open till creates a new checkout for a corrected Booksy balance", async () => {
   externalBalance = { paidInBooksyCents: 3500, dueInCitameCents: 6500 };
   const onCreated = mock(() => {});
