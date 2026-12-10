@@ -4,7 +4,8 @@
  * inventory, a product's stock is received, taken out (used, broken, expired) or counted; each
  * change sends the product version and inventory generation shown, so stock changed meanwhile is
  * reloaded instead of overwritten. Whole stock counts live in `StockTakes`. Purchase orders,
- * supplier receipts with several lines, lots, warehouses and transfers stay on the web.
+ * supplier receipts with several lines, lots, warehouses and transfers stay on the web. Products are
+ * created and edited in `ProductEditor`.
  */
 import type { Product } from "@sob/contracts";
 import { computed, effect, List, resource, Scroll, signal, Text, untracked, View } from "nsh";
@@ -47,6 +48,7 @@ import {
 } from "./parts";
 import { parseQuantity } from "./period";
 import { formatCentsString, formatMargin, movementNote } from "./product-costs";
+import { ProductForm } from "./ProductEditor";
 
 type Reviewed = Awaited<ReturnType<Api["inventory"]["get"]>>;
 type MovementKind = "receive" | "consume" | "count";
@@ -101,6 +103,8 @@ const signed = (delta: number, locale: string) =>
 export function Inventory(props: { lowStock?: boolean }) {
   const nav = useNav();
   const canSee = () => permissions()?.readInventory === true;
+  const canWrite = () => permissions()?.writeInventory === true;
+  const creating = signal(false);
   const typed = signal("");
   const query = signal({ search: "", filter: (props.lowStock ? "low" : "all") as Filter, page: 1 });
 
@@ -158,6 +162,13 @@ export function Inventory(props: { lowStock?: boolean }) {
       headerRight={
         <If when={canSee()}>
           <View class="flex-row">
+            <If when={canWrite()}>
+              <HeaderButton
+                testID="new-product"
+                label={t("business.product.newShort")}
+                onPress={() => creating.set(true)}
+              />
+            </If>
             <HeaderButton
               testID="open-stock-counts"
               label={t("business.stockTakes.short")}
@@ -276,6 +287,24 @@ export function Inventory(props: { lowStock?: boolean }) {
           </If>
         </If>
       </If>
+      <FormSheet
+        open={creating()}
+        title={t("business.product.new")}
+        onClose={() => creating.set(false)}
+      >
+        <If when={creating()}>
+          <ProductForm
+            product={null}
+            onClose={() => creating.set(false)}
+            onConflict={() => creating.set(false)}
+            onSaved={(product) => {
+              creating.set(false);
+              reload();
+              nav.push({ kind: "business.product", id: product.id });
+            }}
+          />
+        </If>
+      </FormSheet>
     </Page>
   );
 }
@@ -293,6 +322,7 @@ export function ProductDetail(props: { id: string }) {
     (id) => requireApi().inventory.movements(id, 1),
   );
   const moving = signal<MovementKind | null>(null);
+  const editing = signal(false);
   const notice = signal<{ text: string; tone: "danger" | "success" } | null>(null);
   const locale = () => displayLocale();
   const money = (cents: number) => formatMoney(cents, "EUR", locale());
@@ -452,6 +482,15 @@ export function ProductDetail(props: { id: string }) {
             <If when={canWrite() && current().canManage !== false}>
               <View class="gap-2">
                 <ActionButton
+                  testID="product-edit"
+                  tone="secondary"
+                  label={t("business.product.edit")}
+                  onPress={() => {
+                    notice.set(null);
+                    editing.set(true);
+                  }}
+                />
+                <ActionButton
                   testID="product-receive"
                   label={t("business.inventory.receive")}
                   onPress={() => start("receive")}
@@ -529,6 +568,32 @@ export function ProductDetail(props: { id: string }) {
               {t("business.inventory.webOnly")}
             </Text>
           </Scroll>
+        )}
+      </If>
+      <If when={product()}>
+        {(current) => (
+          <FormSheet
+            open={editing()}
+            title={t("business.product.edit")}
+            onClose={() => editing.set(false)}
+          >
+            <If when={editing()}>
+              <ProductForm
+                product={current()}
+                onClose={() => editing.set(false)}
+                onConflict={(text) => {
+                  editing.set(false);
+                  notice.set({ tone: "danger", text });
+                  reload();
+                }}
+                onSaved={(updated) => {
+                  editing.set(false);
+                  product.mutate({ ...current(), ...updated });
+                  notice.set({ tone: "success", text: t("business.product.saved") });
+                }}
+              />
+            </If>
+          </FormSheet>
         )}
       </If>
       <If when={product()}>

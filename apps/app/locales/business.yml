@@ -1268,3 +1268,111 @@ business.usage.kind.cancellation:
 business.usage.kind.rescheduled:
   en: Change notices
   es: Avisos de cambio
+business.product.new:
+  en: New product
+  es: Nuevo producto
+business.product.newShort:
+  en: New
+  es: Nuevo
+business.product.edit:
+  en: Edit product
+  es: Editar producto
+business.product.create:
+  en: Create product
+  es: Crear producto
+business.product.saved:
+  en: Product saved.
+  es: Producto guardado.
+business.product.changed:
+  en: Someone changed this product meanwhile. Here is the current version; edit it again.
+  es: Alguien ha cambiado este producto mientras tanto. Esta es la versión actual; vuelve a editarlo.
+business.product.name:
+  en: Name
+  es: Nombre
+business.product.price:
+  en: Sale price (€)
+  es: Precio de venta (€)
+business.product.tax:
+  en: VAT (%)
+  es: IVA (%)
+business.product.taxDefault:
+  en: Centre default
+  es: El del centro
+business.product.cost:
+  en: Reference cost (€)
+  es: Coste de referencia (€)
+business.product.costHint:
+  en: Used for margins until purchase prices are recorded.
+  es: Se usa para los márgenes hasta que haya precios de compra.
+business.product.sku:
+  en: SKU
+  es: Referencia
+business.product.skuHint:
+  en: Empty to create one automatically.
+  es: Vacía para crearla automáticamente.
+business.product.barcode:
+  en: Barcode
+  es: Código de barras
+business.product.brand:
+  en: Brand
+  es: Marca
+business.product.category:
+  en: Category
+  es: Categoría
+business.product.threshold:
+  en: Low stock at
+  es: Stock mínimo
+business.product.target:
+  en: Target stock
+  es: Stock ideal
+business.product.opening:
+  en: Units in stock now
+  es: Unidades en stock ahora
+business.product.unit:
+  en: Unit
+  es: Unidad
+business.product.unitDefault:
+  en: unit
+  es: unidad
+business.product.location:
+  en: Where it is kept
+  es: Ubicación
+business.product.description:
+  en: Description
+  es: Descripción
+business.product.resellable:
+  en: For sale
+  es: A la venta
+business.product.resellableHint:
+  en: Off for products used only in services.
+  es: Desactivado para productos que solo se usan en los servicios.
+business.product.active:
+  en: Active
+  es: Activo
+business.product.activeHint:
+  en: An inactive product is hidden from sales and lists but keeps its history.
+  es: Un producto inactivo no aparece en ventas ni listas, pero conserva su historial.
+business.product.webOnly:
+  en: Photos, package contents and classifications are edited on the web.
+  es: Las fotos, el contenido del envase y las clasificaciones se editan en la web.
+business.product.nameRequired:
+  en: Give it a name.
+  es: Ponle un nombre.
+business.product.skuInvalid:
+  en: The SKU uses letters, numbers and . _ / - only.
+  es: La referencia solo admite letras, números y . _ / -
+business.product.barcodeInvalid:
+  en: The barcode uses letters, numbers and . _ / - only.
+  es: El código de barras solo admite letras, números y . _ / -
+business.product.priceInvalid:
+  en: Type a price, e.g. 12.50.
+  es: Escribe un precio, p. ej. 12,50.
+business.product.costInvalid:
+  en: Type a cost, e.g. 6.20, or leave it empty.
+  es: Escribe un coste, p. ej. 6,20, o déjalo vacío.
+business.product.taxInvalid:
+  en: Type a VAT between 0 and 100.
+  es: Escribe el IVA entre 0 y 100.
+business.product.countInvalid:
+  en: Type whole units, e.g. 3.
+  es: Escribe unidades enteras, p. ej. 3.

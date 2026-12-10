@@ -211,6 +211,28 @@ function network(calls: Call[]) {
         };
       return { status: 404, body: { error: { code: "not_found", message: "No" } } };
     },
+    [`POST ${api}/admin/inventory/products`]: (request: Request) => {
+      record("POST", request);
+      const body = JSON.parse(request.body || "{}");
+      stock = {
+        ...product,
+        ...body,
+        id: productId,
+        sku: body.sku ?? "AUTO-1",
+        stockOnHand: body.openingStock ?? 0,
+        available: body.openingStock ?? 0,
+        version: 1,
+      };
+      return { status: 201, body: stock };
+    },
+    [`PATCH ${api}/admin/inventory/products/${productId}`]: (request: Request) => {
+      record("PATCH", request);
+      const body = JSON.parse(request.body || "{}");
+      if (body.version !== stock.version)
+        return { status: 409, body: { error: { code: "version_conflict", message: "Changed" } } };
+      stock = { ...stock, ...body, version: stock.version + 1 };
+      return { body: stock };
+    },
     [`POST ${api}/admin/inventory/products/${productId}/movements`]: (request: Request) => {
       record("POST", request);
       const body = JSON.parse(request.body || "{}");
@@ -307,6 +329,65 @@ describe("business", () => {
     expect(replies[0]?.url).toBe(`${api}/admin/reviews/${reviewId}/reply`);
     expect(replies[0]?.body).toEqual({ version: 3, reply: "¡Gracias, Lucía! Te esperamos." });
     expect(app.texts()).toContain("¡Gracias, Lucía! Te esperamos.");
+  });
+
+  test("creates a product with its opening stock and edits it with its version", async () => {
+    const calls: Call[] = [];
+    const app = await openMore(calls);
+    await app.press("id:open-inventory");
+    await app.waitFor("id:new-product >> nth=1");
+    await app.press("id:new-product >> nth=1");
+    await app.waitFor("id:product-name");
+
+    // Nothing is sent without a name.
+    await app.press("id:product-save");
+    await app.waitFor("text:Ponle un nombre.");
+    expect(calls.filter((call) => call.method === "POST").length).toBe(0);
+
+    await app.type("id:product-name", "Champú reparador");
+    await app.type("id:product-price", "18,50");
+    await app.type("id:product-cost", "7");
+    await app.type("id:product-brand", "Kérastase");
+    await app.clear("id:product-opening");
+    await app.type("id:product-opening", "6");
+    await app.press("id:product-save");
+    await app.waitFor("id:product-edit");
+
+    const created = calls.filter((call) => call.method === "POST");
+    expect(created.length).toBe(1);
+    expect(created[0]?.url).toBe(`${api}/admin/inventory/products`);
+    expect(created[0]?.body).toMatchObject({
+      name: "Champú reparador",
+      priceCents: 1850,
+      costCents: 700,
+      brand: "Kérastase",
+      openingStock: 6,
+      lowStockThreshold: 0,
+      resellable: true,
+    });
+    expect("taxBasisPoints" in (created[0]?.body ?? {})).toBe(false);
+    expect("sku" in (created[0]?.body ?? {})).toBe(false);
+    expect(String(created[0]?.body.idempotencyKey)).toMatch(/^[A-Za-z0-9_-]{8,100}$/);
+
+    await app.press("id:product-edit");
+    await app.waitFor("id:product-threshold");
+    await app.clear("id:product-threshold");
+    await app.type("id:product-threshold", "2");
+    await app.press("id:product-active");
+    await app.press("id:product-save");
+    await app.waitFor("text:Producto guardado.");
+
+    const edits = calls.filter((call) => call.method === "PATCH");
+    expect(edits.length).toBe(1);
+    expect(edits[0]?.url).toBe(`${api}/admin/inventory/products/${productId}`);
+    expect(edits[0]?.body).toMatchObject({
+      name: "Champú reparador",
+      lowStockThreshold: 2,
+      active: false,
+      taxBasisPoints: 2100,
+      version: 1,
+    });
+    expect(app.texts()).toContain("Inactivo");
   });
 
   test("takes stock out of a product with its version and generation", async () => {
