@@ -286,8 +286,13 @@ export const inventoryEn = {
   "inventory.systemReason.appointmentReturned": "Returned after correcting the appointment",
   "inventory.filters.toggle": "Filters",
   "inventory.filters.count": "Filters ({count})",
-  "inventory.report.oneLine":
-    "{products} products · {available} available · {low} low — show details",
+  "inventory.report.oneLine": "{products} · {available} · {low} — show details",
+  "inventory.report.oneLine.products_one": "{value} product",
+  "inventory.report.oneLine.products_other": "{value} products",
+  "inventory.report.oneLine.available_one": "{value} available",
+  "inventory.report.oneLine.available_other": "{value} available",
+  "inventory.report.oneLine.low_one": "{value} low",
+  "inventory.report.oneLine.low_other": "{value} low",
   "inventory.receipts.emptyHelp":
     "A stock receipt records what a supplier delivered: it adds the units to stock and keeps the delivery note or invoice reference and the purchase cost.",
   "inventory.receipts.emptyAction": "Record the first delivery",
@@ -501,9 +506,11 @@ export const inventoryEn = {
   "inventory.bulk.location": "Change location",
   "inventory.bulk.archive": "Archive or restore",
   "inventory.bulk.apply": "Apply",
-  "inventory.bulk.confirm": "Apply to {count} products",
+  "inventory.bulk.confirm_one": "Apply to {count} product",
+  "inventory.bulk.confirm_other": "Apply to {count} products",
   "inventory.bulk.cancel": "Cancel",
-  "inventory.bulk.done": "{count} products updated.",
+  "inventory.bulk.done_one": "{count} product updated.",
+  "inventory.bulk.done_other": "{count} products updated.",
   "inventory.orders.prefilled":
     "The order includes the products you selected. Choose the supplier and the quantities.",
 } as const;
@@ -799,8 +806,13 @@ export const inventoryEsES: Record<keyof typeof inventoryEn, string> = {
   "inventory.systemReason.appointmentReturned": "Devuelto al corregir la cita",
   "inventory.filters.toggle": "Filtros",
   "inventory.filters.count": "Filtros ({count})",
-  "inventory.report.oneLine":
-    "{products} productos · {available} disponibles · {low} bajos — ver detalle",
+  "inventory.report.oneLine": "{products} · {available} · {low} — ver detalle",
+  "inventory.report.oneLine.products_one": "{value} producto",
+  "inventory.report.oneLine.products_other": "{value} productos",
+  "inventory.report.oneLine.available_one": "{value} disponible",
+  "inventory.report.oneLine.available_other": "{value} disponibles",
+  "inventory.report.oneLine.low_one": "{value} bajo",
+  "inventory.report.oneLine.low_other": "{value} bajos",
   "inventory.receipts.emptyHelp":
     "Un albarán de entrada registra lo que te entrega un proveedor: suma las unidades al stock y guarda la referencia del albarán o factura y el coste de compra.",
   "inventory.receipts.emptyAction": "Registrar la primera entrada",
@@ -1019,9 +1031,11 @@ export const inventoryEsES: Record<keyof typeof inventoryEn, string> = {
   "inventory.bulk.location": "Cambiar ubicación",
   "inventory.bulk.archive": "Archivar o restaurar",
   "inventory.bulk.apply": "Aplicar",
-  "inventory.bulk.confirm": "Aplicar a {count} productos",
+  "inventory.bulk.confirm_one": "Aplicar a {count} producto",
+  "inventory.bulk.confirm_other": "Aplicar a {count} productos",
   "inventory.bulk.cancel": "Cancelar",
-  "inventory.bulk.done": "{count} productos actualizados.",
+  "inventory.bulk.done_one": "{count} producto actualizado.",
+  "inventory.bulk.done_other": "{count} productos actualizados.",
   "inventory.orders.prefilled":
     "El pedido incluye los productos que seleccionaste. Elige el proveedor y las cantidades.",
 };

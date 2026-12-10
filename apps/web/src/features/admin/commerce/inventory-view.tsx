@@ -554,9 +554,18 @@ export function InventoryView({
                     onClick={() => setKpisOpen((open) => !open)}
                   >
                     {t("inventory.report.oneLine", {
-                      products: report.data.products.toLocaleString(locale),
-                      available: (report.data.onHand - report.data.reserved).toLocaleString(locale),
-                      low: report.data.lowStockProducts.toLocaleString(locale),
+                      products: t("inventory.report.oneLine.products", {
+                        count: report.data.products,
+                        value: report.data.products.toLocaleString(locale),
+                      }),
+                      available: t("inventory.report.oneLine.available", {
+                        count: report.data.onHand - report.data.reserved,
+                        value: (report.data.onHand - report.data.reserved).toLocaleString(locale),
+                      }),
+                      low: t("inventory.report.oneLine.low", {
+                        count: report.data.lowStockProducts,
+                        value: report.data.lowStockProducts.toLocaleString(locale),
+                      }),
                     })}
                   </button>
                   <dl
@@ -993,10 +1002,12 @@ function ProductEditor({
     brand: product?.brand ?? "",
     description: product?.description ?? "",
     target: product?.targetStock == null ? "" : String(product.targetStock),
-    price: product ? centsInput(product.priceCents) : "",
-    cost: product?.costCents == null ? "" : centsInput(product.costCents),
+    price: product ? centsInput(product.priceCents, locale) : "",
+    cost: product?.costCents == null ? "" : centsInput(product.costCents, locale),
     // A new product left without a rate takes the salon's default product VAT.
-    tax: product ? String(product.taxBasisPoints / 100) : "",
+    tax: product
+      ? (product.taxBasisPoints / 100).toLocaleString(locale, { useGrouping: false })
+      : "",
     unit: unitName(t, product?.unitLabel ?? "unit"),
     packageQuantity: product?.packageContent
       ? Number(product.packageContent.quantity).toLocaleString(locale, { useGrouping: false })
@@ -1008,7 +1019,10 @@ function ProductEditor({
   });
   const [netPrice, setNetPrice] = useState(
     product
-      ? centsInput(Math.round((product.priceCents * 10000) / (10000 + product.taxBasisPoints)))
+      ? centsInput(
+          Math.round((product.priceCents * 10000) / (10000 + product.taxBasisPoints)),
+          locale,
+        )
       : "",
   );
   const [resellable, setResellable] = useState(product?.resellable ?? true);
@@ -1235,7 +1249,7 @@ function ProductEditor({
             setNetPrice(
               gross === null || tax === null
                 ? ""
-                : centsInput(Math.round((gross * 10000) / (10000 + tax))),
+                : centsInput(Math.round((gross * 10000) / (10000 + tax)), locale),
             );
           }
           setValues(next);
@@ -1392,7 +1406,7 @@ function ProductEditor({
             if (net !== null && tax !== null) {
               setValues({
                 ...values,
-                price: centsInput(Math.round((net * (10000 + tax)) / 10000)),
+                price: centsInput(Math.round((net * (10000 + tax)) / 10000), locale),
               });
               markCatalogDirty();
               setKey(crypto.randomUUID());

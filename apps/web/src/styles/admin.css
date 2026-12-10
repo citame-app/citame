@@ -266,10 +266,17 @@ main[data-area="admin"] {
 
   .admin-workspace .page-heading {
     min-height: 5rem;
-    padding: var(--space-md) 7.5rem var(--space-md) var(--space-md);
+    justify-content: flex-start;
+    padding: var(--space-md);
   }
 
+  /* The fixed search, inbox and account buttons (3 x 44px) sit beside the title row only;
+     the title keeps them clear and the lead text below gets the full width. */
   .admin-workspace .page-heading h1 {
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    padding-inline-end: 9rem; /* 3 x 44px buttons, 2 gaps, the 12px inset, a little air */
     font-size: 1.5rem;
   }
 

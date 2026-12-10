@@ -39,7 +39,7 @@ export function CombinationEditor({
   onClose: () => void;
   onSaved: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const previous = initial === "new" ? undefined : initial;
   const original = {
     name: previous?.name ?? "",
@@ -57,7 +57,7 @@ export function CombinationEditor({
     amounts: Object.fromEntries(
       (previous?.fixedTerms ? previous.serviceIds : []).map((id, index) => [
         id,
-        centsInput(previous?.fixedTerms?.pricesCents[index] ?? 0),
+        centsInput(previous?.fixedTerms?.pricesCents[index] ?? 0, locale),
       ]),
     ) as Record<string, string>,
   };

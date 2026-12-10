@@ -37,6 +37,8 @@ export interface DataTableColumnMeta {
   hideOnCard?: boolean;
   /** Render the cell before the title on the phone card layout (a selection checkbox). */
   cardLead?: boolean;
+  /** Leave the cell off the phone card when the row has no value for it. */
+  cardSkipEmpty?: boolean;
   /** Right-align numbers. */
   numeric?: boolean;
 }
@@ -117,7 +119,10 @@ export function DataTable<T extends RowData>({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0 flex-1">{toolbar}</div>
         <div className="flex flex-wrap items-center gap-2">
-          <ColumnMenu table={table} />
+          {/* Columns only shape the desktop table; phones show cards. */}
+          <div className="max-md:hidden">
+            <ColumnMenu table={table} />
+          </div>
           {actions}
         </div>
       </div>
@@ -228,7 +233,11 @@ export function DataTable<T extends RowData>({
                 (cell) =>
                   cell.column.id !== titleColumn?.id &&
                   !metaOf(cell.column.columnDef.meta).hideOnCard &&
-                  !metaOf(cell.column.columnDef.meta).cardLead,
+                  !metaOf(cell.column.columnDef.meta).cardLead &&
+                  !(
+                    metaOf(cell.column.columnDef.meta).cardSkipEmpty &&
+                    (cell.getValue() == null || cell.getValue() === "")
+                  ),
               );
               const heading = (
                 <div className="min-w-0 font-medium">

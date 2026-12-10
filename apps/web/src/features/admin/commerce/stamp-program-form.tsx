@@ -28,7 +28,7 @@ const serviceOptions = {
 };
 
 type Programme = Awaited<ReturnType<ReturnType<typeof api>["rewards"]["stampProgram"]>>;
-const editable = (terms: StampProgramTerms, locale?: string) => ({
+const editable = (terms: StampProgramTerms, locale: string) => ({
   terms,
   minimum: centsInput(terms.minimumSpendCents, locale),
   discount:

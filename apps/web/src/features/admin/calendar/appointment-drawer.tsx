@@ -6,7 +6,7 @@ import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
 import { ChevronDownIcon } from "~/components/ui/icons";
 import { TextAreaField } from "~/components/ui/select-field";
-import { Sheet } from "~/components/ui/sheet";
+import { Sheet, SheetFooter } from "~/components/ui/sheet";
 import { Skeleton } from "~/components/ui/states";
 import { useToast } from "~/components/ui/toast";
 import { HomeVisitLine } from "~/features/booking/home-visit";
@@ -645,10 +645,7 @@ function DrawerBody({
       )}
 
       {hasFooter && (
-        <div
-          data-slot="drawer-footer"
-          className="sticky bottom-0 z-10 -mx-5 -mb-5 space-y-3 border-t border-line bg-surface px-5 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
-        >
+        <SheetFooter data-slot="drawer-footer" className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             {canCharge && (
               <AppointmentCheckout
@@ -696,7 +693,7 @@ function DrawerBody({
               />
             </div>
           )}
-        </div>
+        </SheetFooter>
       )}
     </div>
   );

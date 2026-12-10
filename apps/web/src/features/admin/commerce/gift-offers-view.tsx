@@ -88,15 +88,15 @@ function GiftOfferEditor({
   reviewedDesk: GiftOfferDesk;
   onClose: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const queryClient = useQueryClient();
   const online = useOnline();
   const heading = useId();
   const [id] = useState(() => offer?.id ?? crypto.randomUUID());
   const [name, setName] = useState(offer?.name ?? "");
   const [description, setDescription] = useState(offer?.description ?? "");
-  const [amount, setAmount] = useState(offer ? centsInput(offer.amountCents) : "");
-  const [price, setPrice] = useState(offer ? centsInput(offer.priceCents) : "");
+  const [amount, setAmount] = useState(offer ? centsInput(offer.amountCents, locale) : "");
+  const [price, setPrice] = useState(offer ? centsInput(offer.priceCents, locale) : "");
   const [days, setDays] = useState(offer?.validityDays?.toString() ?? "");
   const [theme, setTheme] = useState<GiftOffer["theme"]>(offer?.theme ?? "rose");
   const [published, setPublished] = useState(offer?.published ?? false);

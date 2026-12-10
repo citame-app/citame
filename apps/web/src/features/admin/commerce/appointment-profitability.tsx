@@ -226,7 +226,8 @@ function CostEditor({
   const { t, locale } = useI18n();
   const queryClient = useQueryClient();
   const toast = useToast();
-  const inputValue = (value: number | null | undefined) => (value == null ? "" : centsInput(value));
+  const inputValue = (value: number | null | undefined) =>
+    value == null ? "" : centsInput(value, locale);
   const [baseline, setBaseline] = useState(() => ({
     labour: inputValue(initial.directCosts?.labourCents),
     materials: inputValue(initial.directCosts?.materialsCents),

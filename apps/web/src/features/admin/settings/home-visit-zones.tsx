@@ -120,12 +120,12 @@ function ZoneForm({
   zone?: HomeVisitZone;
   onDone: (data?: HomeVisitZones) => void;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const online = useOnline();
   const toast = useToast();
   const [name, setName] = useState(zone?.name ?? "");
   const [codes, setCodes] = useState(zone?.postcodes.join(", ") ?? "");
-  const [fee, setFee] = useState(zone ? centsInput(zone.feeCents) : "");
+  const [fee, setFee] = useState(zone ? centsInput(zone.feeCents, locale) : "");
   const [travel, setTravel] = useState(zone ? String(zone.travelMinutes) : "30");
   const [active, setActive] = useState(zone?.active ?? true);
   const postcodes = codes

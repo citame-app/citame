@@ -179,10 +179,16 @@
   overflow-y: auto;
   scrollbar-width: thin;
 }
+/* The empty state never scrolls inside its own area: it keeps its natural height. */
+.pos-receipt-lines:has(> .pos-empty-basket) {
+  flex: 1 0 auto;
+  overflow: visible;
+}
 .pos-empty-basket {
   display: flex;
-  min-height: 14rem;
+  min-height: 0;
   height: 100%;
+  padding-block: var(--space-md);
   flex-direction: column;
   align-items: center;
   justify-content: center;
@@ -419,6 +425,11 @@
     background: var(--accent);
     color: var(--accent-fg);
   }
+  /* With an empty basket the bar only opens the receipt: "Cobrar" must not look ready. */
+  .pos-mobile-basket[data-empty] .pos-mobile-basket-action {
+    background: var(--surface-sunken);
+    color: var(--fg-muted);
+  }
   .pos-workspace {
     padding-bottom: 3.5rem;
   }
@@ -588,7 +599,6 @@
   border-radius: calc(0.5rem * var(--radius-scale, 1));
   padding: 0 var(--space-md);
   font-weight: 600;
-  text-transform: capitalize;
 }
 .pos-due-date-picker:focus-within {
   outline: 3px solid var(--ring);

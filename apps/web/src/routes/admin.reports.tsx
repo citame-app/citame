@@ -142,7 +142,7 @@ function ReportsPage() {
         }}
       />
       {permissions.commerce && (
-        <p className="text-sm text-muted">
+        <p className="my-3 text-sm text-muted">
           {t("reportsUx.commissionsMoved")}{" "}
           <Link
             to="/admin/staff"

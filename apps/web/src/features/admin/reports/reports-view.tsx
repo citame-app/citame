@@ -627,17 +627,16 @@ export function ReportsView({
 }
 
 /**
- * One format for every comparison with the previous period of the same length: an arrow and a
- * percentage, or a dash (with its explanation for assistive tech and on hover) when there is
- * nothing to compare with.
+ * One format for every comparison with the previous period of the same length: a pill with an
+ * arrow and "… vs. periodo anterior", or the same pill with "— sin periodo anterior" when there
+ * is nothing to compare with.
  */
 function ChangePill({ change }: { change: string | null }) {
   const { t } = useI18n();
   if (change === null) {
     return (
-      <span title={t("reports.change.none")} className="text-muted">
-        <span aria-hidden="true">—</span>
-        <span className="sr-only">{t("reports.change.none")}</span>
+      <span className="inline-flex rounded-full bg-sunken px-2 py-0.5 text-muted">
+        {t("reports.change.none")}
       </span>
     );
   }

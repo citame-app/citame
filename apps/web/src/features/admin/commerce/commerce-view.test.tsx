@@ -359,7 +359,7 @@ test("opening rewards and returning to sales preserves a valid render lifecycle"
   renderApp(<CommerceView role="owner" />);
   await screen.findByText("Your basket is empty");
   fireEvent.click(screen.getByRole("button", { name: "Gifts and passes" }));
-  await screen.findByRole("button", { name: "Sold cards" });
+  await screen.findByLabelText("Show");
   fireEvent.click(
     within(screen.getByRole("navigation", { name: "Sales & register" })).getByRole("button", {
       name: "New sale",

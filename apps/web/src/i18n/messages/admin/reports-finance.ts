@@ -1,6 +1,6 @@
 export const reportsFinanceEn = {
   "reports.change.vsPrevious": "{change} vs previous period",
-  "reports.change.none": "No previous period to compare",
+  "reports.change.none": "— no previous period",
   "reports.trend.title": "Last 12 months",
   "reports.trend.summary":
     "Appointments (not cancelled) and net collections per month. The current month counts what has happened so far.",
@@ -127,7 +127,7 @@ export const reportsFinanceEn = {
 
 export const reportsFinanceEsES: Record<keyof typeof reportsFinanceEn, string> = {
   "reports.change.vsPrevious": "{change} vs. periodo anterior",
-  "reports.change.none": "Sin periodo anterior para comparar",
+  "reports.change.none": "— sin periodo anterior",
   "reports.trend.title": "Últimos 12 meses",
   "reports.trend.summary":
     "Citas (no canceladas) y cobrado neto por mes. El mes en curso cuenta lo que ha pasado hasta hoy.",

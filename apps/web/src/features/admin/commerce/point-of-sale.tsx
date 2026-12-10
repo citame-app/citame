@@ -452,6 +452,7 @@ export function PointOfSale({
         <button
           type="button"
           className="pos-mobile-basket"
+          data-empty={items.length === 0 || undefined}
           aria-expanded={basketOpen}
           onClick={() => {
             setBasketOpen(true);

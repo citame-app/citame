@@ -27,16 +27,16 @@ export function BookingPolicyForm() {
   }
   return <PolicyEditor initial={query.data} />;
 }
-function policyFields(policy: BookingPolicy) {
+function policyFields(policy: BookingPolicy, locale: string) {
   return {
     enabled: policy.enabled,
     kind: policy.depositKind,
     trusted: policy.trustedExempt,
-    value: centsInput(policy.depositValue),
+    value: centsInput(policy.depositValue, locale),
     hold: String(policy.holdMinutes),
     window: String(policy.cancellationWindowMinutes),
-    late: centsInput(policy.lateCancellationBasisPoints),
-    noShow: centsInput(policy.noShowBasisPoints),
+    late: centsInput(policy.lateCancellationBasisPoints, locale),
+    noShow: centsInput(policy.noShowBasisPoints, locale),
     trustedAfter: policy.trustedAfterCompleted ? String(policy.trustedAfterCompleted) : "",
   };
 }
@@ -49,7 +49,7 @@ function sameDecimal(a: string, b: string) {
 }
 
 function PolicyEditor({ initial }: { initial: ReviewedBookingPolicy }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const online = useOnline();
   const queries = useQueryClient();
   const [draft, setDraft] = useState<{ base: ReviewedBookingPolicy; fields: PolicyFields } | null>(
@@ -58,7 +58,7 @@ function PolicyEditor({ initial }: { initial: ReviewedBookingPolicy }) {
   const [invalid, setInvalid] = useState(false);
   const [savedVersion, setSavedVersion] = useState<string>();
   const base = draft?.base ?? initial;
-  const fields = draft?.fields ?? policyFields(initial.policy);
+  const fields = draft?.fields ?? policyFields(initial.policy, locale);
   const { enabled, kind, trusted, value, hold, window, late, noShow, trustedAfter } = fields;
   const input = {
     enabled,
@@ -73,15 +73,15 @@ function PolicyEditor({ initial }: { initial: ReviewedBookingPolicy }) {
     ...(trustedAfter.trim() ? { trustedAfterCompleted: Number(trustedAfter) } : {}),
     version: base.policy.version,
   };
-  const dirty = JSON.stringify(fields) !== JSON.stringify(policyFields(base.policy));
+  const dirty = JSON.stringify(fields) !== JSON.stringify(policyFields(base.policy, locale));
   const stale =
     dirty &&
     (base.generation !== initial.generation || base.policy.version !== initial.policy.version);
   function edit<K extends keyof PolicyFields>(key: K, value: PolicyFields[K]) {
     setDraft((previous) => {
       const baseline = previous?.base ?? initial;
-      const next = { ...(previous?.fields ?? policyFields(baseline.policy)), [key]: value };
-      return JSON.stringify(next) === JSON.stringify(policyFields(baseline.policy))
+      const next = { ...(previous?.fields ?? policyFields(baseline.policy, locale)), [key]: value };
+      return JSON.stringify(next) === JSON.stringify(policyFields(baseline.policy, locale))
         ? null
         : { base: baseline, fields: next };
     });
@@ -103,8 +103,8 @@ function PolicyEditor({ initial }: { initial: ReviewedBookingPolicy }) {
       queries.setQueryData(["admin", "booking-policy"], p);
       setDraft((previous) => {
         if (!previous) return null;
-        const old = policyFields(previous.base.policy);
-        const remote = policyFields(p.policy);
+        const old = policyFields(previous.base.policy, locale);
+        const remote = policyFields(p.policy, locale);
         const local = previous.fields;
         const keepDeposit = local.kind !== old.kind || !sameDecimal(local.value, old.value);
         const merged = {

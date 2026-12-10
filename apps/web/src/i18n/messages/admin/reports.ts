@@ -119,7 +119,7 @@ export const reportsEn = {
     "Times follow the salon's timezone. Completed and missed visits use their calendar duration.",
   "reports.occupancy.title": "Team occupancy",
   "reports.occupancy.help":
-    "Times are in minutes. Occupancy compares reserved staff time with scheduled time after blocks, across all currencies. Completed and missed visits use their planned duration.",
+    "Times are in minutes. Occupancy compares reserved staff time with scheduled time after blocks. Completed and missed visits use their planned duration.",
   "reports.occupancy.scheduledMinutes": "Scheduled",
   "reports.occupancy.blockedMinutes": "Blocked",
   "reports.occupancy.reservedMinutes": "Reserved in shift",
@@ -260,7 +260,7 @@ export const reportsEsES: Record<keyof typeof reportsEn, string> = {
     "Horas en la zona del centro. Las citas realizadas y las inasistencias usan su duración en la agenda.",
   "reports.occupancy.title": "Ocupación del equipo",
   "reports.occupancy.help":
-    "Tiempos en minutos. La ocupación compara el tiempo reservado con el horario disponible tras descontar bloqueos, en todas las monedas. Las citas realizadas y las inasistencias usan la duración prevista.",
+    "Tiempos en minutos. La ocupación compara el tiempo reservado con el horario disponible tras descontar bloqueos. Las citas realizadas y las inasistencias usan la duración prevista.",
   "reports.occupancy.scheduledMinutes": "Horario previsto",
   "reports.occupancy.blockedMinutes": "Bloqueos",
   "reports.occupancy.reservedMinutes": "Reservado en turno",

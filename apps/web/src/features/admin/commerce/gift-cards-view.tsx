@@ -32,6 +32,8 @@ import { printGiftVoucher } from "./gift-voucher";
 import { invalidateCommerce } from "./invalidate";
 import { centsInput, inputCents } from "./money";
 
+const PENDING_ONLINE = "pending-online";
+
 /** One-tap amounts for the most common gift cards. */
 const QUICK_AMOUNTS = [2500, 5000, 10000];
 export type GiftNavigation = {
@@ -111,12 +113,25 @@ export function GiftCardsView({
           {!embedded && <h2 className="text-heading">{t("gift.title")}</h2>}
           <p className="text-muted">{t("gift.lead")}</p>
         </div>
-        <Button
-          disabled={purchaseLocked || unavailable || (mode === "client" && !capabilities.isSuccess)}
-          onClick={() => setCreating(!creating)}
-        >
-          {t(mode === "admin" ? "gift.new" : "gift.buy")}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {mode === "admin" && canEditOffers && (
+            <Button
+              variant="secondary"
+              disabled={purchaseLocked}
+              onClick={() => setShowOffers(true)}
+            >
+              {t("gift.storefront.templates")}
+            </Button>
+          )}
+          <Button
+            disabled={
+              purchaseLocked || unavailable || (mode === "client" && !capabilities.isSuccess)
+            }
+            onClick={() => setCreating(!creating)}
+          >
+            {t(mode === "admin" ? "gift.new" : "gift.buy")}
+          </Button>
+        </div>
       </div>
       {unavailable && <p className="text-sm text-muted">{t("gift.purchaseUnavailable")}</p>}
       <Sheet
@@ -148,41 +163,6 @@ export function GiftCardsView({
           }}
         />
       )}
-      {mode === "admin" && (
-        <fieldset className="flex flex-wrap gap-2">
-          <legend className="sr-only">{t("gift.title")}</legend>
-          <Button
-            variant={pendingOffer ? "secondary" : "primary"}
-            aria-pressed={!pendingOffer}
-            onClick={() => {
-              setPendingOffer(false);
-              setPage(1);
-            }}
-          >
-            {t("gift.storefront.sold")}
-          </Button>
-          <Button
-            variant={pendingOffer ? "primary" : "secondary"}
-            aria-pressed={pendingOffer}
-            onClick={() => {
-              setPendingOffer(true);
-              setStatus(undefined);
-              setPage(1);
-            }}
-          >
-            {t("gift.storefront.pending")}
-          </Button>
-          {canEditOffers && (
-            <Button
-              variant="secondary"
-              disabled={purchaseLocked}
-              onClick={() => setShowOffers(true)}
-            >
-              {t("gift.storefront.templates")}
-            </Button>
-          )}
-        </fieldset>
-      )}
       <GiftBalanceChecker mode={mode} />
       <TextField
         label={t("gift.search")}
@@ -194,23 +174,27 @@ export function GiftCardsView({
           setPage(1);
         }}
       />
-      {!pendingOffer && (
-        <SelectField
-          label={t("inventory.filter")}
-          value={status ?? ""}
-          options={[
-            { value: "", label: t("pos.allStatuses") },
-            ...giftCardStatusSchema.options.map((value) => ({
-              value,
-              label: t(`gift.status.${value}`),
-            })),
-          ]}
-          onChange={(v) => {
-            setStatus(v ? (v as GiftCard["status"]) : undefined);
-            setPage(1);
-          }}
-        />
-      )}
+      {/* One filter instead of a third row of tabs: sold cards by status, or the online
+          orders still waiting for payment. */}
+      <SelectField
+        label={t("gift.filter")}
+        value={pendingOffer ? PENDING_ONLINE : (status ?? "")}
+        options={[
+          { value: "", label: t(mode === "admin" ? "gift.storefront.sold" : "pos.allStatuses") },
+          ...giftCardStatusSchema.options.map((value) => ({
+            value,
+            label: t(`gift.status.${value}`),
+          })),
+          ...(mode === "admin"
+            ? [{ value: PENDING_ONLINE, label: t("gift.storefront.pending") }]
+            : []),
+        ]}
+        onChange={(v) => {
+          setPendingOffer(v === PENDING_ONLINE);
+          setStatus(v && v !== PENDING_ONLINE ? (v as GiftCard["status"]) : undefined);
+          setPage(1);
+        }}
+      />
       {cards.isPending ? (
         <Skeleton className="h-48" />
       ) : cards.isError ? (

@@ -36,7 +36,7 @@ describe("BookingSummary", () => {
     expect(screen.getByText("Blow dry")).toBeInTheDocument();
     // The compact bar and the desktop panel each show the total; CSS displays one of them.
     expect(screen.getAllByText("$50").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText(/1h 15m/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/1 hr 15 min/).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText(/2 services/).length).toBeGreaterThanOrEqual(1);
   });
 

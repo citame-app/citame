@@ -133,13 +133,22 @@
     column-gap: var(--space-xs);
     min-height: 64px;
   }
+  /* The salon name gives way (with an ellipsis) so the signed-in tools, bell included,
+     stay on the same row instead of wrapping the bar onto two lines. */
   .brand-wordmark {
+    display: block;
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 44px;
     font-size: 1.0625rem;
   }
   .brand-mark {
     display: none;
   }
   .header-tools {
+    flex: none;
     gap: 0;
   }
 }
@@ -587,6 +596,10 @@
 .booking-choice {
   padding: var(--space-md) var(--space-lg);
   border-radius: var(--radius-lg);
+}
+/* Reception forms: one compact row per service (about 56px). */
+.booking-choice[data-dense] {
+  padding: var(--space-sm) var(--space-md);
 }
 .booking-choice > span:last-child {
   font-family: var(--font-display);

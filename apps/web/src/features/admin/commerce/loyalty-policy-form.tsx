@@ -36,12 +36,12 @@ function LoyaltyExample({ form }: { form: ReturnType<typeof toForm> }) {
   );
 }
 
-const toForm = (p: LoyaltyPolicy) => ({
+const toForm = (p: LoyaltyPolicy, locale: string) => ({
   enabled: p.enabled,
-  earnEveryCents: centsInput(p.earnEveryCents),
+  earnEveryCents: centsInput(p.earnEveryCents, locale),
   pointsPerStep: String(p.pointsPerStep),
-  redeemValueCents: centsInput(p.redeemValueCents),
-  maximumDiscountBasisPoints: centsInput(p.maximumDiscountBasisPoints),
+  redeemValueCents: centsInput(p.redeemValueCents, locale),
+  maximumDiscountBasisPoints: centsInput(p.maximumDiscountBasisPoints, locale),
   expiryDays: p.expiryDays === null ? "" : String(p.expiryDays),
 });
 const policyQuery = {
@@ -57,7 +57,7 @@ export function LoyaltyPolicyForm() {
   return <ProgramEditor initial={query.data} />;
 }
 function ProgramEditor({ initial }: { initial: ReviewedLoyaltyPolicy }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const online = useOnline();
   const queries = useQueryClient();
   const [draft, setDraft] = useState<{
@@ -68,7 +68,7 @@ function ProgramEditor({ initial }: { initial: ReviewedLoyaltyPolicy }) {
   const [invalid, setInvalid] = useState(false);
   const [saved, setSaved] = useState<ReviewedLoyaltyPolicy>();
   const base = draft?.base ?? initial;
-  const form = draft?.form ?? toForm(initial);
+  const form = draft?.form ?? toForm(initial, locale);
   const dirty = draft !== undefined;
   const stale =
     dirty && (base.version !== initial.version || base.generation !== initial.generation);
@@ -76,10 +76,12 @@ function ProgramEditor({ initial }: { initial: ReviewedLoyaltyPolicy }) {
     pending !== undefined &&
     pending.generation === initial.generation &&
     initial.version === pending.version + 1 &&
-    JSON.stringify(toForm(initial)) === JSON.stringify(toForm(pending));
+    JSON.stringify(toForm(initial, locale)) === JSON.stringify(toForm(pending, locale));
   const setForm = (next: typeof form) => {
     setDraft(
-      JSON.stringify(next) === JSON.stringify(toForm(base)) ? undefined : { base, form: next },
+      JSON.stringify(next) === JSON.stringify(toForm(base, locale))
+        ? undefined
+        : { base, form: next },
     );
     setInvalid(false);
   };
