@@ -284,7 +284,9 @@ test("settings search finds fields and linked pages without discarding drafts", 
   await search.fill("FIRST REMINDER");
   await expect(directory.getByRole("link")).toHaveCount(1);
   await directory.getByRole("link").click();
-  await expect(page.getByLabel("First reminder (before the appointment)", { exact: true })).toBeVisible();
+  await expect(
+    page.getByLabel("First reminder (before the appointment)", { exact: true }),
+  ).toBeVisible();
 
   await search.fill("no-show fee");
   await expect(directory.getByRole("link")).toHaveCount(1);
