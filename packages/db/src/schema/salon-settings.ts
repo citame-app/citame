@@ -34,6 +34,14 @@ export const salonSettings = pgTable(
     tipsEnabled: boolean().notNull().default(true),
     /** Free text printed at the end of receipts, invoices and receipt emails. */
     receiptFooter: text(),
+    /** Online bookings wait for the salon to accept or reject them. */
+    onlineApprovalRequired: boolean().notNull().default(false),
+    /** Hours a pending online booking waits before it is rejected automatically; null never. */
+    onlineApprovalExpiryHours: integer(),
+    /** Online slots only next to other appointments or to the start or end of a shift or break. */
+    avoidBookingGaps: boolean().notNull().default(false),
+    /** Minimum hours before the start for a client to reschedule online; null means no limit. */
+    clientRescheduleMinHours: integer(),
     businessProfile: jsonb().$type<Record<string, unknown>>().notNull().default({}),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -51,6 +59,14 @@ export const salonSettings = pgTable(
     ),
     check("salon_settings_tax_regime_valid", sql`${t.taxRegime} in ('iva', 'igic', 'ipsi')`),
     check("salon_settings_cash_drawers_valid", sql`${t.maxOpenCashDrawers} between 1 and 20`),
+    check(
+      "salon_settings_online_approval_expiry_valid",
+      sql`${t.onlineApprovalExpiryHours} is null or ${t.onlineApprovalExpiryHours} between 1 and 168`,
+    ),
+    check(
+      "salon_settings_client_reschedule_valid",
+      sql`${t.clientRescheduleMinHours} is null or ${t.clientRescheduleMinHours} between 1 and 720`,
+    ),
     check(
       "salon_settings_default_tax_valid",
       sql`${t.defaultServiceTaxBasisPoints} between 0 and 10000 and ${t.defaultProductTaxBasisPoints} between 0 and 10000`,

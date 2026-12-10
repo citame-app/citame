@@ -4,6 +4,7 @@ import {
   type Appearance,
   type AppointmentContextUpdate,
   type AppointmentListQuery,
+  type ApprovalDecision,
   adminClientSchema,
   adminServiceSchema,
   adminStaffSchema,
@@ -58,6 +59,8 @@ import {
   type EmailDeliverySettings,
   emailDeliverySettingsSchema,
   emailDeliveryTestReceiptSchema,
+  type GroupBookingRequest,
+  groupBookingResponseSchema,
   type InventoryNumberingSeries,
   type IplSessionInput,
   inventoryNumberingSnapshotSchema,
@@ -79,6 +82,7 @@ import {
   peakPricePolicySchema,
   peakPriceQuoteSchema,
   profileCompletenessSchema,
+  pendingApprovalsResponseSchema,
   profileMediaSnapshotSchema,
   publicBusinessProfileSchema,
   type ReportOutcomesQuery,
@@ -263,7 +267,9 @@ export function createEndpoints(client: ApiClient) {
           ? `/appointments/${appointmentId}/availability`
           : team && combinationId
             ? "/appointments/combination-availability"
-            : "/availability",
+            : team
+              ? "/appointments/team-availability"
+              : "/availability",
         availabilityResponseSchema,
         {
           query: { serviceIds: serviceIds.join(","), staffId, date, combinationId, postcode },
@@ -383,6 +389,19 @@ export function createEndpoints(client: ApiClient) {
         client.patch(`/appointments/${id}`, { version, status: "cancelled" }, appointmentSchema),
       reschedule: (id: string, version: number, startsAt: string, staffId?: string) =>
         client.patch(`/appointments/${id}`, { version, startsAt, staffId }, appointmentSchema),
+      /** Several people booked together at the same time (staff only). */
+      createGroup: (request: GroupBookingRequest) =>
+        client.post("/appointments/group", request, groupBookingResponseSchema),
+      group: (id: string, signal?: AbortSignal) =>
+        client.get(`/appointments/group/${id}`, groupBookingResponseSchema, { signal }),
+      /** Online bookings waiting for the salon's confirmation. */
+      pendingApprovals: (signal?: AbortSignal) =>
+        client.get("/appointments/pending-approvals", pendingApprovalsResponseSchema, {
+          signal,
+          cache: "no-store",
+        }),
+      decideApproval: (id: string, decision: ApprovalDecision) =>
+        client.post(`/appointments/${id}/approval`, decision, appointmentSchema),
     },
     admin: {
       lookupUnlinkedAccount: (email: string) =>

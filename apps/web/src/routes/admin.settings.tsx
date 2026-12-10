@@ -12,6 +12,7 @@ import { Integrations } from "~/features/admin/settings/integrations";
 import { InventoryNumbering } from "~/features/admin/settings/inventory-numbering";
 import { LowStockAlertsPanel } from "~/features/admin/settings/low-stock-alerts";
 import { ProfileChecklist } from "~/features/admin/settings/profile-checklist";
+import { OnlineBookingControls } from "~/features/admin/settings/online-booking-controls";
 import { ProfileMediaEditor } from "~/features/admin/settings/profile-media-editor";
 import { SettingsView } from "~/features/admin/settings/settings-view";
 import { UnsavedGuard } from "~/features/admin/unsaved-guard";
@@ -213,6 +214,7 @@ function SettingsPage() {
               }
               onInvalidSection={(value) => void navigate({ search: { section: value } })}
             />
+            {section === "booking" && <OnlineBookingControls />}
           </div>
           <div id="business-profile" hidden={section !== "profile"} className="settings-section">
             {visited.has("profile") && (

@@ -98,6 +98,7 @@ function ConfirmedView({
   const currency = appointment.services[0]?.currency ?? "EUR";
   const pendingDeposit = appointment.protection?.state === "pending";
   const closed = appointment.status === "cancelled";
+  const awaitingSalon = !closed && appointment.approvalState === "pending";
 
   function downloadIcs() {
     const names = appointment.services.map((s) => s.name).join(", ");
@@ -126,7 +127,7 @@ function ConfirmedView({
       <div className="py-10 sm:py-16">
         <div className="sob-rise text-center">
           <span className="mx-auto grid size-16 place-items-center rounded-full bg-success-soft text-success-fg">
-            {pendingDeposit || closed ? (
+            {pendingDeposit || closed || awaitingSalon ? (
               <ClockIcon width={32} height={32} />
             ) : (
               <CheckIcon width={32} height={32} strokeWidth={2.25} />
@@ -138,7 +139,9 @@ function ConfirmedView({
                 ? "protection.pendingTitle"
                 : closed
                   ? "protection.state.cancelled"
-                  : "booking.confirmed.title",
+                  : awaitingSalon
+                    ? "bookingControls.client.pendingBadge"
+                    : "booking.confirmed.title",
             )}
           </h1>
           <p className="mt-2 text-muted" role="status">
@@ -147,7 +150,9 @@ function ConfirmedView({
                 ? "protection.pendingLead"
                 : closed && appointment.protection
                   ? `protection.state.${appointment.protection.state}`
-                  : "booking.confirmed.lead",
+                  : awaitingSalon
+                    ? "bookingControls.client.pending"
+                    : "booking.confirmed.lead",
             )}
           </p>
         </div>

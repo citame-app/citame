@@ -3,6 +3,7 @@ import {
   appointmentListQuerySchema,
   appointmentSeriesCreateSchema,
   appointmentSeriesInputSchema,
+  approvalDecisionSchema,
   availabilityQuerySchema,
   bookingPromotionQuoteRequestSchema,
   booksyBillingCapabilitiesSchema,
@@ -16,6 +17,7 @@ import {
   desktopSeriesInputSchema,
   desktopVisitCreateSchema,
   desktopVisitInputSchema,
+  groupBookingRequestSchema,
   idSchema,
   permissionsFor,
   updateAppointmentRequestSchema,
@@ -39,6 +41,7 @@ import { compatibleBillingReasons } from "../commerce/appointment-billing";
 import { quoteBookingPromotion } from "../rewards/booking";
 import { bookingCombinationCatalogue } from "../services/combinations";
 import { listServices } from "../services/service";
+import { decideApproval, getApprovalOwnership, listPendingApprovals } from "./approval";
 import { getRescheduleAvailability } from "./availability";
 import { getCalendar, getCalendarAppointment, getCalendarWithResourceOccupancy } from "./calendar";
 import {
@@ -47,6 +50,7 @@ import {
   previewBooksyContext,
   updateAppointmentContext,
 } from "./context";
+import { createGroupBooking, loadGroupBooking } from "./group";
 import { findAppointmentReplay } from "./replay";
 import { createAppointmentSeries, getAppointmentSeries, previewAppointmentSeries } from "./series";
 import {
@@ -334,6 +338,82 @@ export function appointmentsRoutes({
         return c.json(entry);
       })
       .post("/", create(false))
+      .post("/group", async (c) => {
+        const principal = c.get("principal");
+        if (principal.role === "client")
+          throw new DomainError("forbidden", "Group bookings are made by the salon");
+        requirePermission(principal, "editCalendar");
+        const request = parseOrThrow(groupBookingRequestSchema, await readJson(c));
+        for (const guest of request.guests)
+          authorizeAppointmentCreate(principal, {
+            staffId: guest.staffId,
+            serviceIds: guest.serviceIds,
+            startsAt: request.startsAt,
+            ...(guest.clientId ? { clientId: guest.clientId } : { client: guest.client }),
+            ...(request.overbook ? { overbook: true } : {}),
+          });
+        return c.json(
+          await createGroupBooking(
+            db,
+            request,
+            { userId: principal.userId, role: principal.role, via: c.get("mcpAuditSource") },
+            now(),
+          ),
+          201,
+        );
+      })
+      .get("/group/:id", async (c) => {
+        const principal = c.get("principal");
+        requirePermission(principal, "editCalendar");
+        const appointments = await loadGroupBooking(db, parseOrThrow(idSchema, c.req.param("id")));
+        if (!appointments.length) throw new DomainError("not_found", "Group booking not found");
+        const scope = authorizeCalendarQuery(principal, {});
+        const visible = scope.staffIds
+          ? appointments.filter((a) => scope.staffIds?.includes(a.staffId))
+          : appointments;
+        return c.json({ groupBookingId: c.req.param("id"), appointments: visible });
+      })
+      .get("/pending-approvals", async (c) => {
+        const principal = c.get("principal");
+        requirePermission(principal, "editCalendar");
+        const own = !permissionsFor(principal.role, principal.accessPreset).allCalendars;
+        if (own && !principal.staffId) return c.json({ entries: [], total: 0 });
+        return c.json(
+          await listPendingApprovals(db, own ? { staffId: principal.staffId ?? undefined } : {}),
+        );
+      })
+      .post("/:id/approval", async (c) => {
+        const principal = c.get("principal");
+        requirePermission(principal, "editCalendar");
+        const id = parseOrThrow(idSchema, c.req.param("id"));
+        const decision = parseOrThrow(approvalDecisionSchema, await readJson(c));
+        const { staffId } = await getApprovalOwnership(db, id);
+        if (
+          !permissionsFor(principal.role, principal.accessPreset).allCalendars &&
+          principal.staffId !== staffId
+        )
+          throw new DomainError("forbidden", "This appointment is not on your calendar");
+        return c.json(
+          await decideApproval(
+            db,
+            id,
+            decision,
+            { userId: principal.userId, role: principal.role, via: c.get("mcpAuditSource") },
+            now(),
+          ),
+        );
+      })
+      .get("/team-availability", async (c) => {
+        const principal = c.get("principal");
+        requirePermission(principal, "editCalendar");
+        const query = parseOrThrow(availabilityQuerySchema, c.req.query());
+        if (!permissionsFor(principal.role, principal.accessPreset).allCalendars) {
+          if (!principal.staffId || (query.staffId && query.staffId !== principal.staffId))
+            throw new DomainError("forbidden", "Choose your own calendar");
+          query.staffId = principal.staffId;
+        }
+        return c.json(await findAvailability(db, query, now()));
+      })
       .post("/desktop-booking", create(true))
       .get("/combination-availability", async (c) => {
         const principal = c.get("principal");

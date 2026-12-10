@@ -29,6 +29,8 @@ export async function findAvailability(
     granularityMinutes?: number;
     /** Travel of an existing home visit being rescheduled. */
     travelMinutes?: number;
+    /** A client books online: the salon's "avoid gaps" option applies. */
+    online?: boolean;
   } = {},
 ): Promise<AvailabilityResponse> {
   const settings = await getSalonSettings(db);
@@ -121,6 +123,7 @@ export async function findAvailability(
     blockMinutes: totalBlockMinutes(services),
     workWindows: serviceWorkWindows(services),
     travelMinutes,
+    avoidGaps: options.online === true && settings.avoidBookingGaps,
     staff: members.map(({ id: staffId, capacity }) => ({
       staffId,
       capacity,

@@ -369,6 +369,20 @@ fn ensure_local_slot(
     travel: Duration,
     exclude: Option<&str>,
 ) -> Result<()> {
+    ensure_local_slot_with(store, staff_id, slot, windows, travel, exclude, true)
+}
+
+/// `ensure_local_slot`, but an overbooking (`capacity` false) only checks time off: staff with
+/// the overbook permission may stack an appointment on a professional who is already busy.
+fn ensure_local_slot_with(
+    store: &Store,
+    staff_id: &str,
+    slot: Slot,
+    windows: &[WorkWindow],
+    travel: Duration,
+    exclude: Option<&str>,
+    capacity: bool,
+) -> Result<()> {
     let (start, end) = slot;
     let reach = Duration::minutes(MAX_TRAVEL_MINUTES);
     if effective_time_off(store, start - travel, end + travel)?
@@ -382,6 +396,9 @@ fn ensure_local_slot(
         .into_iter()
         .find(|staff| staff.id == staff_id)
         .ok_or_else(|| CoreError::NotFound(format!("staff member {staff_id}")))?;
+    if !capacity {
+        return Ok(());
+    }
     let existing: Vec<_> =
         effective_appointments_between(store, start - travel - reach, end + travel + reach)?
             .into_iter()
@@ -430,6 +447,9 @@ pub struct NewAppointment {
     pub override_notice: bool,
     /// Sent to the client with the confirmation. Blank is not sent.
     pub client_message: Option<String>,
+    /// Book even though the professional is busy then ("Reservar igualmente"). The API
+    /// checks the `overbook` permission and records it in the audit log.
+    pub overbook: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -586,6 +606,9 @@ fn queue_appointment(
     }
     if new.override_notice {
         p.insert("override".into(), json!(true));
+    }
+    if new.overbook {
+        p.insert("overbook".into(), json!(true));
     }
     if let Some(message) = client_message(new.client_message.as_deref().unwrap_or_default())? {
         p.insert("clientMessage".into(), json!(message));
@@ -777,13 +800,14 @@ pub(crate) fn reviewed_service_terms(
         .iter()
         .map(|s| s.duration_minutes + s.buffer_minutes)
         .sum();
-    ensure_local_slot(
+    ensure_local_slot_with(
         store,
         &new.staff_id,
         (new.starts_at, new.starts_at + Duration::minutes(duration)),
         &service_work_windows(&reviewed),
         Duration::zero(),
         None,
+        !new.overbook,
     )?;
     Ok(ReviewedBookingServices {
         quotes,
@@ -1488,6 +1512,7 @@ fn resolve_conflict_in_transaction(
                                 })
                         };
                         let new = NewAppointment {
+                            overbook: p.get("overbook").and_then(Value::as_bool).unwrap_or(false),
                             staff_id: fields("staffId")?,
                             service_ids: serde_json::from_value(p["serviceIds"].clone())?,
                             starts_at,
@@ -1514,13 +1539,14 @@ fn resolve_conflict_in_transaction(
                             .iter()
                             .map(|s| s.duration_minutes + s.buffer_minutes)
                             .sum();
-                        ensure_local_slot(
+                        ensure_local_slot_with(
                             store,
                             staff_id,
                             (starts_at, starts_at + Duration::minutes(duration)),
                             &service_work_windows(&reviewed),
                             Duration::zero(),
                             Some(&c.entity_id),
+                            !p.get("overbook").and_then(Value::as_bool).unwrap_or(false),
                         )?;
                     }
                     store.enqueue("appointment.create", &c.entity_id, p)?;

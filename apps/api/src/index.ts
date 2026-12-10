@@ -4,6 +4,7 @@ import { createApp } from "./app";
 import { OAuthSigningKeyError } from "./auth/signing-readiness";
 import { loadConfig } from "./config";
 import { startMaintenance } from "./maintenance";
+import { startApprovalExpiry } from "./modules/appointments/approval";
 import { startBookingExpiry } from "./modules/booking-protection/runtime";
 import { startCalendarImport } from "./modules/calendar-import/runtime";
 import { startChainRefresh } from "./modules/chain/runtime";
@@ -42,6 +43,7 @@ try {
   process.exit(1);
 }
 const inventoryExpiry = startInventoryExpiry(db);
+const approvalExpiry = startApprovalExpiry(db);
 const lowStockAlerts = startLowStockAlerts({ db, config });
 const giftDelivery = startGiftDelivery({ db, config });
 const bookingExpiry = startBookingExpiry(db);
@@ -92,6 +94,7 @@ async function shutdown(signal: string) {
       notifications?.stop(),
       maintenance?.stop(),
       inventoryExpiry.stop(),
+      approvalExpiry.stop(),
       lowStockAlerts.stop(),
       giftDelivery.stop(),
       bookingExpiry.stop(),

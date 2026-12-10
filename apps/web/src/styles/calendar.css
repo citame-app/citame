@@ -1286,3 +1286,25 @@
     color: var(--muted);
   }
 }
+
+/* Online booking waiting for the salon's confirmation: dashed and hatched, still holding time. */
+.calendar-card[data-approval="pending"] {
+  border-style: dashed;
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 6px,
+    color-mix(in oklab, var(--warning-fg, currentColor) 12%, transparent) 6px 12px
+  );
+}
+/* Booked over an occupied slot after confirmation. */
+.calendar-card[data-overbooked] {
+  outline: 2px dotted var(--danger-fg, currentColor);
+  outline-offset: -2px;
+}
+.calendar-card-flag {
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+.calendar-pending-count {
+  background: var(--warning-fg, var(--accent));
+}

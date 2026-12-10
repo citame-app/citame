@@ -39,6 +39,7 @@ import { availabilityQuery, salonQuery } from "~/lib/queries";
 import { minutesIntoLocalDay, zonedInstant } from "~/lib/zoned";
 import { describeProblem } from "../problems";
 import { useDebounced } from "../use-debounced";
+import { emptyGuest, GroupGuests, type GuestDraft, guestRequest } from "./group-guests";
 import {
   buildWalkInRequest,
   validateWalkIn,
@@ -170,6 +171,12 @@ function AppointmentDraft({
     series: cadence !== "none",
   });
   const [seriesError, setSeriesError] = useState(false);
+  const [groupMode, setGroupMode] = useState(false);
+  const [guests, setGuests] = useState<GuestDraft[]>([]);
+  const [groupErrors, setGroupErrors] = useState(false);
+  const [overbookAsk, setOverbookAsk] = useState(false);
+  const groupId = useRef(crypto.randomUUID());
+  const canOverbook = permissionsFor(role, accessPreset).overbook;
   const [discardIntake, setDiscardIntake] = useState(false);
   const [review, setReview] = useState<{
     signature: string;
@@ -188,6 +195,7 @@ function AppointmentDraft({
     interval,
     count,
     timeZone,
+    guests: groupMode ? guests : [],
   });
   const reviewed = review?.signature === signature ? review : null;
   const recoverable = requests.current.has(signature);
@@ -278,11 +286,44 @@ function AppointmentDraft({
     onSuccess: setReview,
     onError: (error) => setFailure(describeProblem(error)),
   });
+  const grouped = groupMode && guests.length > 0 && cadence === "none" && !combinationId;
   const create = useMutation({
-    mutationFn: async ({ startsAt, draft }: { startsAt: string; draft: string }) => {
-      const previous = requests.current.get(draft);
+    mutationFn: async ({
+      startsAt,
+      draft,
+      overbook = false,
+    }: {
+      startsAt: string;
+      draft: string;
+      overbook?: boolean;
+    }) => {
+      const previous = overbook ? undefined : requests.current.get(draft);
       if (previous) return api().appointments.create(previous);
       if (!intake.ready) throw new Error("Complete the current forms");
+      if (grouped) {
+        const main = buildWalkInRequest({ ...values, startsAt });
+        const others = guests.map(guestRequest);
+        if (others.some((guest) => guest === null)) throw new Error("Complete every person");
+        const result = await api().appointments.createGroup({
+          id: groupId.current,
+          startsAt,
+          guests: [
+            {
+              ...(main.clientId ? { clientId: main.clientId } : { client: main.client }),
+              staffId: main.staffId,
+              serviceIds: main.serviceIds,
+              ...(main.notes ? { notes: main.notes } : {}),
+            },
+            ...others.flatMap((guest) => (guest ? [guest] : [])),
+          ],
+          ...(main.clientMessage ? { clientMessage: main.clientMessage } : {}),
+          ...(main.override ? { override: true } : {}),
+          ...(overbook ? { overbook: true } : {}),
+        });
+        const first = result.appointments[0];
+        if (!first) throw new Error("The group has no appointments");
+        return first;
+      }
       if (cadence !== "none") {
         if (!reviewed) throw new Error("Review the recurring visits first");
         const series = await api().appointmentSeries.create({
@@ -316,6 +357,7 @@ function AppointmentDraft({
           : {}),
         serviceQuotes: acceptedServiceQuotes(chosen),
         ...(waiver.trim() ? { protectionWaiverReason: waiver.trim() } : {}),
+        ...(overbook ? { overbook: true } : {}),
       };
       const packet = { ...request, id: intent(request) };
       requests.current.set(draft, packet);
@@ -324,10 +366,13 @@ function AppointmentDraft({
     onSuccess: (appointment, { draft }) => {
       requests.current.delete(draft);
       toast.success(
-        cadence === "none"
-          ? t("calendar.toast.created")
-          : t("series.created", { count: Number(count) }),
+        grouped
+          ? t("bookingControls.group.created", { count: guests.length + 1 })
+          : cadence === "none"
+            ? t("calendar.toast.created")
+            : t("series.created", { count: Number(count) }),
       );
+      groupId.current = crypto.randomUUID();
       void queryClient.invalidateQueries({ queryKey: ["admin"] });
       void queryClient.invalidateQueries({ queryKey: ["appointments"] });
       void queryClient.invalidateQueries({ queryKey: ["availability"] });
@@ -350,6 +395,14 @@ function AppointmentDraft({
         return;
       }
       if (error instanceof ApiError && error.code === "intake_required") void intake.refresh();
+      // A full calendar can be overridden by reception after an explicit confirmation.
+      if (
+        error instanceof ApiError &&
+        error.code === "slot_taken" &&
+        canOverbook &&
+        cadence === "none"
+      )
+        setOverbookAsk(true);
       const problem = describeProblem(error);
       setFailure(problem);
       if (problem.recovery === "reload") {
@@ -397,7 +450,14 @@ function AppointmentDraft({
       Number(count) >= 2 &&
       Number(count) <= 12;
     setSeriesError(cadence !== "none" && !validSeries);
-    if (Object.keys(found).length !== 0 || (cadence !== "none" && !validSeries) || !intake.ready)
+    const incompleteGroup = grouped && guests.some((guest) => guestRequest(guest) === null);
+    setGroupErrors(incompleteGroup);
+    if (
+      Object.keys(found).length !== 0 ||
+      (cadence !== "none" && !validSeries) ||
+      !intake.ready ||
+      incompleteGroup
+    )
       return;
     if (cadence !== "none" && !reviewed) {
       const { id: _id, ...booking } = buildWalkInRequest({ ...values, startsAt });
@@ -469,11 +529,13 @@ function AppointmentDraft({
             type="submit"
             form={formId}
           >
-            {cadence === "none"
-              ? t("walkin.submit")
-              : reviewed
-                ? t("series.confirm", { count: Number(count) })
-                : t("series.review")}
+            {grouped
+              ? t("bookingControls.group.submit")
+              : cadence === "none"
+                ? t("walkin.submit")
+                : reviewed
+                  ? t("series.confirm", { count: Number(count) })
+                  : t("series.review")}
           </Button>
         </div>
       }
@@ -729,6 +791,44 @@ function AppointmentDraft({
           <HomeAddressField postcode={homePostcode} value={homeAddress} onChange={setHomeAddress} />
         )}
 
+        <fieldset className="min-w-0 space-y-4 rounded-lg border border-line p-4">
+          <legend className="px-1 text-sm font-medium">{t("bookingControls.group.title")}</legend>
+          {cadence !== "none" || combinationId ? (
+            <p className="text-sm text-muted">{t("bookingControls.group.unavailable")}</p>
+          ) : (
+            <>
+              <label className="flex items-start gap-3">
+                <Checkbox
+                  className="mt-1 size-5 accent-[var(--accent)]"
+                  checked={groupMode}
+                  disabled={create.isPending}
+                  onChange={(event) => {
+                    const next = event.currentTarget.checked;
+                    setGroupMode(next);
+                    if (next && guests.length === 0) setGuests([emptyGuest(values.staffId)]);
+                  }}
+                />
+                <span>
+                  <span className="font-medium">{t("bookingControls.group.toggle")}</span>
+                  <span className="block text-sm text-muted">
+                    {t("bookingControls.group.help")}
+                  </span>
+                </span>
+              </label>
+              {groupMode && (
+                <GroupGuests
+                  guests={guests}
+                  onChange={setGuests}
+                  staff={activeStaff}
+                  services={services.data ?? []}
+                  disabled={create.isPending}
+                  showErrors={groupErrors}
+                />
+              )}
+            </>
+          )}
+        </fieldset>
+
         <TextAreaField
           label={t("walkin.notes")}
           value={values.notes}
@@ -877,6 +977,22 @@ function AppointmentDraft({
           />
         )}
       </form>
+      <ConfirmDialog
+        open={overbookAsk}
+        onOpenChange={setOverbookAsk}
+        title={t("bookingControls.overbook.title")}
+        description={t("bookingControls.overbook.body")}
+        confirmLabel={t("bookingControls.overbook.confirm")}
+        cancelLabel={t("admin.cancel")}
+        pending={create.isPending}
+        onConfirm={() => {
+          setOverbookAsk(false);
+          setFailure(null);
+          void runSubmission(() =>
+            create.mutateAsync({ startsAt, draft: signature, overbook: true }),
+          );
+        }}
+      />
       <ConfirmDialog
         open={discardIntake}
         onOpenChange={setDiscardIntake}

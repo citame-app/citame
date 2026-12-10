@@ -322,8 +322,63 @@ pub struct Appointment {
     /// The message sent to the client with the booking confirmation.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub client_message: Option<String>,
+    /// Shared by every appointment of a group booking (several people in one slot).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group_booking_id: Option<String>,
+    /// Online bookings the salon confirms by hand: pending ones hold the slot.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub approval_state: Option<ApprovalState>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub approval_expires_at: Option<DateTime<Utc>>,
+    /// Booked over an occupied slot after staff confirmed "Reservar igualmente".
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub overbooked: bool,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
+}
+
+impl Appointment {
+    /// An online booking still waiting for the salon to accept or reject it.
+    pub fn awaiting_approval(&self) -> bool {
+        self.approval_state == Some(ApprovalState::Pending)
+            && self.status == AppointmentStatus::Booked
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ApprovalState {
+    Pending,
+    Accepted,
+    Rejected,
+}
+
+/// One online booking waiting for the salon, as `GET /appointments/pending-approvals` lists it.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PendingApproval {
+    pub id: String,
+    pub version: i64,
+    pub staff_id: String,
+    #[serde(default)]
+    pub staff_name: Option<String>,
+    #[serde(default)]
+    pub client_name: Option<String>,
+    pub starts_at: DateTime<Utc>,
+    pub ends_at: DateTime<Utc>,
+    #[serde(default)]
+    pub service_names: Vec<String>,
+    #[serde(default)]
+    pub customer_comment: Option<String>,
+    /// When it is rejected automatically; none when it waits until someone decides.
+    #[serde(default)]
+    pub expires_at: Option<DateTime<Utc>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct PendingApprovals {
+    pub entries: Vec<PendingApproval>,
+    pub total: i64,
 }
 
 /// Why the salon cancelled an appointment. Unknown future reasons read as `Other`.

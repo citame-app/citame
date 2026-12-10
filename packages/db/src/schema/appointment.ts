@@ -42,6 +42,8 @@ export const appointment = pgTable(
       .references(() => clientProfile.id),
     /** Stable identity shared by the native lines of an imported visit. */
     visitGroupId: uuid(),
+    /** Shared by the appointments of a group booking (several people booked together). */
+    groupBookingId: uuid(),
     combinationId: uuid().references(() => serviceCombination.id),
     combinationStaffIds: uuid().array(),
     /** Original capacity exception, populated only by the verified Booksy importer. */
@@ -72,6 +74,14 @@ export const appointment = pgTable(
     /** Address and travel fee of a home visit; null for visits at the salon. */
     homeVisit: jsonb().$type<AppointmentHomeVisit>(),
     workWindows: jsonb().$type<{ offsetMinutes: number; endOffsetMinutes: number }[]>(),
+    /**
+     * Manual confirmation of an online booking: `pending` holds the slot until the salon accepts
+     * or rejects it (or `approvalExpiresAt` passes and the worker rejects it).
+     */
+    approvalState: text().$type<"pending" | "accepted" | "rejected">(),
+    approvalExpiresAt: timestamptz(),
+    /** Booked by staff over an occupied slot; its professional reservations stay inactive. */
+    overbooked: boolean().notNull().default(false),
     /** Optimistic-concurrency counter, incremented on every update. */
     version: integer().notNull().default(1),
     createdAt: createdAt(),
@@ -100,6 +110,10 @@ export const appointment = pgTable(
       "appointment_client_message_valid",
       sql`${t.clientMessage} is null or length(${t.clientMessage}) between 1 and 500`,
     ),
+    check(
+      "appointment_approval_valid",
+      sql`(${t.approvalState} is null or ${t.approvalState} in ('pending', 'accepted', 'rejected')) and (${t.approvalExpiresAt} is null or ${t.approvalState} = 'pending')`,
+    ),
     check("appointment_ends_after_starts", sql`${t.endsAt} > ${t.startsAt}`),
     check(
       "appointment_home_visit_valid",
@@ -111,6 +125,12 @@ export const appointment = pgTable(
     ),
     index("appointment_staff_starts_idx").on(t.staffId, t.startsAt),
     index("appointment_client_idx").on(t.clientId),
+    index("appointment_group_booking_idx")
+      .on(t.groupBookingId)
+      .where(sql`${t.groupBookingId} is not null`),
+    index("appointment_pending_approval_idx")
+      .on(t.approvalExpiresAt)
+      .where(sql`${t.approvalState} = 'pending'`),
     index("appointment_visit_group_idx")
       .on(t.visitGroupId)
       .where(sql`${t.visitGroupId} is not null`),

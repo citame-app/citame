@@ -1,4 +1,5 @@
-import type { Appointment } from "@sob/contracts";
+import { type Appointment, clientCanReschedule } from "@sob/contracts";
+import { useQuery } from "@tanstack/react-query";
 import { Badge, statusTone } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { ClockIcon, UserIcon } from "~/components/ui/icons";
@@ -11,6 +12,7 @@ import { AttendeeLine } from "~/features/family/family";
 import { useI18n } from "~/i18n/react";
 import { cn } from "~/lib/cn";
 import { formatDateLong, formatMoney, formatTime, localDateOf } from "~/lib/format";
+import { salonQuery } from "~/lib/queries";
 
 export interface AppointmentCardProps {
   appointment: Appointment;
@@ -39,9 +41,18 @@ export function AppointmentCard({
     appointment.bookingPrice?.totalCents ??
     appointment.services.reduce((sum, s) => sum + s.priceCents, 0);
   const currency = appointment.bookingPrice?.currency ?? appointment.services[0]?.currency;
+  const salon = useQuery(salonQuery);
   const actionable = appointment.status === "booked" && !past;
+  const awaitingSalon = appointment.status === "booked" && appointment.approvalState === "pending";
+  const rescheduleMinHours = salon.data?.clientRescheduleMinHours ?? null;
+  // The salon's minimum notice to reschedule online; the API enforces it as well.
+  const rescheduleOpen = clientCanReschedule(appointment.startsAt, rescheduleMinHours);
   const statusLabel =
-    appointment.status === "booked" && past ? t("status.past") : t(`status.${appointment.status}`);
+    appointment.status === "booked" && past
+      ? t("status.past")
+      : awaitingSalon
+        ? t("bookingControls.client.pendingBadge")
+        : t(`status.${appointment.status}`);
 
   return (
     <article
@@ -72,6 +83,9 @@ export function AppointmentCard({
         </div>
         <Badge tone={statusTone(appointment.status)}>{statusLabel}</Badge>
       </div>
+      {awaitingSalon && !past && (
+        <p className="mt-2 text-sm text-warning-fg">{t("bookingControls.client.pending")}</p>
+      )}
       <AttendeeLine attendee={appointment.attendee} className="mt-2 font-medium" />
       <HomeVisitLine visit={appointment.homeVisit} className="mt-1 text-sm" />
 
@@ -123,7 +137,7 @@ export function AppointmentCard({
       )}
       {actionable && (onCancel || onReschedule) && (
         <div className="mt-4 flex flex-wrap gap-3">
-          {onReschedule && (
+          {onReschedule && rescheduleOpen && (
             <Button
               variant="secondary"
               disabled={pending}
@@ -131,6 +145,11 @@ export function AppointmentCard({
             >
               {t("appointment.reschedule")}
             </Button>
+          )}
+          {onReschedule && !rescheduleOpen && rescheduleMinHours && (
+            <p className="basis-full text-sm text-muted">
+              {t("bookingControls.client.rescheduleClosed", { hours: rescheduleMinHours })}
+            </p>
           )}
           {onCancel && (
             <Button variant="ghost" disabled={pending} onClick={() => onCancel(appointment)}>

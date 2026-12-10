@@ -45,6 +45,8 @@ struct BookingFields {
     override_notice: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     client_message: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    overbook: Option<bool>,
 }
 
 #[derive(Clone, Serialize)]
@@ -428,6 +430,7 @@ impl BookingTerms {
                 notes: new.notes,
                 override_notice: new.override_notice.then_some(true),
                 client_message,
+                overbook: new.overbook.then_some(true),
             },
         })
     }

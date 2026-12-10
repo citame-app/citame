@@ -204,6 +204,36 @@ settings.booking.daysHint:
 settings.booking.daysInvalid:
   en: "Use a number from 1 to 365."
   es: "Usa un número del 1 al 365."
+settings.booking.approval:
+  en: "Confirm online bookings manually"
+  es: "Confirmar manualmente las reservas online"
+settings.booking.approvalHint:
+  en: "New online bookings wait pending confirmation and hold the time until someone accepts or rejects them."
+  es: "Las nuevas reservas online quedan pendientes de confirmar y guardan la hora hasta que alguien las acepte o las rechace."
+settings.booking.expiry:
+  en: "Reject automatically after (hours)"
+  es: "Rechazar automáticamente tras (horas)"
+settings.booking.expiryHint:
+  en: "Optional, from 1 to 168. Empty: wait until someone decides."
+  es: "Opcional, de 1 a 168. Vacío: espera hasta que alguien decida."
+settings.booking.expiryInvalid:
+  en: "Use a number from 1 to 168, or leave it empty."
+  es: "Usa un número del 1 al 168 o déjalo vacío."
+settings.booking.gaps:
+  en: "Avoid gaps between appointments"
+  es: "Evitar huecos entre citas"
+settings.booking.gapsHint:
+  en: "Online, only times next to other appointments or to the start or end of shifts and breaks."
+  es: "Online solo se ofrecen horas junto a otras citas o al inicio o al final de los turnos y las pausas."
+settings.booking.reschedule:
+  en: "Minimum notice to reschedule online (hours)"
+  es: "Antelación mínima para reprogramar online (horas)"
+settings.booking.rescheduleHint:
+  en: "Optional, from 1 to 720. Empty: until the appointment starts."
+  es: "Opcional, de 1 a 720. Vacío: hasta que empiece la cita."
+settings.booking.rescheduleInvalid:
+  en: "Use a number from 1 to 720, or leave it empty."
+  es: "Usa un número del 1 al 720 o déjalo vacío."
 settings.policy.title:
   en: "Deposit and cancellation"
   es: "Señal y cancelación"

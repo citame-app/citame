@@ -5,6 +5,7 @@ import {
   type AppointmentStatus,
   type AppointmentTransition,
   type CreateAppointmentRequest,
+  clientCanReschedule,
   type ListAppointmentsResponse,
   needsFinalPrice,
   type UpdateAppointmentRequest,
@@ -108,6 +109,36 @@ export function appointmentMessages(
   };
 }
 
+/** Group booking, manual confirmation and overbooking markers of an appointment. */
+export function bookingControls(
+  row: Pick<
+    AppointmentRow,
+    "groupBookingId" | "approvalState" | "approvalExpiresAt" | "overbooked"
+  >,
+): Pick<Appointment, "groupBookingId" | "approvalState" | "approvalExpiresAt" | "overbooked"> {
+  return {
+    ...(row.groupBookingId ? { groupBookingId: row.groupBookingId } : {}),
+    ...(row.approvalState ? { approvalState: row.approvalState } : {}),
+    ...(row.approvalExpiresAt ? { approvalExpiresAt: row.approvalExpiresAt.toISOString() } : {}),
+    ...(row.overbooked ? { overbooked: true as const } : {}),
+  };
+}
+
+/** Whether a client booking has to wait for the salon, and until when. */
+export function approvalFor(
+  settings: { onlineApprovalRequired: boolean; onlineApprovalExpiryHours: number | null },
+  role: Actor["role"],
+  now: Date,
+): { approvalState: "pending"; approvalExpiresAt: Date | null } | null {
+  if (role !== "client" || !settings.onlineApprovalRequired) return null;
+  return {
+    approvalState: "pending",
+    approvalExpiresAt: settings.onlineApprovalExpiryHours
+      ? new Date(now.getTime() + settings.onlineApprovalExpiryHours * 3_600_000)
+      : null,
+  };
+}
+
 export function toAppointment(
   row: AppointmentRow,
   snapshots: SnapshotRow[],
@@ -116,6 +147,7 @@ export function toAppointment(
   return {
     ...(series ? { series } : {}),
     ...(row.visitGroupId ? { visitGroupId: row.visitGroupId } : {}),
+    ...bookingControls(row),
     id: row.id,
     staffId: row.staffId,
     clientId: row.clientId,
@@ -217,9 +249,17 @@ export async function createAppointment(
   db: Database | Tx,
   request: CreateAppointmentRequest,
   actor?: Actor,
-  options: { now?: Date; sequentialContinuation?: boolean; desktopReviewed?: boolean } = {},
+  options: {
+    now?: Date;
+    sequentialContinuation?: boolean;
+    desktopReviewed?: boolean;
+    /** Ties the appointment to a group booking (`POST /appointments/group`). */
+    groupBookingId?: string;
+  } = {},
 ): Promise<Appointment> {
   const now = options.now ?? new Date();
+  if (request.overbook && (!actor || actor.role === "client"))
+    throw new DomainError("forbidden", "Only the salon can book over an occupied slot");
   await assertStaffExists(db, request.staffId);
   if (!request.combination) {
     const services = await getBookableServices(db, request.serviceIds, request.serviceQuotes);
@@ -273,7 +313,7 @@ export async function createAppointment(
         );
       if (
         onlineCustomer &&
-        services[0]?.bookingIntervalMinutes &&
+        (services[0]?.bookingIntervalMinutes || settings.avoidBookingGaps) &&
         !options.sequentialContinuation
       ) {
         const date = Temporal.Instant.fromEpochMilliseconds(startsAt.getTime())
@@ -289,7 +329,7 @@ export async function createAppointment(
             ...(request.homeVisit ? { postcode: request.homeVisit.postcode } : {}),
           },
           now,
-          fixed ? { services, staffIds: fixed.staffIds } : undefined,
+          { ...(fixed ? { services, staffIds: fixed.staffIds } : {}), online: true },
         );
         if (!availability.slots.some((slot) => Date.parse(slot.startsAt) === startsAt.getTime()))
           throw new DomainError("validation_error", "Choose a start time offered for this service");
@@ -307,16 +347,18 @@ export async function createAppointment(
             services.map((s) => s.id),
           )
         : null;
-      const noticeOverridden = await assertBookable(tx, {
+      const { noticeOverridden, overbooked } = await checkBookable(tx, {
         staffId: request.staffId,
         startsAt,
         endsAt,
         now,
         override: request.override === true,
+        overbook: request.overbook === true,
         settings,
         workWindows: serviceWorkWindows(services),
         travelMinutes: home?.travelMinutes ?? 0,
       });
+      const approval = approvalFor(settings, actor?.role, now);
       const clientId = await resolveClient(tx, request, options.desktopReviewed === true);
       await assertClientCanBook(tx, clientId, true);
       const attendee = await resolveAttendee(tx, clientId, request.attendeeId);
@@ -344,6 +386,9 @@ export async function createAppointment(
           ...(fixed ? { combinationId: fixed.review.id, combinationStaffIds: fixed.staffIds } : {}),
           requestedStaffId: request.professionalPreference === "specific" ? request.staffId : null,
           customerComment: actor?.role === "client" ? request.notes?.trim() || null : null,
+          ...(options.groupBookingId ? { groupBookingId: options.groupBookingId } : {}),
+          ...(approval ?? {}),
+          ...(overbooked ? { overbooked: true } : {}),
           ...(request.promotion ? { createdAt: now } : {}),
           ...(services.some((s) => s.processing)
             ? { workWindows: sql`${JSON.stringify(serviceWorkWindows(services))}::jsonb` }
@@ -412,6 +457,9 @@ export async function createAppointment(
             endsAt: row.endsAt.toISOString(),
             serviceIds: services.map((s) => s.id),
             ...(request.override ? { override: true, noticeOverridden } : {}),
+            ...(overbooked ? { overbooked: true } : {}),
+            ...(options.groupBookingId ? { groupBookingId: options.groupBookingId } : {}),
+            ...(approval ? { approvalPending: true } : {}),
             ...(actor.via ? { via: actor.via } : {}),
           },
         });
@@ -428,7 +476,9 @@ export async function createAppointment(
       const protection = await createProtection(tx, row, request, actor, now);
       // A zero-total promotional receipt cannot fulfill before its deposit policy exists.
       if (request.promotion) await refreshAppointmentCheckout(tx, row.id, now);
-      if (!protection || protection.state === "waived") await scheduleNewAppointment(tx, row, now);
+      // A booking waiting for the salon is confirmed to the client only once it is accepted.
+      if (!approval && (!protection || protection.state === "waived"))
+        await scheduleNewAppointment(tx, row, now);
       const bookingPrice = (await loadBookingPrices(tx, [row.id])).get(row.id);
       return {
         ...toAppointment(row, snapshots),
@@ -449,12 +499,22 @@ const VIOLATION_MESSAGES: Record<BookingViolation, (minNotice: number, maxDays: 
     min_notice: (minutes) => `Appointments need at least ${minutes} minutes of notice`,
   };
 
+type BookableInput = Parameters<typeof checkBookable>[1];
+
 /**
  * Checks capacity, working hours, time off and notice. Callers planning a write hold the
  * scheduling lock and release expired reservations. The preview only reads occupancy.
  * Returns whether `override` actually bypassed the min-notice rule.
  */
-export async function assertBookable(
+export async function assertBookable(tx: Tx, input: Omit<BookableInput, "overbook">) {
+  return (await checkBookable(tx, input)).noticeOverridden;
+}
+
+/**
+ * `assertBookable` plus overbooking: with `overbook`, a professional without capacity left does
+ * not reject the booking, and `overbooked` tells the caller to store it as an overbooking.
+ */
+export async function checkBookable(
   tx: Tx,
   input: {
     staffId: string;
@@ -468,8 +528,10 @@ export async function assertBookable(
     travelMinutes?: number;
     excludeAppointmentId?: string;
     preview?: boolean;
+    /** Staff confirmed booking over an occupied slot ("Reservar igualmente"). */
+    overbook?: boolean;
   },
-): Promise<boolean> {
+): Promise<{ noticeOverridden: boolean; overbooked: boolean }> {
   const { staffId, settings } = input;
   const travelMs = (input.travelMinutes ?? 0) * MS_PER_MINUTE;
   // Everything below is checked over the whole trip: from departure to return.
@@ -504,7 +566,9 @@ export async function assertBookable(
   );
   const intervals = (rows: typeof busy) =>
     rows.map((r) => ({ start: r.startsAt.getTime(), end: r.endsAt.getTime() }));
-  if (!createStaffCapacityCalendar(member?.capacity ?? 1, intervals(busy))(candidate)) {
+  const fits = createStaffCapacityCalendar(member?.capacity ?? 1, intervals(busy))(candidate);
+  const overbooked = !fits && input.overbook === true;
+  if (!fits && !overbooked) {
     const bookings = busy.filter((r) => r.appointmentId !== null);
     if (!createStaffCapacityCalendar(member?.capacity ?? 1, intervals(bookings))(candidate))
       throw new DomainError(
@@ -557,7 +621,7 @@ export async function assertBookable(
       VIOLATION_MESSAGES[first](settings.minNoticeMinutes, settings.maxDaysAhead),
     );
   }
-  return input.override && violations.includes("min_notice");
+  return { noticeOverridden: input.override && violations.includes("min_notice"), overbooked };
 }
 
 async function resolveClient(
@@ -807,6 +871,17 @@ export async function updateAppointment(
   const slotChanges =
     staffId !== current.staffId || startsAt.getTime() !== current.startsAt.getTime();
   const settings = slotChanges ? await getSalonSettings(db) : undefined;
+  if (request.overbook && (!actor || actor.role === "client"))
+    throw new DomainError("forbidden", "Only the salon can book over an occupied slot");
+  if (
+    settings &&
+    actor?.role === "client" &&
+    !clientCanReschedule(current.startsAt, settings.clientRescheduleMinHours, now)
+  )
+    throw new DomainError(
+      "forbidden",
+      `Appointments can only be rescheduled online up to ${settings.clientRescheduleMinHours} hours before they start`,
+    );
 
   try {
     const row = await db.transaction(async (tx) => {
@@ -821,25 +896,28 @@ export async function updateAppointment(
       if (slotChanges) await assertClientCanBook(tx, current.clientId);
       if (slotChanges)
         await assertPromotionReschedule(tx, id, { startsAt, createdAt: current.createdAt });
-      const noticeOverridden =
-        settings !== undefined &&
-        (await assertBookable(tx, {
-          staffId,
-          startsAt,
-          endsAt,
-          now,
-          override: request.override === true,
-          settings,
-          workWindows: current.workWindows ?? undefined,
-          travelMinutes: current.travelMinutes,
-          excludeAppointmentId: current.id,
-        }));
+      const { noticeOverridden, overbooked } =
+        settings !== undefined
+          ? await checkBookable(tx, {
+              staffId,
+              startsAt,
+              endsAt,
+              now,
+              override: request.override === true,
+              overbook: request.overbook === true,
+              settings,
+              workWindows: current.workWindows ?? undefined,
+              travelMinutes: current.travelMinutes,
+              excludeAppointmentId: current.id,
+            })
+          : { noticeOverridden: false, overbooked: current.overbooked };
       const [updated] = await tx
         .update(appointment)
         .set({
           staffId,
           startsAt,
           endsAt,
+          overbooked,
           ...(request.status ? { status: request.status } : {}),
           ...(request.status === "cancelled" && current.status !== "cancelled"
             ? {
@@ -875,6 +953,7 @@ export async function updateAppointment(
               ? { cancellationReason: updated.cancellationReason }
               : {}),
             ...(slotChanges && request.override ? { override: true, noticeOverridden } : {}),
+            ...(slotChanges && overbooked ? { overbooked: true } : {}),
             ...(actor.via ? { via: actor.via } : {}),
           },
         });
@@ -908,6 +987,7 @@ export async function updateAppointment(
         } else if (
           updated.status === "booked" &&
           slotChanges &&
+          updated.approvalState !== "pending" &&
           (await protectionView(tx, id))?.state !== "pending"
         ) {
           await rescheduleAppointment(tx, updated, now);

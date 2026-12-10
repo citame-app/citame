@@ -214,6 +214,11 @@ const receiptFooterInputSchema = z
   .nullable()
   .transform((value) => (value ? value : null));
 
+/** Hours a pending online booking waits for the salon (1 h to 7 days); null waits forever. */
+const approvalExpirySchema = z.number().int().min(1).max(168).nullable();
+/** Minimum notice for clients to reschedule online (1 h to 30 days); null means no limit. */
+const rescheduleHoursSchema = z.number().int().min(1).max(720).nullable();
+
 /** Public salon information: what the booking flow needs to render dates and limits. */
 export const salonResponseSchema = z.object({
   name: z.string().min(1),
@@ -223,6 +228,10 @@ export const salonResponseSchema = z.object({
   minNoticeMinutes: z.number().int().min(0),
   maxDaysAhead: z.number().int().positive(),
   onlineBookingEnabled: z.boolean().optional(),
+  /** Online bookings wait for the salon's confirmation ("pendiente de confirmar"). */
+  onlineApprovalRequired: z.boolean().optional(),
+  /** Minimum hours before the start for clients to reschedule online; null means no limit. */
+  clientRescheduleMinHours: z.number().int().min(1).max(720).nullable().optional(),
 });
 export type SalonResponse = z.infer<typeof salonResponseSchema>;
 
@@ -245,6 +254,12 @@ export const ownerSalonSettingsSchema = salonResponseSchema.extend({
   maxOpenCashDrawers: z.number().int().min(1).max(20).default(1),
   /** Each professional opens and counts their own drawer. */
   cashDrawerPerStaff: z.boolean().default(false),
+  onlineApprovalRequired: z.boolean().default(false),
+  /** Hours a pending online booking waits before it is rejected automatically; null never. */
+  onlineApprovalExpiryHours: approvalExpirySchema.default(null),
+  /** Online slots only next to other appointments or to the edges of shifts and breaks. */
+  avoidBookingGaps: z.boolean().default(false),
+  clientRescheduleMinHours: rescheduleHoursSchema.default(null),
 });
 export type OwnerSalonSettings = z.infer<typeof ownerSalonSettingsSchema>;
 
@@ -304,6 +319,10 @@ const salonSettingsChanges = z.object({
   taxRegime: taxRegimeSchema,
   maxOpenCashDrawers: z.number().int().min(1).max(20),
   cashDrawerPerStaff: z.boolean(),
+  onlineApprovalRequired: z.boolean(),
+  onlineApprovalExpiryHours: approvalExpirySchema,
+  avoidBookingGaps: z.boolean(),
+  clientRescheduleMinHours: rescheduleHoursSchema,
 });
 const hasChange = (value: object) => Object.values(value).some((field) => field !== undefined);
 const missingChange = { message: "Provide at least one change", path: ["name"] };

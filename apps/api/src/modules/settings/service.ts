@@ -37,6 +37,8 @@ export function toSalonResponse(settings: Row): SalonResponse {
     minNoticeMinutes: settings.minNoticeMinutes,
     maxDaysAhead: settings.maxDaysAhead,
     onlineBookingEnabled: settings.onlineBookingEnabled,
+    onlineApprovalRequired: settings.onlineApprovalRequired,
+    clientRescheduleMinHours: settings.clientRescheduleMinHours,
   };
 }
 
@@ -62,6 +64,10 @@ export function toOwnerSettings(settings: Row): OwnerSalonSettings {
     taxRegime: settings.taxRegime,
     maxOpenCashDrawers: settings.maxOpenCashDrawers,
     cashDrawerPerStaff: settings.cashDrawerPerStaff,
+    onlineApprovalRequired: settings.onlineApprovalRequired,
+    onlineApprovalExpiryHours: settings.onlineApprovalExpiryHours,
+    avoidBookingGaps: settings.avoidBookingGaps,
+    clientRescheduleMinHours: settings.clientRescheduleMinHours,
   };
 }
 
@@ -92,6 +98,10 @@ const EDITABLE = [
   "taxRegime",
   "maxOpenCashDrawers",
   "cashDrawerPerStaff",
+  "onlineApprovalRequired",
+  "onlineApprovalExpiryHours",
+  "avoidBookingGaps",
+  "clientRescheduleMinHours",
 ] as const;
 
 /** Edits the single settings row; a request that changes nothing writes nothing and audits nothing. */

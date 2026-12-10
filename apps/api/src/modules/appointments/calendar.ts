@@ -23,7 +23,7 @@ import { asDatedHours, loadShiftRows } from "../staff/date-hours";
 import { calendarBadges } from "./context";
 import { loadBookingPrices } from "./pricing";
 import { loadSeriesReferences } from "./series-references";
-import { appointmentMessages } from "./service";
+import { appointmentMessages, bookingControls } from "./service";
 import { groupedCheckout } from "./visit-checkout-access";
 
 type CalendarScope = {
@@ -259,6 +259,7 @@ async function hydrateCalendarRows(
       ...(prices.has(row.id) ? { bookingPrice: prices.get(row.id) } : {}),
       ...(series.has(row.id) ? { series: series.get(row.id) } : {}),
       ...(row.visitGroupId ? { visitGroupId: row.visitGroupId } : {}),
+      ...bookingControls(row),
       ...(itineraryId ? { itineraryId } : {}),
       ...(hasVisitCheckout ? { hasVisitCheckout: true as const } : {}),
       ...(row.combinationId ? { combinationId: row.combinationId } : {}),

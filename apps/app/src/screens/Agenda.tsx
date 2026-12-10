@@ -544,12 +544,14 @@ function AppointmentCard(props: {
     return (colors && first && colors[first]) || undefined;
   };
   const cancelled = () => a().status === "cancelled";
+  // An online booking waiting for the salon: dashed border and its own pill.
+  const awaiting = () => a().status === "booked" && a().approvalState === "pending";
   return (
     <Button
       testID={`appointment-${a().id}`}
       onPress={props.onPress}
-      accessibilityLabel={`${formatTime(a().startsAt, displayLocale(), timeZone())}, ${a().clientName}, ${a().serviceNames.join(", ")}, ${statusLabel(a().status)}`}
-      class="flex-row overflow-hidden rounded-(--radius-xl) border border-border bg-card active:bg-muted"
+      accessibilityLabel={`${formatTime(a().startsAt, displayLocale(), timeZone())}, ${a().clientName}, ${a().serviceNames.join(", ")}, ${awaiting() ? t("approvals.pending") : statusLabel(a().status)}`}
+      class={`flex-row overflow-hidden rounded-(--radius-xl) border bg-card active:bg-muted ${awaiting() ? "border-dashed border-warning-fg" : "border-border"}`}
     >
       <View class="w-1.5 bg-primary" style={color() ? { backgroundColor: color() } : undefined} />
       <View class="w-20 items-start gap-0.5 py-3 pl-3">
@@ -574,6 +576,15 @@ function AppointmentCard(props: {
         <View class="flex-row items-center gap-2 pt-1">
           <If when={a().status !== "booked"}>
             <Pill label={statusLabel(a().status)} tone={statusTone(a().status)} />
+          </If>
+          <If when={awaiting()}>
+            <Pill label={t("approvals.pending")} tone="warning" />
+          </If>
+          <If when={a().overbooked}>
+            <Pill label={t("approvals.overbooked")} tone="danger" />
+          </If>
+          <If when={a().groupBookingId}>
+            <Pill label={t("approvals.group")} tone="accent" />
           </If>
           <If when={props.staffName}>
             <Text class="text-xs text-muted-foreground">{props.staffName}</Text>

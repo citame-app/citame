@@ -452,7 +452,13 @@ export const CalendarGrid = memo(function CalendarGrid(props: CalendarGridProps)
                   const appointment = entry.appointment;
                   const look = statusAppearance(appointment.status);
                   const Icon = ICONS[look.icon];
-                  const status = t(look.labelKey);
+                  const pending =
+                    appointment.status === "booked" && appointment.approvalState === "pending";
+                  const status = pending ? t("bookingControls.approval.pending") : t(look.labelKey);
+                  const marks = [
+                    ...(appointment.overbooked ? [t("bookingControls.overbook.badge")] : []),
+                    ...(appointment.groupBookingId ? [t("bookingControls.group.title")] : []),
+                  ];
                   const dragging = drag?.id === entry.id && drag.active;
                   const processing = processingRanges(appointment).flatMap((range) => {
                     const start = Math.max(Date.parse(range.startsAt), Date.parse(entry.startsAt));
@@ -499,6 +505,8 @@ export const CalendarGrid = memo(function CalendarGrid(props: CalendarGridProps)
                           props.canMove(appointment) ? t("calendar.grid.moveHint") : undefined
                         }
                         data-status={appointment.status}
+                        data-approval={pending ? "pending" : undefined}
+                        data-overbooked={appointment.overbooked || undefined}
                         data-compact={px < 42 || undefined}
                         data-dragging={dragging || undefined}
                         style={
@@ -507,7 +515,7 @@ export const CalendarGrid = memo(function CalendarGrid(props: CalendarGridProps)
                             ...(entry.color ? { "--service-color": entry.color } : {}),
                           } as CSSProperties
                         }
-                        title={`${formatTime(entry.startsAt, timeZone, locale)}–${formatTime(entry.endsAt, timeZone, locale)} · ${appointment.attendee ? t("family.forBookedBy", { name: appointment.attendee.name, client: appointment.clientName }) : appointment.clientName} · ${entry.services.join(", ")}${appointment.homeVisit ? ` · ${t("homeVisit.badge")}: ${appointment.homeVisit.address}` : ""} · ${status}`}
+                        title={`${formatTime(entry.startsAt, timeZone, locale)}–${formatTime(entry.endsAt, timeZone, locale)} · ${appointment.attendee ? t("family.forBookedBy", { name: appointment.attendee.name, client: appointment.clientName }) : appointment.clientName} · ${entry.services.join(", ")}${appointment.homeVisit ? ` · ${t("homeVisit.badge")}: ${appointment.homeVisit.address}` : ""}${marks.map((mark) => ` · ${mark}`).join("")} · ${status}`}
                         onClick={() => {
                           if (suppressClick.current) {
                             suppressClick.current = false;
@@ -562,6 +570,11 @@ export const CalendarGrid = memo(function CalendarGrid(props: CalendarGridProps)
                         <span className="calendar-card-services line-clamp-2">
                           {entry.services.join(", ")}
                         </span>{" "}
+                        {(pending || marks.length > 0) && (
+                          <span className="calendar-card-flag truncate">
+                            {[...(pending ? [status] : []), ...marks].join(" · ")}
+                          </span>
+                        )}
                         {appointment.homeVisit && (
                           <span className="truncate">
                             {t("homeVisit.badge")} ·{" "}
