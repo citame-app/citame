@@ -1,6 +1,6 @@
 import type { PromotionTiming } from "@sob/contracts";
 import { createTranslator, type Locale } from "~/i18n";
-import { formatMoney } from "~/lib/format";
+import { formatMoney, formatNumber } from "~/lib/format";
 export function promotionWeekday(day: number, locale: Locale) {
   return new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: "UTC" }).format(
     new Date(Date.UTC(2026, 2, 2 + day - 1)),
@@ -31,7 +31,7 @@ export function promotionTimingConditions(
       if (!("value" in window) || timing.windows === undefined || timing.windows.length < 2)
         return text;
       // Happy Hours: each window names its own discount (percent or fixed, as the offer).
-      return `${text} (${kind === "fixed" ? formatMoney(window.value, "EUR", locale) : `${window.value / 100}%`})`;
+      return `${text} (${kind === "fixed" ? formatMoney(window.value, "EUR", locale) : `${formatNumber(window.value / 100, locale)} %`})`;
     }),
     ...(timing.lastMinuteHours === null
       ? []

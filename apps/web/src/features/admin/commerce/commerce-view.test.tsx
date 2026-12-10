@@ -356,8 +356,8 @@ test("owner can attribute a retail or custom sale to a professional", async () =
 test("opening rewards and returning to sales preserves a valid render lifecycle", async () => {
   renderApp(<CommerceView role="owner" />);
   await screen.findByText("Your basket is empty");
-  fireEvent.click(screen.getByRole("button", { name: "Gift cards & rewards" }));
-  await screen.findByRole("heading", { name: "Gift cards", level: 2 });
+  fireEvent.click(screen.getByRole("button", { name: "Gifts and passes" }));
+  await screen.findByRole("button", { name: "Sold cards" });
   fireEvent.click(screen.getByRole("button", { name: "Back to sales" }));
   await screen.findByText("Your basket is empty");
 });

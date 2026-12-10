@@ -171,7 +171,7 @@ export const commerceEsES: Record<keyof typeof commerceEn, string> = {
   "commerce.provider.stripe": "Stripe",
   "commerce.provider.addon": "Addon Payments",
   "commerce.package": "Visita de bono",
-  "commerce.membership": "Visita de membresía",
+  "commerce.membership": "Visita de suscripción",
   "commerce.chain": "Saldo de otro centro",
   "commerce.gift_card": "Tarjeta regalo",
   "commerce.record": "Registrar cobro",

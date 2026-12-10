@@ -17,7 +17,7 @@ import { SelectField } from "~/components/ui/select-field";
 import { EmptyState, ErrorState, Skeleton, useOnline } from "~/components/ui/states";
 import { useI18n } from "~/i18n/react";
 import { api } from "~/lib/api/instance";
-import { formatMoney } from "~/lib/format";
+import { formatMoney, formatNumber } from "~/lib/format";
 import { BenefitPlanPurchase } from "./benefit-plan-purchase";
 import { CheckoutPanel } from "./checkout-panel";
 import { invalidateCommerce } from "./invalidate";
@@ -29,9 +29,12 @@ type Props = {
   accessPreset?: StaffAccessPreset | null;
   kind?: "package" | "membership";
   clientId?: string;
+  /** Inside a client profile: the profile shows its own heading, so skip the title. */
+  embedded?: boolean;
 };
-export function PassesView({ mode, role, accessPreset, kind, clientId }: Props) {
+export function PassesView({ mode, role, accessPreset, kind, clientId, embedded }: Props) {
   const { t, locale } = useI18n();
+  const [planSaved, setPlanSaved] = useState(false);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
@@ -67,22 +70,38 @@ export function PassesView({ mode, role, accessPreset, kind, clientId }: Props) 
     );
   return (
     <section aria-label={title} className="space-y-5">
-      <div className="flex flex-wrap justify-between gap-3">
-        <div>
-          <h2 className="text-heading">{title}</h2>
-          <p className="text-muted">{t("passes.lead")}</p>
+      {(!embedded || canManage) && (
+        <div className="flex flex-wrap justify-between gap-3">
+          <div>
+            {!embedded && <h2 className="text-heading">{title}</h2>}
+            <p className="text-muted">{t(kind ? `passes.lead.${kind}` : "passes.lead")}</p>
+          </div>
+          {canManage && (
+            <Button
+              variant="secondary"
+              aria-expanded={managing}
+              onClick={() => {
+                setManaging(!managing);
+                setPlanSaved(false);
+              }}
+            >
+              {t(managing ? "passes.manageDone" : "passes.manage")}
+            </Button>
+          )}
         </div>
-        {canManage && (
-          <Button variant="secondary" onClick={() => setManaging(!managing)}>
-            {t("passes.manage")}
-          </Button>
-        )}
-      </div>
-      {managing && canManage && <PlanManager plans={visiblePlans} kind={kind} />}
+      )}
+      {planSaved && (
+        <p role="status" className="text-sm text-success-fg">
+          {t("passes.planSaved")}
+        </p>
+      )}
+      {managing && canManage && (
+        <PlanManager plans={visiblePlans} kind={kind} onSaved={() => setPlanSaved(true)} />
+      )}
       {unavailable && capabilities.isSuccess && (
         <p className="text-sm text-muted">{t("passes.unavailable")}</p>
       )}
-      {(mode === "client" || !clientId) && (
+      {(mode === "client" || !clientId) && !(managing && canManage) && (
         <>
           <h3 className="font-semibold">{t("passes.catalog")}</h3>
           {plans.isPending ? (
@@ -110,7 +129,8 @@ export function PassesView({ mode, role, accessPreset, kind, clientId }: Props) 
         </>
       )}
       <TextField
-        label={t("passes.search")}
+        label={t(kind ? `passes.search.${kind}` : "passes.search")}
+        type="search"
         value={search}
         onChange={(e) => {
           setSearch(e.target.value);
@@ -122,7 +142,22 @@ export function PassesView({ mode, role, accessPreset, kind, clientId }: Props) 
       ) : passes.isError ? (
         <ErrorState error={passes.error} onRetry={() => void passes.refetch()} />
       ) : !passes.data.passes.length ? (
-        <EmptyState title={t("passes.empty")} description={t("passes.emptyHelp")} />
+        <EmptyState
+          title={t(search ? "passes.noMatch" : kind ? `passes.empty.${kind}` : "passes.empty")}
+          description={
+            search ? undefined : t(mode === "admin" ? "passes.emptyHelp.admin" : "passes.emptyHelp")
+          }
+        >
+          {mode === "admin" && !search && (
+            <Link
+              to="/admin/commerce"
+              search={{ view: "rewards" }}
+              className="inline-flex min-h-11 items-center rounded-lg border border-line bg-surface px-4 text-sm font-medium hover:bg-sunken"
+            >
+              {t(kind === "membership" ? "passes.sellMembership" : "passes.sellPackage")}
+            </Link>
+          )}
+        </EmptyState>
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2">
           {passes.data.passes.map((pass) => (
@@ -162,6 +197,7 @@ function Pages({
   onChange: (n: number) => void;
 }) {
   const { t } = useI18n();
+  if (page === 1 && total <= 20) return null;
   return (
     <div className="flex gap-3">
       <Button variant="secondary" disabled={page === 1} onClick={() => onChange(page - 1)}>
@@ -273,7 +309,11 @@ function PassDetail({ id, mode, role }: { id: string; mode: CommerceMode; role: 
         <p>{t("passes.unlimitedSummary")}</p>
       ) : (
         row.discountBasisPoints > 0 && (
-          <p>{t("passes.discounts", { discount: row.discountBasisPoints / 100 })}</p>
+          <p>
+            {t("passes.discounts", {
+              discount: formatNumber(row.discountBasisPoints / 100, locale),
+            })}
+          </p>
         )
       )}
       {row.kind === "membership" && (
@@ -385,8 +425,16 @@ function PassDetail({ id, mode, role }: { id: string; mode: CommerceMode; role: 
     </section>
   );
 }
-function PlanManager({ plans, kind }: { plans: BenefitPlan[]; kind?: "package" | "membership" }) {
-  const { t } = useI18n();
+function PlanManager({
+  plans,
+  kind,
+  onSaved,
+}: {
+  plans: BenefitPlan[];
+  kind?: "package" | "membership";
+  onSaved: () => void;
+}) {
+  const { t, locale } = useI18n();
   const [editing, setEditing] = useState<BenefitPlan | null | undefined>(undefined);
   return (
     <div className="space-y-3 rounded-xl border border-line bg-surface p-4">
@@ -396,8 +444,16 @@ function PlanManager({ plans, kind }: { plans: BenefitPlan[]; kind?: "package" |
         {plans.map((p) => (
           <li key={p.id} className="flex flex-wrap items-center justify-between gap-2">
             <span>
-              {p.name}
-              {!p.active ? ` · ${t("inventory.inactive")}` : ""}
+              <span className="font-medium">{p.name}</span>
+              <span className="block text-sm text-muted">
+                {[
+                  formatMoney(p.priceCents, "EUR", locale),
+                  planValidity(t, p),
+                  !p.active ? t("inventory.inactive") : "",
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
             </span>
             <Button
               variant="ghost"
@@ -414,7 +470,10 @@ function PlanManager({ plans, kind }: { plans: BenefitPlan[]; kind?: "package" |
           key={editing?.id ?? "new"}
           plan={editing}
           initialKind={kind}
-          onSaved={() => setEditing(undefined)}
+          onSaved={() => {
+            setEditing(undefined);
+            onSaved();
+          }}
         />
       )}
     </div>
@@ -429,7 +488,7 @@ function PlanEditor({
   onSaved: () => void;
   initialKind?: "package" | "membership";
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const queries = useQueryClient();
   const online = useOnline();
   const [name, setName] = useState(plan?.name ?? "");
@@ -437,11 +496,11 @@ function PlanEditor({
   const [kind, setKind] = useState<"package" | "membership">(
     plan?.kind ?? initialKind ?? "package",
   );
-  const [price, setPrice] = useState(plan ? centsInput(plan.priceCents) : "");
+  const [price, setPrice] = useState(plan ? centsInput(plan.priceCents, locale) : "");
   const [uses, setUses] = useState(String(plan?.includedUses ?? 1));
   const [discount, setDiscount] = useState(String((plan?.discountBasisPoints ?? 0) / 100));
   const [unlimited, setUnlimited] = useState((plan?.discountBasisPoints ?? 0) >= 10000);
-  const [tax, setTax] = useState(String((plan?.taxBasisPoints ?? 0) / 100));
+  const [tax, setTax] = useState(String((plan?.taxBasisPoints ?? 2100) / 100));
   const [days, setDays] = useState(plan?.validityDays ? String(plan.validityDays) : "");
   const [months, setMonths] = useState(String(plan?.periodMonths ?? 1));
   const [services, setServices] = useState<string[]>(plan?.serviceIds ?? []);
@@ -562,12 +621,17 @@ function PlanEditor({
           }}
         />
       )}
-      <TextField
+      <SelectField
         label={t("passes.tax")}
-        inputMode="decimal"
         value={tax}
-        onChange={(e) => {
-          setTax(e.target.value);
+        options={[...new Set(["21", "10", "4", "0", tax])].map((value) => ({
+          value,
+          label: t("passes.taxRate", {
+            rate: formatNumber(Number(value.replace(",", ".")), locale),
+          }),
+        }))}
+        onChange={(value) => {
+          setTax(value);
           change();
         }}
       />
@@ -623,7 +687,7 @@ function PlanEditor({
           </label>
         </>
       )}
-      <fieldset className="space-y-2 sm:col-span-2">
+      <fieldset className="grid gap-2 sm:col-span-2 sm:grid-cols-2">
         <legend className="mb-2 font-medium">{t("passes.services")}</legend>
         {catalog.isPending ? (
           <Skeleton className="h-16" />
@@ -633,8 +697,12 @@ function PlanEditor({
           catalog.data.services
             .filter((s) => s.currency === "EUR" && s.active)
             .map((s) => (
-              <label key={s.id} className="flex min-h-11 items-center gap-3">
+              <label
+                key={s.id}
+                className="flex min-h-11 items-center gap-3 rounded-lg border border-line px-3 has-[:checked]:border-accent"
+              >
                 <Checkbox
+                  className="size-5"
                   checked={services.includes(s.id)}
                   onChange={(e) => {
                     setServices(
@@ -714,4 +782,15 @@ function PlanEditor({
       </Button>
     </form>
   );
+}
+
+/** "Valid 180 days", "No expiry" or "Every 3 months", instead of the form's field labels. */
+export function planValidity(
+  t: ReturnType<typeof useI18n>["t"],
+  plan: Pick<BenefitPlan, "kind" | "validityDays" | "periodMonths">,
+) {
+  if (plan.kind === "membership") return t("passes.everyMonths", { count: plan.periodMonths ?? 1 });
+  return plan.validityDays
+    ? t("passes.validDays", { count: plan.validityDays })
+    : t("passes.noExpiryShort");
 }

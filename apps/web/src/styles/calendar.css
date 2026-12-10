@@ -58,15 +58,16 @@
   gap: var(--space-xs);
   z-index: 65;
 }
-/* On wide screens the booking and appointment panels open on the right: keep new-booking notices
-   in the bottom-left corner, beside the sidebar, so they never cover a panel's title or actions. */
+/* On wide screens the booking and appointment panels open on the right and page forms sit on the
+   left: show one grouped notice at the bottom centre, where it closes on its own after a few
+   seconds instead of stacking over a form. */
 @media (min-width: 768px) {
   .calendar-live-notices {
     top: auto;
     bottom: 1.25rem;
-    left: 5rem;
-    transform: none;
-    width: min(26rem, calc(100% - 6rem));
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(24rem, calc(100% - 6rem));
   }
 }
 .calendar-live-notice {

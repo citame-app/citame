@@ -15,6 +15,7 @@ import { useId, useRef, useState } from "react";
 import { Button } from "~/components/ui/button";
 import { TextField } from "~/components/ui/field";
 import { SelectField } from "~/components/ui/select-field";
+import { Sheet } from "~/components/ui/sheet";
 import { EmptyState, ErrorState, Skeleton, useOnline } from "~/components/ui/states";
 import { useI18n } from "~/i18n/react";
 import { clientsQuery } from "~/lib/admin-queries";
@@ -29,7 +30,10 @@ import { GiftOffersView } from "./gift-offers-view";
 import { GiftServicePicker } from "./gift-service-picker";
 import { printGiftVoucher } from "./gift-voucher";
 import { invalidateCommerce } from "./invalidate";
-import { inputCents } from "./money";
+import { centsInput, inputCents } from "./money";
+
+/** One-tap amounts for the most common gift cards. */
+const QUICK_AMOUNTS = [2500, 5000, 10000];
 export type GiftNavigation = {
   review?: { actorId: string; offerId: string };
   cardId?: string;
@@ -41,11 +45,14 @@ export function GiftCardsView({
   role,
   accessPreset,
   giftNavigation,
+  embedded,
 }: {
   mode: CommerceMode;
   role: UserRole;
   accessPreset?: StaffAccessPreset | null;
   giftNavigation?: GiftNavigation;
+  /** Inside "Gifts and passes": the section switcher already names it, so skip the title. */
+  embedded?: boolean;
 }) {
   const { t, locale } = useI18n();
   const [page, setPage] = useState(1);
@@ -99,9 +106,9 @@ export function GiftCardsView({
     );
   return (
     <section aria-label={t("gift.title")} className="space-y-5">
-      <div className="flex flex-wrap justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-heading">{t("gift.title")}</h2>
+          {!embedded && <h2 className="text-heading">{t("gift.title")}</h2>}
           <p className="text-muted">{t("gift.lead")}</p>
         </div>
         <Button
@@ -112,16 +119,25 @@ export function GiftCardsView({
         </Button>
       </div>
       {unavailable && <p className="text-sm text-muted">{t("gift.purchaseUnavailable")}</p>}
-      {creating && (
-        <GiftPurchaseForm
-          mode={mode}
-          onLockChange={setPurchaseLocked}
-          onCreated={(id) => {
-            setCreating(false);
-            setSelected(id);
-          }}
-        />
-      )}
+      <Sheet
+        open={creating}
+        onOpenChange={(open) => {
+          if (!open && !purchaseLocked) setCreating(false);
+        }}
+        title={t(mode === "admin" ? "gift.new" : "gift.buy")}
+        size="lg"
+      >
+        {creating && (
+          <GiftPurchaseForm
+            mode={mode}
+            onLockChange={setPurchaseLocked}
+            onCreated={(id) => {
+              setCreating(false);
+              setSelected(id);
+            }}
+          />
+        )}
+      </Sheet>
       {mode === "client" && giftNavigation?.review && (
         <GiftOfferOrderForm
           key={giftNavigation.review.offerId}
@@ -143,7 +159,7 @@ export function GiftCardsView({
               setPage(1);
             }}
           >
-            {t("gift.title")}
+            {t("gift.storefront.sold")}
           </Button>
           <Button
             variant={pendingOffer ? "primary" : "secondary"}
@@ -200,7 +216,16 @@ export function GiftCardsView({
       ) : cards.isError ? (
         <ErrorState error={cards.error} onRetry={() => void cards.refetch()} />
       ) : cards.data.cards.length === 0 ? (
-        <EmptyState title={t("gift.empty")} description={t("gift.emptyHelp")} />
+        <EmptyState
+          title={t(search || status ? "gift.noMatch" : "gift.empty")}
+          description={search || status ? undefined : t("gift.emptyHelp")}
+        >
+          {!search && !status && !pendingOffer && !unavailable && (
+            <Button variant="secondary" disabled={purchaseLocked} onClick={() => setCreating(true)}>
+              {t(mode === "admin" ? "gift.new" : "gift.buy")}
+            </Button>
+          )}
+        </EmptyState>
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2">
           {cards.data.cards.map((card) => (
@@ -240,6 +265,7 @@ function Pages({
   onChange: (page: number) => void;
 }) {
   const { t } = useI18n();
+  if (page === 1 && total <= 20) return null;
   return (
     <div className="flex flex-wrap gap-3">
       <Button variant="secondary" disabled={page === 1} onClick={() => onChange(page - 1)}>
@@ -261,10 +287,11 @@ function GiftPurchaseForm({
   onLockChange: (locked: boolean) => void;
   onCreated: (id: string) => void;
 }) {
-  const { t, timeZone } = useI18n();
+  const { t, timeZone, locale } = useI18n();
   const online = useOnline();
   const queries = useQueryClient();
   const [amount, setAmount] = useState("");
+  const [buyerName, setBuyerName] = useState("");
   const [price, setPrice] = useState("");
   const [validating, setValidating] = useState(false);
   const formTitle = useId();
@@ -306,7 +333,7 @@ function GiftPurchaseForm({
   return (
     <form
       aria-labelledby={formTitle}
-      className="grid gap-4 rounded-xl border border-line bg-surface p-4 sm:grid-cols-2"
+      className="grid gap-4 sm:grid-cols-2"
       onSubmit={(event) => {
         event.preventDefault();
         setValidating(true);
@@ -341,9 +368,39 @@ function GiftPurchaseForm({
         save.mutate(packet.current);
       }}
     >
-      <h3 id={formTitle} className="font-semibold sm:col-span-2">
+      <h3 id={formTitle} className="sr-only">
         {t("gift.new")}
       </h3>
+      <div className="gift-preview sm:col-span-2" aria-hidden="true">
+        <span className="text-xs uppercase tracking-wide opacity-80">
+          {label.trim() || t("gift.title")}
+        </span>
+        <strong className="text-3xl">
+          {amountCents && amountCents > 0 ? formatMoney(amountCents, "EUR", locale) : "—"}
+        </strong>
+        {draft.recipientName.trim() && (
+          <span className="text-sm">
+            {t("gift.previewFor", { name: draft.recipientName.trim() })}
+          </span>
+        )}
+      </div>
+      <fieldset className="flex flex-wrap gap-2 sm:col-span-2" disabled={locked}>
+        <legend className="mb-1.5 text-sm font-medium">{t("gift.quickAmounts")}</legend>
+        {QUICK_AMOUNTS.map((cents) => (
+          <Button
+            key={cents}
+            type="button"
+            variant={amountCents === cents ? "primary" : "secondary"}
+            aria-pressed={amountCents === cents}
+            onClick={() => {
+              setAmount(centsInput(cents, locale));
+              save.reset();
+            }}
+          >
+            {formatMoney(cents, "EUR", locale)}
+          </Button>
+        ))}
+      </fieldset>
       <TextField
         label={t("gift.amount")}
         name="gift-value"
@@ -401,36 +458,72 @@ function GiftPurchaseForm({
               save.reset();
             }}
           />
-          <TextField
-            label={t("gift.searchBuyer")}
-            value={search}
-            disabled={locked}
-            onChange={(event) => {
-              setSearch(event.target.value);
-              setBuyer("");
-              save.reset();
-            }}
-          />
-          {clients.isError ? (
-            <ErrorState error={clients.error} onRetry={() => void clients.refetch()} />
-          ) : (
-            <SelectField
-              label={t("gift.buyer")}
-              value={buyer}
-              disabled={locked}
-              options={[
-                { value: "", label: t("gift.walkIn") },
-                ...(clients.data?.clients ?? []).map((client) => ({
-                  value: client.id,
-                  label: client.name,
-                })),
-              ]}
-              onChange={(value) => {
-                setBuyer(value);
-                save.reset();
-              }}
-            />
-          )}
+          <div className="space-y-2 sm:col-span-2">
+            {buyer ? (
+              <div className="flex flex-wrap items-center gap-3 rounded-lg border border-line p-3">
+                <span className="text-sm">{t("gift.buyerChosen", { name: buyerName })}</span>
+                <Button
+                  variant="ghost"
+                  disabled={locked}
+                  onClick={() => {
+                    setBuyer("");
+                    setBuyerName("");
+                    save.reset();
+                  }}
+                >
+                  {t("gift.buyerChange")}
+                </Button>
+              </div>
+            ) : (
+              <>
+                <TextField
+                  label={t("gift.searchBuyer")}
+                  hint={t("gift.walkIn")}
+                  type="search"
+                  value={search}
+                  disabled={locked}
+                  onChange={(event) => {
+                    setSearch(event.target.value);
+                    setBuyer("");
+                    save.reset();
+                  }}
+                />
+                {clients.isError ? (
+                  <ErrorState error={clients.error} onRetry={() => void clients.refetch()} />
+                ) : (
+                  search.trim() &&
+                  clients.data && (
+                    <ul className="divide-y divide-line rounded-lg border border-line">
+                      {clients.data.clients.slice(0, 6).map((client) => (
+                        <li key={client.id}>
+                          <button
+                            type="button"
+                            className="flex min-h-11 w-full flex-col justify-center px-3 py-2 text-left hover:bg-sunken"
+                            disabled={locked}
+                            onClick={() => {
+                              setBuyer(client.id);
+                              setBuyerName(client.name);
+                              save.reset();
+                            }}
+                          >
+                            <span className="text-sm font-medium">{client.name}</span>
+                            {(client.phone || client.email) && (
+                              <span className="text-xs text-muted">
+                                {client.phone ?? client.email}
+                              </span>
+                            )}
+                          </button>
+                        </li>
+                      ))}
+                      {!clients.data.clients.length && (
+                        <li className="px-3 py-2 text-sm text-muted">{t("gift.noBuyer")}</li>
+                      )}
+                    </ul>
+                  )
+                )}
+              </>
+            )}
+          </div>
         </>
       )}
       <GiftDedicationFields

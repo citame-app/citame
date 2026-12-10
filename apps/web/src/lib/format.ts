@@ -143,3 +143,32 @@ export function formatTaxRate(basisPoints: number, locale: string): string {
     basisPoints / 10000,
   );
 }
+
+/** A plain count or quantity, grouped the reader's way ("1.234" in Spanish). */
+export function formatNumber(value: number, locale: string, maximumFractionDigits = 2): string {
+  return new Intl.NumberFormat(locale, { maximumFractionDigits }).format(value);
+}
+
+/**
+ * A phone number grouped for reading: "+34 600 111 222" for Spain, "600 111 222" for a
+ * national number. Anything else is returned as typed.
+ */
+export function formatPhone(phone: string): string {
+  const trimmed = phone.trim();
+  if (!/^\+?[\d\s().-]+$/.test(trimmed)) return trimmed;
+  const digits = trimmed.replace(/\D/g, "");
+  const groups = (value: string) => value.match(/.{1,3}/g)?.join(" ") ?? value;
+  if (!trimmed.startsWith("+")) return digits.length === 9 ? groups(digits) : trimmed;
+  if (digits.startsWith("34") && digits.length === 11) return `+34 ${groups(digits.slice(2))}`;
+  return trimmed;
+}
+
+/** Up to two initials for an avatar: "Lucía Pérez" gives "LP". */
+export function initials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  const picked = words.length > 1 ? [words[0], words[words.length - 1]] : words;
+  return picked
+    .map((word) => [...(word ?? "")][0] ?? "")
+    .join("")
+    .toLocaleUpperCase();
+}

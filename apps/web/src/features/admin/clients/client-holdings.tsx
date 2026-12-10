@@ -86,6 +86,7 @@ export function ClientPassesAndProducts({
           accessPreset={accessPreset}
           clientId={clientId}
           kind="package"
+          embedded
         />
       </section>
       <section className="space-y-3">
@@ -96,6 +97,7 @@ export function ClientPassesAndProducts({
           accessPreset={accessPreset}
           clientId={clientId}
           kind="membership"
+          embedded
         />
       </section>
       <section className="space-y-3" aria-labelledby="client-products">

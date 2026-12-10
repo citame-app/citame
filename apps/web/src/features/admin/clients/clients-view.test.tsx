@@ -222,7 +222,8 @@ describe("ClientsView", () => {
 
   test("a filtered list can message every match through its stored filter", async () => {
     open({ ...base, segment: "loyal" });
-    await screen.findByRole("table", { name: "Clients" });
+    const table = await screen.findByRole("table", { name: "Clients" });
+    fireEvent.click(within(table).getByRole("checkbox", { name: "Select this page" }));
     fireEvent.click(screen.getByRole("button", { name: "Select all 45 results" }));
     fireEvent.click(await screen.findByRole("button", { name: "Send message to 45" }));
     await waitFor(() => expect(posted).toHaveLength(1));

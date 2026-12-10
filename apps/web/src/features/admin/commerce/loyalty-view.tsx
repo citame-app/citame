@@ -13,7 +13,6 @@ import { formatMoney } from "~/lib/format";
 import { useDebounced } from "../use-debounced";
 import { CheckoutPanel } from "./checkout-panel";
 import { LoyaltyPolicyForm } from "./loyalty-policy-form";
-import { PromotionsView } from "./promotions-view";
 
 export function LoyaltyView({
   mode,
@@ -81,7 +80,6 @@ export function LoyaltyView({
       ) : (
         <p className="text-sm text-muted">{t("loyalty.emptyClient")}</p>
       )}
-      {mode === "admin" && !clientId && permissions.editCatalog && <PromotionsView />}
     </section>
   );
 }

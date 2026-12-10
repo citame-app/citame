@@ -334,7 +334,7 @@ business.profit.method.package:
   es: Bono
 business.profit.method.membership:
   en: Membership
-  es: Membresía
+  es: Suscripción
 business.profit.method.chain:
   en: Another centre
   es: Otro centro
@@ -355,7 +355,7 @@ business.profit.family.package_purchase:
   es: Bonos
 business.profit.family.membership_period:
   en: Memberships
-  es: Membresías
+  es: Suscripciones
 business.profit.family.other:
   en: Other
   es: Otros
@@ -431,7 +431,7 @@ business.reviews.emptyTitle:
   es: No hay reseñas aquí
 business.reviews.emptyMessage:
   en: Reviews clients leave after their visit show up here.
-  es: Aquí aparecen las reseñas que dejan las clientas tras su visita.
+  es: Aquí aparecen las reseñas que deja tu clientela tras su visita.
 business.reviews.publishTitle:
   en: Publish this review?
   es: ¿Publicar esta reseña?
@@ -697,7 +697,7 @@ business.portfolio.publishTitle:
   es: ¿Publicar esta foto?
 business.portfolio.publishMessage:
   en: Anyone will see it on the booking site. Make sure the client agreed.
-  es: Se verá en la web de reservas. Asegúrate de que la clienta ha dado su permiso.
+  es: Se verá en la web de reservas. Asegúrate de que la persona ha dado su permiso.
 business.portfolio.removeTitle:
   en: Delete this photo?
   es: ¿Eliminar esta foto?
@@ -736,7 +736,7 @@ business.portfolio.altHint:
   es: Lo que muestra la foto, para quien no puede verla.
 business.portfolio.draftHint:
   en: It's saved unpublished; publish it once the client agrees.
-  es: Se guarda sin publicar; publícala cuando la clienta dé su permiso.
+  es: Se guarda sin publicar; publícala cuando la persona dé su permiso.
 business.portfolio.upload:
   en: Add
   es: Añadir

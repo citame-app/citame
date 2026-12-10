@@ -1,4 +1,4 @@
-import { type SelectHTMLAttributes, type TextareaHTMLAttributes, useId } from "react";
+import { type Ref, type SelectHTMLAttributes, type TextareaHTMLAttributes, useId } from "react";
 import { cn } from "~/lib/cn";
 import { ChevronDownIcon } from "./icons";
 import { inputClasses } from "./input";
@@ -83,6 +83,7 @@ export function SelectField({
 
 export interface TextAreaFieldProps
   extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "id"> {
+  ref?: Ref<HTMLTextAreaElement>;
   label: string;
   hint?: string;
   error?: string;

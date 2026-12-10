@@ -10,8 +10,9 @@ import { ErrorState, Skeleton, useOnline } from "~/components/ui/states";
 import { useI18n } from "~/i18n/react";
 import { clientsQuery } from "~/lib/admin-queries";
 import { api } from "~/lib/api/instance";
-import { formatMoney } from "~/lib/format";
+import { formatMoney, formatNumber } from "~/lib/format";
 import { invalidateCommerce } from "./invalidate";
+import { planValidity } from "./passes-view";
 export function BenefitPlanPurchase({
   plan,
   mode,
@@ -86,26 +87,23 @@ export function BenefitPlanPurchase({
         {t(plan.kind === "package" ? "passes.package" : "passes.membership")}
       </p>
       {plan.description && <p className="text-sm text-muted">{plan.description}</p>}
-      <p className="text-sm">
-        {t("passes.uses")}: {plan.includedUses}
-      </p>
       {plan.discountBasisPoints >= 10000 ? (
         <p>{t("passes.unlimitedSummary")}</p>
       ) : (
-        plan.discountBasisPoints > 0 && (
-          <p>{t("passes.discounts", { discount: plan.discountBasisPoints / 100 })}</p>
-        )
+        <>
+          {plan.includedUses > 0 && (
+            <p className="text-sm">{t("passes.includedVisits", { count: plan.includedUses })}</p>
+          )}
+          {plan.discountBasisPoints > 0 && (
+            <p>
+              {t("passes.discounts", {
+                discount: formatNumber(plan.discountBasisPoints / 100, locale),
+              })}
+            </p>
+          )}
+        </>
       )}
-      {plan.periodMonths && (
-        <p className="text-sm">
-          {t("passes.months")}: {plan.periodMonths}
-        </p>
-      )}
-      {plan.validityDays && (
-        <p className="text-sm">
-          {t("passes.days")}: {plan.validityDays}
-        </p>
-      )}
+      <p className="text-sm">{planValidity(t, plan)}</p>
       <p className="text-sm font-medium">{t("passes.services")}</p>
       {services.isPending ? (
         <Skeleton className="h-12" />

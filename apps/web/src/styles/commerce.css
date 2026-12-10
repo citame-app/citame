@@ -486,3 +486,50 @@
   background: var(--accent-soft);
   border-color: var(--accent);
 }
+
+/* Gift card preview in the sale panel: the burgundy card the client receives. */
+.gift-preview {
+  display: flex;
+  min-height: 8.5rem;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  padding: var(--space-lg);
+  border-radius: calc(0.875rem * var(--radius-scale, 1));
+  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 70%, #000));
+  color: var(--accent-fg);
+}
+
+/* Gifts and passes: a segmented control on wide screens, a native select on phones. */
+.rewards-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs);
+  padding: var(--space-2xs);
+  border-radius: calc(0.75rem * var(--radius-scale, 1));
+  background: var(--surface-sunken);
+}
+.rewards-tabs > button {
+  min-height: 2.75rem;
+  padding: 0.5rem var(--space-md);
+  border-radius: calc(0.5rem * var(--radius-scale, 1));
+  color: var(--fg-muted);
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+.rewards-tabs > button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--fg);
+  box-shadow: var(--elev-sm, 0 1px 2px rgb(0 0 0 / 0.08));
+}
+.rewards-select {
+  display: none;
+}
+@media (max-width: 639px) {
+  .rewards-tabs {
+    display: none;
+  }
+  .rewards-select {
+    display: block;
+  }
+}

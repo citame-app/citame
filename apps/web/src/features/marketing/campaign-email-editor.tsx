@@ -3,13 +3,15 @@ import {
   type CampaignEmailLayout,
   campaignEmailLayoutText,
 } from "@sob/contracts";
-import { useEffect, useId, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Button } from "~/components/ui/button";
 import { Radio } from "~/components/ui/checkbox";
 import { TextField } from "~/components/ui/field";
 import { SelectField, TextAreaField } from "~/components/ui/select-field";
 import { preparePrivatePhoto } from "~/features/admin/clients/prepare-photo";
 import { useI18n } from "~/i18n/react";
+import { salonQuery } from "~/lib/queries";
 
 type Block = CampaignEmailLayout["blocks"][number];
 type HeaderImage = NonNullable<CampaignEmailLayout["headerImage"]>;
@@ -42,6 +44,7 @@ export function CampaignEmailEditor({
   bodyError?: string;
 }) {
   const { t } = useI18n();
+  const bodyField = useRef<HTMLTextAreaElement>(null);
   const formatName = useId();
   const nextId = useRef(layout?.blocks.length ?? 0);
   const [keys, setKeys] = useState(() => layout?.blocks.map((_, index) => index) ?? []);
@@ -83,15 +86,21 @@ export function CampaignEmailEditor({
         ))}
       </div>
       {!layout ? (
-        <TextAreaField
-          label={t("marketing.emailBody")}
-          name="emailBody"
-          value={body}
-          rows={7}
-          maxLength={CAMPAIGN_EMAIL_LIMITS.body}
-          onChange={(event) => onBodyChange(event.target.value)}
-          error={bodyError}
-        />
+        <div className="space-y-2">
+          <TextAreaField
+            ref={bodyField}
+            label={t("marketing.emailBody")}
+            name="emailBody"
+            value={body}
+            rows={7}
+            maxLength={CAMPAIGN_EMAIL_LIMITS.body}
+            onChange={(event) => onBodyChange(event.target.value)}
+            error={bodyError}
+          />
+          <VariableButtons
+            onInsert={(variable) => insertVariable(bodyField.current, body, variable, onBodyChange)}
+          />
+        </div>
       ) : (
         <div className="space-y-4">
           <TextField
@@ -256,11 +265,74 @@ export function CampaignEmailEditor({
   );
 }
 
-function previewText(value: string) {
-  return value
-    .replaceAll("{{first_name}}", "Ana")
-    .replaceAll("{{salon_name}}", "Citame")
-    .replaceAll("{{booking_url}}", "https://citame.example/book");
+/** Variables a campaign text can use, in the order the insert buttons show them. */
+export const CAMPAIGN_VARIABLES = ["first_name", "salon_name", "booking_url"] as const;
+export type CampaignVariable = (typeof CAMPAIGN_VARIABLES)[number];
+
+/**
+ * Replaces the variables with the salon's own name and booking link, and a sample first name,
+ * so the preview reads like the message a client receives.
+ */
+export function usePreviewText() {
+  const { t } = useI18n();
+  const salon = useQuery({ ...salonQuery, retry: false });
+  const salonName = salon.data?.name ?? t("marketing.previewSalon");
+  const bookingUrl = typeof window === "undefined" ? "/book" : `${window.location.origin}/book`;
+  const firstName = t("marketing.previewFirstName");
+  return useCallback(
+    (value: string) =>
+      value
+        .replaceAll("{{first_name}}", firstName)
+        .replaceAll("{{salon_name}}", salonName)
+        .replaceAll("{{booking_url}}", bookingUrl),
+    [firstName, salonName, bookingUrl],
+  );
+}
+
+/** Inserts `{{variable}}` at the caret of a text field and keeps the caret after it. */
+export function insertVariable(
+  field: HTMLInputElement | HTMLTextAreaElement | null,
+  value: string,
+  variable: CampaignVariable,
+  onChange: (value: string) => void,
+) {
+  const token = `{{${variable}}}`;
+  const start = field?.selectionStart ?? value.length;
+  const end = field?.selectionEnd ?? value.length;
+  onChange(`${value.slice(0, start)}${token}${value.slice(end)}`);
+  requestAnimationFrame(() => {
+    if (!field) return;
+    field.focus();
+    field.setSelectionRange(start + token.length, start + token.length);
+  });
+}
+
+/** "Insert variable" chips under a message field. */
+export function VariableButtons({ onInsert }: { onInsert: (variable: CampaignVariable) => void }) {
+  const { t } = useI18n();
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="text-xs text-muted">{t("marketing.insertVariable")}</span>
+      {CAMPAIGN_VARIABLES.map((variable) => (
+        <Button key={variable} type="button" variant="secondary" onClick={() => onInsert(variable)}>
+          {t(`marketing.variable.${variable}`)}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
+const GSM_7 =
+  /^[@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !"#¤%&'()*+,\-./0-9:;<=>?¡A-ZÄÖÑÜ§¿a-zäöñüà^{}\\[~\]|€]*$/;
+
+/** Characters and segments an SMS uses: 160/153 for GSM-7, 70/67 with any other character. */
+export function smsSegments(text: string) {
+  const gsm = GSM_7.test(text);
+  const extended = gsm ? (text.match(/[\^{}\\[~\]|€]/g)?.length ?? 0) : 0;
+  const length = gsm ? text.length + extended : [...text].length;
+  const single = gsm ? 160 : 70;
+  const multi = gsm ? 153 : 67;
+  return { length, segments: length === 0 ? 0 : length <= single ? 1 : Math.ceil(length / multi) };
 }
 
 function CampaignHeaderImage({
@@ -375,6 +447,7 @@ export function CampaignEmailPreview({
   body: string;
   layout?: CampaignEmailLayout | null;
 }) {
+  const previewText = usePreviewText();
   if (!layout) return <p className="mt-3 whitespace-pre-wrap break-words">{previewText(body)}</p>;
   return (
     <div className="mt-3 space-y-3 break-words">
@@ -423,6 +496,7 @@ export function SavedCampaignEmailPreview({
   layout: CampaignEmailLayout;
 }) {
   const { t } = useI18n();
+  const previewText = usePreviewText();
   return (
     <details className="rounded-xl border border-line bg-sunken px-4">
       <summary className="cursor-pointer py-3 text-sm font-medium">

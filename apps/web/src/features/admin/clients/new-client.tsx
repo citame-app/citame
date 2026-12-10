@@ -40,11 +40,40 @@ export function inviteOutcomeKey(result: ClientBookingInviteResult) {
   return "clientInvite.noConsent" as const;
 }
 
+/** Country prefixes offered beside the phone; a number typed with "+" keeps its own. */
+export const PHONE_PREFIXES = [
+  "+34",
+  "+351",
+  "+33",
+  "+44",
+  "+49",
+  "+39",
+  "+41",
+  "+1",
+  "+52",
+  "+54",
+  "+57",
+  "+56",
+  "+58",
+  "+51",
+] as const;
+
+/** The phone as stored: the chosen prefix and the national number, or the number as typed. */
+export function phoneWithPrefix(prefix: string, phone: string): string | null {
+  const typed = phone.trim();
+  if (!typed) return null;
+  if (typed.startsWith("+") || typed.startsWith("00")) return typed;
+  return `${prefix} ${typed}`;
+}
+
 export function NewClient({
   onCreated,
   invite,
+  openRequest = 0,
 }: {
   onCreated: (client: AdminClient) => void;
+  /** Bumped by another control (an empty state) to open the form. */
+  openRequest?: number;
   /** "Añadir e invitar": shown to people who can send campaigns; `consent` when they may also record marketing consent. */
   invite?: { consent: boolean };
 }) {
@@ -56,6 +85,10 @@ export function NewClient({
   const online = useOnline();
   const queries = useQueryClient();
   const [open, setOpen] = useState(false);
+  const [prefix, setPrefix] = useState<string>("+34");
+  useEffect(() => {
+    if (openRequest > 0) setOpen(true);
+  }, [openRequest]);
   const [created, setCreated] = useState<AdminClient | null>(null);
   useEffect(() => {
     if (created && !open) {
@@ -81,6 +114,7 @@ export function NewClient({
     setOpen(false);
     setForm({ name: "", phone: "", email: "", notes: "", tags: "", lastName: "" });
     setErrors({});
+    setPrefix("+34");
     setDetails(contactDraft());
     setId(crypto.randomUUID());
     setInviting(false);
@@ -113,7 +147,7 @@ export function NewClient({
       firstName: form.name,
       lastName: form.lastName,
     }),
-    phone: form.phone.trim() || null,
+    phone: phoneWithPrefix(prefix, form.phone),
     email: form.email.trim() || null,
     notes: form.notes.trim() || null,
     tags: [
@@ -138,10 +172,17 @@ export function NewClient({
   const submit = () => {
     const parsed = createClientRequestSchema.safeParse(request());
     const found: Record<string, string> = {};
+    const message: Record<string, string> = {
+      name: t("clients.new.nameRequired"),
+      firstName: t("clients.new.nameRequired"),
+      phone: t("clients.new.invalidPhone"),
+      email: t("clients.new.invalidEmail"),
+    };
     if (!parsed.success)
-      for (const issue of parsed.error.issues)
-        found[String(issue.path[0] === "contactDetails" ? issue.path[1] : issue.path[0])] =
-          t("pos.invalidField");
+      for (const issue of parsed.error.issues) {
+        const field = String(issue.path[0] === "contactDetails" ? issue.path[1] : issue.path[0]);
+        found[field] = message[field] ?? t("pos.invalidField");
+      }
     if (invite && inviting && inviteConsent(channel, form).length === 0)
       found.invite = t("clientInvite.needsContact");
     setErrors(found);
@@ -154,7 +195,7 @@ export function NewClient({
   };
   return (
     <>
-      <Button variant="secondary" onClick={() => setOpen(true)}>
+      <Button onClick={() => setOpen(true)}>
         <PlusIcon />
         {t("pos.newCustomer")}
       </Button>
@@ -190,35 +231,52 @@ export function NewClient({
           }}
         >
           <fieldset disabled={save.isPending} className="space-y-4">
-            <TextField
-              label={t("pos.firstName")}
-              value={form.name}
-              maxLength={100}
-              onChange={(e) => set("name", e.target.value)}
-              error={errors.name || errors.firstName}
-              autoComplete="name"
-              autoFocus
-            />
-            <TextField
-              label={t("pos.lastName")}
-              value={form.lastName}
-              maxLength={100}
-              onChange={(e) => set("lastName", e.target.value)}
-              error={errors.lastName}
-              autoComplete="family-name"
-            />
-            <TextField
-              label={t("clients.detail.phone")}
-              value={form.phone}
-              type="tel"
-              onChange={(e) => set("phone", e.target.value)}
-              error={errors.phone}
-              autoComplete="tel"
-            />
+            <div className="grid grid-cols-2 gap-3">
+              <TextField
+                label={t("clients.new.firstName")}
+                value={form.name}
+                maxLength={100}
+                required
+                onChange={(e) => set("name", e.target.value)}
+                error={errors.name || errors.firstName}
+                autoComplete="given-name"
+                autoFocus
+              />
+              <TextField
+                label={t("pos.lastName")}
+                value={form.lastName}
+                maxLength={100}
+                onChange={(e) => set("lastName", e.target.value)}
+                error={errors.lastName}
+                autoComplete="family-name"
+              />
+            </div>
+            <div className="grid grid-cols-[6.5rem_1fr] items-start gap-3">
+              <SelectField
+                label={t("clients.new.prefix")}
+                value={prefix}
+                options={PHONE_PREFIXES.map((value) => ({ value, label: value }))}
+                onChange={(value) => {
+                  setPrefix(value);
+                  setErrors({ ...errors, phone: "" });
+                }}
+              />
+              <TextField
+                label={t("clients.detail.phone")}
+                value={form.phone}
+                type="tel"
+                inputMode="tel"
+                placeholder="600 111 222"
+                onChange={(e) => set("phone", e.target.value)}
+                error={errors.phone}
+                autoComplete="tel-national"
+              />
+            </div>
             <TextField
               label={t("pos.email")}
               value={form.email}
               type="email"
+              inputMode="email"
               onChange={(e) => set("email", e.target.value)}
               error={errors.email}
               autoComplete="email"
