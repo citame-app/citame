@@ -481,7 +481,7 @@ export function ReviewModeration({ salonName }: { salonName?: string } = {}) {
               )}
               {review.status === "published" && review.allowSocialUse && review.sourceEligible && (
                 <Button variant="ghost" onClick={() => setSharing(review)}>
-                  {t("reviews.share")}
+                  {t("reviews.shareReview")}
                 </Button>
               )}
             </div>
@@ -518,7 +518,7 @@ export function ReviewModeration({ salonName }: { salonName?: string } = {}) {
         onOpenChange={(open) => {
           if (!open) setSharing(undefined);
         }}
-        title={t("reviews.share")}
+        title={t("reviews.shareReview")}
         size="lg"
       >
         {sharing && (

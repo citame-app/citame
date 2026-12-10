@@ -35,6 +35,8 @@ describe("GET /salon", () => {
       minNoticeMinutes: 60,
       maxDaysAhead: 90,
       onlineBookingEnabled: true,
+      onlineApprovalRequired: false,
+      clientRescheduleMinHours: null,
     });
   });
 });

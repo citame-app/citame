@@ -75,6 +75,19 @@ function network(
   } = {},
 ) {
   const created = { ...appointment, id: createdId, startsAt: "2026-12-09T13:00:00.000Z" };
+  const freeTimes = (request: Request) => {
+    const staff = new URL(request.url).searchParams.get("staffId") ?? staffId;
+    return {
+      body: {
+        date: "2026-12-09",
+        timezone: "Europe/Madrid",
+        slots: options.slots?.(staff) ?? [
+          slot("2026-12-09T13:00:00.000Z", "2026-12-09T14:00:00.000Z", staff),
+          slot("2026-12-09T14:00:00.000Z", "2026-12-09T15:00:00.000Z", staff),
+        ],
+      },
+    };
+  };
   return {
     [`POST ${server}/api/auth/app/token`]: {
       body: { access_token: "ca1.test", expires_in: 900, token_type: "Bearer" },
@@ -121,19 +134,9 @@ function network(
       new URL(request.url).pathname.endsWith(`/clients/${clientId}`)
         ? { body: { client, appointments: [] } }
         : { body: { page: 1, pageSize: 8, total: 1, clients: [client] } },
-    [`GET ${server}/api/availability*`]: (request: Request) => {
-      const staff = new URL(request.url).searchParams.get("staffId") ?? staffId;
-      return {
-        body: {
-          date: "2026-12-09",
-          timezone: "Europe/Madrid",
-          slots: options.slots?.(staff) ?? [
-            slot("2026-12-09T13:00:00.000Z", "2026-12-09T14:00:00.000Z", staff),
-            slot("2026-12-09T14:00:00.000Z", "2026-12-09T15:00:00.000Z", staff),
-          ],
-        },
-      };
-    },
+    // The team reads every free time, also when the salon avoids gaps online.
+    [`GET ${server}/api/appointments/team-availability*`]: freeTimes,
+    [`GET ${server}/api/appointments/combination-availability*`]: freeTimes,
     [`GET ${server}/api/appointments/${appointment.id}/availability*`]: {
       body: {
         date: "2026-12-09",
@@ -430,7 +433,7 @@ describe("new booking follow-ups", () => {
         .requests()
         .some(
           (r) =>
-            r.url.includes("/api/availability") &&
+            r.url.includes("/api/appointments/team-availability") &&
             r.url.includes(`staffId=${otherStaffId}`) &&
             r.url.includes(serviceId),
         ),
@@ -513,7 +516,12 @@ describe("new booking follow-ups", () => {
     await app.waitFor("id:slot-14:00");
     expect(app.shows(`id:staff-${otherStaffId}`)).toBe(false);
     expect(
-      app.requests().some((r) => r.url.includes("/availability") && r.url.includes(comboId)),
+      app
+        .requests()
+        .some(
+          (r) =>
+            r.url.includes("/api/appointments/combination-availability") && r.url.includes(comboId),
+        ),
     ).toBe(true);
     await app.press("id:slot-14:00");
     await app.waitFor("text:Combinación: Mani + pedi");

@@ -305,6 +305,7 @@ describe("catalog", () => {
       onlineBooking: true,
       homeVisit: false,
       taxBasisPoints: 1000,
+      taxExemption: null,
       staffIds: [ownerStaffId],
     });
   });
@@ -354,6 +355,7 @@ describe("catalog", () => {
         onlineBooking: false,
         homeVisit: false,
         taxBasisPoints: null,
+        taxExemption: null,
       },
       staffIds: [ownerStaffId],
     });

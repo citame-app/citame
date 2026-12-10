@@ -245,7 +245,16 @@ function baseNetwork(calls: Call[], start: { receipt: unknown | null }): Routes 
       };
       return { status: 201, body: refund };
     },
-    [`GET ${api}/admin/commerce/cash-sessions/current`]: () => ({ body: { session } }),
+    // One register (the salon's default): the open drawer, or the last one counted.
+    [`GET ${api}/admin/commerce/cash-sessions/drawers`]: () => ({
+      body: {
+        sessions: session && !session.closedAt ? [session] : [],
+        closed: session?.closedAt ? [session] : [],
+        maxOpen: 1,
+        perStaff: false,
+        canReopen: false,
+      },
+    }),
     [`POST ${api}/admin/commerce/cash-sessions`]: (request: {
       url: string;
       body?: string | null;

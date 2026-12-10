@@ -100,6 +100,14 @@ beforeEach(() => {
         pagination: { page: 1, pageSize: 20, total: 1 },
       });
     if (path.endsWith("/cash-sessions/current")) return Response.json({ session: cash });
+    if (path.endsWith("/cash-sessions/drawers"))
+      return Response.json({
+        sessions: cash && !cash.closedAt ? [cash] : [],
+        closed: cash?.closedAt ? [cash] : [],
+        maxOpen: 1,
+        perStaff: false,
+        canReopen: true,
+      });
     if (path.endsWith("/cash-sessions") && init?.method === "POST") {
       cash = {
         id: body.sessionId,
@@ -279,7 +287,8 @@ test("owner can open and close the register with a counted discrepancy", async (
   expect(calls[0]?.body).toEqual({ openingCents: 5000, sessionId: expect.any(String) });
   fireEvent.change(screen.getByLabelText("Counted cash"), { target: { value: "49.50" } });
   fireEvent.click(screen.getByRole("button", { name: "Close and reconcile" }));
-  await screen.findByText("Difference");
+  const closed = await screen.findByRole("region", { name: "Closed drawers" });
+  expect(within(closed).getByText(/Counted cash: €49\.50 · Difference: -€0\.50/)).toBeVisible();
   expect(calls[1]?.body).toEqual({ countedCents: 4950, reviewedExpectedCents: 5000 });
 });
 
@@ -299,7 +308,8 @@ test("a concurrent cash movement clears the stale count and asks for a fresh cou
   await waitFor(() => expect(field).toBeEnabled());
   fireEvent.change(field, { target: { value: "60.00" } });
   fireEvent.click(screen.getByRole("button", { name: "Close and reconcile" }));
-  await screen.findByText("Difference");
+  const closed = await screen.findByRole("region", { name: "Closed drawers" });
+  expect(within(closed).getByText(/Counted cash: €60 · Difference: €0$/)).toBeVisible();
   expect(calls[1]?.body).toEqual({ countedCents: 5000, reviewedExpectedCents: 5000 });
   expect(calls[2]?.body).toEqual({ countedCents: 6000, reviewedExpectedCents: 6000 });
 });

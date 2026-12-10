@@ -218,7 +218,8 @@ describe("messages", () => {
     expect(app.texts()).toContain("Ayer");
     expect(posts.map((p) => p.url)).toEqual([`${server}/api/admin/messages/${clientId}/read`]);
     // The client's name comes with the thread: no second request for the client.
-    expect(app.requests().some((r) => r.url.includes("/admin/clients/"))).toBe(false);
+    // (The clients tab may load its segments; that is not a lookup of this client.)
+    expect(app.requests().some((r) => r.url.includes(`/admin/clients/${clientId}`))).toBe(false);
     expect(app.shows("id:load-earlier")).toBe(false);
 
     expect(app.enabled("id:send")).toBe(false);
