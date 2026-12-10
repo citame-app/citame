@@ -265,7 +265,7 @@ test("the stock CSV applies the visible filters without limiting export to the c
 
 test("the movements CSV uses the ledger's search and selected movement type", async () => {
   const view = renderApp(<InventoryView role="staff" />);
-  fireEvent.click(screen.getByRole("button", { name: "Stock movements" }));
+  fireEvent.click(screen.getByRole("button", { name: "Movements" }));
   fireEvent.change(screen.getByLabelText("Search movements"), { target: { value: "delivery" } });
   fireEvent.change(screen.getByLabelText("Stock movement"), { target: { value: "receive" } });
   await waitFor(() => {

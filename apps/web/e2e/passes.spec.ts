@@ -72,7 +72,9 @@ for (const scheme of ["light", "dark"] as const) {
         ).toBeVisible();
         await detail.getByRole("button", { name: "Purchase receipt", exact: true }).click();
         const receipt = detail.getByRole("region", { name: "Receipt", exact: true });
-        await receipt.getByLabel("Payment method", { exact: true }).selectOption("external_card");
+        await receipt
+          .getByRole("radio", { name: "Card — already collected externally", exact: true })
+          .check({ force: true });
         await receipt.getByRole("button", { name: "Record payment", exact: true }).click();
         await expect(
           detail.getByText("3 available · 0 used · 0 held for refund", { exact: true }),

@@ -12,11 +12,14 @@ export function AppointmentCheckout({
   mode,
   role,
   disabled,
+  primary = false,
 }: {
   appointmentId: string;
   mode: CommerceMode;
   role: UserRole;
   disabled?: boolean;
+  /** The drawer's main call to action: a primary "Charge" button. */
+  primary?: boolean;
 }) {
   const { t } = useI18n();
   const [requestKey, setRequestKey] = useState(() => crypto.randomUUID());
@@ -39,11 +42,14 @@ export function AppointmentCheckout({
   return (
     <>
       <Button
-        variant="secondary"
-        disabled={disabled || start.isPending}
+        variant={primary ? "primary" : "secondary"}
+        disabled={disabled}
+        loading={start.isPending}
         onClick={() => start.mutate()}
       >
-        {t(mode === "client" ? "commerce.continue" : "commerce.create")}
+        {t(
+          mode === "client" ? "commerce.continue" : primary ? "commerce.charge" : "commerce.create",
+        )}
       </Button>
       {start.isError && (
         <p role="alert" className="text-danger-fg">

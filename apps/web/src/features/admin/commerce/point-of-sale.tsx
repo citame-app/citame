@@ -14,14 +14,23 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, buttonClasses } from "~/components/ui/button";
 import { TextField } from "~/components/ui/field";
-import { CloseIcon, CreditCardIcon, PlusIcon, SearchIcon, UserIcon } from "~/components/ui/icons";
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  CloseIcon,
+  CreditCardIcon,
+  PlusIcon,
+  SearchIcon,
+  UserIcon,
+} from "~/components/ui/icons";
 import { SelectField } from "~/components/ui/select-field";
 import { Sheet } from "~/components/ui/sheet";
 import { ErrorState, Skeleton, useOnline } from "~/components/ui/states";
 import { useI18n } from "~/i18n/react";
 import { adminStaffQuery } from "~/lib/admin-queries";
 import { api } from "~/lib/api/instance";
-import { formatDuration, formatMoney, formatTime, localDateOf } from "~/lib/format";
+import { cn } from "~/lib/cn";
+import { addDaysLocal, formatDuration, formatMoney, formatTime, localDateOf } from "~/lib/format";
 import { servicesQuery } from "~/lib/queries";
 import { localDayBounds } from "~/lib/zoned";
 import { CareAlert } from "../clients/care/care-alert";
@@ -58,6 +67,7 @@ export function PointOfSale({
   onCreated,
   onBenefits,
   preset,
+  onManageInventory,
 }: {
   role: UserRole;
   accessPreset?: StaffAccessPreset | null;
@@ -67,8 +77,11 @@ export function PointOfSale({
   onBenefits: (tab: "gift" | "packages" | "memberships") => void;
   /** A product to put in the basket once, for example from "Sell" on the product detail. */
   preset?: PosPreset;
+  /** Opens inventory, offered when no product is for sale yet. */
+  onManageInventory?: () => void;
 }) {
   const { t, locale } = useI18n();
+  const [basketOpen, setBasketOpen] = useState(false);
   const permissions = permissionsFor(role, accessPreset);
   const online = useOnline();
   const queries = useQueryClient();
@@ -342,7 +355,9 @@ export function PointOfSale({
                         )}
                       </div>
                     )}
-                    {(tab === "products" || tab === "quick") && (
+                    {(tab === "products" ||
+                      (tab === "quick" &&
+                        (products.isError || (products.data?.products.length ?? 0) > 0))) && (
                       <>
                         {tab === "quick" && (
                           <h2 className="pos-catalog-heading">{t("pos.products")}</h2>
@@ -406,10 +421,26 @@ export function PointOfSale({
                         )}
                       </>
                     )}
+                    {tab === "products" &&
+                      products.isSuccess &&
+                      products.data.products.length === 0 &&
+                      (term ? (
+                        <p className="pos-catalog-empty">{t("pos.noItems")}</p>
+                      ) : (
+                        <div className="pos-catalog-empty space-y-3">
+                          <p className="font-medium">{t("pos.noProducts")}</p>
+                          <p className="text-sm text-muted">{t("pos.noProductsHelp")}</p>
+                          {onManageInventory && (
+                            <Button variant="secondary" onClick={onManageInventory}>
+                              {t("pos.manageInventory")}
+                            </Button>
+                          )}
+                        </div>
+                      ))}
                     {tab !== "quick" &&
-                      (tab === "products"
-                        ? products.isSuccess && products.data.products.length === 0
-                        : catalog.isSuccess && visibleServices.length === 0) && (
+                      tab !== "products" &&
+                      catalog.isSuccess &&
+                      visibleServices.length === 0 && (
                         <p className="pos-catalog-empty">{t("pos.noItems")}</p>
                       )}
                   </>
@@ -421,12 +452,36 @@ export function PointOfSale({
         <button
           type="button"
           className="pos-mobile-basket"
-          onClick={() => receiptElement.current?.scrollIntoView({ block: "start" })}
+          aria-expanded={basketOpen}
+          onClick={() => {
+            setBasketOpen(true);
+            receiptElement.current?.focus();
+          }}
         >
-          {t("pos.basket")} ({items.length}) ·{" "}
-          {formatMoney(Number.isFinite(receipt.total) ? receipt.total : 0, "EUR", locale)}
+          <span>
+            {t("pos.basket")} ({items.length}) ·{" "}
+            {formatMoney(Number.isFinite(receipt.total) ? receipt.total : 0, "EUR", locale)}
+          </span>
+          <span className="pos-mobile-basket-action">{t("pos.mobileCharge")}</span>
         </button>
-        <aside ref={receiptElement} className="pos-receipt" aria-label={t("pos.basket")}>
+        {basketOpen && (
+          // biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: the close button is the keyboard path
+          <div className="pos-mobile-scrim" onClick={() => setBasketOpen(false)} />
+        )}
+        <aside
+          ref={receiptElement}
+          tabIndex={-1}
+          className={cn("pos-receipt", basketOpen && "is-open")}
+          aria-label={t("pos.basket")}
+        >
+          <button
+            type="button"
+            className="pos-mobile-basket-close calendar-icon-button"
+            aria-label={t("sheet.close")}
+            onClick={() => setBasketOpen(false)}
+          >
+            <CloseIcon />
+          </button>
           <div className="pos-customer">
             <button
               type="button"
@@ -690,6 +745,7 @@ export function PointOfSale({
                 )}
               </p>
             )}
+            {!items.length && <p className="pb-2 text-xs text-muted">{t("pos.payHint")}</p>}
             <div className="flex gap-2">
               <Button
                 variant="secondary"
@@ -940,137 +996,277 @@ function DueAppointments({
   });
   const due = appointments.data?.appointments ?? [];
   const review = appointments.data?.billingReview ?? [];
+  const [segment, setSegment] = useState<"appointments" | "unfinished">("appointments");
+  const unfinished = useQuery({
+    queryKey: ["commerce", "unpaid", "unfinished", viewerScope],
+    queryFn: () => api().commerce.list({ status: "open", pageSize: 100 }),
+    refetchOnMount: "always",
+  });
+  const open = (unfinished.data?.checkouts ?? []).filter(
+    (sale) => !sale.appointmentId && sale.balanceCents > 0,
+  );
+  const dayLabel = new Intl.DateTimeFormat(locale, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  }).format(new Date(`${date}T12:00:00Z`));
+  const today = localDateOf(new Date().toISOString(), timeZone);
   return (
     <div className="space-y-4">
-      <TextField
-        label={t("pos.dueDate")}
-        type="date"
-        value={date}
-        onChange={(e) => {
-          if (e.target.value) setDate(e.target.value);
-        }}
-      />
-      {appointments.isPending || (appointments.isFetching && !appointments.isFetchedAfterMount) ? (
-        <Skeleton className="h-40" />
-      ) : appointments.isError ? (
-        <ErrorState error={appointments.error} />
+      <fieldset className="pos-due-segments">
+        <legend className="sr-only">{t("pos.due")}</legend>
+        <button
+          type="button"
+          aria-pressed={segment === "appointments"}
+          onClick={() => setSegment("appointments")}
+        >
+          {t("pos.dueAppointments")}
+        </button>
+        <button
+          type="button"
+          aria-pressed={segment === "unfinished"}
+          onClick={() => setSegment("unfinished")}
+        >
+          {t("pos.unfinished")}
+          {open.length > 0 && <span className="pos-due-count">{open.length}</span>}
+        </button>
+      </fieldset>
+      {segment === "unfinished" ? (
+        <UnfinishedSales
+          query={unfinished}
+          sales={open}
+          onOpen={onCreated}
+          locale={locale}
+          timeZone={timeZone}
+        />
       ) : (
         <>
-          {/* biome-ignore lint/a11y/noRedundantRoles: preserves list semantics in Safari when CSS hides markers. */}
-          <ul className="pos-due-list" role="list">
-            {due.map((item) => (
-              <li key={item.id}>
-                <div className="min-w-0 space-y-1 wrap-anywhere">
-                  <strong>
-                    {formatTime(item.startsAt, timeZone, locale)} · {item.clientName}
-                  </strong>
-                  <p className="text-sm text-muted">{item.serviceNames.join(", ")}</p>
-                  {item.receiptRestricted && (
-                    <p className="text-sm">{t("pos.dueReceiptRestricted")}</p>
-                  )}
-                  {item.receiptBalance && (
-                    <>
-                      {(item.receiptBalance.confirmedCents > 0 ||
-                        item.receiptBalance.balanceCents !== null) && (
-                        <dl className="flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums">
-                          {item.receiptBalance.confirmedCents > 0 && (
-                            <div className="flex flex-wrap items-baseline gap-x-2">
-                              <dt className="text-muted">{t("pos.dueConfirmed")}</dt>
-                              <dd>
-                                {formatMoney(item.receiptBalance.confirmedCents, "EUR", locale)}
-                              </dd>
-                            </div>
-                          )}
-                          {item.receiptBalance.balanceCents !== null && (
-                            <div className="flex flex-wrap items-baseline gap-x-2">
-                              <dt>{t("pos.dueReceiptBalance")}</dt>
-                              <dd className="font-semibold">
-                                {formatMoney(item.receiptBalance.balanceCents, "EUR", locale)}
-                              </dd>
-                            </div>
-                          )}
-                        </dl>
-                      )}
-                      {item.receiptBalance.pricePending && (
-                        <p className="text-sm">{t("pos.duePricePending")}</p>
-                      )}
-                      {item.receiptBalance.serviceBalanceDeferred && (
-                        <p className="text-sm">{t("pos.dueAfterVisit")}</p>
-                      )}
-                      {item.receiptBalance.paymentInProgress && (
-                        <p className="text-sm">{t("pos.duePaymentPending")}</p>
-                      )}
-                    </>
-                  )}
-                </div>
-                <Button
-                  variant="secondary"
-                  disabled={!online || create.isPending || item.receiptRestricted}
-                  onClick={() =>
-                    item.receiptBalance ? onCreated(item.receiptBalance.id) : create.mutate(item)
+          <div className="pos-due-date">
+            <Button
+              variant="secondary"
+              size="icon"
+              aria-label={t("pos.previousDay")}
+              onClick={() => setDate((current) => addDaysLocal(current, -1))}
+            >
+              <ChevronLeftIcon />
+            </Button>
+            <label className="pos-due-date-picker">
+              <span className="sr-only">{t("pos.dueDate")}</span>
+              <span aria-hidden="true" className="pos-due-date-label">
+                {date === today ? `${t("calendar.nav.today")} · ${dayLabel}` : dayLabel}
+              </span>
+              <input
+                type="date"
+                value={date}
+                onClick={(e) => {
+                  try {
+                    e.currentTarget.showPicker?.();
+                  } catch {
+                    // Older browsers open their own picker on focus.
                   }
-                >
-                  {item.receiptBalance
-                    ? t("pos.dueOpenReceipt")
-                    : item.externalBalance
-                      ? t("pos.collectBalance", {
-                          amount: formatMoney(item.externalBalance.dueInCitameCents, "EUR", locale),
-                        })
-                      : t("pos.collect")}
-                </Button>
-              </li>
-            ))}
-            {!due.length && <li>{t("pos.noDue")}</li>}
-          </ul>
-          {review.length > 0 && (
-            <section className="space-y-2" aria-labelledby="pos-billing-review">
-              <h3 id="pos-billing-review" className="font-semibold">
-                {t("pos.billingReview.title")}
-              </h3>
-              <p className="text-sm text-muted">{t("pos.billingReview.help")}</p>
+                }}
+                onChange={(e) => {
+                  if (e.target.value) setDate(e.target.value);
+                }}
+              />
+            </label>
+            <Button
+              variant="secondary"
+              size="icon"
+              aria-label={t("pos.nextDay")}
+              onClick={() => setDate((current) => addDaysLocal(current, 1))}
+            >
+              <ChevronRightIcon />
+            </Button>
+            {date !== today && (
+              <Button variant="ghost" onClick={() => setDate(today)}>
+                {t("calendar.nav.today")}
+              </Button>
+            )}
+          </div>
+          {appointments.isPending ||
+          (appointments.isFetching && !appointments.isFetchedAfterMount) ? (
+            <Skeleton className="h-40" />
+          ) : appointments.isError ? (
+            <ErrorState error={appointments.error} />
+          ) : (
+            <>
               {/* biome-ignore lint/a11y/noRedundantRoles: preserves list semantics in Safari when CSS hides markers. */}
               <ul className="pos-due-list" role="list">
-                {review.map((item) => {
-                  const time = formatTime(item.startsAt, timeZone, locale);
-                  return (
-                    <li key={item.id}>
-                      <div className="min-w-0 space-y-1">
-                        <strong>
-                          {time} · {item.clientName}
-                        </strong>
-                        <p className="text-sm text-muted">{item.serviceNames.join(", ")}</p>
-                        <BillingReviewReasons reasons={item.reasons} />
-                      </div>
-                      <Link
-                        to="/admin/calendar"
-                        search={{
-                          view: "day",
-                          date: localDateOf(item.startsAt, timeZone),
-                          appointment: item.id,
-                          staff: item.staffId,
-                        }}
-                        className={buttonClasses({ variant: "secondary" })}
-                      >
-                        {t("pos.billingReview.open")}
-                        <span className="sr-only">
-                          {" "}
-                          · {item.clientName} · {time}
-                        </span>
-                      </Link>
-                    </li>
-                  );
-                })}
+                {due.map((item) => (
+                  <li key={item.id}>
+                    <div className="min-w-0 space-y-1 wrap-anywhere">
+                      <strong>
+                        {formatTime(item.startsAt, timeZone, locale)} · {item.clientName}
+                      </strong>
+                      <p className="text-sm text-muted">{item.serviceNames.join(", ")}</p>
+                      {item.receiptRestricted && (
+                        <p className="text-sm">{t("pos.dueReceiptRestricted")}</p>
+                      )}
+                      {item.receiptBalance && (
+                        <>
+                          {(item.receiptBalance.confirmedCents > 0 ||
+                            item.receiptBalance.balanceCents !== null) && (
+                            <dl className="flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums">
+                              {item.receiptBalance.confirmedCents > 0 && (
+                                <div className="flex flex-wrap items-baseline gap-x-2">
+                                  <dt className="text-muted">{t("pos.dueConfirmed")}</dt>
+                                  <dd>
+                                    {formatMoney(item.receiptBalance.confirmedCents, "EUR", locale)}
+                                  </dd>
+                                </div>
+                              )}
+                              {item.receiptBalance.balanceCents !== null && (
+                                <div className="flex flex-wrap items-baseline gap-x-2">
+                                  <dt>{t("pos.dueReceiptBalance")}</dt>
+                                  <dd className="font-semibold">
+                                    {formatMoney(item.receiptBalance.balanceCents, "EUR", locale)}
+                                  </dd>
+                                </div>
+                              )}
+                            </dl>
+                          )}
+                          {item.receiptBalance.pricePending && (
+                            <p className="text-sm">{t("pos.duePricePending")}</p>
+                          )}
+                          {item.receiptBalance.serviceBalanceDeferred && (
+                            <p className="text-sm">{t("pos.dueAfterVisit")}</p>
+                          )}
+                          {item.receiptBalance.paymentInProgress && (
+                            <p className="text-sm">{t("pos.duePaymentPending")}</p>
+                          )}
+                        </>
+                      )}
+                    </div>
+                    <Button
+                      variant="secondary"
+                      disabled={!online || create.isPending || item.receiptRestricted}
+                      onClick={() =>
+                        item.receiptBalance
+                          ? onCreated(item.receiptBalance.id)
+                          : create.mutate(item)
+                      }
+                    >
+                      {item.receiptBalance
+                        ? t("pos.dueOpenReceipt")
+                        : item.externalBalance
+                          ? t("pos.collectBalance", {
+                              amount: formatMoney(
+                                item.externalBalance.dueInCitameCents,
+                                "EUR",
+                                locale,
+                              ),
+                            })
+                          : t("pos.collect")}
+                    </Button>
+                  </li>
+                ))}
+                {!due.length && <li>{t("pos.noDue")}</li>}
               </ul>
-            </section>
+              {review.length > 0 && (
+                <section className="space-y-2" aria-labelledby="pos-billing-review">
+                  <h3 id="pos-billing-review" className="font-semibold">
+                    {t("pos.billingReview.title")}
+                  </h3>
+                  <p className="text-sm text-muted">{t("pos.billingReview.help")}</p>
+                  {/* biome-ignore lint/a11y/noRedundantRoles: preserves list semantics in Safari when CSS hides markers. */}
+                  <ul className="pos-due-list" role="list">
+                    {review.map((item) => {
+                      const time = formatTime(item.startsAt, timeZone, locale);
+                      return (
+                        <li key={item.id}>
+                          <div className="min-w-0 space-y-1">
+                            <strong>
+                              {time} · {item.clientName}
+                            </strong>
+                            <p className="text-sm text-muted">{item.serviceNames.join(", ")}</p>
+                            <BillingReviewReasons reasons={item.reasons} />
+                          </div>
+                          <Link
+                            to="/admin/calendar"
+                            search={{
+                              view: "day",
+                              date: localDateOf(item.startsAt, timeZone),
+                              appointment: item.id,
+                              staff: item.staffId,
+                            }}
+                            className={buttonClasses({ variant: "secondary" })}
+                          >
+                            {t("pos.billingReview.open")}
+                            <span className="sr-only">
+                              {" "}
+                              · {item.clientName} · {time}
+                            </span>
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              )}
+            </>
           )}
+          <CancellationFees onCharged={onCreated} />
         </>
       )}
-      <CancellationFees onCharged={onCreated} />
       {create.isError && (
         <p role="alert" className="text-danger-fg">
           {t("commerce.paymentError")}
         </p>
       )}
+    </div>
+  );
+}
+
+/** Walk-in receipts created but never paid: they would otherwise be lost once closed. */
+function UnfinishedSales({
+  query,
+  sales,
+  onOpen,
+  locale,
+  timeZone,
+}: {
+  query: { isPending: boolean; isError: boolean; error: unknown; refetch: () => unknown };
+  sales: Checkout[];
+  onOpen: (id: string) => void;
+  locale: string;
+  timeZone: string;
+}) {
+  const { t } = useI18n();
+  if (query.isPending) return <Skeleton className="h-40" />;
+  if (query.isError)
+    return <ErrorState error={query.error as Error} onRetry={() => void query.refetch()} />;
+  const when = new Intl.DateTimeFormat(locale, {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone,
+  });
+  return (
+    <div className="space-y-2">
+      <p className="text-sm text-muted">{t("pos.unfinishedHelp")}</p>
+      {/* biome-ignore lint/a11y/noRedundantRoles: preserves list semantics in Safari when CSS hides markers. */}
+      <ul className="pos-due-list" role="list">
+        {sales.map((sale) => (
+          <li key={sale.id}>
+            <div className="min-w-0 space-y-1 wrap-anywhere">
+              <strong>
+                {when.format(new Date(sale.createdAt))} ·{" "}
+                {formatMoney(sale.balanceCents, sale.currency, locale)}
+              </strong>
+              <p className="text-sm text-muted">
+                {sale.lines.map((line) => line.description).join(", ")}
+              </p>
+            </div>
+            <Button variant="secondary" onClick={() => onOpen(sale.id)}>
+              {t("pos.dueOpenReceipt")}
+            </Button>
+          </li>
+        ))}
+        {!sales.length && <li>{t("pos.noUnfinished")}</li>}
+      </ul>
     </div>
   );
 }

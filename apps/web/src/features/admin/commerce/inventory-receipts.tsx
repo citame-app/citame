@@ -16,7 +16,7 @@ import { DataTable } from "~/components/ui/data-table";
 import { ConfirmDialog } from "~/components/ui/dialog";
 import { TextField } from "~/components/ui/field";
 import { SelectField, TextAreaField } from "~/components/ui/select-field";
-import { ErrorState, useOnline } from "~/components/ui/states";
+import { EmptyState, ErrorState, useOnline } from "~/components/ui/states";
 import { useToast } from "~/components/ui/toast";
 import { useI18n } from "~/i18n/react";
 import { api } from "~/lib/api/instance";
@@ -216,7 +216,24 @@ export function InventoryReceipts({
           sorting={[]}
           onSortingChange={() => {}}
           loading={list.isPending}
-          empty={<p className="text-muted">{t("inventory.receipts.empty")}</p>}
+          empty={
+            <EmptyState
+              title={t("inventory.receipts.empty")}
+              description={t("inventory.receipts.emptyHelp")}
+            >
+              {canWrite && userId && (
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setCreating(true);
+                    onEditingChange(true);
+                  }}
+                >
+                  {t("inventory.receipts.emptyAction")}
+                </Button>
+              )}
+            </EmptyState>
+          }
         />
       )}
     </section>

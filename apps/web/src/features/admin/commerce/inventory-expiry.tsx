@@ -9,6 +9,7 @@ import { ErrorState, Skeleton, useOnline } from "~/components/ui/states";
 import { useToast } from "~/components/ui/toast";
 import { useI18n } from "~/i18n/react";
 import { api } from "~/lib/api/instance";
+import { unitName } from "./product-insights";
 
 const DAY = 86_400_000;
 const daysUntil = (from: string, to: string) =>
@@ -75,7 +76,7 @@ export function InventoryExpiry({ canWrite }: { canWrite: boolean }) {
                       {t("inventory.expiry.left", {
                         quantity: lot.quantity,
                         received: lot.receivedQuantity,
-                        unit: lot.unitLabel,
+                        unit: unitName(t, lot.unitLabel),
                       })}
                     </p>
                   </div>

@@ -174,6 +174,7 @@ export function TimeOffSheet({
   title,
   staffSelector,
   initialAllDay,
+  submitLabel,
 }: {
   staffId: string;
   entry: TimeOff | null;
@@ -183,6 +184,8 @@ export function TimeOffSheet({
   title?: string;
   staffSelector?: ReactNode;
   initialAllDay?: boolean;
+  /** Matches the action that opened the sheet, e.g. "Block time". */
+  submitLabel?: string;
 }) {
   const { t, timeZone } = useI18n();
   const toast = useToast();
@@ -262,7 +265,7 @@ export function TimeOffSheet({
             {t("admin.cancel")}
           </Button>
           <Button loading={save.isPending} onClick={submit}>
-            {t("timeoff.save")}
+            {submitLabel ?? t("timeoff.save")}
           </Button>
         </div>
       }

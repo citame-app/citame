@@ -123,10 +123,10 @@ describe("/me/calendar-preferences", () => {
   const read = async (cookie?: string) =>
     json(t.app, "/me/calendar-preferences", "GET", undefined, cookie);
 
-  test("starts on the day view at normal density and remembers each person's choice", async () => {
+  test("starts on the day view at compact density and remembers each person's choice", async () => {
     expect(await (await read(owner.cookie)).json()).toEqual({
       defaultView: "day",
-      density: "normal",
+      density: "compact",
     });
     const saved = await json(
       t.app,
@@ -142,7 +142,7 @@ describe("/me/calendar-preferences", () => {
     });
     expect(await (await read(client.cookie)).json()).toEqual({
       defaultView: "day",
-      density: "normal",
+      density: "compact",
     });
   });
 

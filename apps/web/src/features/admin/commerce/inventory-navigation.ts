@@ -15,6 +15,23 @@ export const inventoryTabs = [
   "classifications",
 ] as const;
 export type InventoryTab = (typeof inventoryTabs)[number];
+
+/** The sections grouped as reception thinks of them: five entries instead of twelve tabs. */
+export const inventoryGroups = [
+  { id: "products", tabs: ["products", "stock"] },
+  { id: "movements", tabs: ["movements", "usage", "expiry"] },
+  { id: "purchasing", tabs: ["receipts", "orders", "suppliers"] },
+  { id: "counts", tabs: ["count"] },
+  { id: "settings", tabs: ["warehouses", "classifications", "shipments"] },
+] as const satisfies readonly { id: string; tabs: readonly InventoryTab[] }[];
+export type InventoryGroup = (typeof inventoryGroups)[number]["id"];
+
+export function inventoryGroupOf(tab: InventoryTab): InventoryGroup {
+  return (
+    inventoryGroups.find((group) => (group.tabs as readonly InventoryTab[]).includes(tab))?.id ??
+    "products"
+  );
+}
 export type SupplierStatus = "all" | "active" | "inactive";
 export type InventoryNavigation = {
   inventoryTab?: InventoryTab;

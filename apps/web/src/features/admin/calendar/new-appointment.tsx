@@ -3,6 +3,7 @@ import {
   type Appointment,
   type AppointmentSeriesInput,
   type AppointmentSeriesPreview,
+  type CalendarResponse,
   CLIENT_MESSAGE_MAX,
   type CreateAppointmentRequest,
   permissionsFor,
@@ -39,6 +40,7 @@ import { availabilityQuery, salonQuery } from "~/lib/queries";
 import { minutesIntoLocalDay, zonedInstant } from "~/lib/zoned";
 import { describeProblem } from "../problems";
 import { useDebounced } from "../use-debounced";
+import { calendarCreateKey, rememberLocalCreation } from "./appointment-writes";
 import { emptyGuest, GroupGuests, type GuestDraft, guestRequest } from "./group-guests";
 import {
   buildWalkInRequest,
@@ -156,6 +158,9 @@ function AppointmentDraft({
   const [pickedName, setPickedName] = useState(initial.clientName ?? "");
   const [showErrors, setShowErrors] = useState(false);
   const [failure, setFailure] = useState<ReturnType<typeof describeProblem> | null>(null);
+  /** Who holds the time that was refused, when the calendar already shows it. */
+  const [takenBy, setTakenBy] = useState<{ client: string; same: boolean } | null>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [cadence, setCadence] = useState<"none" | "weekly" | "monthly">("none");
   const [interval, setInterval] = useState("1");
   const [count, setCount] = useState("3");
@@ -287,7 +292,15 @@ function AppointmentDraft({
     onError: (error) => setFailure(describeProblem(error)),
   });
   const grouped = groupMode && guests.length > 0 && cadence === "none" && !combinationId;
+  /** Keep "More options" open while one of them is in use, so nothing set stays hidden. */
+  const advancedInUse =
+    groupMode ||
+    cadence !== "none" ||
+    Boolean(values.clientMessage?.trim()) ||
+    Boolean(waiver.trim()) ||
+    !values.override;
   const create = useMutation({
+    mutationKey: calendarCreateKey,
     mutationFn: async ({
       startsAt,
       draft,
@@ -320,6 +333,7 @@ function AppointmentDraft({
           ...(main.override ? { override: true } : {}),
           ...(overbook ? { overbook: true } : {}),
         });
+        rememberLocalCreation(result.appointments.map((row) => row.id));
         const first = result.appointments[0];
         if (!first) throw new Error("The group has no appointments");
         return first;
@@ -338,6 +352,7 @@ function AppointmentDraft({
               }
             : {}),
         });
+        rememberLocalCreation(series.appointments.map((row) => row.id));
         const first = series.appointments[0];
         if (!first) throw new Error("The series has no appointments");
         return first;
@@ -364,6 +379,7 @@ function AppointmentDraft({
       return api().appointments.create(packet);
     },
     onSuccess: (appointment, { draft }) => {
+      rememberLocalCreation([appointment.id]);
       requests.current.delete(draft);
       toast.success(
         grouped
@@ -405,6 +421,11 @@ function AppointmentDraft({
         setOverbookAsk(true);
       const problem = describeProblem(error);
       setFailure(problem);
+      setTakenBy(
+        error instanceof ApiError && error.code === "slot_taken"
+          ? occupiedBy(queryClient, values.staffId, startsAt, totalMinutes, values.clientId)
+          : null,
+      );
       if (problem.recovery === "reload") {
         void queryClient.invalidateQueries({ queryKey: ["appointment-catalog"] });
         void queryClient.invalidateQueries({ queryKey: ["admin", "booking-combinations"] });
@@ -442,6 +463,7 @@ function AppointmentDraft({
     const found = validateWalkIn({ ...values, startsAt });
     setShowErrors(Object.keys(found).length > 0);
     setFailure(null);
+    setTakenBy(null);
     const validSeries =
       Number.isInteger(Number(interval)) &&
       Number(interval) >= 1 &&
@@ -506,7 +528,18 @@ function AppointmentDraft({
       title={t("walkin.title")}
       description={t("walkin.description")}
       footer={
-        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
+          {chosen.length > 0 && (
+            <p className="text-sm sm:mr-auto" aria-live="polite">
+              <span className="text-muted">{t("walkin.footerTotal")} </span>
+              <span className="font-semibold tabular-nums">
+                {t("walkin.total", {
+                  duration: formatDuration(totalMinutes, locale),
+                  price: formatMoney(totalCents, chosen[0]?.currency ?? "EUR", locale),
+                })}
+              </span>
+            </p>
+          )}
           <Button
             variant="secondary"
             onClick={close}
@@ -555,7 +588,13 @@ function AppointmentDraft({
             role="alert"
             className="rounded-lg border border-danger-fg/40 bg-danger-soft p-3 text-danger-fg"
           >
-            <p className="font-medium">{t(failure.messageKey)}</p>
+            <p className="font-medium">
+              {takenBy
+                ? t(takenBy.same ? "walkin.slotTaken.same" : "walkin.slotTaken.by", {
+                    client: takenBy.client,
+                  })
+                : t(failure.messageKey)}
+            </p>
           </div>
         )}
 
@@ -662,6 +701,28 @@ function AppointmentDraft({
           )}
         </fieldset>
 
+        <div className="grid gap-4 sm:grid-cols-2">
+          <TextField
+            label={t("walkin.date")}
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            error={errors.time ? errorText("time") : undefined}
+          />
+          <TextField
+            ref={timeRef}
+            label={t("walkin.time")}
+            type="time"
+            step={granularity * 60}
+            value={time}
+            onChange={(e) => setTime(e.target.value)}
+            hint={t("walkin.timeHint", {
+              timezone: timeZone.replaceAll("_", " "),
+              minutes: granularity,
+            })}
+          />
+        </div>
+
         <SelectField
           label={t("walkin.staff")}
           value={values.staffId}
@@ -703,6 +764,7 @@ function AppointmentDraft({
           )}
           {!combinationId && (
             <CatalogChoices
+              dense
               catalog={offered}
               allCatalog={services.data ?? []}
               selected={values.serviceIds}
@@ -723,37 +785,7 @@ function AppointmentDraft({
               {errorText("services")}
             </p>
           )}
-          {chosen.length > 0 && (
-            <p className="pt-1 text-sm text-muted">
-              {t("walkin.total", {
-                duration: formatDuration(totalMinutes, locale),
-                price: formatMoney(totalCents, chosen[0]?.currency ?? "EUR", locale),
-              })}
-            </p>
-          )}
         </fieldset>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <TextField
-            label={t("walkin.date")}
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            error={errors.time ? errorText("time") : undefined}
-          />
-          <TextField
-            ref={timeRef}
-            label={t("walkin.time")}
-            type="time"
-            step={granularity * 60}
-            value={time}
-            onChange={(e) => setTime(e.target.value)}
-            hint={t("walkin.timeHint", {
-              timezone: timeZone.replaceAll("_", " "),
-              minutes: granularity,
-            })}
-          />
-        </div>
 
         {combinationId && offeredTimes.isError && (
           <ErrorState error={offeredTimes.error} onRetry={() => void offeredTimes.refetch()} />
@@ -791,191 +823,211 @@ function AppointmentDraft({
           <HomeAddressField postcode={homePostcode} value={homeAddress} onChange={setHomeAddress} />
         )}
 
-        <fieldset className="min-w-0 space-y-4 rounded-lg border border-line p-4">
-          <legend className="px-1 text-sm font-medium">{t("bookingControls.group.title")}</legend>
-          {cadence !== "none" || combinationId ? (
-            <p className="text-sm text-muted">{t("bookingControls.group.unavailable")}</p>
-          ) : (
-            <>
-              <label className="flex items-start gap-3">
-                <Checkbox
-                  className="mt-1 size-5 accent-[var(--accent)]"
-                  checked={groupMode}
-                  disabled={create.isPending}
-                  onChange={(event) => {
-                    const next = event.currentTarget.checked;
-                    setGroupMode(next);
-                    if (next && guests.length === 0) setGuests([emptyGuest(values.staffId)]);
-                  }}
-                />
-                <span>
-                  <span className="font-medium">{t("bookingControls.group.toggle")}</span>
-                  <span className="block text-sm text-muted">
-                    {t("bookingControls.group.help")}
-                  </span>
-                </span>
-              </label>
-              {groupMode && (
-                <GroupGuests
-                  guests={guests}
-                  onChange={setGuests}
-                  staff={activeStaff}
-                  services={services.data ?? []}
-                  disabled={create.isPending}
-                  showErrors={groupErrors}
-                />
-              )}
-            </>
-          )}
-        </fieldset>
-
         <TextAreaField
           label={t("walkin.notes")}
           value={values.notes}
           onChange={(e) => set("notes", e.target.value)}
         />
-        {cadence === "none" && (
-          <TextAreaField
-            label={t("calendar.clientMessage.label")}
-            hint={t("calendar.clientMessage.hint")}
-            maxLength={CLIENT_MESSAGE_MAX}
-            value={values.clientMessage ?? ""}
-            onChange={(e) => set("clientMessage", e.target.value)}
-          />
-        )}
-
-        <fieldset
-          hidden={Boolean(combinationId)}
-          className="min-w-0 space-y-4 rounded-lg border border-line p-4"
-        >
-          <legend className="px-1 text-sm font-medium">{t("series.repeat")}</legend>
-          <SelectField
-            label={t("series.repeat")}
-            value={cadence}
-            onChange={(v) => setCadence(v as typeof cadence)}
-            options={[
-              { value: "none", label: t("series.none") },
-              { value: "weekly", label: t("series.weekly") },
-              { value: "monthly", label: t("series.monthly") },
-            ]}
-          />
-          {cadence !== "none" && (
-            <>
-              <p className="text-sm text-muted">{t("series.help")}</p>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <TextField
-                  label={t("series.interval")}
-                  hint={t(cadence === "weekly" ? "series.intervalWeeks" : "series.intervalMonths")}
-                  type="number"
-                  min={1}
-                  max={12}
-                  step={1}
-                  value={interval}
-                  onChange={(e) => setInterval(e.target.value)}
-                />
-                <TextField
-                  label={t("series.count")}
-                  type="number"
-                  min={2}
-                  max={12}
-                  step={1}
-                  value={count}
-                  onChange={(e) => setCount(e.target.value)}
-                />
-              </div>
-              {seriesError && (
-                <p role="alert" className="text-sm text-danger-fg">
-                  {t("series.validation")}
-                </p>
-              )}
-              {reviewed && (
-                <section aria-label={t("series.dates")} className="space-y-3" aria-live="polite">
-                  {!reviewed.data.occurrences.some(
-                    (occurrence) => occurrence.peakSurchargeCents,
-                  ) && (
-                    <p className="text-sm font-medium">
-                      {t("series.price", {
-                        price: formatMoney(
-                          reviewed.data.perVisitCents,
-                          reviewed.data.currency,
-                          locale,
-                        ),
-                      })}
-                    </p>
-                  )}
-                  <ol className="space-y-2">
-                    {reviewed.data.occurrences.map((o) => (
-                      <li key={o.startsAt} className="rounded-md bg-sunken p-3 text-sm">
-                        <p>
-                          {formatDateLong(localDateOf(o.startsAt, reviewed.data.timezone), locale)}{" "}
-                          · {formatTime(o.startsAt, reviewed.data.timezone, locale)}
-                        </p>
-                        {reviewed.data.occurrences.some(
-                          (occurrence) => occurrence.peakSurchargeCents,
-                        ) && (
-                          <p>
-                            {formatMoney(
-                              o.priceCents ?? reviewed.data.perVisitCents,
-                              reviewed.data.currency,
-                              locale,
-                            )}
-                            {o.peakSurchargeCents
-                              ? ` · ${t("bookingPeak.surcharge", {
-                                  amount: formatMoney(
-                                    o.peakSurchargeCents,
-                                    reviewed.data.currency,
-                                    locale,
-                                  ),
-                                })}`
-                              : null}
-                          </p>
-                        )}
-                        <p className={o.available ? "text-success-fg" : "text-danger-fg"}>
-                          {t(o.available ? "series.available" : "series.unavailable")}
-                        </p>
-                      </li>
-                    ))}
-                  </ol>
-                  <Button
-                    variant="secondary"
-                    loading={preview.isPending}
-                    disabled={create.isPending}
-                    onClick={() =>
-                      void runSubmission(() =>
-                        preview.mutateAsync({ signature, input: reviewed.input }),
-                      )
-                    }
-                  >
-                    {t("series.refresh")}
-                  </Button>
-                </section>
-              )}
-            </>
-          )}
-        </fieldset>
 
         <BookingForms state={intake} />
-        <label className="flex items-start gap-3">
-          <Checkbox
-            className="mt-1 size-5 accent-[var(--accent)]"
-            checked={values.override}
-            onChange={(e) => set("override", e.target.checked)}
-          />
-          <span>
-            <span className="font-medium">{t("walkin.override")}</span>
-            <span className="block text-sm text-muted">{t("walkin.override.hint")}</span>
-          </span>
-        </label>
-        {/* Rarely needed, so it follows the booking itself instead of coming before the client. */}
-        {permissionsFor(role, accessPreset).refunds && (
-          <TextField
-            label={t("protection.waiver")}
-            value={waiver}
-            maxLength={300}
-            hint={t("protection.waiverHelp")}
-            onChange={(e) => setWaiver(e.target.value)}
-          />
-        )}
+        <details
+          className="booking-more rounded-lg border border-line"
+          open={moreOpen || advancedInUse}
+          onToggle={(event) => setMoreOpen(event.currentTarget.open)}
+        >
+          <summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-medium">
+            {t("walkin.moreOptions")}
+          </summary>
+          <div className="space-y-6 border-t border-line p-4">
+            <fieldset className="min-w-0 space-y-4 rounded-lg border border-line p-4">
+              <legend className="px-1 text-sm font-medium">
+                {t("bookingControls.group.title")}
+              </legend>
+              {cadence !== "none" || combinationId ? (
+                <p className="text-sm text-muted">{t("bookingControls.group.unavailable")}</p>
+              ) : (
+                <>
+                  <label className="flex items-start gap-3">
+                    <Checkbox
+                      className="mt-1 size-5 accent-[var(--accent)]"
+                      checked={groupMode}
+                      disabled={create.isPending}
+                      onChange={(event) => {
+                        const next = event.currentTarget.checked;
+                        setGroupMode(next);
+                        if (next && guests.length === 0) setGuests([emptyGuest(values.staffId)]);
+                      }}
+                    />
+                    <span>
+                      <span className="font-medium">{t("bookingControls.group.toggle")}</span>
+                      <span className="block text-sm text-muted">
+                        {t("bookingControls.group.help")}
+                      </span>
+                    </span>
+                  </label>
+                  {groupMode && (
+                    <GroupGuests
+                      guests={guests}
+                      onChange={setGuests}
+                      staff={activeStaff}
+                      services={services.data ?? []}
+                      disabled={create.isPending}
+                      showErrors={groupErrors}
+                    />
+                  )}
+                </>
+              )}
+            </fieldset>
+            {cadence === "none" && (
+              <TextAreaField
+                label={t("calendar.clientMessage.label")}
+                hint={t("calendar.clientMessage.hint")}
+                maxLength={CLIENT_MESSAGE_MAX}
+                value={values.clientMessage ?? ""}
+                onChange={(e) => set("clientMessage", e.target.value)}
+              />
+            )}
+            <fieldset
+              hidden={Boolean(combinationId)}
+              className="min-w-0 space-y-4 rounded-lg border border-line p-4"
+            >
+              <legend className="px-1 text-sm font-medium">{t("series.repeat")}</legend>
+              <SelectField
+                label={t("series.repeat")}
+                value={cadence}
+                onChange={(v) => setCadence(v as typeof cadence)}
+                options={[
+                  { value: "none", label: t("series.none") },
+                  { value: "weekly", label: t("series.weekly") },
+                  { value: "monthly", label: t("series.monthly") },
+                ]}
+              />
+              {cadence !== "none" && (
+                <>
+                  <p className="text-sm text-muted">{t("series.help")}</p>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <TextField
+                      label={t("series.interval")}
+                      hint={t(
+                        cadence === "weekly" ? "series.intervalWeeks" : "series.intervalMonths",
+                      )}
+                      type="number"
+                      min={1}
+                      max={12}
+                      step={1}
+                      value={interval}
+                      onChange={(e) => setInterval(e.target.value)}
+                    />
+                    <TextField
+                      label={t("series.count")}
+                      type="number"
+                      min={2}
+                      max={12}
+                      step={1}
+                      value={count}
+                      onChange={(e) => setCount(e.target.value)}
+                    />
+                  </div>
+                  {seriesError && (
+                    <p role="alert" className="text-sm text-danger-fg">
+                      {t("series.validation")}
+                    </p>
+                  )}
+                  {reviewed && (
+                    <section
+                      aria-label={t("series.dates")}
+                      className="space-y-3"
+                      aria-live="polite"
+                    >
+                      {!reviewed.data.occurrences.some(
+                        (occurrence) => occurrence.peakSurchargeCents,
+                      ) && (
+                        <p className="text-sm font-medium">
+                          {t("series.price", {
+                            price: formatMoney(
+                              reviewed.data.perVisitCents,
+                              reviewed.data.currency,
+                              locale,
+                            ),
+                          })}
+                        </p>
+                      )}
+                      <ol className="space-y-2">
+                        {reviewed.data.occurrences.map((o) => (
+                          <li key={o.startsAt} className="rounded-md bg-sunken p-3 text-sm">
+                            <p>
+                              {formatDateLong(
+                                localDateOf(o.startsAt, reviewed.data.timezone),
+                                locale,
+                              )}{" "}
+                              · {formatTime(o.startsAt, reviewed.data.timezone, locale)}
+                            </p>
+                            {reviewed.data.occurrences.some(
+                              (occurrence) => occurrence.peakSurchargeCents,
+                            ) && (
+                              <p>
+                                {formatMoney(
+                                  o.priceCents ?? reviewed.data.perVisitCents,
+                                  reviewed.data.currency,
+                                  locale,
+                                )}
+                                {o.peakSurchargeCents
+                                  ? ` · ${t("bookingPeak.surcharge", {
+                                      amount: formatMoney(
+                                        o.peakSurchargeCents,
+                                        reviewed.data.currency,
+                                        locale,
+                                      ),
+                                    })}`
+                                  : null}
+                              </p>
+                            )}
+                            <p className={o.available ? "text-success-fg" : "text-danger-fg"}>
+                              {t(o.available ? "series.available" : "series.unavailable")}
+                            </p>
+                          </li>
+                        ))}
+                      </ol>
+                      <Button
+                        variant="secondary"
+                        loading={preview.isPending}
+                        disabled={create.isPending}
+                        onClick={() =>
+                          void runSubmission(() =>
+                            preview.mutateAsync({ signature, input: reviewed.input }),
+                          )
+                        }
+                      >
+                        {t("series.refresh")}
+                      </Button>
+                    </section>
+                  )}
+                </>
+              )}
+            </fieldset>
+            <label className="flex items-start gap-3">
+              <Checkbox
+                className="mt-1 size-5 accent-[var(--accent)]"
+                checked={values.override}
+                onChange={(e) => set("override", e.target.checked)}
+              />
+              <span>
+                <span className="font-medium">{t("walkin.override")}</span>
+                <span className="block text-sm text-muted">{t("walkin.override.hint")}</span>
+              </span>
+            </label>
+            {/* Rarely needed, so it follows the booking itself instead of coming before the client. */}
+            {permissionsFor(role, accessPreset).refunds && (
+              <TextField
+                label={t("protection.waiver")}
+                value={waiver}
+                maxLength={300}
+                hint={t("protection.waiverHelp")}
+                onChange={(e) => setWaiver(e.target.value)}
+              />
+            )}
+          </div>
+        </details>
       </form>
       <ConfirmDialog
         open={overbookAsk}
@@ -1009,4 +1061,29 @@ function AppointmentDraft({
       />
     </Sheet>
   );
+}
+
+/** The visit already on the calendar at a refused time, so the message can name it. */
+function occupiedBy(
+  queryClient: ReturnType<typeof useQueryClient>,
+  staffId: string,
+  startsAt: string,
+  minutes: number,
+  clientId: string,
+): { client: string; same: boolean } | null {
+  const from = Date.parse(startsAt);
+  if (!staffId || !Number.isFinite(from)) return null;
+  const to = from + Math.max(minutes, 1) * 60_000;
+  for (const [, calendar] of queryClient.getQueriesData<CalendarResponse>({
+    queryKey: ["admin", "calendar"],
+  }))
+    for (const row of calendar?.appointments ?? [])
+      if (
+        row.staffId === staffId &&
+        row.status !== "cancelled" &&
+        Date.parse(row.startsAt) < to &&
+        Date.parse(row.endsAt) > from
+      )
+        return { client: row.clientName, same: Boolean(clientId) && row.clientId === clientId };
+  return null;
 }

@@ -20,6 +20,12 @@ export const walkinEn = {
   "walkin.override": "Allow booking inside the minimum notice window",
   "walkin.override.hint":
     "Walk-ins usually start right away. Working hours and time off are still enforced.",
+  "walkin.footerTotal": "Total",
+  "walkin.moreOptions": "More options",
+  "walkin.slotTaken.by":
+    "That time is already taken by {client}. Pick another time or professional.",
+  "walkin.slotTaken.same":
+    "{client} already has an appointment at that time. Check the calendar before booking again.",
   "walkin.total": "{duration} · {price}",
   "walkin.submit": "Create appointment",
   "walkin.error.client": "Choose a client or enter a name",
@@ -52,7 +58,13 @@ export const walkinEsES: Record<keyof typeof walkinEn, string> = {
   "walkin.notes": "Notas (opcional)",
   "walkin.override": "Permitir reservar dentro del tiempo mínimo de anticipación",
   "walkin.override.hint":
-    "Los clientes sin cita previa suelen empezar enseguida. Se siguen respetando el horario de trabajo y el tiempo libre.",
+    "Las visitas sin cita previa suelen empezar enseguida. Se siguen respetando el horario de trabajo y el tiempo libre.",
+  "walkin.footerTotal": "Total",
+  "walkin.moreOptions": "Más opciones",
+  "walkin.slotTaken.by":
+    "Ese hueco ya está ocupado por {client}. Elige otra hora u otra persona profesional.",
+  "walkin.slotTaken.same":
+    "{client} ya tiene una cita a esa hora. Revisa la agenda antes de volver a reservar.",
   "walkin.total": "{duration} · {price}",
   "walkin.submit": "Crear cita",
   "walkin.error.client": "Elige un cliente o escribe un nombre",

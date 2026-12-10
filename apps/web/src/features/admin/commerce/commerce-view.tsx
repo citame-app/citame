@@ -1,7 +1,6 @@
 import { permissionsFor, type StaffAccessPreset, type UserRole } from "@sob/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Button } from "~/components/ui/button";
 import { Sheet } from "~/components/ui/sheet";
 import { useI18n } from "~/i18n/react";
 import { api } from "~/lib/api/instance";
@@ -106,11 +105,6 @@ export function CommerceView({
           </button>
         ))}
       </nav>
-      {active !== "sale" && (
-        <Button variant="ghost" className="mb-4" onClick={() => navigate("sale")}>
-          {t("commerce.back")}
-        </Button>
-      )}
       <div hidden={active !== "sale"}>
         <PointOfSale
           role={role}
@@ -123,6 +117,7 @@ export function CommerceView({
             setBenefitsTab(tab);
             navigate("rewards");
           }}
+          onManageInventory={permissions.readInventory ? () => navigate("inventory") : undefined}
         />
       </div>
       {active === "transactions" && <Transactions onOpen={(id) => open(id)} />}

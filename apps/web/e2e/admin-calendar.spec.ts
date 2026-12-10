@@ -57,12 +57,14 @@ test.describe("calendar", () => {
     await book(owner, { date, time: hh(h + 2), client: `Past Two ${stamp}` });
     await signInAs(page, OWNER_EMAIL, `/admin/calendar?date=${date}`);
     await page.getByRole("button", { name: new RegExp(`Past One ${stamp}`) }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "More" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Mark completed" }).click();
     await expect(page.getByText("Marked as completed")).toBeVisible();
     await expect(
       page.getByRole("button", { name: new RegExp(`Past One ${stamp} Haircut.*Completed`) }),
     ).toBeVisible();
     await page.getByRole("button", { name: new RegExp(`Past Two ${stamp}`) }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "More" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Mark no-show" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Confirm no-show" }).click();
     await expect(page.getByText("Marked as no-show")).toBeVisible();
@@ -81,6 +83,7 @@ test.describe("calendar", () => {
     await signInAs(page, OWNER_EMAIL, `/admin/calendar?date=${date}`);
     await page.getByRole("button", { name: new RegExp(`Future ${stamp}`) }).click();
     const dialog = page.getByRole("dialog");
+    await dialog.getByRole("button", { name: "More" }).click();
     await expect(
       dialog.getByText("Outcomes can be recorded once the appointment starts."),
     ).toBeVisible();

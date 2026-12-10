@@ -628,7 +628,44 @@
   margin-left: auto;
 }
 .calendar-card[data-compact] .calendar-card-services {
+  display: block;
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--fg-muted);
+}
+.calendar-card-billing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  font-weight: 600;
+}
+.calendar-card[data-compact] .calendar-card-billing {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+.calendar-card[data-compact] .calendar-card-billing > .tabular-nums {
   display: none;
+}
+.calendar-card-due {
+  border-radius: 999px;
+  padding: 0 0.35rem;
+  background: var(--warning-soft, color-mix(in srgb, var(--warning-fg) 16%, var(--surface)));
+  color: var(--warning-fg);
+  font-size: 0.65rem;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.calendar-quarter-lines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0 calc(var(--quarter) - 1px),
+    color-mix(in srgb, var(--calendar-line) 35%, transparent) calc(var(--quarter) - 1px)
+      var(--quarter)
+  );
 }
 .calendar-card[data-dragging] {
   cursor: grabbing;
@@ -664,6 +701,7 @@
   text-transform: capitalize;
 }
 .calendar-overview-heading span {
+  text-transform: none;
   color: var(--fg-muted);
   font-size: 0.65rem;
   margin-top: 0.3rem;

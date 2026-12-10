@@ -8,7 +8,7 @@ import { calendarInboxQueryKey } from "~/lib/admin-queries";
 import { api } from "~/lib/api/instance";
 import { formatTime, localDateOf } from "~/lib/format";
 import { waitlistQueryKey } from "~/lib/waitlist-queries";
-import { isLocalCalendarWrite } from "./appointment-writes";
+import { isLocalCalendarCreation, isLocalCalendarWrite } from "./appointment-writes";
 import { connectCalendarLive } from "./live-connection";
 import { liveQueryKeys } from "./live-queries";
 
@@ -165,7 +165,12 @@ export function CalendarLiveProvider({
                   : null;
           versions.set(appointment.id, appointment.version);
           known.set(appointment.id, appointment);
-          if (kind && (kind === "new" || !isLocalCalendarWrite(queryClient, appointment, kind)))
+          if (
+            kind &&
+            !(kind === "new"
+              ? isLocalCalendarCreation(queryClient, appointment)
+              : isLocalCalendarWrite(queryClient, appointment, kind))
+          )
             setNotices((current) =>
               [
                 { key: `${appointment.id}:${appointment.version}`, kind, appointment },

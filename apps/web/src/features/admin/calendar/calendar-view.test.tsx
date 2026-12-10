@@ -278,7 +278,7 @@ describe("CalendarView", () => {
     const week = await screen.findByRole("region", { name: "Week" });
     expect(within(week).getByText("Ana")).toBeInTheDocument();
     expect(within(week).getByText("Bea")).toBeInTheDocument();
-    fireEvent.click(within(week).getByRole("button", { name: "Ana, 2026-03-09: Show all (1)" }));
+    fireEvent.click(within(week).getByRole("button", { name: "Ana, 2026-03-09: Open day" }));
     expect(onSearchChange).toHaveBeenCalledWith(
       expect.objectContaining({ view: "day", date: "2026-03-09", staff: ANA }),
     );
@@ -503,6 +503,7 @@ describe("CalendarView", () => {
         fireEvent.click(block);
         const drawer = await screen.findByRole("dialog", { name: "Lucia" });
         expect(within(drawer).getByRole("button", { name: "Reschedule" })).toBeDisabled();
+        fireEvent.click(within(drawer).getByRole("button", { name: "More" }));
         expect(within(drawer).getByRole("button", { name: "Mark no-show" })).toBeDisabled();
         fireEvent.click(within(drawer).getByRole("button", { name: "Close panel" }));
 

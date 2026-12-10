@@ -60,7 +60,8 @@ export const agendaEsES: Record<keyof typeof agendaEn, string> = {
   "calendar.filter.staffChoice": "Profesional",
   "calendar.filter.requested": "Elegido por el cliente",
   "calendar.filter.automatic": "Asignado automáticamente",
-  "calendar.filter.statusesHint": "Sin ninguno marcado se ven todos los estados menos cancelada.",
+  "calendar.filter.statusesHint":
+    "Sin ninguno marcado se ven todos los estados menos las canceladas.",
   "calendar.prefs.title": "Preferencias del calendario",
   "calendar.prefs.defaultView": "Vista predeterminada",
   "calendar.prefs.density": "Densidad de filas",

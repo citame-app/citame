@@ -11,6 +11,7 @@ import { useI18n } from "~/i18n/react";
 import { api } from "~/lib/api/instance";
 import { UnsavedGuard } from "../unsaved-guard";
 import { useDebounced } from "../use-debounced";
+import { unitName } from "./product-insights";
 
 const MAX_PRODUCTS = 20;
 type Line = { productId: string; name: string; unitLabel: string; quantity: string };
@@ -82,7 +83,7 @@ export function InventoryUsage({
                       t("inventory.usage.amount", {
                         name: item.name,
                         quantity: item.quantity.replace(".", ","),
-                        unit: item.unitLabel,
+                        unit: unitName(t, item.unitLabel),
                       }),
                     )
                     .join(" · ")}
@@ -162,7 +163,10 @@ function UsageEditor({
           <li key={line.productId} className="flex flex-wrap items-end gap-3">
             <TextField
               className="w-40"
-              label={t("inventory.usage.quantity", { name: line.name, unit: line.unitLabel })}
+              label={t("inventory.usage.quantity", {
+                name: line.name,
+                unit: unitName(t, line.unitLabel),
+              })}
               inputMode="decimal"
               value={line.quantity}
               disabled={busy}

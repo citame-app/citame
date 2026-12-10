@@ -20,6 +20,7 @@ import {
   type SetStateAction,
   Suspense,
   useEffect,
+  useId,
   useRef,
   useState,
 } from "react";
@@ -30,6 +31,7 @@ import { SelectField, TextAreaField } from "~/components/ui/select-field";
 import { EmptyState, ErrorState, Skeleton, useOnline } from "~/components/ui/states";
 import { useI18n } from "~/i18n/react";
 import { api } from "~/lib/api/instance";
+import { cn } from "~/lib/cn";
 import { formatMoney } from "~/lib/format";
 import { useInventoryLiveRevision } from "../calendar/live-provider";
 import { UnsavedGuard } from "../unsaved-guard";
@@ -41,19 +43,27 @@ import {
 } from "./inventory-classifications";
 import { InventoryCount } from "./inventory-count";
 import { InventoryExpiry } from "./inventory-expiry";
-import { type InventoryNavigation, inventoryTabs } from "./inventory-navigation";
+import {
+  type InventoryNavigation,
+  type InventoryTab,
+  inventoryGroupOf,
+  inventoryGroups,
+} from "./inventory-navigation";
 import { InventoryOrders } from "./inventory-orders";
 import { InventoryReceipts } from "./inventory-receipts";
 import { InventoryShipments, useChainShipments } from "./inventory-shipments";
 import { InventorySuppliers } from "./inventory-suppliers";
 import { InventoryUsage } from "./inventory-usage";
 import { centsInput, inputCents, stockValue } from "./money";
-import { ProductBulkActions, ProductTable } from "./product-bulk";
+import { ProductBulkActions, ProductTable, shortSku } from "./product-bulk";
 import {
   MovementReason,
   ProductChangeHistory,
   ProductCosting,
   SellProductButton,
+  StockDot,
+  stockLevel,
+  unitName,
 } from "./product-insights";
 import { ProductPhoto, ProductPhotoEditor } from "./product-photo";
 import { QuickStockAdjust } from "./quick-stock-adjust";
@@ -124,6 +134,18 @@ export function InventoryView({
   const lowStock =
     stockFilter?.section === currentSection ? stockFilter.lowOnly : currentSection === "stock";
   const catalogueVisible = currentSection === "products" || currentSection === "stock";
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [kpisOpen, setKpisOpen] = useState(false);
+  const filtersId = useId();
+  const kpisId = useId();
+  const activeFilterCount = [
+    category,
+    subcategory,
+    brand,
+    resellable,
+    active !== "active",
+    lowStock && currentSection !== "stock",
+  ].filter(Boolean).length;
   const [ledgerView, setLedgerView] = useState<LedgerView>({
     search: "",
     kind: undefined,
@@ -280,52 +302,59 @@ export function InventoryView({
           </Button>
         )}
       </div>
-      <nav className="commerce-section-nav" aria-label={t("inventory.title")}>
-        {inventoryTabs
-          .filter((value) => (value !== "suppliers" && value !== "count") || writeInventory)
-          .filter((value) => value !== "shipments" || inChain || currentSection === "shipments")
-          .map((value) => (
-            <button
-              type="button"
-              key={value}
-              aria-pressed={currentSection === value}
-              disabled={open.isPending || (inventoryEditor && writeInventory)}
-              onClick={() => {
-                go({ inventoryTab: value });
-                setInventoryEditor(false);
-                open.reset();
-                setPage(1);
-                setStockFilter(undefined);
-              }}
-            >
-              {t(
-                value === "products"
-                  ? "pos.inventoryOverview"
-                  : value === "movements"
-                    ? "pos.stockLedger"
-                    : value === "stock"
-                      ? "pos.stockCount"
-                      : value === "count"
-                        ? "inventory.count.tab"
-                        : value === "receipts"
-                          ? "inventory.receipts.title"
-                          : value === "orders"
-                            ? "inventory.orders.title"
-                            : value === "warehouses"
-                              ? "inventory.warehouse.title"
-                              : value === "usage"
-                                ? "inventory.usage.tab"
-                                : value === "expiry"
-                                  ? "inventory.expiry.tab"
-                                  : value === "shipments"
-                                    ? "chain.shipments.tab"
-                                    : value === "classifications"
-                                      ? "inventory.classification.title"
-                                      : "inventory.suppliers.title",
-              )}
-            </button>
-          ))}
-      </nav>
+      {(() => {
+        const visibleTab = (value: InventoryTab) =>
+          ((value !== "suppliers" && value !== "count") || writeInventory) &&
+          (value !== "shipments" || inChain || currentSection === "shipments");
+        const navigateTo = (value: InventoryTab) => {
+          go({ inventoryTab: value });
+          setInventoryEditor(false);
+          open.reset();
+          setPage(1);
+          setStockFilter(undefined);
+        };
+        const locked = open.isPending || (inventoryEditor && writeInventory);
+        const activeGroup = inventoryGroupOf(currentSection);
+        const groups = inventoryGroups
+          .map((group) => ({ ...group, visible: group.tabs.filter(visibleTab) }))
+          .filter((group) => group.visible.length > 0);
+        const subTabs = groups.find((group) => group.id === activeGroup)?.visible ?? [];
+        return (
+          <>
+            <nav className="commerce-section-nav" aria-label={t("inventory.title")}>
+              {groups.map((group) => (
+                <button
+                  type="button"
+                  key={group.id}
+                  aria-pressed={activeGroup === group.id}
+                  disabled={locked}
+                  onClick={() => {
+                    const first = group.visible[0];
+                    if (first) navigateTo(first);
+                  }}
+                >
+                  {t(`inventory.group.${group.id}`)}
+                </button>
+              ))}
+            </nav>
+            {subTabs.length > 1 && (
+              <nav className="inventory-subnav" aria-label={t(`inventory.group.${activeGroup}`)}>
+                {subTabs.map((value) => (
+                  <button
+                    type="button"
+                    key={value}
+                    aria-pressed={currentSection === value}
+                    disabled={locked}
+                    onClick={() => navigateTo(value)}
+                  >
+                    {t(inventoryTabLabel(value))}
+                  </button>
+                ))}
+              </nav>
+            )}
+          </>
+        );
+      })()}
       {open.isError && <ErrorState error={open.error} />}
       {currentSection === "receipts" ? (
         <InventoryReceipts
@@ -387,15 +416,32 @@ export function InventoryView({
         />
       ) : (
         <>
-          <div className="flex flex-wrap items-end gap-3">
-            <TextField
-              label={t("inventory.search")}
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-            />
+          <div
+            id={filtersId}
+            className="inventory-filter-row flex flex-wrap items-end gap-3"
+            data-open={filtersOpen || undefined}
+          >
+            <div className="inventory-filter-keep min-w-0 flex-1 sm:flex-none">
+              <TextField
+                label={t("inventory.search")}
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+              />
+            </div>
+            <Button
+              variant="secondary"
+              className="inventory-filter-keep sm:hidden"
+              aria-expanded={filtersOpen}
+              aria-controls={filtersId}
+              onClick={() => setFiltersOpen((open) => !open)}
+            >
+              {activeFilterCount
+                ? t("inventory.filters.count", { count: activeFilterCount })
+                : t("inventory.filters.toggle")}
+            </Button>
             <SelectField
               label={t("pos.category")}
               value={category}
@@ -488,7 +534,24 @@ export function InventoryView({
                 <ErrorState error={report.error} onRetry={() => void report.refetch()} />
               ) : (
                 <>
-                  <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-3 text-sm">
+                  <button
+                    type="button"
+                    className="mt-1 flex min-h-11 w-full items-center text-left text-sm text-muted underline-offset-2 hover:underline sm:hidden"
+                    aria-expanded={kpisOpen}
+                    aria-controls={kpisId}
+                    onClick={() => setKpisOpen((open) => !open)}
+                  >
+                    {t("inventory.report.oneLine", {
+                      products: report.data.products.toLocaleString(locale),
+                      available: (report.data.onHand - report.data.reserved).toLocaleString(locale),
+                      low: report.data.lowStockProducts.toLocaleString(locale),
+                    })}
+                  </button>
+                  <dl
+                    id={kpisId}
+                    data-open={kpisOpen || undefined}
+                    className="inventory-kpis mt-3 flex flex-wrap gap-x-6 gap-y-3 text-sm"
+                  >
                     {[
                       { label: t("inventory.report.products"), value: report.data.products },
                       { label: t("inventory.report.onHand"), value: report.data.onHand },
@@ -613,6 +676,12 @@ export function InventoryView({
                 opening={open.isPending}
                 manageLabel={t(writeInventory ? "inventory.manage" : "inventory.view")}
                 onOpen={openProduct}
+                userId={userId}
+                onAdjusted={
+                  writeInventory
+                    ? () => void queries.invalidateQueries({ queryKey: ["inventory"] })
+                    : undefined
+                }
               />
             ) : (
               <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -625,7 +694,9 @@ export function InventoryView({
                     <p className="text-sm text-muted">
                       {[p.brand, p.category].filter(Boolean).join(" · ")}
                     </p>
-                    <p className="break-all text-sm text-muted">{p.sku}</p>
+                    <p className="text-sm text-muted" title={p.sku}>
+                      {shortSku(p.sku)}
+                    </p>
                     {p.resellable === false && (
                       <p className="text-sm text-muted">{t("pos.internalUse")}</p>
                     )}
@@ -731,7 +802,7 @@ function ProductOverview({
     { label: t("pos.category"), value: product.category },
     { label: t("pos.brand"), value: product.brand },
     { label: t("inventory.location"), value: product.storageLocation },
-    { label: t("inventory.unit"), value: product.unitLabel },
+    { label: t("inventory.unit"), value: unitName(t, product.unitLabel) },
     {
       label: t("inventory.packageContent"),
       value: product.packageContent
@@ -793,6 +864,86 @@ function ProductOverview({
   );
 }
 
+type FieldErrors = Partial<Record<string, Parameters<ReturnType<typeof useI18n>["t"]>[0]>>;
+
+/** Read first: stock, price, margin and value, with the actions reception needs most. */
+function ProductSummary({
+  product,
+  onSell,
+  onAdjust,
+  onEdit,
+}: {
+  product: Product;
+  onSell?: (product: Product) => void;
+  onAdjust: () => void;
+  onEdit: () => void;
+}) {
+  const { t, locale } = useI18n();
+  const money = (cents: number) => formatMoney(cents, product.currency, locale);
+  const net = Math.round((product.priceCents * 10000) / (10000 + product.taxBasisPoints));
+  const margin =
+    product.costCents != null && net > 0
+      ? Math.round(((net - product.costCents) / net) * 100)
+      : null;
+  const level = stockLevel(product);
+  const facts = [
+    {
+      label: t("inventory.report.available"),
+      value: (
+        <span className="inline-flex items-center gap-2">
+          <StockDot level={level} />
+          {product.available.toLocaleString(locale)} {unitName(t, product.unitLabel)}
+        </span>
+      ),
+    },
+    ...(product.resellable === false
+      ? []
+      : [{ label: t("inventory.price"), value: money(product.priceCents) }]),
+    ...(margin !== null ? [{ label: t("inventory.summary.margin"), value: `${margin} %` }] : []),
+    ...(product.costCents != null
+      ? [
+          {
+            label: t("inventory.summary.value"),
+            value: money(product.costCents * Math.max(0, product.stockOnHand)),
+          },
+        ]
+      : []),
+  ];
+  return (
+    <section
+      aria-label={t("inventory.summary.title")}
+      className="space-y-4 rounded-xl border border-line bg-surface p-4"
+    >
+      <div className="flex items-start gap-4">
+        <ProductPhoto product={product} compact />
+        <div className="min-w-0 flex-1">
+          <h2 className="text-heading break-words">{product.name}</h2>
+          <p className="text-sm text-muted">
+            {[product.brand, product.category].filter(Boolean).join(" · ") || product.sku}
+          </p>
+        </div>
+      </div>
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {facts.map((fact) => (
+          <div key={fact.label} className="rounded-lg bg-sunken p-3">
+            <dt className="text-sm text-muted">{fact.label}</dt>
+            <dd className="font-semibold tabular-nums">{fact.value}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="flex flex-wrap items-start gap-2">
+        <Button variant="secondary" onClick={onAdjust}>
+          {t("inventory.summary.adjust")}
+        </Button>
+        {onSell && <SellProductButton product={product} onSell={onSell} />}
+        <Button variant="ghost" onClick={onEdit}>
+          {t("inventory.summary.edit")}
+        </Button>
+      </div>
+    </section>
+  );
+}
+
 const packageFields = {
   packageQuantity: {
     inputMode: "decimal",
@@ -834,7 +985,7 @@ function ProductEditor({
     cost: product?.costCents == null ? "" : centsInput(product.costCents),
     // A new product left without a rate takes the salon's default product VAT.
     tax: product ? String(product.taxBasisPoints / 100) : "",
-    unit: product?.unitLabel ?? "unit",
+    unit: unitName(t, product?.unitLabel ?? "unit"),
     packageQuantity: product?.packageContent
       ? Number(product.packageContent.quantity).toLocaleString(locale, { useGrouping: false })
       : "",
@@ -867,6 +1018,38 @@ function ProductEditor({
   };
   const [stockProduct, setStockProduct] = useState(product);
   const [packageError, setPackageError] = useState<"packageQuantity" | "packageUnit">();
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const formRef = useRef<HTMLFormElement>(null);
+  const focusField = (field: string) => {
+    const input = formRef.current?.elements.namedItem(field);
+    if (input instanceof HTMLElement) {
+      input.closest("details")?.setAttribute("open", "");
+      input.focus();
+    }
+  };
+  /** Field-level checks, so a mistake is marked where it is instead of one generic error. */
+  const validate = (): FieldErrors => {
+    const found: FieldErrors = {};
+    const whole = (value: string, optional = false) => {
+      if (optional && !value.trim()) return true;
+      const number = Number(value);
+      return value.trim() !== "" && Number.isInteger(number) && number >= 0 && number <= 999999999;
+    };
+    if (!values.name.trim()) found.name = "inventory.fieldError.name";
+    if (inputCents(values.price) === null) found.price = "inventory.fieldError.price";
+    if (values.cost.trim() && inputCents(values.cost) === null)
+      found.cost = "inventory.fieldError.price";
+    if (product || values.tax.trim()) {
+      const tax = inputCents(values.tax);
+      if (tax === null || tax > 10000) found.tax = "inventory.fieldError.tax";
+    }
+    if (!values.unit.trim()) found.unit = "inventory.fieldError.unit";
+    if (!whole(values.threshold)) found.threshold = "inventory.fieldError.whole";
+    if (!product && !whole(values.opening)) found.opening = "inventory.fieldError.whole";
+    if (!whole(values.target, true)) found.target = "inventory.fieldError.whole";
+    return found;
+  };
+
   const [key, setKey] = useState(() => crypto.randomUUID());
   const changed = async (p: Product) => {
     await queries.invalidateQueries({ queryKey: ["inventory"] });
@@ -924,7 +1107,7 @@ function ProductEditor({
                 exemptable && exemption ? (exemption as (typeof TAX_EXEMPTIONS)[number]) : null,
             }
           : {}),
-        unitLabel: values.unit.trim(),
+        unitLabel: values.unit.trim() === t("inventory.unitDefault") ? "unit" : values.unit.trim(),
         ...(packageContent || product?.packageContent ? { packageContent } : {}),
         storageLocation: values.location.trim() || null,
         lowStockThreshold,
@@ -952,6 +1135,18 @@ function ProductEditor({
       ? latest
       : null;
   const saving = save.isPending || archive.isPending;
+  const serverSkuTaken =
+    save.isError &&
+    save.error instanceof ApiError &&
+    save.error.code === "invalid_state" &&
+    /SKU|barcode/i.test(save.error.message);
+  const errorFor = (field: keyof typeof values) =>
+    fieldErrors[field]
+      ? t(fieldErrors[field])
+      : serverSkuTaken && (field === "sku" || field === "barcode")
+        ? t("inventory.fieldError.skuTaken")
+        : undefined;
+  const errorCount = Object.keys(fieldErrors).length;
   const fields = [
     ["name", "inventory.name"],
     ["sku", product ? "inventory.sku" : "pos.skuOptional"],
@@ -969,9 +1164,92 @@ function ProductEditor({
     ["threshold", "inventory.threshold"],
     ...(!product ? [["opening", "inventory.opening"]] : []),
   ] as [keyof typeof values, Parameters<typeof t>[0]][];
+  const sections: {
+    id: string;
+    title: Parameters<typeof t>[0];
+    fields: (keyof typeof values)[];
+  }[] = [
+    {
+      id: "basic",
+      title: "inventory.section.basic",
+      fields: ["name", "sku", "barcode", "category", "brand"],
+    },
+    { id: "prices", title: "inventory.section.prices", fields: ["price", "tax", "cost"] },
+    {
+      id: "stock",
+      title: "inventory.section.stock",
+      fields: ["unit", "threshold", "target", "opening", "location"],
+    },
+    {
+      id: "advanced",
+      title: "inventory.section.advanced",
+      fields: ["packageQuantity", "packageUnit"],
+    },
+  ];
+  const renderField = ([field, label]: [keyof typeof values, Parameters<typeof t>[0]]) => {
+    if (catalogueMode && (field === "category" || field === "brand")) return null;
+    const packField =
+      field === "packageQuantity" || field === "packageUnit" ? packageFields[field] : undefined;
+    return (
+      <TextField
+        key={field}
+        label={t(label)}
+        name={field}
+        value={values[field]}
+        hint={
+          packField
+            ? t(packField.hint)
+            : field === "tax" && !product
+              ? t("inventory.tax.defaultHint")
+              : undefined
+        }
+        error={packField && field === packageError ? t(packField.error) : errorFor(field)}
+        inputMode={
+          packField?.inputMode ??
+          (["price", "cost", "tax"].includes(field)
+            ? "decimal"
+            : ["threshold", "opening", "target"].includes(field)
+              ? "numeric"
+              : "text")
+        }
+        onChange={(e) => {
+          markCatalogDirty();
+          if (packField) setPackageError(undefined);
+          if (fieldErrors[field]) setFieldErrors(({ [field]: _fixed, ...rest }) => rest);
+          const next = { ...values, [field]: e.target.value };
+          if (field === "price" || field === "tax") {
+            const gross = inputCents(next.price);
+            const tax = inputCents(next.tax);
+            setNetPrice(
+              gross === null || tax === null
+                ? ""
+                : centsInput(Math.round((gross * 10000) / (10000 + tax))),
+            );
+          }
+          setValues(next);
+          setKey(crypto.randomUUID());
+          save.reset();
+        }}
+      />
+    );
+  };
+  const sectionHasError = (names: (keyof typeof values)[]) =>
+    names.some((name) => fieldErrors[name] || (packageError && name === packageError));
   return (
     <div className="space-y-6">
       <UnsavedGuard dirty={dirty} />
+      {product && stockProduct && (
+        <ProductSummary
+          product={stockProduct}
+          onSell={onSell}
+          onAdjust={() => {
+            const target = document.getElementById(`stock-adjust-${product.id}`);
+            target?.scrollIntoView({ behavior: "smooth", block: "start" });
+            target?.querySelector<HTMLElement>("input, select, button")?.focus();
+          }}
+          onEdit={() => focusField("name")}
+        />
+      )}
       {newerProduct && (
         <div className="flex flex-wrap items-center gap-2">
           <p role="status" className="text-sm text-muted">
@@ -988,10 +1266,19 @@ function ProductEditor({
         </div>
       )}
       <form
+        ref={formRef}
+        noValidate
         className="grid gap-4 rounded-xl border border-line bg-surface p-4 sm:grid-cols-2"
         onSubmit={(e) => {
           e.preventDefault();
           if (saving || newerProduct || !online) return;
+          const found = validate();
+          setFieldErrors(found);
+          const first = fields.find(([field]) => found[field])?.[0];
+          if (first) {
+            focusField(first);
+            return;
+          }
           if (!values.packageQuantity.trim() && !values.packageUnit.trim()) {
             save.mutate(null);
             return;
@@ -1004,8 +1291,7 @@ function ProductEditor({
             const field =
               result.error.issues[0]?.path[0] === "unit" ? "packageUnit" : "packageQuantity";
             setPackageError(field);
-            const input = e.currentTarget.elements.namedItem(field);
-            if (input instanceof HTMLInputElement) input.focus();
+            focusField(field);
             return;
           }
           save.mutate(result.data);
@@ -1014,6 +1300,31 @@ function ProductEditor({
         <h3 className="font-semibold sm:col-span-2">
           {t(product ? "inventory.edit" : "inventory.new")}
         </h3>
+        {errorCount > 0 && (
+          <div
+            role="alert"
+            className="space-y-2 rounded-lg border border-danger-fg/40 bg-danger-soft p-3 text-danger-fg sm:col-span-2"
+          >
+            <p className="font-medium">
+              {t("inventory.fieldError.summary", { count: errorCount })}
+            </p>
+            <ul className="list-disc space-y-1 pl-5 text-sm">
+              {fields
+                .filter(([field]) => fieldErrors[field])
+                .map(([field, label]) => (
+                  <li key={field}>
+                    <button
+                      type="button"
+                      className="underline underline-offset-2"
+                      onClick={() => focusField(field)}
+                    >
+                      {t(label)}: {t(fieldErrors[field] ?? "inventory.error")}
+                    </button>
+                  </li>
+                ))}
+            </ul>
+          </div>
+        )}
         {catalogue.data && (
           <div className="sm:col-span-2">
             <Button
@@ -1042,54 +1353,22 @@ function ProductEditor({
             }}
           />
         )}
-        {fields.map(([field, label]) => {
-          if (catalogueMode && (field === "category" || field === "brand")) return null;
-          const packField =
-            field === "packageQuantity" || field === "packageUnit"
-              ? packageFields[field]
-              : undefined;
-          return (
-            <TextField
-              key={field}
-              label={t(label)}
-              name={field}
-              value={values[field]}
-              hint={
-                packField
-                  ? t(packField.hint)
-                  : field === "tax" && !product
-                    ? t("inventory.tax.defaultHint")
-                    : undefined
-              }
-              error={packField && field === packageError ? t(packField.error) : undefined}
-              inputMode={
-                packField?.inputMode ??
-                (["price", "cost", "tax"].includes(field)
-                  ? "decimal"
-                  : ["threshold", "opening", "target"].includes(field)
-                    ? "numeric"
-                    : "text")
-              }
-              onChange={(e) => {
-                markCatalogDirty();
-                if (packField) setPackageError(undefined);
-                const next = { ...values, [field]: e.target.value };
-                if (field === "price" || field === "tax") {
-                  const gross = inputCents(next.price);
-                  const tax = inputCents(next.tax);
-                  setNetPrice(
-                    gross === null || tax === null
-                      ? ""
-                      : centsInput(Math.round((gross * 10000) / (10000 + tax))),
-                  );
-                }
-                setValues(next);
-                setKey(crypto.randomUUID());
-                save.reset();
-              }}
-            />
-          );
-        })}
+        {sections.map((section) => (
+          <details
+            key={section.id}
+            className="product-form-section sm:col-span-2"
+            open={
+              section.id !== "advanced" ||
+              Boolean(values.packageQuantity || values.packageUnit) ||
+              sectionHasError(section.fields)
+            }
+          >
+            <summary>{t(section.title)}</summary>
+            <div className="grid gap-4 pt-3 sm:grid-cols-2">
+              {fields.filter(([field]) => section.fields.includes(field)).map(renderField)}
+            </div>
+          </details>
+        ))}
         <TextField
           label={t("pos.netPrice")}
           inputMode="decimal"
@@ -1153,8 +1432,8 @@ function ProductEditor({
           {t("pos.resellable")}
         </label>
         <p className="text-sm text-muted sm:col-span-2">{t("inventory.optionalCost")}</p>
-        {(save.isError || archive.isError) && (
-          <p role="alert" className="text-danger-fg">
+        {((save.isError && !serverSkuTaken) || archive.isError) && (
+          <p role="alert" className="text-danger-fg sm:col-span-2">
             {t("inventory.error")}
           </p>
         )}
@@ -1173,14 +1452,11 @@ function ProductEditor({
       </form>
       {product && stockProduct && (
         <>
-          {onSell && (
-            <div>
-              <SellProductButton product={stockProduct} onSell={onSell} />
-            </div>
-          )}
           <ProductCosting product={stockProduct} />
           <ProductPhotoEditor product={product} />
-          <StockAdjustment product={stockProduct} userId={userId} onSaved={stockChanged} />
+          <div id={`stock-adjust-${product.id}`} className="scroll-mt-24">
+            <StockAdjustment product={stockProduct} userId={userId} onSaved={stockChanged} />
+          </div>
           <StockHistory product={stockProduct} />
           <ProductChangeHistory productId={product.id} />
         </>
@@ -1515,4 +1791,30 @@ function StockLedger({
       )}
     </section>
   );
+}
+
+function inventoryTabLabel(value: InventoryTab) {
+  return value === "products"
+    ? "pos.inventoryOverview"
+    : value === "movements"
+      ? "pos.stockLedger"
+      : value === "stock"
+        ? "pos.stockCount"
+        : value === "count"
+          ? "inventory.count.tab"
+          : value === "receipts"
+            ? "inventory.receipts.title"
+            : value === "orders"
+              ? "inventory.orders.title"
+              : value === "warehouses"
+                ? "inventory.warehouse.title"
+                : value === "usage"
+                  ? "inventory.usage.tab"
+                  : value === "expiry"
+                    ? "inventory.expiry.tab"
+                    : value === "shipments"
+                      ? "chain.shipments.tab"
+                      : value === "classifications"
+                        ? "inventory.classification.title"
+                        : "inventory.suppliers.title";
 }

@@ -8,6 +8,16 @@ import { Spinner } from "./icons";
  * variants use Citame's colour roles. shadcn's names (`default`, `outline`, `destructive`)
  * are accepted too, so components added with `bun run ui:add` render the same buttons.
  */
+/**
+ * A disabled primary button turns neutral instead of a faded accent: white on pale pink fell
+ * below 3:1, while muted text on the sunken surface stays readable. A busy (loading) button
+ * keeps its colour.
+ */
+const DISABLED_SOLID =
+  "disabled:not-aria-busy:bg-sunken disabled:not-aria-busy:text-muted " +
+  "disabled:not-aria-busy:shadow-none disabled:not-aria-busy:opacity-100 " +
+  "disabled:not-aria-busy:ring-1 disabled:not-aria-busy:ring-line-strong disabled:not-aria-busy:ring-inset";
+
 export const buttonVariants = cva(
   "btn inline-flex items-center justify-center gap-2 rounded-md font-medium whitespace-nowrap select-none " +
     "transition-[background-color,color,box-shadow,transform,opacity] duration-150 " +
@@ -16,12 +26,12 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: "btn--primary bg-accent text-accent-fg shadow-sm hover:bg-accent-hover",
+        primary: `btn--primary bg-accent text-accent-fg shadow-sm hover:bg-accent-hover ${DISABLED_SOLID}`,
         secondary: "btn--secondary border border-line-strong bg-surface text-fg hover:bg-sunken",
         ghost: "btn--ghost text-accent-text hover:bg-accent-soft",
         danger: "btn--danger bg-danger-fg text-canvas shadow-sm hover:opacity-90",
         link: "btn--link text-accent-text underline-offset-4 hover:underline",
-        default: "btn--primary bg-accent text-accent-fg shadow-sm hover:bg-accent-hover",
+        default: `btn--primary bg-accent text-accent-fg shadow-sm hover:bg-accent-hover ${DISABLED_SOLID}`,
         outline: "btn--secondary border border-line-strong bg-surface text-fg hover:bg-sunken",
         destructive: "btn--danger bg-danger-fg text-canvas shadow-sm hover:opacity-90",
       },

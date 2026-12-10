@@ -408,7 +408,7 @@ for (const scheme of ["light", "dark"] as const) {
       await page.getByRole("button", { name: "Save product", exact: true }).click();
       await expect(page.getByRole("heading", { name: "Stock history", exact: true })).toBeVisible();
       await page.getByRole("button", { name: "Back to inventory", exact: true }).click();
-      await page.getByRole("button", { name: "Stock movements", exact: true }).click();
+      await page.getByRole("button", { name: "Movements", exact: true }).click();
       await page.getByLabel("Search movements", { exact: true }).fill(unique);
       await expect(
         page.getByRole("heading", { name: `Product ${unique}`, exact: true }),

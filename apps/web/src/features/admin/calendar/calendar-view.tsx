@@ -7,7 +7,7 @@ import type {
   ScheduleConflict,
   UserRole,
 } from "@sob/contracts";
-import { permissionsFor } from "@sob/contracts";
+import { DEFAULT_CALENDAR_PREFERENCES, permissionsFor } from "@sob/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   type CSSProperties,
@@ -179,7 +179,7 @@ export function CalendarView({
       toast.success(t("calendar.prefs.saved"));
     },
   });
-  const currentPreferences = preferences.data ?? { defaultView: "day", density: "normal" };
+  const currentPreferences = preferences.data ?? DEFAULT_CALENDAR_PREFERENCES;
   const [resource, setResource] = useState<{ id: string; name: string } | null>(null);
   const [text, setText] = useState("");
   const deferredText = useDeferredValue(text);
@@ -1028,6 +1028,7 @@ export function CalendarView({
               granularity={granularity}
               showCancelled={showCancelled}
               density={currentPreferences.density}
+              billing={permissions.commerce}
               canMove={canMove}
               highlightId={conflict?.appointmentId ?? null}
               onSlotClick={openNew}

@@ -1,9 +1,11 @@
 import type { Product, ProductChange, StockMovement } from "@sob/contracts";
 import { useInfiniteQuery } from "@tanstack/react-query";
+import { useId } from "react";
 import { Button } from "~/components/ui/button";
 import { ErrorState, Skeleton } from "~/components/ui/states";
 import { useI18n } from "~/i18n/react";
 import { api } from "~/lib/api/instance";
+import { cn } from "~/lib/cn";
 import { formatMoney } from "~/lib/format";
 import { stockValue } from "./money";
 
@@ -186,6 +188,21 @@ type MovementDetails = Pick<
   "reason" | "reasonCode" | "clientName" | "staffName" | "clientId" | "staffId"
 >;
 
+const SYSTEM_REASONS = {
+  "Opening stock": "inventory.systemReason.opening",
+  "Checkout settled": "inventory.systemReason.checkout",
+  "Used in a completed appointment": "inventory.systemReason.appointment",
+  "Appointment usage returned after a status correction":
+    "inventory.systemReason.appointmentReturned",
+} as const;
+
+/** The API writes fixed English reasons for automatic movements; show them in the reader's language. */
+export function movementReasonText(t: ReturnType<typeof useI18n>["t"], reason: string) {
+  return reason in SYSTEM_REASONS
+    ? t(SYSTEM_REASONS[reason as keyof typeof SYSTEM_REASONS])
+    : reason;
+}
+
 /** Reason of a movement: its typed label and note, then who it was for and who used it. */
 export function MovementReason({ movement }: { movement: MovementDetails }) {
   const { t } = useI18n();
@@ -203,7 +220,7 @@ export function MovementReason({ movement }: { movement: MovementDetails }) {
           </strong>
         )}
         {movement.reasonCode && note && " · "}
-        {note}
+        {note && movementReasonText(t, note)}
       </span>
       {people.length > 0 && <span className="block text-sm text-muted">{people.join(" · ")}</span>}
     </>
@@ -219,13 +236,53 @@ export function SellProductButton({
   onSell: (product: Product) => void;
 }) {
   const { t } = useI18n();
-  const sellable =
-    product.active &&
-    product.resellable !== false &&
-    (product.sellableAvailable ?? product.available) > 0;
+  const reason = !product.active
+    ? "inventory.sellBlocked.archived"
+    : product.resellable === false
+      ? "inventory.sellBlocked.notForSale"
+      : (product.sellableAvailable ?? product.available) <= 0
+        ? "inventory.sellBlocked.noStock"
+        : null;
+  const reasonId = useId();
   return (
-    <Button disabled={!sellable} onClick={() => onSell(product)}>
-      {t("inventory.sell")}
-    </Button>
+    <span className="inline-flex flex-col gap-1">
+      <Button
+        disabled={reason !== null}
+        aria-describedby={reason ? reasonId : undefined}
+        onClick={() => onSell(product)}
+      >
+        {t("inventory.sell")}
+      </Button>
+      {reason && (
+        <span id={reasonId} className="max-w-56 text-xs text-muted">
+          {t(reason)}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** Stored units keep the API's neutral default "unit": show it in the reader's language. */
+export function unitName(t: ReturnType<typeof useI18n>["t"], label: string) {
+  return label === "unit" ? t("inventory.unitDefault") : label;
+}
+
+export type StockLevel = "ok" | "low" | "out";
+export function stockLevel(product: Pick<Product, "available" | "lowStock">): StockLevel {
+  return product.available <= 0 ? "out" : product.lowStock ? "low" : "ok";
+}
+/** Coloured stock indicator; the label keeps it meaningful without colour. */
+export function StockDot({ level }: { level: StockLevel }) {
+  const { t } = useI18n();
+  return (
+    <span
+      role="img"
+      aria-label={t(`inventory.level.${level}`)}
+      title={t(`inventory.level.${level}`)}
+      className={cn(
+        "inline-block size-2.5 shrink-0 rounded-full",
+        level === "ok" ? "bg-success-fg" : level === "low" ? "bg-warning-fg" : "bg-danger-fg",
+      )}
+    />
   );
 }

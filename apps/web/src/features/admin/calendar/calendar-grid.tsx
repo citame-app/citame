@@ -12,7 +12,7 @@ import {
 import { AlertIcon, CheckIcon, ClockIcon, SlashIcon } from "~/components/ui/icons";
 import { useI18n } from "~/i18n/react";
 import { cn } from "~/lib/cn";
-import { formatTime, localDateOf } from "~/lib/format";
+import { formatMoney, formatTime, localDateOf } from "~/lib/format";
 import { processingRanges } from "~/lib/processing";
 import { zonedInstant } from "~/lib/zoned";
 import { AppointmentBadges } from "./appointment-badges";
@@ -37,7 +37,7 @@ import {
 
 /** Pixels per minute: 30 minutes is ~48px, tall enough to read and to tap. */
 /** Grid scale for each row density. */
-const PX_PER_MINUTE = { normal: 1.6, compact: 1 } as const;
+const PX_PER_MINUTE = { normal: 1.6, compact: 1.15 } as const;
 const MIN_BLOCK_PX = 24;
 const ICONS = { clock: ClockIcon, check: CheckIcon, slash: SlashIcon, alert: AlertIcon };
 
@@ -72,6 +72,35 @@ export interface CalendarGridProps {
   highlightId?: string | null;
   /** Row height: compact fits more of the day on screen. */
   density?: CalendarDensity;
+  /** The viewer handles payments: cards show the price and whether it is still due. */
+  billing?: boolean;
+}
+
+/** "Pau Serra" -> "Pau S.": enough to recognise someone on a one-line card. */
+export function shortName(name: string): string {
+  const [first, ...rest] = name.trim().split(/\s+/);
+  const last = rest.at(-1);
+  return last ? `${first} ${last.charAt(0)}.` : (first ?? "");
+}
+
+/** Price and payment state shown on a calendar card. */
+export function cardBilling(appointment: CalendarAppointment, now: Date) {
+  const currency = appointment.services[0]?.currency ?? "EUR";
+  const totalCents = appointment.bookingPrice?.finalized
+    ? appointment.bookingPrice.totalCents
+    : appointment.services.reduce((sum, service) => sum + service.priceCents, 0);
+  const unpriced = appointment.services.some((service) => service.sourceUnpriced);
+  const badges = appointment.serviceBadges ?? [];
+  const paid =
+    appointment.externallySettled === true ||
+    (badges.length > 0 && badges.every((badge) => badge.paid));
+  const due =
+    !paid &&
+    !unpriced &&
+    totalCents > 0 &&
+    (appointment.status === "completed" ||
+      (appointment.status === "booked" && Date.parse(appointment.startsAt) <= now.getTime()));
+  return { totalCents, currency, unpriced, paid, due };
 }
 
 interface DragState {
@@ -417,6 +446,12 @@ export const CalendarGrid = memo(function CalendarGrid(props: CalendarGridProps)
                       )
                     );
                   })}
+                  <div
+                    aria-hidden="true"
+                    data-kind="quarters"
+                    className="calendar-quarter-lines pointer-events-none absolute inset-0"
+                    style={{ "--quarter": `${15 * pxPerMinute}px` } as CSSProperties}
+                  />
                   {hours.map((hour) => (
                     <div
                       key={hour}
@@ -482,6 +517,9 @@ export const CalendarGrid = memo(function CalendarGrid(props: CalendarGridProps)
                     }),
                   );
                   const px = Math.max(block.durationMinutes * pxPerMinute, MIN_BLOCK_PX);
+                  const compact = px < 42;
+                  const bill = props.billing ? cardBilling(appointment, now) : null;
+                  const who = appointment.attendee?.name ?? appointment.clientName;
                   return (
                     <div
                       key={block.id}
@@ -507,7 +545,7 @@ export const CalendarGrid = memo(function CalendarGrid(props: CalendarGridProps)
                         data-status={appointment.status}
                         data-approval={pending ? "pending" : undefined}
                         data-overbooked={appointment.overbooked || undefined}
-                        data-compact={px < 42 || undefined}
+                        data-compact={compact || undefined}
                         data-dragging={dragging || undefined}
                         style={
                           {
@@ -552,8 +590,8 @@ export const CalendarGrid = memo(function CalendarGrid(props: CalendarGridProps)
                         ))}
                         <span className="flex shrink-0 items-center gap-1 font-semibold tabular-nums calendar-card-time">
                           <span>
-                            {formatTime(entry.startsAt, timeZone, locale)} –{" "}
-                            {formatTime(entry.endsAt, timeZone, locale)}
+                            {formatTime(entry.startsAt, timeZone, locale)}
+                            {!compact && <> – {formatTime(entry.endsAt, timeZone, locale)}</>}
                           </span>
                           {appointment.status !== "booked" && (
                             <Icon width={11} height={11} aria-label={status} />
@@ -564,12 +602,23 @@ export const CalendarGrid = memo(function CalendarGrid(props: CalendarGridProps)
                             )}
                           />
                         </span>{" "}
-                        <span className="min-w-0 truncate font-semibold">
-                          {appointment.attendee?.name ?? appointment.clientName}
+                        <span className="min-w-0 shrink-0 truncate font-semibold">
+                          {compact ? shortName(who) : who}
                         </span>{" "}
                         <span className="calendar-card-services line-clamp-2">
+                          {compact && <span aria-hidden="true">· </span>}
                           {entry.services.join(", ")}
                         </span>{" "}
+                        {bill && !bill.unpriced && bill.totalCents > 0 && (
+                          <span className="calendar-card-billing">
+                            <span className="tabular-nums">
+                              {formatMoney(bill.totalCents, bill.currency, locale)}
+                            </span>
+                            {bill.due && (
+                              <span className="calendar-card-due">{t("calendar.card.due")}</span>
+                            )}
+                          </span>
+                        )}{" "}
                         {(pending || marks.length > 0) && (
                           <span className="calendar-card-flag truncate">
                             {[...(pending ? [status] : []), ...marks].join(" · ")}
@@ -611,6 +660,7 @@ export const CalendarGrid = memo(function CalendarGrid(props: CalendarGridProps)
                     className="pointer-events-none absolute inset-x-0 z-10 border-t-2 border-danger-fg"
                     style={{ top: (nowMin - gridStart) * pxPerMinute }}
                   >
+                    <span className="absolute -top-[5px] -left-[4px] size-2 rounded-full bg-danger-fg" />
                     {column.key === firstTodayColumn && (
                       <span className="calendar-now-label absolute -top-3 left-0 rounded-r bg-danger-fg px-1.5 py-0.5 text-[0.65rem] font-semibold tabular-nums text-canvas">
                         {formatTime(now.toISOString(), timeZone, locale)}

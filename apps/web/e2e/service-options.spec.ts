@@ -118,7 +118,9 @@ for (const priceType of ["variable", "from"] as const)
           const priced = await prices.json();
           expect(priced.totalCents).toBe(7550);
           expect(priced.lines[0].pricePending).toBe(false);
-          await receipt.getByLabel("Payment method", { exact: true }).selectOption("external_card");
+          await receipt
+            .getByRole("radio", { name: "Card — already collected externally", exact: true })
+            .check({ force: true });
           const paidResponse = page.waitForResponse(
             (r) =>
               r.url().endsWith(`/checkouts/${order.id}/payments`) &&

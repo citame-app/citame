@@ -81,7 +81,7 @@ test("waitlist stays in the calendar; blocks and full-day absences persist with 
   await expect(block.getByLabel("Start date")).toHaveValue(date);
   const reason = `Bloqueo de prueba ${info.project.name}`;
   await block.getByLabel("Reason (optional)").fill(reason);
-  await block.getByRole("button", { name: "Save time off" }).click();
+  await block.getByRole("button", { name: "Block time", exact: true }).click();
   await expect(block).toHaveCount(0);
   const saved = await page.request.get(`/api/admin/staff/${staffId}/time-off`);
   const body = await saved.json();
@@ -571,7 +571,7 @@ test("an imported price review leaves collection locked until its partial paymen
         partial: "Conciliar pago parcial de Booksy",
         amount: "Importe ya pagado (EUR)",
         confirm: "Guardar pago parcial y saldo pendiente",
-        collect: "Crear cobro",
+        collect: "Cobrar",
       }
     : {
         price: "Confirm imported amounts",
@@ -581,7 +581,7 @@ test("an imported price review leaves collection locked until its partial paymen
         partial: "Reconcile partial Booksy payment",
         amount: "Amount already paid (EUR)",
         confirm: "Save partial payment and remaining balance",
-        collect: "Create checkout",
+        collect: "Charge",
       };
   const details = page.getByRole("dialog", { name: "Cliente de demostración", exact: true });
   const price = details.getByRole("form", { name: text.price, exact: true });
@@ -642,7 +642,7 @@ test("the owner confirms a missing Booksy payment before collecting", async ({ p
         confirm: "Confirmar que no hubo un pago previo",
         reviewed: "Sin pago previo en Booksy confirmado",
         settle: "Conciliar pago de Booksy",
-        collect: "Crear cobro",
+        collect: "Cobrar",
       }
     : {
         unknown: "Booksy payment status unknown",
@@ -651,7 +651,7 @@ test("the owner confirms a missing Booksy payment before collecting", async ({ p
         confirm: "Confirm no prior payment",
         reviewed: "No prior payment in Booksy confirmed",
         settle: "Reconcile Booksy payment",
-        collect: "Create checkout",
+        collect: "Charge",
       };
   const details = page.getByRole("dialog", { name: "Cliente de demostración", exact: true });
   const collect = details.getByRole("button", { name: text.collect, exact: true });

@@ -57,7 +57,10 @@ for (const scheme of ["light", "dark"] as const) {
       await page.getByRole("button", { name: "Save commission rates", exact: true }).click();
       expect((await savedRates).ok()).toBe(true);
       await expect(page.getByLabel("Product commission (%)", { exact: true })).toHaveValue("10.00");
-      await page.getByRole("button", { name: "Back to sales", exact: true }).click();
+      await page
+        .getByRole("navigation", { name: "Sales & register" })
+        .getByRole("button", { name: "New sale", exact: true })
+        .click();
       await page.getByRole("button", { name: "New sale", exact: true }).click();
       await page
         .getByRole("complementary", { name: "Current receipt", exact: true })
@@ -67,7 +70,9 @@ for (const scheme of ["light", "dark"] as const) {
       await reviewReceipt(page);
       const receipt = page.getByRole("region", { name: "Receipt", exact: true });
       await expect(receipt.getByText(name)).toBeVisible();
-      await receipt.getByLabel("Payment method", { exact: true }).selectOption("external_card");
+      await receipt
+        .getByRole("radio", { name: "Card — already collected externally", exact: true })
+        .check({ force: true });
       await receipt.getByRole("button", { name: "Record payment", exact: true }).click();
       await expect(receipt.getByRole("status").filter({ hasText: /^Paid$/ })).toBeVisible();
       await closeReceipt(page);

@@ -153,7 +153,7 @@ export function CalendarOverview({
       <section className="calendar-overview" aria-label={t("calendar.view.week")} tabIndex={0}>
         <div
           className="calendar-week-table"
-          style={{ gridTemplateColumns: "8rem repeat(7, minmax(9rem, 1fr))" }}
+          style={{ gridTemplateColumns: "6.5rem repeat(7, minmax(7.5rem, 1fr))" }}
         >
           <div className="calendar-overview-corner" />
           {dates.map((day) => (
@@ -282,6 +282,9 @@ function WeekRow({
         const working = workingWindows.some(
           (row) => row.staffId === member.id && localMinuteRange(row, day, timeZone),
         );
+        const visible = off.length ? 3 : 4;
+        const hidden = Math.max(0, rows.length - visible);
+        const more = hidden ? t("calendar.moreHidden", { count: hidden }) : t("calendar.openDay");
         return (
           <div key={day} className="calendar-week-cell" data-working={working}>
             <div className="calendar-week-entries">
@@ -296,7 +299,7 @@ function WeekRow({
                   </span>
                 </div>
               ))}
-              {rows.slice(0, off.length ? 3 : 4).map((appointment) => (
+              {rows.slice(0, visible).map((appointment) => (
                 <Entry
                   key={appointment.id}
                   appointment={appointment}
@@ -309,9 +312,9 @@ function WeekRow({
               type="button"
               className="calendar-show-all"
               onClick={() => onDay(day, member.id)}
-              aria-label={`${member.displayName}, ${day}: ${t("calendar.showAll", { count: rows.length })}`}
+              aria-label={`${member.displayName}, ${day}: ${more}`}
             >
-              {t("calendar.showAll", { count: rows.length })}
+              {more}
               <ChevronRightIcon width={14} height={14} aria-hidden="true" />
             </button>
           </div>

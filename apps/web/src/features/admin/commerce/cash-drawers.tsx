@@ -8,6 +8,7 @@ import { SelectField } from "~/components/ui/select-field";
 import { ErrorState, Skeleton, useOnline } from "~/components/ui/states";
 import { useI18n } from "~/i18n/react";
 import { api } from "~/lib/api/instance";
+import { cn } from "~/lib/cn";
 import { formatMoney } from "~/lib/format";
 import { staffQuery } from "~/lib/queries";
 import { invalidateCommerce } from "./invalidate";
@@ -53,14 +54,113 @@ function drawerTitle(t: ReturnType<typeof useI18n>["t"], session: CashSession) {
   return session.name ?? session.staffName ?? t("commerce.register");
 }
 
-function OpenDrawer({ session, onStale }: { session: CashSession; onStale: () => void }) {
+type Translate = ReturnType<typeof useI18n>["t"];
+
+/** What a movement was, in the reader's language: system rows store an English reason. */
+function movementLabel(t: Translate, movement: CashSession["movements"][number]) {
+  if (movement.kind === "sale") return t("commerce.cash.kind.sale");
+  if (movement.kind === "refund") return t("commerce.cash.kind.refund");
+  const kind = t(
+    movement.kind === "withdrawal" ? "commerce.cash.kind.withdrawal" : "commerce.cash.kind.deposit",
+  );
+  return movement.reason ? `${kind} · ${movement.reason}` : kind;
+}
+
+/** Opening float, cash taken, money in and out, and the expected total they add up to. */
+function DrawerSummary({ session }: { session: CashSession }) {
   const { t, locale } = useI18n();
+  const money = (value: number) => formatMoney(value, "EUR", locale);
+  const sum = (kinds: string[]) =>
+    session.movements
+      .filter((movement) => kinds.includes(movement.kind))
+      .reduce((total, movement) => total + movement.amountCents, 0);
+  const rows: [string, number][] = [
+    [t("commerce.opening"), session.openingCents],
+    [t("commerce.cash.sales"), sum(["sale", "refund"])],
+    [t("commerce.cash.adjustments"), sum(["deposit", "withdrawal"])],
+  ];
+  return (
+    <dl className="grid gap-3 sm:grid-cols-4">
+      {rows.map(([label, value]) => (
+        <div key={label} className="rounded-lg bg-sunken p-3">
+          <dt className="text-sm text-muted">{label}</dt>
+          <dd className="font-semibold tabular-nums">{money(value)}</dd>
+        </div>
+      ))}
+      <div className="rounded-lg border border-line-strong p-3">
+        <dt className="text-sm text-muted">{t("commerce.expected")}</dt>
+        <dd className="font-display text-xl tabular-nums">{money(session.expectedCents)}</dd>
+      </div>
+    </dl>
+  );
+}
+
+/** Every cash movement of a drawer, newest first, so the expected total can be checked. */
+function DrawerTransactions({ session }: { session: CashSession }) {
+  const { t, locale, timeZone } = useI18n();
+  const money = (value: number) => formatMoney(value, "EUR", locale);
+  const time = new Intl.DateTimeFormat(locale, { timeStyle: "short", timeZone });
+  if (!session.movements.length)
+    return <p className="text-sm text-muted">{t("commerce.cash.noMovements")}</p>;
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm">
+        <caption className="sr-only">{t("commerce.movements")}</caption>
+        <thead>
+          <tr className="border-b border-line text-left text-muted">
+            <th scope="col" className="py-2 pr-3 font-medium">
+              {t("commerce.cash.time")}
+            </th>
+            <th scope="col" className="py-2 pr-3 font-medium">
+              {t("commerce.cash.concept")}
+            </th>
+            <th scope="col" className="py-2 text-right font-medium">
+              {t("commerce.amount")}
+            </th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line">
+          {[...session.movements].reverse().map((movement) => (
+            <tr key={movement.id}>
+              <td className="py-2 pr-3 tabular-nums text-muted">
+                {time.format(new Date(movement.createdAt))}
+              </td>
+              <td className="py-2 pr-3">{movementLabel(t, movement)}</td>
+              <td
+                className={cn(
+                  "py-2 text-right font-medium tabular-nums",
+                  movement.amountCents < 0 && "text-danger-fg",
+                )}
+              >
+                {money(movement.amountCents)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function openedLine(t: Translate, locale: string, timeZone: string, session: CashSession) {
+  const when = new Intl.DateTimeFormat(locale, {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone,
+  }).format(new Date(session.openedAt));
+  return session.openedByName
+    ? t("commerce.cash.openedBy", { name: session.openedByName, when })
+    : t("commerce.cash.openedAt", { when });
+}
+
+function OpenDrawer({ session, onStale }: { session: CashSession; onStale: () => void }) {
+  const { t, locale, timeZone } = useI18n();
+  const [tab, setTab] = useState<"summary" | "transactions">("summary");
   const queries = useQueryClient();
   const online = useOnline();
   const [counted, setCounted] = useState("");
   const [review, setReview] = useState<{ expectedCents: number } | null>(null);
   const [cashChanged, setCashChanged] = useState(false);
-  const money = (value: number) => formatMoney(value, "EUR", locale);
   function reviewAgain() {
     setReview(null);
     setCounted("");
@@ -89,8 +189,13 @@ function OpenDrawer({ session, onStale }: { session: CashSession; onStale: () =>
       className="space-y-4 rounded-xl border border-line bg-surface p-4 sm:p-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-heading">{drawerTitle(t, session)}</h2>
-        <p className="text-sm font-medium">{t("commerce.registerOpen")}</p>
+        <div>
+          <h2 className="text-heading">{drawerTitle(t, session)}</h2>
+          <p className="text-sm text-muted">{openedLine(t, locale, timeZone, session)}</p>
+        </div>
+        <p className="rounded-full bg-success-soft px-3 py-1 text-sm font-medium text-success-fg">
+          {t("commerce.registerOpen")}
+        </p>
       </div>
       {session.staffName && session.name && (
         <p className="text-sm text-muted">
@@ -102,12 +207,26 @@ function OpenDrawer({ session, onStale }: { session: CashSession; onStale: () =>
           {t("commerce.drawers.reopened", { count: session.reopenCount })}
         </p>
       )}
-      <dl className="flex flex-wrap gap-x-8 gap-y-3">
-        <div>
-          <dt className="text-sm text-muted">{t("commerce.expected")}</dt>
-          <dd className="font-display text-xl">{money(session.expectedCents)}</dd>
-        </div>
-      </dl>
+      <fieldset className="commerce-segments flex gap-1 rounded-lg bg-sunken p-1">
+        <legend className="sr-only">{t("commerce.cash.view")}</legend>
+        {(["summary", "transactions"] as const).map((value) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={tab === value}
+            onClick={() => setTab(value)}
+            className="min-h-11 flex-1 rounded-md px-3 text-sm font-medium aria-pressed:bg-surface aria-pressed:shadow-sm"
+          >
+            {t(value === "summary" ? "commerce.cash.summary" : "commerce.cash.transactions")}
+            {value === "transactions" && ` (${session.movements.length})`}
+          </button>
+        ))}
+      </fieldset>
+      {tab === "summary" ? (
+        <DrawerSummary session={session} />
+      ) : (
+        <DrawerTransactions session={session} />
+      )}
       <form
         className="flex flex-wrap items-end gap-3"
         onSubmit={(event) => {
@@ -141,19 +260,6 @@ function OpenDrawer({ session, onStale }: { session: CashSession; onStale: () =>
         </p>
       )}
       <CashAdjustment sessionId={session.id} />
-      {session.movements.length > 0 && (
-        <details>
-          <summary className="cursor-pointer py-2 font-medium">{t("commerce.movements")}</summary>
-          <ul className="divide-y divide-line">
-            {session.movements.map((movement) => (
-              <li key={movement.id} className="flex justify-between gap-3 py-2">
-                <span>{movement.reason}</span>
-                <span className="tabular-nums">{money(movement.amountCents)}</span>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
     </section>
   );
 }
@@ -248,9 +354,15 @@ function OpenDrawerForm({ rules }: { rules: CashDrawers }) {
 }
 
 function ClosedDrawers({ closed, canReopen }: { closed: CashSession[]; canReopen: boolean }) {
-  const { t, locale } = useI18n();
+  const { t, locale, timeZone } = useI18n();
   const money = (value: number) => formatMoney(value, "EUR", locale);
   const [reopening, setReopening] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const when = new Intl.DateTimeFormat(locale, {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone,
+  });
   return (
     <section aria-labelledby="cash-closed" className="space-y-3">
       <h2 id="cash-closed" className="text-heading">
@@ -258,26 +370,58 @@ function ClosedDrawers({ closed, canReopen }: { closed: CashSession[]; canReopen
       </h2>
       <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
         {closed.map((session) => (
-          <li key={session.id} className="space-y-2 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="font-medium">
-                {drawerTitle(t, session)} ·{" "}
-                {session.closedAt &&
-                  new Intl.DateTimeFormat(locale, {
-                    dateStyle: "medium",
-                    timeStyle: "short",
-                  }).format(new Date(session.closedAt))}
+          <li key={session.id} className="space-y-3 p-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="font-medium">
+                  {drawerTitle(t, session)} ·{" "}
+                  {session.closedAt && when.format(new Date(session.closedAt))}
+                </p>
+                <p className="text-sm text-muted">{openedLine(t, locale, timeZone, session)}</p>
+              </div>
+              <span className="rounded-full bg-sunken px-3 py-1 text-xs font-medium">
+                {t("commerce.cash.closedBadge")}
               </span>
-              <span className="text-sm tabular-nums">
-                {t("commerce.counted")}: {money(session.countedCents ?? 0)} ·{" "}
-                {t("commerce.difference")}: {money(session.differenceCents ?? 0)}
-              </span>
+            </div>
+            <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+              {(
+                [
+                  [t("commerce.opening"), session.openingCents],
+                  [t("commerce.expected"), session.expectedCents],
+                  [t("commerce.counted"), session.countedCents ?? 0],
+                  [t("commerce.difference"), session.differenceCents ?? 0],
+                ] as const
+              ).map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-muted">{label}</dt>
+                  <dd
+                    className={cn(
+                      "font-semibold tabular-nums",
+                      label === t("commerce.difference") && value < 0 && "text-danger-fg",
+                    )}
+                  >
+                    {money(value)}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="ghost"
+                aria-expanded={expanded === session.id}
+                onClick={() =>
+                  setExpanded((current) => (current === session.id ? null : session.id))
+                }
+              >
+                {t("commerce.cash.transactions")} ({session.movements.length})
+              </Button>
               {canReopen && reopening !== session.id && (
                 <Button variant="secondary" onClick={() => setReopening(session.id)}>
                   {t("commerce.drawers.reopen")}
                 </Button>
               )}
             </div>
+            {expanded === session.id && <DrawerTransactions session={session} />}
             {reopening === session.id && (
               <ReopenForm session={session} onDone={() => setReopening(null)} />
             )}

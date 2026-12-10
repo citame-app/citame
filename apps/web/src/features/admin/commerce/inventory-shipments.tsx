@@ -11,6 +11,7 @@ import { useI18n } from "~/i18n/react";
 import { api } from "~/lib/api/instance";
 import { UnsavedGuard } from "../unsaved-guard";
 import { useDebounced } from "../use-debounced";
+import { unitName } from "./product-insights";
 
 type Line = { productId: string; name: string; unitLabel: string; free: number; quantity: string };
 
@@ -203,7 +204,10 @@ function ShipmentForm({
           <li key={line.productId} className="flex flex-wrap items-end gap-3">
             <TextField
               className="w-44"
-              label={t("chain.shipments.quantity", { name: line.name, unit: line.unitLabel })}
+              label={t("chain.shipments.quantity", {
+                name: line.name,
+                unit: unitName(t, line.unitLabel),
+              })}
               hint={t("chain.shipments.free", { count: line.free })}
               inputMode="numeric"
               value={line.quantity}

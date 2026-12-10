@@ -98,3 +98,24 @@ export function isLocalCalendarWrite(
       );
     });
 }
+
+/** Mutation key of the "New appointment" form, so live updates can recognise its own bookings. */
+export const calendarCreateKey = ["calendar", "create-appointment"] as const;
+const localCreations = new Set<string>();
+
+/** Remember appointments this tab created; the live stream then stays quiet about them. */
+export function rememberLocalCreation(ids: Iterable<string>) {
+  for (const id of ids) localCreations.add(id);
+  while (localCreations.size > 200) {
+    const first = localCreations.values().next().value;
+    if (first === undefined) break;
+    localCreations.delete(first);
+  }
+}
+
+/** A "new appointment" event caused by this tab: one it created, or one still being created. */
+export function isLocalCalendarCreation(client: QueryClient, appointment: Pick<Appointment, "id">) {
+  return (
+    localCreations.has(appointment.id) || client.isMutating({ mutationKey: calendarCreateKey }) > 0
+  );
+}

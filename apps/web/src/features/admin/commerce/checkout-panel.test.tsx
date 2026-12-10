@@ -219,7 +219,7 @@ afterEach(() => {
 test("shows the server receipt and records a cash payment once", async () => {
   renderApp(<CheckoutPanel id={id} mode="admin" role="owner" />);
   await screen.findByText("Haircut");
-  fireEvent.change(screen.getByLabelText("Payment method"), { target: { value: "cash" } });
+  fireEvent.click(screen.getByRole("radio", { name: "Cash" }));
   fireEvent.click(screen.getByRole("button", { name: "Record payment" }));
   await screen.findByText("Paid", { selector: "p" });
   const posted = requests.filter((r) => r.method === "POST");

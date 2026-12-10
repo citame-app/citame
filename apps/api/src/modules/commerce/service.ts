@@ -25,6 +25,7 @@ import {
   type Database,
   salonSettings,
   staffProfile,
+  user,
 } from "@sob/db";
 import { and, asc, desc, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { recordAudit } from "../../audit";
@@ -1398,11 +1399,24 @@ async function cashView(tx: Connection, row: typeof cashSession.$inferSelect) {
     .from(cashMovement)
     .where(eq(cashMovement.sessionId, row.id))
     .orderBy(cashMovement.createdAt, cashMovement.id);
+  const people = [row.openedBy, row.closedBy].filter((id): id is string => Boolean(id));
+  const names = new Map(
+    people.length
+      ? (
+          await tx
+            .select({ id: user.id, name: user.name })
+            .from(user)
+            .where(inArray(user.id, people))
+        ).map((person) => [person.id, person.name])
+      : [],
+  );
   const expectedCents =
     row.expectedCents ?? row.openingCents + movements.reduce((a, b) => a + b.amountCents, 0);
   return {
     ...row,
     staffName: owner?.name ?? null,
+    openedByName: (row.openedBy && names.get(row.openedBy)) || null,
+    closedByName: (row.closedBy && names.get(row.closedBy)) || null,
     expectedCents,
     differenceCents: row.countedCents === null ? null : row.countedCents - expectedCents,
     movements,

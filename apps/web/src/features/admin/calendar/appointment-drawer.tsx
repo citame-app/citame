@@ -1,9 +1,10 @@
 import type { CalendarAppointment, Slot, UserRole } from "@sob/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useId, useState } from "react";
+import { useCallback, useId, useState } from "react";
 import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
+import { ChevronDownIcon } from "~/components/ui/icons";
 import { TextAreaField } from "~/components/ui/select-field";
 import { Sheet } from "~/components/ui/sheet";
 import { Skeleton } from "~/components/ui/states";
@@ -144,6 +145,12 @@ function DrawerBody({
   const [slot, setSlot] = useState<Slot | undefined>();
   const [override, setOverride] = useState(false);
   const actions = availableActions(role, appointment, now, ownStaffId, !readOnly);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreId = useId();
+  const revealOnMount = useCallback(
+    (node: HTMLElement | null) => node?.scrollIntoView?.({ block: "nearest" }),
+    [],
+  );
   const totalCents = appointment.services.reduce((sum, s) => sum + s.priceCents, 0);
   const currency = appointment.services[0]?.currency ?? "EUR";
   const minutes = Math.round(
@@ -210,6 +217,20 @@ function DrawerBody({
     .filter((id): id is string => id !== null);
   const reschedulable = serviceIds.length > 0 && serviceIds.length === appointment.services.length;
   const tz = salon.data?.timezone ?? timeZone;
+  const canCharge =
+    !readOnly &&
+    appointment.status !== "cancelled" &&
+    !appointment.externallySettled &&
+    !appointment.billingReviewReasons &&
+    appointment.services.length > 0 &&
+    appointment.services.every((service) => service.currency === "EUR" && !service.sourceUnpriced);
+  const hasStatusActions =
+    actions.complete ||
+    actions.noShow ||
+    actions.cancel ||
+    actions.completeBlockedReason !== undefined;
+  const hasFooter =
+    canCharge || (onRebook && !readOnly) || (actions.reschedule && !moving) || hasStatusActions;
   const dates = buildDateStrip(
     localDateOf(now.toISOString(), tz),
     days,
@@ -233,11 +254,6 @@ function DrawerBody({
       <HomeVisitLine visit={appointment.homeVisit} showTravel className="font-medium" />
       <div className="flex flex-wrap items-center gap-2">
         <StatusBadge status={appointment.status} />
-        {onRebook && !readOnly && (
-          <Button variant="secondary" className="ml-auto" onClick={() => onRebook(appointment)}>
-            {t("calendar.rebook")}
-          </Button>
-        )}
       </div>
       <AppointmentBookingControls
         appointment={appointment}
@@ -550,14 +566,6 @@ function DrawerBody({
             mode={{ kind: "partial", originalTotal: totalCents }}
           />
         )}
-      {!readOnly &&
-        appointment.status !== "cancelled" &&
-        !appointment.externallySettled &&
-        !appointment.billingReviewReasons &&
-        appointment.services.length > 0 &&
-        appointment.services.every(
-          (service) => service.currency === "EUR" && !service.sourceUnpriced,
-        ) && <AppointmentCheckout appointmentId={appointment.id} mode="admin" role={billingRole} />}
       {!readOnly && (appointment.status === "cancelled" || appointment.status === "no_show") && (
         <AppointmentCancellationFee appointmentId={appointment.id} role={billingRole} />
       )}
@@ -570,26 +578,13 @@ function DrawerBody({
           role={billingRole}
         />
       )}
-      <AppointmentActions
-        readOnly={readOnly}
-        appointment={appointment}
-        role={role}
-        ownStaffId={ownStaffId}
-        now={now}
-        timeZone={timeZone}
-        onChanged={onClose}
-      />
-
-      {actions.reschedule && (
+      {actions.reschedule && moving && (
         <section
-          aria-labelledby={moving && reschedulable ? moveHeadingId : undefined}
+          ref={revealOnMount}
+          aria-labelledby={reschedulable ? moveHeadingId : undefined}
           className="border-t border-line pt-5"
         >
-          {!moving ? (
-            <Button variant="secondary" disabled={writePending} onClick={() => setMoving(true)}>
-              {t("drawer.reschedule.open")}
-            </Button>
-          ) : !reschedulable ? (
+          {!reschedulable ? (
             <p className="text-sm text-muted">{t("drawer.reschedule.unavailable")}</p>
           ) : (
             <div className="space-y-4">
@@ -647,6 +642,61 @@ function DrawerBody({
             </div>
           )}
         </section>
+      )}
+
+      {hasFooter && (
+        <div
+          data-slot="drawer-footer"
+          className="sticky bottom-0 z-10 -mx-5 -mb-5 space-y-3 border-t border-line bg-surface px-5 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            {canCharge && (
+              <AppointmentCheckout
+                appointmentId={appointment.id}
+                mode="admin"
+                role={billingRole}
+                primary
+              />
+            )}
+            {onRebook && !readOnly && (
+              <Button variant="secondary" onClick={() => onRebook(appointment)}>
+                {t("calendar.rebook")}
+              </Button>
+            )}
+            {actions.reschedule && !moving && (
+              <Button variant="secondary" disabled={writePending} onClick={() => setMoving(true)}>
+                {t("drawer.reschedule.open")}
+              </Button>
+            )}
+            {hasStatusActions && (
+              <Button
+                variant="ghost"
+                className="ml-auto"
+                aria-expanded={moreOpen}
+                aria-controls={moreId}
+                onClick={() => setMoreOpen((open) => !open)}
+              >
+                {t("drawer.more")}
+                <ChevronDownIcon
+                  className={moreOpen ? "rotate-180 transition-transform" : "transition-transform"}
+                />
+              </Button>
+            )}
+          </div>
+          {hasStatusActions && (
+            <div id={moreId} hidden={!moreOpen}>
+              <AppointmentActions
+                readOnly={readOnly}
+                appointment={appointment}
+                role={role}
+                ownStaffId={ownStaffId}
+                now={now}
+                timeZone={timeZone}
+                onChanged={onClose}
+              />
+            </div>
+          )}
+        </div>
       )}
     </div>
   );

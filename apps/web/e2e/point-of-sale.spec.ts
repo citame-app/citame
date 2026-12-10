@@ -72,7 +72,9 @@ for (const scheme of ["light", "dark"] as const) {
         taxBasisPoints: 0,
       });
       const receipt = page.getByRole("region", { name: "Receipt", exact: true });
-      await receipt.getByLabel("Payment method", { exact: true }).selectOption("external_card");
+      await receipt
+        .getByRole("radio", { name: "Card — already collected externally", exact: true })
+        .check({ force: true });
       await receipt.getByRole("button", { name: "Record payment", exact: true }).click();
       await expect(receipt.getByRole("status").filter({ hasText: /^Paid$/ })).toBeVisible();
       await expectNoSeriousA11yViolations(page, `POS receipt ${scheme}`);

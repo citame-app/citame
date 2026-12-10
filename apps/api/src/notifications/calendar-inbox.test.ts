@@ -125,13 +125,15 @@ test("history retains each event's scheduled time while linking to the current a
     const res = await json(t.app, `/appointments/${booking.id}`, "PATCH", change, owner.cookie);
     expect(res.status, await res.clone().text()).toBe(200);
   }
-  const result = await inbox();
+  // The owner made the changes, so only the client's booking reaches the owner's inbox.
+  expect((await inbox()).entries.map((e) => e.kind)).toEqual(["new"]);
+  const result = await inbox(ana);
   expect(result.entries.map((e) => e.kind)).toEqual(["cancelled", "rescheduled", "new"]);
   expect(result.entries[2]).toMatchObject({
     startsAt: MONDAY_0900,
     appointmentStartsAt: "2026-03-09T15:00:00.000Z",
   });
-  expect((await inbox(owner, "?kind=rescheduled")).total).toBe(1);
+  expect((await inbox(ana, "?kind=rescheduled")).total).toBe(1);
 });
 
 test("deleted appointments and deleted clients are removed from history visibility", async () => {

@@ -567,8 +567,12 @@ export const cashSessionSchema = z.object({
   reopenCount: z.number().int().nonnegative().default(0),
   openingCents: moneyCentsSchema,
   openedAt: instantSchema,
+  /** Who opened and counted the drawer; older servers omit them. */
+  openedByName: z.string().nullable().default(null),
+  closedByName: z.string().nullable().default(null),
   closedAt: instantSchema.nullable(),
   countedCents: moneyCentsSchema.nullable(),
+  /** Opening float plus every movement, or the figure frozen when the drawer was counted. */
   expectedCents: z.number().int(),
   differenceCents: z.number().int().nullable(),
   movements: z.array(

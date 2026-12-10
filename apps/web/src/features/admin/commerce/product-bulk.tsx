@@ -15,6 +15,9 @@ import { useToast } from "~/components/ui/toast";
 import { useI18n } from "~/i18n/react";
 import { api } from "~/lib/api/instance";
 import { formatMoney } from "~/lib/format";
+import { StockDot, stockLevel } from "./product-insights";
+import { ProductPhoto } from "./product-photo";
+import { QuickStockAdjust } from "./quick-stock-adjust";
 
 /** The Spanish VAT rates offered in bulk, in basis points (2100 = 21 %). */
 const VAT_RATES = [2100, 1000, 400, 0] as const;
@@ -51,6 +54,8 @@ export function ProductTable({
   opening,
   manageLabel,
   onOpen,
+  userId,
+  onAdjusted,
 }: {
   products: Product[];
   selected: ReadonlyMap<string, Product>;
@@ -60,12 +65,15 @@ export function ProductTable({
   opening: boolean;
   manageLabel: string;
   onOpen: (id: string, button: HTMLButtonElement) => void;
+  /** When set, each row gets the quick ± stock adjustment. */
+  onAdjusted?: () => void;
+  userId?: string;
 }) {
   const { t, locale } = useI18n();
   const allSelected = products.length > 0 && products.every((p) => selected.has(p.id));
   return (
     <div className="overflow-x-auto rounded-xl border border-line bg-surface">
-      <table className="w-full min-w-[44rem] text-sm">
+      <table className="w-full min-w-[48rem] text-sm">
         <thead className="bg-sunken text-left text-muted">
           <tr>
             {canSelect && (
@@ -119,12 +127,27 @@ export function ProductTable({
                 </td>
               )}
               <td className="p-3">
-                <span className="block font-medium break-words">{p.name}</span>
-                <span className="block break-all text-muted">
-                  {p.sku}
-                  {p.active ? "" : ` · ${t("inventory.inactive")}`}
-                  {p.resellable === false ? ` · ${t("pos.internalUse")}` : ""}
-                </span>
+                <div className="flex items-center gap-3">
+                  {p.photoVersion ? (
+                    <span className="product-table-thumb">
+                      <ProductPhoto product={p} compact />
+                    </span>
+                  ) : (
+                    <span aria-hidden="true" className="product-table-thumb is-empty">
+                      {p.name.trim().charAt(0).toUpperCase()}
+                    </span>
+                  )}
+                  <span className="min-w-0">
+                    <span className="block font-medium [overflow-wrap:break-word] hyphens-auto">
+                      {p.name}
+                    </span>
+                    <span className="block text-muted">
+                      {[p.brand, shortSku(p.sku)].filter(Boolean).join(" · ")}
+                      {p.active ? "" : ` · ${t("inventory.inactive")}`}
+                      {p.resellable === false ? ` · ${t("pos.internalUse")}` : ""}
+                    </span>
+                  </span>
+                </div>
               </td>
               <td className="p-3">{p.category ?? "—"}</td>
               <td className="p-3 text-right tabular-nums">
@@ -136,18 +159,26 @@ export function ProductTable({
               <td
                 className={`p-3 text-right tabular-nums ${p.lowStock ? "font-medium text-danger-fg" : ""}`}
               >
-                {p.available.toLocaleString(locale)}
+                <span className="inline-flex items-center justify-end gap-2">
+                  <StockDot level={stockLevel(p)} />
+                  {p.available.toLocaleString(locale)}
+                </span>
               </td>
               <td className="p-3">{p.storageLocation ?? "—"}</td>
               <td className="p-3 text-right">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={opening}
-                  onClick={(event) => onOpen(p.id, event.currentTarget)}
-                >
-                  {manageLabel}
-                </Button>
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  {onAdjusted && (
+                    <QuickStockAdjust product={p} userId={userId} onSaved={onAdjusted} />
+                  )}
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={opening}
+                    onClick={(event) => onOpen(p.id, event.currentTarget)}
+                  >
+                    {manageLabel}
+                  </Button>
+                </div>
               </td>
             </tr>
           ))}
@@ -155,6 +186,11 @@ export function ProductTable({
       </table>
     </div>
   );
+}
+
+/** Generated SKUs are long ids: show a readable prefix, keeping the full value as a tooltip elsewhere. */
+export function shortSku(sku: string) {
+  return /^[0-9a-f-]{20,}$/i.test(sku) ? `${sku.slice(0, 8)}…` : sku;
 }
 
 /** "Acciones en bloque" for the selected products. */

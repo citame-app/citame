@@ -18,6 +18,7 @@ import { useI18n } from "~/i18n/react";
 import { adminStaffQuery } from "~/lib/admin-queries";
 import { api } from "~/lib/api/instance";
 import { useDebounced } from "../use-debounced";
+import { movementReasonText } from "./product-insights";
 
 const kinds = ["receive", "consume", "count"] as const;
 
@@ -357,7 +358,7 @@ export function StockAdjustment({
             <ul className="max-h-44 space-y-1 overflow-y-auto">
               {restored.history.movements.map((movement) => (
                 <li key={movement.id}>
-                  {movement.quantityDelta} · {movement.reason}
+                  {movement.quantityDelta} · {movementReasonText(t, movement.reason)}
                 </li>
               ))}
             </ul>

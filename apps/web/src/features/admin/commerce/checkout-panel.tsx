@@ -1,4 +1,5 @@
 import type { CommerceMode } from "@sob/api-client";
+import { ApiError } from "@sob/api-client";
 import {
   type Checkout,
   COUNTER_KIND_METHOD,
@@ -17,15 +18,17 @@ import { ErrorState, Skeleton, useOnline } from "~/components/ui/states";
 import { CheckoutInvoices } from "~/features/fiscal/checkout-invoices";
 import { useI18n } from "~/i18n/react";
 import { api } from "~/lib/api/instance";
+import { cn } from "~/lib/cn";
 import { dateFormatter, formatMoney } from "~/lib/format";
 import { CareAlert } from "../clients/care/care-alert";
+import { cashDrawersKey } from "./cash-drawers";
 import { ChainTender } from "./chain-tender";
 import { CheckoutPricesForm } from "./checkout-prices";
 import { invalidateCommerce } from "./invalidate";
 import { centsInput, inputCents } from "./money";
 import { PassPurchaseRefund, PassTender } from "./pass-tender";
 import { paymentMethodName } from "./payment-method";
-import { printReceipt } from "./print-receipt";
+import { printReceipt, receiptNumber } from "./print-receipt";
 import { AssignSale, ReceiptEmail } from "./receipt-actions";
 import { RewardReceipt, RewardTender } from "./reward-tender";
 import { StockReturn } from "./stock-return";
@@ -70,7 +73,18 @@ export function CheckoutPanel({
     value: HostedPaymentForm;
   } | null>(null);
   const [error, setError] = useState(false);
+  const [drawerClosedError, setDrawerClosedError] = useState(false);
+  const [tendered, setTendered] = useState("");
   const [amountError, setAmountError] = useState(false);
+  // Cash needs an open drawer; only a positive "none open" disables it (unknown keeps it).
+  const drawers = useQuery({
+    queryKey: cashDrawersKey,
+    queryFn: () => api().commerce.cashDrawers(),
+    enabled: mode === "admin",
+    retry: false,
+  });
+  const canManageCash = drawers.isSuccess;
+  const cashClosed = drawerClosedError || (drawers.isSuccess && drawers.data.sessions.length === 0);
   // Counter methods configured in Settings; older servers only offer cash and card.
   const counterMethods =
     mode === "admin"
@@ -113,9 +127,15 @@ export function CheckoutPanel({
       ? [{ value: "gift_card", label: t("commerce.gift_card") }]
       : []),
   ];
-  const selected = options.some((option) => option.value === selectedMethod)
+  const optionDisabled = (option: (typeof options)[number]) =>
+    cashClosed && "method" in option && option.method === "cash";
+  const selected = options.some(
+    (option) => option.value === selectedMethod && !optionDisabled(option),
+  )
     ? selectedMethod
-    : (options[0]?.value ?? selectedMethod);
+    : (options.find((option) => !optionDisabled(option))?.value ??
+      options[0]?.value ??
+      selectedMethod);
   const counter = counterOptions.find((option) => option.value === selected);
   const method = (counter?.method ?? selected) as StartPaymentInput["method"];
   const pay = useMutation({
@@ -141,7 +161,19 @@ export function CheckoutPanel({
       }
       void invalidateCommerce(queries);
     },
-    onError: () => setError(true),
+    onError: (failure) => {
+      setError(true);
+      // The server refuses cash without an open drawer: say so instead of a generic failure.
+      if (
+        method === "cash" &&
+        failure instanceof ApiError &&
+        failure.code === "invalid_state" &&
+        /cash register/i.test(failure.message)
+      ) {
+        setDrawerClosedError(true);
+        void drawers.refetch();
+      }
+    },
   });
   const resume = useMutation({
     mutationFn: (paymentId: string) => api().commerce.continueBankPayment(id, paymentId, mode),
@@ -207,7 +239,9 @@ export function CheckoutPanel({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-heading">{t("commerce.receipt")}</h2>
-          <p className="break-all text-xs text-muted">{order.id}</p>
+          <p className="text-sm text-muted" title={order.id}>
+            {t("commerce.receiptNumber", { number: receiptNumber(order.id) })}
+          </p>
         </div>
         <p
           role="status"
@@ -266,20 +300,39 @@ export function CheckoutPanel({
             </dd>
           </div>
         )}
-        {[
-          ["commerce.discount", -order.discountCents],
-          ["commerce.tip", order.tipCents],
-          ["commerce.tax", order.taxCents],
-          ["commerce.total", order.totalCents],
-          ["commerce.paid", order.paidCents],
-          ["commerce.refunded", order.refundedCents],
-          ["commerce.balance", order.balanceCents],
-        ].map(([key, value]) => (
-          <div key={key} className="flex justify-between gap-4">
-            <dt className="text-muted">{t(key as "commerce.total")}</dt>
-            <dd className="font-semibold tabular-nums">{money(Number(value))}</dd>
-          </div>
-        ))}
+        {(
+          [
+            ["commerce.discount", order.discountCents],
+            ["commerce.tip", order.tipCents],
+            ["commerce.tax", order.taxCents],
+            ["commerce.total", order.totalCents],
+            ["commerce.paid", order.paidCents],
+            ["commerce.refunded", order.refundedCents],
+            ["commerce.balance", order.balanceCents],
+          ] as const
+        )
+          // Zero discounts, tips or refunds are noise; total, paid and balance always show.
+          .filter(
+            ([key, value]) =>
+              value !== 0 ||
+              key === "commerce.total" ||
+              key === "commerce.paid" ||
+              key === "commerce.balance",
+          )
+          .map(([key, value]) => (
+            <div
+              key={key}
+              className={cn(
+                "flex justify-between gap-4",
+                key === "commerce.balance" && "border-t border-line pt-2 text-lg",
+              )}
+            >
+              <dt className="text-muted">{t(key)}</dt>
+              <dd className="font-semibold tabular-nums">
+                {key === "commerce.discount" ? `−${money(value)}` : money(value)}
+              </dd>
+            </div>
+          ))}
       </dl>
       {unresolved &&
         (mode === "admin" ? (
@@ -404,7 +457,7 @@ export function CheckoutPanel({
             <Skeleton className="h-20" />
           ) : options.length ? (
             <form
-              className="grid gap-4 sm:grid-cols-2"
+              className="grid gap-4"
               onSubmit={(event) => {
                 event.preventDefault();
                 const cents = inputCents(amount ?? centsInput(payableCents, locale));
@@ -433,16 +486,66 @@ export function CheckoutPanel({
                 }}
                 error={amountError ? t("commerce.amountError") : undefined}
               />
-              <SelectField
-                label={t("commerce.method")}
-                value={selected}
-                options={options.map(({ value, label }) => ({ value, label }))}
-                onChange={(value) => {
-                  setMethod(value);
-                  setRequestKey(crypto.randomUUID());
-                  setError(false);
-                }}
-              />
+              <fieldset className="space-y-2">
+                <legend className="mb-2 text-sm font-medium">{t("commerce.method")}</legend>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  {options.map((option) => {
+                    const disabled = optionDisabled(option);
+                    return (
+                      <label
+                        key={option.value}
+                        className={cn(
+                          "relative flex min-h-16 cursor-pointer items-center justify-center rounded-lg border border-line-strong bg-surface px-3 py-2 text-center text-sm font-semibold",
+                          "has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:checked]:text-accent-soft-fg",
+                          "has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-ring",
+                          disabled && "cursor-not-allowed border-dashed bg-sunken text-muted",
+                        )}
+                      >
+                        <input
+                          type="radio"
+                          name={`method-${order.id}`}
+                          value={option.value}
+                          className="sr-only"
+                          checked={selected === option.value}
+                          disabled={disabled}
+                          onChange={() => {
+                            setMethod(option.value);
+                            setRequestKey(crypto.randomUUID());
+                            setError(false);
+                          }}
+                        />
+                        {option.label}
+                      </label>
+                    );
+                  })}
+                </div>
+                {cashClosed && options.some((option) => optionDisabled(option)) && (
+                  <OpenDrawerPrompt
+                    canOpen={canManageCash}
+                    onOpened={() => {
+                      setDrawerClosedError(false);
+                      setError(false);
+                      void drawers.refetch();
+                    }}
+                  />
+                )}
+              </fieldset>
+              {method === "cash" && (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <TextField
+                    label={t("commerce.tendered")}
+                    hint={t("commerce.tenderedHint")}
+                    inputMode="decimal"
+                    value={tendered}
+                    onChange={(event) => setTendered(event.target.value)}
+                  />
+                  <ChangeDue
+                    tendered={tendered}
+                    dueCents={inputCents(amount ?? centsInput(payableCents, locale))}
+                    money={money}
+                  />
+                </div>
+              )}
               {method === "gift_card" && (
                 <TextField
                   label={t("gift.code")}
@@ -458,12 +561,17 @@ export function CheckoutPanel({
                   error={giftCodeError ? t("gift.invalidCode") : undefined}
                 />
               )}
-              {error && (
-                <p role="alert" className="text-danger-fg sm:col-span-2">
+              {error && !drawerClosedError && (
+                <p role="alert" className="text-danger-fg">
                   {t(method === "gift_card" ? "gift.paymentError" : "commerce.paymentError")}
                 </p>
               )}
-              <Button type="submit" disabled={pay.isPending || !online}>
+              <Button
+                type="submit"
+                size="lg"
+                className="justify-self-stretch sm:justify-self-end"
+                disabled={pay.isPending || !online || (method === "cash" && cashClosed)}
+              >
                 {t(
                   method === "gift_card"
                     ? "gift.redeem"
@@ -851,5 +959,84 @@ function PaymentReconciliation({ paymentId, bankOrder }: { paymentId: string; ba
         {t("commerce.reconcilePayment")}
       </Button>
     </form>
+  );
+}
+
+/** Change to hand back for a cash payment, from what the client gave. */
+function ChangeDue({
+  tendered,
+  dueCents,
+  money,
+}: {
+  tendered: string;
+  dueCents: number | null;
+  money: (value: number) => string;
+}) {
+  const { t } = useI18n();
+  const given = tendered.trim() ? inputCents(tendered) : null;
+  const change = given !== null && dueCents !== null ? given - dueCents : null;
+  return (
+    <div className="rounded-lg bg-sunken p-3" aria-live="polite">
+      <p className="text-sm text-muted">{t("commerce.change")}</p>
+      <p
+        className={cn(
+          "font-display text-2xl tabular-nums",
+          change !== null && change < 0 && "text-danger-fg",
+        )}
+      >
+        {change === null ? "—" : change < 0 ? t("commerce.changeShort") : money(change)}
+      </p>
+    </div>
+  );
+}
+
+/** Cash is refused while every drawer is closed: explain it and open one without leaving. */
+function OpenDrawerPrompt({ canOpen, onOpened }: { canOpen: boolean; onOpened: () => void }) {
+  const { t } = useI18n();
+  const queries = useQueryClient();
+  const online = useOnline();
+  const [opening, setOpening] = useState("0");
+  const [openingId, setOpeningId] = useState(() => crypto.randomUUID());
+  const open = useMutation({
+    mutationFn: () => {
+      const cents = inputCents(opening);
+      if (cents === null) throw new Error("Invalid opening float");
+      return api().commerce.openCash(cents, openingId);
+    },
+    onSuccess: () => {
+      void queries.invalidateQueries({ queryKey: cashDrawersKey });
+      onOpened();
+    },
+  });
+  return (
+    <div
+      role="status"
+      className="space-y-3 rounded-lg border border-warning-fg/40 bg-warning-soft p-3 text-sm"
+    >
+      <p className="font-medium text-warning-fg">{t("commerce.cashClosedHint")}</p>
+      {canOpen && (
+        <div className="flex flex-wrap items-end gap-3">
+          <TextField
+            label={t("commerce.opening")}
+            inputMode="decimal"
+            value={opening}
+            onChange={(event) => {
+              setOpening(event.target.value);
+              setOpeningId(crypto.randomUUID());
+              open.reset();
+            }}
+          />
+          <Button
+            variant="secondary"
+            loading={open.isPending}
+            disabled={!online}
+            onClick={() => open.mutate()}
+          >
+            {t("commerce.openRegister")}
+          </Button>
+        </div>
+      )}
+      {open.isError && <p className="text-danger-fg">{t("commerce.registerError")}</p>}
+    </div>
   );
 }

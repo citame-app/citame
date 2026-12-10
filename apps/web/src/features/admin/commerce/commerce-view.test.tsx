@@ -288,7 +288,8 @@ test("owner can open and close the register with a counted discrepancy", async (
   fireEvent.change(screen.getByLabelText("Counted cash"), { target: { value: "49.50" } });
   fireEvent.click(screen.getByRole("button", { name: "Close and reconcile" }));
   const closed = await screen.findByRole("region", { name: "Closed drawers" });
-  expect(within(closed).getByText(/Counted cash: €49\.50 · Difference: -€0\.50/)).toBeVisible();
+  expect(within(closed).getByText("€49.50")).toBeVisible();
+  expect(within(closed).getByText("-€0.50")).toBeVisible();
   expect(calls[1]?.body).toEqual({ countedCents: 4950, reviewedExpectedCents: 5000 });
 });
 
@@ -309,7 +310,8 @@ test("a concurrent cash movement clears the stale count and asks for a fresh cou
   fireEvent.change(field, { target: { value: "60.00" } });
   fireEvent.click(screen.getByRole("button", { name: "Close and reconcile" }));
   const closed = await screen.findByRole("region", { name: "Closed drawers" });
-  expect(within(closed).getByText(/Counted cash: €60 · Difference: €0$/)).toBeVisible();
+  expect(within(closed).getAllByText("€60").length).toBeGreaterThan(0);
+  expect(within(closed).getByText("€0")).toBeVisible();
   expect(calls[1]?.body).toEqual({ countedCents: 5000, reviewedExpectedCents: 5000 });
   expect(calls[2]?.body).toEqual({ countedCents: 6000, reviewedExpectedCents: 6000 });
 });
@@ -358,7 +360,11 @@ test("opening rewards and returning to sales preserves a valid render lifecycle"
   await screen.findByText("Your basket is empty");
   fireEvent.click(screen.getByRole("button", { name: "Gift cards & rewards" }));
   await screen.findByRole("heading", { name: "Gift cards", level: 2 });
-  fireEvent.click(screen.getByRole("button", { name: "Back to sales" }));
+  fireEvent.click(
+    within(screen.getByRole("navigation", { name: "Sales & register" })).getByRole("button", {
+      name: "New sale",
+    }),
+  );
   await screen.findByText("Your basket is empty");
 });
 
@@ -368,7 +374,11 @@ test("catalog selection stays local until payment review and preserves the baske
   expect(calls).toHaveLength(0);
   fireEvent.click(screen.getByRole("button", { name: "Inventory" }));
   await screen.findByRole("heading", { name: "Inventory" });
-  fireEvent.click(screen.getByRole("button", { name: "Back to sales" }));
+  fireEvent.click(
+    within(screen.getByRole("navigation", { name: "Sales & register" })).getByRole("button", {
+      name: "New sale",
+    }),
+  );
   const receipt = screen.getByRole("complementary", { name: "Current receipt" });
   expect(within(receipt).getByText("Catalog treatment")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Select payment method" }));

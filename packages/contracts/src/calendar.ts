@@ -38,7 +38,7 @@ export const calendarPreferencesSchema = z.strictObject({
 export type CalendarPreferences = z.infer<typeof calendarPreferencesSchema>;
 export const DEFAULT_CALENDAR_PREFERENCES: CalendarPreferences = {
   defaultView: "day",
-  density: "normal",
+  density: "compact",
 };
 
 const MS_PER_DAY = 86_400_000;

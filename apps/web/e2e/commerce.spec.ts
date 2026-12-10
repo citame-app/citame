@@ -39,7 +39,9 @@ for (const scheme of ["light", "dark"] as const) {
       await receipt.getByLabel("Amount", { exact: true }).fill("12.50");
       await receipt.getByRole("button", { name: "Record payment", exact: true }).click();
       await expect(receipt.getByLabel("Amount", { exact: true })).toHaveValue("14.00");
-      await receipt.getByLabel("Payment method", { exact: true }).selectOption("external_card");
+      await receipt
+        .getByRole("radio", { name: "Card — already collected externally", exact: true })
+        .check({ force: true });
       await receipt.getByRole("button", { name: "Record payment", exact: true }).click();
       await expect(receipt.getByRole("status").filter({ hasText: /^Paid$/ })).toBeVisible();
       const cashPayment = receipt.getByText("Cash · €12.50", { exact: true }).locator("..");

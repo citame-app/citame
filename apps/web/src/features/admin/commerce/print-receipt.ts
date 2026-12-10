@@ -3,6 +3,11 @@ import type { Translator } from "~/i18n";
 import { formatMoney } from "~/lib/format";
 import { paymentMethodName } from "./payment-method";
 
+/** Short, readable receipt reference: the last six characters of its identifier. */
+export function receiptNumber(id: string): string {
+  return id.replaceAll("-", "").slice(-6).toUpperCase();
+}
+
 /** Build only receipt data. Do not clone the admin page, cash drawer or payment forms. */
 export function printableReceipt(
   doc: Document,
@@ -22,8 +27,10 @@ export function printableReceipt(
   };
   main.append(
     text("h1", "Sisters of Beauty"),
-    text("h2", t("commerce.receipt")),
-    text("p", sale.id),
+    text(
+      "h2",
+      `${t("commerce.receipt")} ${t("commerce.receiptNumber", { number: receiptNumber(sale.id) })}`,
+    ),
     text(
       "p",
       new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone }).format(
@@ -63,7 +70,15 @@ export function printableReceipt(
     if (!amount && !["commerce.total", "commerce.paid", "commerce.balance"].includes(key)) continue;
     const row = doc.createElement("p");
     row.style.cssText = "display:flex;justify-content:space-between;gap:16px";
-    row.append(text("span", t(key)), text("strong", formatMoney(amount, sale.currency, locale)));
+    row.append(
+      text("span", t(key)),
+      text(
+        "strong",
+        key === "commerce.discount"
+          ? `−${formatMoney(Math.abs(amount), sale.currency, locale)}`
+          : formatMoney(amount, sale.currency, locale),
+      ),
+    );
     main.append(row);
   }
   if (sale.reward) {
@@ -85,6 +100,9 @@ export function printableReceipt(
     );
     main.append(row);
   }
+  const reference = text("p", `${t("commerce.reference")}: ${sale.id}`);
+  reference.style.cssText = "font-size:11px;color:#666;margin-top:16px";
+  main.append(reference);
   if (footer) {
     const note = text("p", footer);
     note.style.cssText =

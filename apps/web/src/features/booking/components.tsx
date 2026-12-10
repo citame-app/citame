@@ -35,6 +35,7 @@ export function ServiceChoice({
   label,
   disabled = false,
   disabledReason,
+  dense = false,
 }: {
   service: Service;
   selected: boolean;
@@ -44,6 +45,8 @@ export function ServiceChoice({
   label?: string;
   disabled?: boolean;
   disabledReason?: string;
+  /** One line per service (reception forms): no description, duration beside the name. */
+  dense?: boolean;
 }) {
   const { locale, t } = useI18n();
   const inputId = useId();
@@ -62,7 +65,11 @@ export function ServiceChoice({
       />
       <label
         htmlFor={inputId}
-        className={cn(choiceCard, disabled && "cursor-not-allowed bg-sunken! opacity-65")}
+        className={cn(
+          choiceCard,
+          dense && "items-center px-3 py-2",
+          disabled && "cursor-not-allowed bg-sunken! opacity-65",
+        )}
       >
         <span
           aria-hidden="true"
@@ -75,14 +82,17 @@ export function ServiceChoice({
         </span>
         <span className="min-w-0 flex-1">
           <span className="block font-medium text-fg wrap-anywhere">{label ?? service.name}</span>
-          {service.description && (
+          {service.description && !dense && (
             <span className="mt-0.5 block text-sm text-muted wrap-anywhere">
               {service.description}
             </span>
           )}
           <span
             id={`${inputId}-meta`}
-            className="mt-1.5 flex items-center gap-1.5 text-sm text-muted"
+            className={cn(
+              "flex items-center gap-1.5 text-sm text-muted",
+              dense ? "mt-0.5" : "mt-1.5",
+            )}
           >
             <ClockIcon width={16} height={16} />
             {service.durationMinutes === 0
@@ -97,7 +107,12 @@ export function ServiceChoice({
             </span>
           )}
         </span>
-        <span className="max-w-[45%] shrink-0 text-right font-display text-lg font-semibold text-fg wrap-anywhere">
+        <span
+          className={cn(
+            "max-w-[45%] shrink-0 text-right font-display font-semibold text-fg wrap-anywhere",
+            dense ? "text-base" : "text-lg",
+          )}
+        >
           {priceLabel(t, locale, service)}
         </span>
       </label>
