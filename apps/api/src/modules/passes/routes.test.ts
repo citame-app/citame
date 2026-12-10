@@ -1050,3 +1050,17 @@ test("a plan without lines keeps one shared pool for every service", async () =>
     { serviceIds: [f.haircutId, f.colorId], uses: 3 },
   ]);
 });
+
+test("pass search matches the plan name or the holder's name", async () => {
+  await call(owner, `/admin/clients/${client.clientId}`, "PATCH", { name: "Lucía Searchable" });
+  const bought = await purchase((await plan({ name: "Bono manicura" })).id);
+  const find = async (term: string) =>
+    (
+      (await (await call(owner, `/admin/passes?search=${encodeURIComponent(term)}`)).json()) as {
+        passes: { id: string }[];
+      }
+    ).passes.map((row) => row.id);
+  expect(await find("manicura")).toEqual([bought.pass.id]);
+  expect(await find("searchable")).toEqual([bought.pass.id]);
+  expect(await find("100%")).toEqual([]);
+});

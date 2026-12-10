@@ -14,6 +14,10 @@ import { PointOfSale, type PosPreset } from "./point-of-sale";
 import { RewardsView } from "./rewards-view";
 import { Transactions } from "./transactions";
 
+/** Sections of "Gifts and passes" a link can open directly. */
+export const COMMERCE_REWARDS_TABS = ["gift", "packages", "memberships", "loyalty"] as const;
+export type CommerceRewardsTab = (typeof COMMERCE_REWARDS_TABS)[number];
+
 export const COMMERCE_VIEWS = [
   "sale",
   "transactions",
@@ -35,6 +39,9 @@ export function CommerceView({
   checkoutId,
   bankPaymentId,
   rewardClientId,
+  rewardsTab,
+  giftCardId,
+  onGiftCardChange,
   onCheckoutChange,
   inventoryNavigation,
   onInventoryNavigation,
@@ -48,6 +55,9 @@ export function CommerceView({
   checkoutId?: string;
   bankPaymentId?: string;
   rewardClientId?: string;
+  rewardsTab?: CommerceRewardsTab;
+  giftCardId?: string;
+  onGiftCardChange?: (id?: string) => void;
   onCheckoutChange?: (id: string | null) => void;
   inventoryNavigation?: InventoryNavigation;
   onInventoryNavigation?: (navigation: InventoryNavigation, replace?: boolean) => void;
@@ -57,9 +67,8 @@ export function CommerceView({
   const viewerScope = JSON.stringify([userId, staffId, role, accessPreset]);
   const [localView, setLocalView] = useState<CommerceViewName>("sale");
   const [localSelected, setLocalSelected] = useState<string | null>(null);
-  const [benefitsTab, setBenefitsTab] = useState<"gift" | "packages" | "memberships" | "loyalty">(
-    "gift",
-  );
+  const [chosenBenefitsTab, setBenefitsTab] = useState<CommerceRewardsTab>("gift");
+  const benefitsTab = giftCardId ? "gift" : (rewardsTab ?? chosenBenefitsTab);
   const [salePreset, setSalePreset] = useState<PosPreset>();
   const active = view ?? localView;
   const selected = checkoutId ?? localSelected;
@@ -141,9 +150,12 @@ export function CommerceView({
       )}
       {active === "rewards" && (
         <RewardsView
-          key={rewardClientId ?? benefitsTab}
+          key={rewardClientId ?? `${benefitsTab}:${giftCardId ?? ""}`}
           initialTab={rewardClientId ? "stamps" : benefitsTab}
           stampClientId={rewardClientId}
+          giftNavigation={
+            onGiftCardChange ? { cardId: giftCardId, setCard: onGiftCardChange } : undefined
+          }
           mode="admin"
           role={role}
           accessPreset={accessPreset}

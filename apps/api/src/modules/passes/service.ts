@@ -154,6 +154,19 @@ export async function getPass(db: Database, id: string, p: Principal) {
     accessMode: "read only",
   });
 }
+/** A pass matches on its own name or on its holder's name, so "Ana" finds Ana's bonos. */
+function passMatches(db: Database, pattern: string) {
+  return or(
+    ilike(passContract.name, pattern),
+    inArray(
+      passContract.clientId,
+      db
+        .select({ id: clientProfile.id })
+        .from(clientProfile)
+        .where(ilike(clientProfile.name, pattern)),
+    ),
+  );
+}
 export async function listPasses(
   db: Database,
   p: Principal,
@@ -168,7 +181,7 @@ export async function listPasses(
     clientId
       ? sql`${passContract.clientId} in(select client_identity_ids(${clientId}::uuid))`
       : undefined,
-    search ? ilike(passContract.name, `%${search.replace(/[\\%_]/g, "\\$&")}%`) : undefined,
+    search ? passMatches(db, `%${search.replace(/[\\%_]/g, "\\$&")}%`) : undefined,
   );
   return db.transaction(
     async (tx) => {

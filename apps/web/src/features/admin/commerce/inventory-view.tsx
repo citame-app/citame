@@ -201,6 +201,18 @@ export function InventoryView({
       },
     });
   }
+  // A link to one product (the global search) opens it once, then leaves a plain list URL behind.
+  const linkedProduct = activeNavigation.product;
+  const openLinked = open.mutate;
+  // Only a new link should reopen; the navigation object changes identity on every render.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: run once per linked product
+  useEffect(() => {
+    if (!linkedProduct || !readInventory) return;
+    openLinked(linkedProduct, { onSuccess: (product) => setSelected(product) });
+    const { product: _opened, ...rest } = activeNavigation;
+    if (onNavigation) onNavigation(rest, true);
+    else setLocalNavigation(rest);
+  }, [linkedProduct, readInventory]);
   useEffect(() => {
     if (showDetail) return;
     trigger.current?.focus();

@@ -35,6 +35,8 @@ export function inventoryGroupOf(tab: InventoryTab): InventoryGroup {
 export type SupplierStatus = "all" | "active" | "inactive";
 export type InventoryNavigation = {
   inventoryTab?: InventoryTab;
+  /** A product to open once, e.g. from the global search; cleared after it opens. */
+  product?: string;
   receipt?: string;
   warehouse?: string;
   warehouseSearch?: string;
@@ -58,6 +60,7 @@ export function parseInventoryNavigation(search: Record<string, unknown>): Inven
   const orderSearch =
     typeof search.orderSearch === "string" ? search.orderSearch.slice(0, 100) : undefined;
   const receipt = idSchema.safeParse(search.receipt);
+  const product = idSchema.safeParse(search.product);
   const page =
     typeof search.inventoryPage === "number" &&
     Number.isInteger(search.inventoryPage) &&
@@ -73,6 +76,7 @@ export function parseInventoryNavigation(search: Record<string, unknown>): Inven
       : undefined;
   return {
     ...(tab && tab !== "products" ? { inventoryTab: tab } : {}),
+    ...((!tab || tab === "products") && product.success ? { product: product.data } : {}),
     ...(tab === "warehouses" && warehouse.success ? { warehouse: warehouse.data } : {}),
     ...(tab === "warehouses" && warehouseTerm ? { warehouseSearch: warehouseTerm } : {}),
     ...(tab === "warehouses" && transfer.success ? { transfer: transfer.data } : {}),

@@ -65,7 +65,13 @@ export function Header({
       <>
         <SkipLink />
         <div className="admin-account-tools" data-calendar={calendarMode || undefined}>
-          {staff && <GlobalSearch access={access} />}
+          {staff && (
+            <GlobalSearch
+              access={access}
+              role={session.user.role}
+              accessPreset={session.accessPreset}
+            />
+          )}
           {!calendarMode && staff && (
             <CalendarInbox
               userId={session.user.id}

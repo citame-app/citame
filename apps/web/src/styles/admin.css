@@ -654,7 +654,77 @@ button.care-row:hover:not(:disabled),
   border-radius: var(--radius-md);
   padding: 0.375rem 0.75rem;
 }
-.global-search-row:hover,
-.global-search-row:focus-visible {
+.global-search-row:focus-visible,
+.global-search-row[aria-selected="true"] {
   background: var(--surface-sunken);
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+
+/* Command palette: a large search field with the shortcut hints underneath. */
+.global-search-field {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  padding: 0 0.75rem;
+  margin-right: 2.5rem;
+}
+.global-search-field:focus-within {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+.global-search-field > svg {
+  flex-shrink: 0;
+  color: var(--color-muted);
+}
+.global-search-field > input {
+  min-width: 0;
+  flex: 1;
+  height: 3rem;
+  background: transparent;
+  font-size: 1.0625rem;
+  outline: none;
+}
+/* Beats the admin-wide focus ring: the whole field shows focus instead. */
+:root .global-search .global-search-field > input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.global-search-field > input::-webkit-search-cancel-button {
+  display: none;
+}
+.global-search kbd {
+  display: inline-flex;
+  min-width: 1.5rem;
+  justify-content: center;
+  border: 1px solid var(--color-line);
+  border-bottom-width: 2px;
+  border-radius: var(--radius-sm);
+  padding: 0 0.3rem;
+  font-family: inherit;
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  color: var(--color-muted);
+}
+.global-search-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  border-top: 1px solid var(--color-line);
+  padding-top: 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+}
+.global-search-keys > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+@media (hover: none) {
+  .global-search-keys,
+  .global-search-field > kbd {
+    display: none;
+  }
 }
