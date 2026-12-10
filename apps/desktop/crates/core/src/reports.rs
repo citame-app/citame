@@ -7,6 +7,7 @@ use serde::Deserialize;
 use url::form_urlencoded;
 
 pub mod commissions;
+pub mod finance;
 pub mod financial;
 
 #[derive(Clone, PartialEq, Eq)]

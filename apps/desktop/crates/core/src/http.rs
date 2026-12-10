@@ -1934,6 +1934,58 @@ impl HttpTransport {
         )
     }
 
+    fn read_json<T: serde::de::DeserializeOwned>(&self, path: &str) -> Result<T, TransportError> {
+        read_response(
+            self.get(&self.agent, path, Some("application/json"))?,
+            false,
+        )
+    }
+
+    pub fn fiscal_report(
+        &self,
+        query: &ReportQuery,
+    ) -> Result<crate::reports::finance::FiscalReport, TransportError> {
+        let query = ReportQuery {
+            staff_id: None,
+            ..query.clone()
+        };
+        self.read_json(&query.finance_path("fiscal"))
+    }
+
+    pub fn tips_report(
+        &self,
+        query: &ReportQuery,
+    ) -> Result<crate::reports::finance::TipsReport, TransportError> {
+        self.read_json(&query.finance_path("tips"))
+    }
+
+    pub fn discounts_report(
+        &self,
+        query: &ReportQuery,
+    ) -> Result<crate::reports::finance::DiscountsReport, TransportError> {
+        self.read_json(&query.finance_path("discounts"))
+    }
+
+    pub fn receivables_report(
+        &self,
+        query: &ReportQuery,
+    ) -> Result<crate::reports::finance::ReceivablesReport, TransportError> {
+        self.read_json(&query.finance_path("receivables"))
+    }
+
+    pub fn clients_at_risk(
+        &self,
+    ) -> Result<crate::reports::finance::ClientsAtRisk, TransportError> {
+        self.read_json("/admin/reports/clients-at-risk")
+    }
+
+    pub fn report_trend(
+        &self,
+        staff_id: Option<&str>,
+    ) -> Result<crate::reports::finance::ReportTrend, TransportError> {
+        self.read_json(&crate::reports::finance::trend_path(staff_id))
+    }
+
     pub fn financial_report(&self, query: &ReportQuery) -> Result<FinancialReport, TransportError> {
         self.read_financial_report(query, None)
     }

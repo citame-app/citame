@@ -139,6 +139,27 @@ function network(calls: Call[]) {
           : summary("2026-11-01", "2026-11-30", 987600, 40),
       };
     },
+    [`GET ${api}/admin/reports/trend*`]: (request: Request) => {
+      record("GET", request);
+      return {
+        body: {
+          timezone: "Europe/Madrid",
+          months: Array.from({ length: 12 }, (_, i) => ({
+            month: i < 11 ? `2026-${String(i + 1).padStart(2, "0")}` : "2026-12",
+            appointments: 30 + i,
+            completed: 28 + i,
+            netCollectedCents: 500000 + i * 10000,
+          })).map((m, i) => (i === 0 ? { ...m, month: "2026-01" } : m)),
+          forecast: {
+            month: "2026-12",
+            appointments: 60,
+            netCollectedCents: 1500000,
+            bookedValueCents: 400000,
+            pendingPriceAppointments: 0,
+          },
+        },
+      };
+    },
     [`GET ${api}/admin/reports/clients*`]: (request: Request) => ({
       body: {
         from: "2026-12-01",
@@ -253,6 +274,15 @@ describe("business", () => {
     expect(summaries.some((call) => call.url.includes("from=2026-12-01&to=2026-12-31"))).toBe(true);
     expect(summaries.some((call) => call.url.includes("from=2026-11-01&to=2026-11-30"))).toBe(true);
     expect(summaries.every((call) => call.url.includes("businessOverview=1"))).toBe(true);
+
+    // The twelve-month trend with the forecast for the current month.
+    await app.waitFor("id:trend-forecast");
+    expect(
+      app
+        .texts()
+        .some((text) => text.startsWith("Previsión de dic 26: 60 citas y 15.000,00\u00a0€")),
+    ).toBe(true);
+    expect(calls.some((call) => call.url.endsWith("/admin/reports/trend"))).toBe(true);
 
     await app.press("id:open-team-report");
     await app.waitFor("id:staff-chart");

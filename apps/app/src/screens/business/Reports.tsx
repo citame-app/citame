@@ -4,7 +4,12 @@
  * services, and each professional's work. Mirrors the web's reports (`/admin/reports`); its CSV
  * exports stay on the web.
  */
-import { canViewBusinessOverview, type ReportClients, type ReportSummary } from "@sob/contracts";
+import {
+  canViewBusinessOverview,
+  type ReportClients,
+  type ReportSummary,
+  type ReportTrend,
+} from "@sob/contracts";
 import { computed, List, resource, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 import { requireApi } from "../../data/api";
@@ -34,11 +39,12 @@ import {
   Page,
   PeriodPicker,
   shortDay,
+  shortMonth,
 } from "./parts";
 import { type Period, presetRange, previousRange, type Range, rangeProblem } from "./period";
 
 type ReportView = "overview" | "team";
-type Section = "period" | "kpis" | "chart" | "services" | "more" | "staffChart" | "staff";
+type Section = "period" | "kpis" | "chart" | "trend" | "services" | "more" | "staffChart" | "staff";
 
 interface Loaded {
   summary: ReportSummary;
@@ -82,9 +88,19 @@ export function Reports(props: { view?: ReportView }) {
     (range, { signal: abort }) => load(range, abort).catch(() => null),
   );
 
+  // Twelve months ending this month, with the forecast for the current one; best-effort too.
+  const trend = resource(
+    () => (canSee() ? { key: "trend" } : null),
+    (_key, { signal: abort }) =>
+      requireApi()
+        .admin.reportTrend({}, abort)
+        .catch((): ReportTrend | null => null),
+  );
+
   function refresh() {
     void current.refetch();
     void previous.refetch();
+    void trend.refetch();
   }
 
   const report = () => current()?.summary;
@@ -95,7 +111,7 @@ export function Reports(props: { view?: ReportView }) {
   const sections = computed((): Section[] => {
     if (!report()) return ["period"];
     return view() === "overview"
-      ? ["period", "kpis", "chart", "services", "more"]
+      ? ["period", "kpis", "chart", "trend", "services", "more"]
       : ["period", "staffChart", "staff"];
   });
 
@@ -245,6 +261,71 @@ export function Reports(props: { view?: ReportView }) {
               total: money(now.totals.revenueCents),
             })}
           />
+        </Card>
+      </View>
+    );
+  };
+
+  const trendChart = () => {
+    const data = trend();
+    if (!data) return null;
+    const locale = displayLocale();
+    const month = (value: string) => shortMonth(value, locale);
+    const first = data.months[0];
+    const last = data.months[data.months.length - 1];
+    const money = data.months.every((m) => m.netCollectedCents !== null);
+    const forecast = data.forecast;
+    const series = (pick: (m: ReportTrend["months"][number]) => number) =>
+      data.months.map((m) => ({ key: m.month, value: Math.max(0, pick(m)) }));
+    const range = first && last ? `${month(first.month)} – ${month(last.month)}` : "";
+    return (
+      <View>
+        <SectionTitle>{t("business.reports.trend")}</SectionTitle>
+        <Card class="gap-4 p-4">
+          <If when={money}>
+            <Text class="text-sm font-semibold text-foreground">
+              {t("business.reports.trendCollected")}
+            </Text>
+            <Bars
+              testID="trend-collected"
+              values={series((m) => m.netCollectedCents ?? 0)}
+              startLabel={first ? month(first.month) : ""}
+              endLabel={last ? month(last.month) : ""}
+              accessibilityLabel={t("business.reports.trendLabel", {
+                label: t("business.reports.trendCollected"),
+                range,
+              })}
+            />
+          </If>
+          <Text class="text-sm font-semibold text-foreground">
+            {t("business.reports.trendAppointments")}
+          </Text>
+          <Bars
+            testID="trend-appointments"
+            values={series((m) => m.appointments)}
+            startLabel={first ? month(first.month) : ""}
+            endLabel={last ? month(last.month) : ""}
+            accessibilityLabel={t("business.reports.trendLabel", {
+              label: t("business.reports.trendAppointments"),
+              range,
+            })}
+          />
+          <If when={forecast}>
+            {(next) => (
+              <Text testID="trend-forecast" class="text-sm text-muted-foreground">
+                {next().netCollectedCents === null
+                  ? t("business.reports.forecastCount", {
+                      month: month(next().month),
+                      appointments: formatCount(next().appointments, locale),
+                    })
+                  : t("business.reports.forecast", {
+                      month: month(next().month),
+                      appointments: formatCount(next().appointments, locale),
+                      amount: formatMoney(next().netCollectedCents ?? 0, "EUR", locale),
+                    })}
+              </Text>
+            )}
+          </If>
         </Card>
       </View>
     );
@@ -442,6 +523,8 @@ export function Reports(props: { view?: ReportView }) {
         return <View class="pt-3">{kpis()}</View>;
       case "chart":
         return <View>{chart()}</View>;
+      case "trend":
+        return <View>{trendChart()}</View>;
       case "services":
         return <View>{services()}</View>;
       case "more":

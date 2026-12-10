@@ -117,6 +117,24 @@ business.reports.revenueByDay:
 business.reports.chartLabel:
   en: "Services by day, %{range}: %{total} in total"
   es: "Servicios por día, %{range}: %{total} en total"
+business.reports.trend:
+  en: Last 12 months
+  es: Últimos 12 meses
+business.reports.trendCollected:
+  en: Net collected per month
+  es: Cobrado neto por mes
+business.reports.trendAppointments:
+  en: Appointments per month
+  es: Citas por mes
+business.reports.trendLabel:
+  en: "%{label}, %{range}"
+  es: "%{label}, %{range}"
+business.reports.forecast:
+  en: "Forecast for %{month}: %{appointments} appointments and %{amount}, adding what is still booked to what has been collected."
+  es: "Previsión de %{month}: %{appointments} citas y %{amount}, sumando lo que sigue reservado a lo ya cobrado."
+business.reports.forecastCount:
+  en: "Forecast for %{month}: %{appointments} appointments, adding what is still booked."
+  es: "Previsión de %{month}: %{appointments} citas, sumando lo que sigue reservado."
 business.reports.topServices:
   en: Top services
   es: Servicios más vendidos

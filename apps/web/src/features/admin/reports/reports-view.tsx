@@ -3,6 +3,7 @@ import {
   type ReportBreakdownKind,
   type ReportBreakdownRow,
   type ReportSummary,
+  type ReportTrend,
   reportBreakdownKinds,
   type UserRole,
 } from "@sob/contracts";
@@ -21,7 +22,7 @@ import { useToast } from "~/components/ui/toast";
 import { useI18n } from "~/i18n/react";
 import { adminStaffQuery, reportQuery } from "~/lib/admin-queries";
 import { api } from "~/lib/api/instance";
-import { formatDateWithYear, formatMoney, localDateOf } from "~/lib/format";
+import { formatDateWithYear, formatMoney, localDateOf, monthShort } from "~/lib/format";
 import { useNow } from "../use-now";
 import { AppointmentOutcomes } from "./appointment-outcomes";
 import { ClientRanking } from "./client-ranking";
@@ -32,6 +33,8 @@ import {
   clientGroupReportCsv,
   clientReportCsv,
 } from "./client-report";
+import { ClientsAtRisk } from "./clients-at-risk";
+import { formatChange, percentChange, previousRange, trendPoints } from "./finance-logic";
 import { formatRate, hasOccupancyMinutes, REPORT_PRESETS, reportToCsv, sortBy } from "./logic";
 import { type ReportsSearch, rangeError, resolveRange } from "./range";
 import { StaffOccupancy } from "./staff-occupancy";
@@ -49,6 +52,9 @@ const RevenueChart = lazy(() =>
 );
 const StatusChart = lazy(() =>
   import("./charts").then((module) => ({ default: module.StatusChart })),
+);
+const TrendChart = lazy(() =>
+  import("./charts").then((module) => ({ default: module.TrendChart })),
 );
 
 /** The summary and data table are independent of SVG plotting and remain immediately available. */
@@ -116,6 +122,25 @@ export function ReportsView({
       viewerId,
     ),
     enabled: visible && problem === null && !showClients,
+  });
+  const previous = useQuery({
+    ...reportQuery(
+      {
+        ...previousRange(range),
+        ...(search.staff ? { staffId: search.staff } : {}),
+        currency: query.data?.currency ?? search.currency,
+        businessOverview: showBusinessOverview && !showClients ? "1" : undefined,
+      },
+      viewerId,
+    ),
+    enabled: visible && problem === null && !showClients && query.isSuccess,
+  });
+  const trend = useQuery({
+    queryKey: ["admin", "report", "trend", search.staff ?? null, viewerId],
+    queryFn: ({ signal }) =>
+      api().admin.reportTrend(search.staff ? { staffId: search.staff } : {}, signal),
+    enabled: visible && problem === null && !showClients,
+    staleTime: 60_000,
   });
   const clients = useQuery({
     queryKey: ["admin", "report", "clients", scoped],
@@ -256,21 +281,36 @@ export function ReportsView({
   };
 
   const totals = report?.totals;
-  const tiles = totals
+  const before = previous.data;
+  const overviewBefore = before?.businessOverview;
+  /** Change against the previous period of the same length, once it has loaded. */
+  const change = (current: number | null, prior: number | null | undefined) =>
+    prior === undefined ? undefined : formatChange(percentChange(current, prior), locale);
+  const tiles: { label: string; value: string; hint?: string; change?: string | null }[] = totals
     ? [
-        { label: t("reports.tile.appointments"), value: String(totals.appointments) },
-        { label: t("reports.tile.completed"), value: String(totals.byStatus.completed) },
+        {
+          label: t("reports.tile.appointments"),
+          value: String(totals.appointments),
+          change: change(totals.appointments, before?.totals.appointments),
+        },
+        {
+          label: t("reports.tile.completed"),
+          value: String(totals.byStatus.completed),
+          change: change(totals.byStatus.completed, before?.totals.byStatus.completed),
+        },
         {
           label: t("reports.tile.revenue"),
           value: money(totals.revenueCents),
           hint: totals.unpricedServices
             ? t("reports.revenue.pending", { count: totals.unpricedServices })
             : undefined,
+          change: change(totals.revenueCents, before?.totals.revenueCents),
         },
         {
           label: t("reports.tile.noShowRate"),
           value: formatRate(totals.noShowRate, locale),
           hint: totals.noShowRate === null ? t("reports.tile.noShowRate.none") : undefined,
+          change: change(totals.noShowRate, before ? before.totals.noShowRate : undefined),
         },
         ...(showBusinessOverview && report?.businessOverview
           ? [
@@ -278,16 +318,28 @@ export function ReportsView({
                 label: t("reports.overview.visitingClients"),
                 value: String(report.businessOverview.visitingClients),
                 hint: t("reports.overview.allServiceCurrencies"),
+                change: change(
+                  report.businessOverview.visitingClients,
+                  overviewBefore?.visitingClients,
+                ),
               },
               {
                 label: t("reports.overview.occupancy"),
                 value: formatRate(report.businessOverview.occupancyRate, locale),
                 hint: t("reports.overview.allServiceCurrencies"),
+                change: change(
+                  report.businessOverview.occupancyRate,
+                  overviewBefore ? overviewBefore.occupancyRate : undefined,
+                ),
               },
               {
                 label: t("reports.overview.netCollections"),
                 value: formatMoney(report.businessOverview.netCollectedCents, "EUR", locale),
                 hint: t("reports.overview.moneyOnly"),
+                change: change(
+                  report.businessOverview.netCollectedCents,
+                  overviewBefore?.netCollectedCents,
+                ),
               },
               {
                 label: t("reports.overview.lowStock"),
@@ -414,6 +466,7 @@ export function ReportsView({
               }}
             />
             <ClientRanking filters={scoped} />
+            <ClientsAtRisk />
           </>
         ))}
       {!showClients && !problem && query.isPending && (
@@ -445,10 +498,19 @@ export function ReportsView({
                   {tile.hint && (
                     <dd className="mt-0.5 font-sans text-xs text-muted">{tile.hint}</dd>
                   )}
+                  {tile.change !== undefined && (
+                    <dd className="mt-0.5 font-sans text-xs text-muted tabular-nums">
+                      {tile.change === null
+                        ? t("reports.change.none")
+                        : t("reports.change.vsPrevious", { change: tile.change })}
+                    </dd>
+                  )}
                 </div>
               ))}
             </dl>
           </div>
+
+          {trend.data && <TrendSection trend={trend.data} />}
 
           {report.totals.appointments === 0 ? (
             <EmptyState title={t("reports.empty.title")} description={t("reports.empty.body")} />
@@ -580,6 +642,62 @@ export function ReportsView({
         </>
       )}
     </div>
+  );
+}
+
+function TrendSection({ trend }: { trend: ReportTrend }) {
+  const { t, locale } = useI18n();
+  const showMoney = trend.months.some((m) => m.netCollectedCents !== null);
+  const money = (cents: number) => formatMoney(cents, "EUR", locale);
+  const month = (value: string) => `${monthShort(`${value}-01`, locale)} ${value.slice(0, 4)}`;
+  const forecast = trend.forecast;
+  return (
+    <ChartFrame
+      title={t("reports.trend.title")}
+      summary={t("reports.trend.summary")}
+      table={{
+        caption: t("reports.trend.title"),
+        columns: [
+          t("reports.col.month"),
+          t("reports.trend.appointments"),
+          ...(showMoney ? [t("reports.trend.netCollected")] : []),
+        ],
+        rows: trend.months.map((m) => [
+          month(m.month),
+          String(m.appointments),
+          ...(showMoney ? [money(m.netCollectedCents ?? 0)] : []),
+        ]),
+      }}
+    >
+      <ReportPlot>
+        <TrendChart
+          points={trendPoints(trend)}
+          showMoney={showMoney}
+          labels={{
+            appointments: t("reports.trend.appointments"),
+            netCollected: t("reports.trend.netCollected"),
+            forecastAppointments: t("reports.trend.forecastAppointments"),
+            forecastNetCollected: t("reports.trend.forecastNetCollected"),
+          }}
+        />
+      </ReportPlot>
+      {forecast && (
+        <p className="text-sm text-muted">
+          {forecast.netCollectedCents === null
+            ? t("reports.trend.forecastNoteCount", {
+                month: month(forecast.month),
+                appointments: forecast.appointments,
+              })
+            : t("reports.trend.forecastNote", {
+                month: month(forecast.month),
+                appointments: forecast.appointments,
+                amount: money(forecast.netCollectedCents),
+              })}
+          {forecast.pendingPriceAppointments > 0 &&
+            ` ${t("reports.trend.pending", { count: forecast.pendingPriceAppointments })}`}
+        </p>
+      )}
+    </ChartFrame>
   );
 }
 

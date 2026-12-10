@@ -10,9 +10,16 @@ const provisionalPriceTypes = sql.join(
 /** Forecast the service value of the scheduled work as of this report, regardless of tender. */
 export async function reportRevenueForecast(
   tx: Tx,
-  range: { fromAt: Date; toAt: Date; timezone: string; staffId?: string; clientId?: string },
+  range: {
+    fromAt: Date;
+    toAt: Date;
+    timezone: string;
+    staffId?: string;
+    clientId?: string;
+    asOf?: Date;
+  },
 ): Promise<RevenueForecast> {
-  const asOf = new Date().toISOString();
+  const asOf = (range.asOf ?? new Date()).toISOString();
   const { fromAt, toAt, timezone, staffId, clientId } = range;
   if (toAt.getTime() <= Date.parse(asOf))
     return { asOf, totals: [], pendingPriceLines: 0, rows: [] };

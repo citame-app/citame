@@ -6,6 +6,7 @@ import { commonEn, commonEsES } from "./common";
 import { deskEn, deskEsES } from "./desk";
 import { drawerEn, drawerEsES } from "./drawer";
 import { reportsEn, reportsEsES } from "./reports";
+import { reportsFinanceEn, reportsFinanceEsES } from "./reports-finance";
 import { resourcesEn, resourcesEsES } from "./resources";
 import { servicesEn, servicesEsES } from "./services";
 import { settingsEn, settingsEsES } from "./settings";
@@ -28,6 +29,7 @@ export const adminEn = {
   ...timeClockEn,
   ...deskEn,
   ...reportsEn,
+  ...reportsFinanceEn,
   ...settingsEn,
   ...agendaEn,
   // @@en
@@ -45,6 +47,7 @@ export const adminEsES: Record<keyof typeof adminEn, string> = {
   ...timeClockEsES,
   ...deskEsES,
   ...reportsEsES,
+  ...reportsFinanceEsES,
   ...settingsEsES,
   ...agendaEsES,
   // @@es
