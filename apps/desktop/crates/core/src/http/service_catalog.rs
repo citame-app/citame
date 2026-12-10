@@ -22,6 +22,9 @@ pub struct ServiceDetails {
     /// VAT included in the price, in basis points; `None` follows the salon default.
     #[serde(default)]
     pub tax_basis_points: Option<u32>,
+    /// Exemption cause (E1–E6) of a 0 % rate; `None` reports it as not subject (N1).
+    #[serde(default)]
+    pub tax_exemption: Option<String>,
     pub online_booking: bool,
     pub active: bool,
 }

@@ -1,6 +1,7 @@
 use super::*;
 use sob_core::http::{
     ReviewedSalonConfiguration, SALON_SLOT_STEPS, SalonConfiguration, SalonConfigurationDraft,
+    TaxRegime,
 };
 use sob_core::store::SalonConfigurationWork;
 
@@ -60,9 +61,22 @@ struct Editor {
     /// Whether the counter offers a tip field.
     tips: bool,
     footer: Entity<TextField>,
+    /// The salon's tax; changing it moves the defaults to its general rate when needed.
+    regime: TaxRegime,
+    /// Most drawers open at once, approval expiry hours and client reschedule notice hours.
+    controls: [Entity<TextField>; 3],
+    drawer_per_staff: bool,
+    approval_required: bool,
+    avoid_gaps: bool,
     profile: Option<BusinessEditor>,
     show_profile: bool,
 }
+
+const CONTROL_LABELS: [Key; 3] = [
+    Key::SalonMaxDrawers,
+    Key::SalonApprovalExpiry,
+    Key::SalonRescheduleHours,
+];
 
 impl Editor {
     fn new(
@@ -101,7 +115,27 @@ impl Editor {
             field
         });
         cx.observe(&footer, |_, _, cx| cx.notify()).detach();
+        let optional = |value: Option<u32>| value.map(|n| n.to_string()).unwrap_or_default();
+        let control_values = [
+            input.max_open_cash_drawers.to_string(),
+            optional(input.online_approval_expiry_hours),
+            optional(input.client_reschedule_min_hours),
+        ];
+        let controls = std::array::from_fn(|i| {
+            let field = cx.new(|cx| {
+                let mut field = TextField::new("", false, cx);
+                field.set_text(&control_values[i], cx);
+                field
+            });
+            cx.observe(&field, |_, _, cx| cx.notify()).detach();
+            field
+        });
         Self {
+            regime: input.tax_regime,
+            controls,
+            drawer_per_staff: input.cash_drawer_per_staff,
+            approval_required: input.online_approval_required,
+            avoid_gaps: input.avoid_booking_gaps,
             tips: input.tips_enabled,
             footer,
             online: input.online_booking_enabled,
@@ -120,6 +154,10 @@ impl Editor {
             .inputs
             .each_ref()
             .map(|input| input.read(cx).text().trim());
+        let [drawers, expiry, reschedule] = self
+            .controls
+            .each_ref()
+            .map(|input| input.read(cx).text().trim());
         let mut draft = SalonConfigurationDraft {
             name,
             timezone: zone,
@@ -133,6 +171,13 @@ impl Editor {
             product_tax: self.product_tax,
             tips_enabled: self.tips,
             receipt_footer: self.footer.read(cx).text(),
+            tax_regime: self.regime,
+            max_drawers: drawers,
+            drawer_per_staff: self.drawer_per_staff,
+            approval_required: self.approval_required,
+            approval_expiry: expiry,
+            avoid_gaps: self.avoid_gaps,
+            reschedule_hours: reschedule,
         }
         .validated()?;
         if let Some(profile) = &self.profile {
@@ -677,6 +722,13 @@ impl Root {
             "defaultProductTaxBasisPoints" => Key::SalonProductTax,
             "tipsEnabled" => Key::SalonTips,
             "receiptFooter" => Key::SalonReceiptFooter,
+            "taxRegime" => Key::SalonTaxRegime,
+            "maxOpenCashDrawers" => Key::SalonMaxDrawers,
+            "cashDrawerPerStaff" => Key::SalonDrawerPerStaff,
+            "onlineApprovalRequired" => Key::SalonApprovalRequired,
+            "onlineApprovalExpiryHours" => Key::SalonApprovalExpiry,
+            "avoidBookingGaps" => Key::SalonAvoidGaps,
+            "clientRescheduleMinHours" => Key::SalonRescheduleHours,
             _ => return None,
         };
         let value = match value {
@@ -684,14 +736,24 @@ impl Root {
                 .as_u64()
                 .and_then(|rate| u32::try_from(rate).ok())
                 .map_or_else(|| value.to_string(), |rate| self.tax_rate(rate)),
+            serde_json::Value::String(text) if field == "taxRegime" => text.to_uppercase(),
             serde_json::Value::String(text) => text.clone(),
-            serde_json::Value::Bool(enabled) if field == "tipsEnabled" => self
-                .t(if *enabled {
+            serde_json::Value::Bool(enabled)
+                if matches!(
+                    field,
+                    "tipsEnabled"
+                        | "cashDrawerPerStaff"
+                        | "onlineApprovalRequired"
+                        | "avoidBookingGaps"
+                ) =>
+            {
+                self.t(if *enabled {
                     Key::CounterMethodEnabled
                 } else {
                     Key::CounterMethodDisabled
                 })
-                .to_owned(),
+                .to_owned()
+            }
             serde_json::Value::Bool(enabled) => self
                 .t(if *enabled {
                     Key::SalonBookingOn
@@ -708,6 +770,34 @@ impl Root {
                 .child(self.t(label))
                 .child(" · ")
                 .child(value),
+        )
+    }
+
+    /// An on/off chip bound to one of the editor's switches.
+    fn salon_switch(
+        &self,
+        id: &'static str,
+        on: bool,
+        field: fn(&mut Editor) -> &mut bool,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
+        self.chip(
+            id,
+            self.t(if on {
+                Key::CounterMethodEnabled
+            } else {
+                Key::CounterMethodDisabled
+            }),
+            on,
+            cx.listener(move |root, _, _, cx| {
+                if let Overlay::SalonConfiguration(desk) = &mut root.overlay
+                    && let Some(editor) = &mut desk.editor
+                {
+                    let value = field(editor);
+                    *value = !*value;
+                    cx.notify();
+                }
+            }),
         )
     }
 
@@ -820,6 +910,74 @@ impl Root {
                     }
                 }),
             ))
+            .child(div().text_sm().child(self.t(Key::SalonApprovalRequired)))
+            .child(self.salon_switch(
+                "salon-approval",
+                editor.approval_required,
+                |editor| &mut editor.approval_required,
+                cx,
+            ))
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(theme::muted())
+                    .child(self.t(Key::SalonApprovalHelp)),
+            )
+            .child(div().text_sm().child(self.t(Key::SalonAvoidGaps)))
+            .child(self.salon_switch(
+                "salon-avoid-gaps",
+                editor.avoid_gaps,
+                |editor| &mut editor.avoid_gaps,
+                cx,
+            ))
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(theme::muted())
+                    .child(self.t(Key::SalonAvoidGapsHelp)),
+            )
+            .children([1, 2].map(|index| {
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap_1()
+                    .child(div().text_sm().child(self.t(CONTROL_LABELS[index])))
+                    .child(editor.controls[index].clone())
+            }))
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(theme::muted())
+                    .child(self.t(Key::SalonHoursHelp)),
+            )
+            .child(div().text_sm().child(self.t(Key::SalonTaxRegime)))
+            .child(
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .gap_2()
+                    .children(TaxRegime::ALL.map(|regime| {
+                        self.chip(
+                            ("salon-tax-regime", regime as usize),
+                            regime.name(),
+                            editor.regime == regime,
+                            cx.listener(move |root, _, _, cx| {
+                                if let Overlay::SalonConfiguration(desk) = &mut root.overlay
+                                    && let Some(editor) = &mut desk.editor
+                                {
+                                    editor.regime = regime;
+                                    // Defaults the new tax does not have move to its general rate.
+                                    for rate in [&mut editor.service_tax, &mut editor.product_tax] {
+                                        if !regime.rates().contains(rate) {
+                                            *rate = regime.general_rate();
+                                        }
+                                    }
+                                    cx.notify();
+                                }
+                            }),
+                        )
+                    })),
+            )
             .child(
                 div()
                     .text_sm()
@@ -840,7 +998,7 @@ impl Root {
                         editor.saved.settings.default_service_tax_basis_points,
                     )
                 };
-                let mut rates = editor.saved.settings.tax_regime.rates().to_vec();
+                let mut rates = editor.regime.rates().to_vec();
                 if !rates.contains(&saved) {
                     rates.push(saved);
                 }
@@ -911,6 +1069,21 @@ impl Root {
                     .text_sm()
                     .text_color(theme::muted())
                     .child(self.t(Key::SalonTipsHelp)),
+            )
+            .child(div().text_sm().child(self.t(CONTROL_LABELS[0])))
+            .child(editor.controls[0].clone())
+            .child(div().text_sm().child(self.t(Key::SalonDrawerPerStaff)))
+            .child(self.salon_switch(
+                "salon-drawer-per-staff",
+                editor.drawer_per_staff,
+                |editor| &mut editor.drawer_per_staff,
+                cx,
+            ))
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(theme::muted())
+                    .child(self.t(Key::SalonDrawersHelp)),
             )
             .child(div().text_sm().child(self.t(Key::SalonReceiptFooter)))
             .child(editor.footer.clone())

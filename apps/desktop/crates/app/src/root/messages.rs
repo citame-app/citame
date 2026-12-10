@@ -211,12 +211,27 @@ impl Root {
                     .font_weight(FontWeight::BOLD)
                     .child(self.t(Key::Messages)),
             )
-            .child(self.button(
-                "messages-close",
-                self.t(Key::Close),
-                Kind::Ghost,
-                cx.listener(|root, _, _, cx| root.dismiss_overlay(cx)),
-            ));
+            .child(
+                div()
+                    .flex()
+                    .gap_2()
+                    .when(online, |row| {
+                        row.child(self.button(
+                            "messages-usage",
+                            self.t(Key::OpsUsage),
+                            Kind::Ghost,
+                            cx.listener(|root, _, _, cx| {
+                                root.open_operations(super::operations::Tab::Usage, cx)
+                            }),
+                        ))
+                    })
+                    .child(self.button(
+                        "messages-close",
+                        self.t(Key::Close),
+                        Kind::Ghost,
+                        cx.listener(|root, _, _, cx| root.dismiss_overlay(cx)),
+                    )),
+            );
         let mut list = div()
             .id("message-threads")
             .debug_selector(|| "message-threads".into())

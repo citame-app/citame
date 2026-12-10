@@ -65,6 +65,7 @@ mod directory;
 mod email_delivery;
 mod form_admin;
 mod gift_cards;
+mod group_booking;
 mod inbox;
 mod intake_editor;
 mod intake_live;
@@ -73,6 +74,7 @@ mod inventory;
 mod loyalty;
 mod marketing;
 mod notices;
+mod operations;
 mod reports;
 mod resource_pools;
 mod resource_requirements;
@@ -308,6 +310,8 @@ struct NewForm {
     error: Option<Key>,
     /// Staff confirmed "Reservar igualmente" after the slot was found taken.
     overbook: bool,
+    /// Extra people booked at the same start (`POST /appointments/group`).
+    group: Option<group_booking::GroupDraft>,
 }
 
 enum AppointmentReturn {
@@ -420,6 +424,7 @@ enum Overlay {
     Inventory(Box<inventory::Desk>),
     Reports(Box<reports::Desk>),
     Commissions(Box<commissions::Desk>),
+    Operations(Box<operations::Desk>),
     CalendarDate(calendar_date::DatePicker),
     CalendarShortcuts,
     Backups(Box<backups::Desk>),
@@ -1440,6 +1445,7 @@ impl Root {
             intake: None,
             error: None,
             overbook: false,
+            group: None,
         }));
         cx.notify();
     }
@@ -1484,6 +1490,10 @@ impl Root {
             if !self.calendar_read_failed {
                 self.show_new_booking_error(CoreError::AppointmentScopeDenied, cx);
             }
+            return;
+        }
+        if matches!(&self.overlay, Overlay::New(form) if form.group.is_some()) {
+            self.book_group(cx);
             return;
         }
         if matches!(&self.overlay, Overlay::New(form) if !form.visit_parts.is_empty()) {
@@ -3224,6 +3234,15 @@ impl Root {
             {
                 return;
             }
+            Overlay::Operations(desk) if desk.is_busy() => return,
+            Overlay::New(form)
+                if form
+                    .group
+                    .as_ref()
+                    .is_some_and(group_booking::GroupDraft::is_busy) =>
+            {
+                return;
+            }
             Overlay::WalkIn(sale) if !sale.can_dismiss() => return,
             Overlay::WalkInReceipt(review) if !review.can_go_back() => return,
             Overlay::WalkIn(_) | Overlay::WalkInReceipt(_) => {
@@ -3556,6 +3575,8 @@ impl Root {
         // checks the overbook permission and audits it.
         let offer_overbook = f.error == Some(Key::ConflictSlotTaken)
             && !f.overbook
+            // Only when the server says this account may overbook (older servers do not say).
+            && self.counter_setup.permissions.overbook != Some(false)
             && f.visit_parts.is_empty()
             && f.recurrence.is_none()
             && f.combination.is_none();
@@ -3943,6 +3964,21 @@ impl Root {
                         Kind::Ghost,
                         cx.listener(|this, _, _, cx| this.dismiss_overlay(cx)),
                     ))
+                    .when(
+                        can_book
+                            && self.status.connectivity == Connectivity::Online
+                            && f.visit_parts.is_empty()
+                            && f.recurrence.is_none()
+                            && f.combination.is_none(),
+                        |actions| {
+                            actions.child(self.chip(
+                                "new-group",
+                                self.t(Key::GroupBooking),
+                                f.group.is_some(),
+                                cx.listener(|this, _, _, cx| this.toggle_group_booking(cx)),
+                            ))
+                        },
+                    )
                     .when(can_book && offer_overbook, |actions| {
                         let peak_review = peak_review.clone();
                         actions.child(
@@ -3965,7 +4001,9 @@ impl Root {
                         actions.child(
                             self.button(
                                 "new-book",
-                                self.t(if !f.visit_parts.is_empty() {
+                                self.t(if f.group.is_some() {
+                                    Key::GroupBook
+                                } else if !f.visit_parts.is_empty() {
                                     Key::VisitReview
                                 } else if f.recurrence.is_some() {
                                     Key::SeriesReview
@@ -4008,7 +4046,8 @@ impl Root {
                                 .when(!wide, |body| body.flex_col())
                                 .child(booking_fields)
                                 .child(service_picker),
-                        ),
+                        )
+                        .children(self.render_group_guests(f, cx)),
                 )
                 .when_some(
                     self.booking_form_error(f.error, can_book),
@@ -5607,6 +5646,9 @@ impl Render for Root {
                         }
                         Overlay::Commissions(desk) => {
                             Some(self.render_commissions(desk, content_viewport, cx))
+                        }
+                        Overlay::Operations(desk) => {
+                            Some(self.render_operations(desk, content_viewport, cx))
                         }
                         Overlay::CalendarDate(picker) => {
                             Some(self.render_calendar_date(picker, content_viewport, cx))

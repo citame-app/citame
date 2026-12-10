@@ -763,6 +763,7 @@ fn native_resource_pool_creation_and_edits_resume_through_the_proxy() {
         kind: ResourceKind::Equipment,
         capacity: 2,
         active: true,
+        weekly_hours: Some(None),
     };
     assert!(
         store

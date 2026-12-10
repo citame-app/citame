@@ -391,23 +391,64 @@ impl Root {
                 .when(risk.clients.is_empty(), |view| {
                     view.child(self.finance_note(self.t(Key::AtRiskEmpty).to_string()))
                 })
-                .children(risk.clients.iter().take(PAGE_SIZE).map(|row| {
-                    self.financial_row(
-                        &row.name,
-                        [
-                            (Key::AtRiskVisits, row.visits.to_string()),
-                            (
-                                Key::AtRiskLastVisit,
-                                i18n::date_label(self.locale, row.last_visit),
-                            ),
-                            (
-                                Key::AtRiskInterval,
-                                format!("{:.0}", row.average_interval_days),
-                            ),
-                            (Key::AtRiskOverdue, row.overdue_days.to_string()),
-                        ],
-                    )
-                }))
+                .children(
+                    risk.clients
+                        .iter()
+                        .take(PAGE_SIZE)
+                        .enumerate()
+                        .map(|(index, row)| {
+                            let profile_id = row.client_id.clone();
+                            let message_id = row.client_id.clone();
+                            self.financial_row(
+                                &row.name,
+                                [
+                                    (Key::AtRiskVisits, row.visits.to_string()),
+                                    (
+                                        Key::AtRiskLastVisit,
+                                        i18n::date_label(self.locale, row.last_visit),
+                                    ),
+                                    (
+                                        Key::AtRiskInterval,
+                                        format!("{:.0}", row.average_interval_days),
+                                    ),
+                                    (Key::AtRiskOverdue, row.overdue_days.to_string()),
+                                ],
+                            )
+                            .child(
+                                div()
+                                    .pt_2()
+                                    .flex()
+                                    .flex_wrap()
+                                    .gap_2()
+                                    .when(self.directory_enabled(), |actions| {
+                                        actions.child(self.button(
+                                            ("at-risk-profile", index),
+                                            self.t(Key::AtRiskOpenProfile),
+                                            Kind::Ghost,
+                                            cx.listener(move |root, _, _, cx| {
+                                                root.open_client_profile(&profile_id, cx)
+                                            }),
+                                        ))
+                                    })
+                                    .when(
+                                        self.status.connectivity == Connectivity::Online,
+                                        |actions| {
+                                            actions.child(self.button(
+                                                ("at-risk-message", index),
+                                                self.t(Key::AtRiskSendMessage),
+                                                Kind::Ghost,
+                                                cx.listener(move |root, _, _, cx| {
+                                                    root.compose_campaign_for(
+                                                        vec![message_id.clone()],
+                                                        cx,
+                                                    )
+                                                }),
+                                            ))
+                                        },
+                                    ),
+                            )
+                        }),
+                )
                 .child(
                     div()
                         .font_weight(FontWeight::SEMIBOLD)

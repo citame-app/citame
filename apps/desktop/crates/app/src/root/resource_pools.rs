@@ -1,6 +1,7 @@
 use super::*;
 use sob_core::resource_pools::{
-    CREATE, ManagedPool, PendingPool, PoolCatalogue, PoolDraft, QueuedPool, ResourceKind, UPDATE,
+    CREATE, DISPLAY_WEEK, ManagedPool, PendingPool, PoolCatalogue, PoolDraft, QueuedPool,
+    ResourceHours, ResourceKind, UPDATE, format_day, parse_week,
 };
 
 pub(super) struct Desk {
@@ -21,6 +22,11 @@ struct Editor {
     capacity: Entity<TextField>,
     kind: ResourceKind,
     active: bool,
+    /// Whether the resource keeps its own weekly hours, typed per API weekday (0 = Sunday).
+    own_hours: bool,
+    days: [Entity<TextField>; 7],
+    /// `None` while the hours were never read, so an untouched editor leaves them alone.
+    hours_known: bool,
     recovery: Option<Recovery>,
 }
 
@@ -38,7 +44,19 @@ impl Editor {
             capacity: self.capacity.read(cx).text().trim().parse().ok()?,
             kind: self.kind,
             active: self.active,
+            weekly_hours: self.weekly_hours(cx)?,
         })
+    }
+
+    fn weekly_hours(&self, cx: &App) -> Option<ResourceHours> {
+        if self.own_hours {
+            let days = std::array::from_fn(|day| self.days[day].read(cx).text());
+            Some(Some(Some(parse_week(days)?)))
+        } else if self.hours_known {
+            Some(Some(None))
+        } else {
+            Some(None)
+        }
     }
 
     fn dirty(&self, cx: &App) -> bool {
@@ -53,6 +71,16 @@ impl Editor {
         });
         self.kind = draft.kind;
         self.active = draft.active;
+        self.hours_known = draft.weekly_hours.is_some();
+        let hours = draft.weekly_hours.flatten();
+        self.own_hours = hours.is_some();
+        for (day, field) in self.days.iter().enumerate() {
+            let text = hours
+                .as_deref()
+                .map(|hours| format_day(hours, day as u8))
+                .unwrap_or_default();
+            field.update(cx, |field, cx| field.set_text(&text, cx));
+        }
     }
 
     fn current<'a>(&self, catalogue: &'a PoolCatalogue) -> Option<&'a ManagedPool> {
@@ -230,6 +258,20 @@ impl Root {
         });
         cx.observe(&name, |_, _, cx| cx.notify()).detach();
         cx.observe(&capacity, |_, _, cx| cx.notify()).detach();
+        let hours = draft.weekly_hours.clone().flatten();
+        let days = std::array::from_fn(|day| {
+            let text = hours
+                .as_deref()
+                .map(|hours| format_day(hours, day as u8))
+                .unwrap_or_default();
+            let field = cx.new(|cx| {
+                let mut field = TextField::new("09:00-14:00, 16:00-20:00", false, cx);
+                field.set_text(&text, cx);
+                field
+            });
+            cx.observe(&field, |_, _, cx| cx.notify()).detach();
+            field
+        });
         let original = baseline
             .as_ref()
             .map(|pool| pool.settings.clone())
@@ -247,6 +289,9 @@ impl Root {
             capacity,
             kind: draft.kind,
             active: draft.active,
+            own_hours: hours.is_some(),
+            hours_known: draft.weekly_hours.is_some(),
+            days,
             recovery,
         });
         desk.notice = None;
@@ -583,6 +628,57 @@ impl Root {
                         )
                     })),
             )
+            .child(div().text_sm().child(self.t(Key::PoolHours)))
+            .child(self.chip(
+                "pool-own-hours",
+                self.t(if editor.own_hours {
+                    Key::PoolOwnHours
+                } else {
+                    Key::PoolStaffHours
+                }),
+                editor.own_hours,
+                cx.listener(|root, _, _, cx| {
+                    if let Overlay::ResourcePools(desk) = &mut root.overlay
+                        && let Some(editor) = &mut desk.editor
+                    {
+                        editor.own_hours = !editor.own_hours;
+                    }
+                    cx.notify();
+                }),
+            ))
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(theme::muted())
+                    .child(self.t(if editor.own_hours {
+                        Key::PoolOwnHoursHelp
+                    } else {
+                        Key::PoolStaffHoursHelp
+                    })),
+            )
+            .when(editor.own_hours, |view| {
+                view.children(DISPLAY_WEEK.iter().map(|&day| {
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap_2()
+                        .child(
+                            div()
+                                .w(px(110.))
+                                .text_sm()
+                                .child(weekday_name(self.locale, day)),
+                        )
+                        .child(div().flex_1().child(editor.days[day as usize].clone()))
+                }))
+                .when(editor.weekly_hours(cx).is_none(), |view| {
+                    view.child(
+                        div()
+                            .text_sm()
+                            .text_color(theme::conflict_fg())
+                            .child(self.t(Key::PoolHoursInvalid)),
+                    )
+                })
+            })
             .when(editor.baseline.is_some(), |view| {
                 view.child(self.button(
                     "pool-active",
@@ -614,6 +710,30 @@ impl Root {
                 },
             )
     }
+}
+
+/// The weekday's name for an API weekday (0 = Sunday).
+fn weekday_name(locale: Locale, weekday: u8) -> &'static str {
+    const ES: [&str; 7] = [
+        "Domingo",
+        "Lunes",
+        "Martes",
+        "Miércoles",
+        "Jueves",
+        "Viernes",
+        "Sábado",
+    ];
+    const EN: [&str; 7] = [
+        "Sunday",
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+    ];
+    let names = if locale == Locale::Es { ES } else { EN };
+    names[usize::from(weekday % 7)]
 }
 
 fn kind_label(kind: ResourceKind) -> Key {

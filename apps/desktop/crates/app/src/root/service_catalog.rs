@@ -1,4 +1,5 @@
 use super::*;
+use sob_core::http::TAX_EXEMPTIONS;
 use sob_core::http::{
     CatalogForm, CatalogPrice, CatalogService, ReviewedCatalog, ServiceDetails, ServiceField,
 };
@@ -113,6 +114,8 @@ struct Editor {
     price_type: CatalogPrice,
     /// VAT in basis points; `None` follows the salon default.
     tax: Option<u32>,
+    /// Exemption cause of a 0 % rate (E1–E6).
+    exemption: Option<String>,
     visible: bool,
     active: bool,
     assigned: BTreeSet<String>,
@@ -164,6 +167,7 @@ impl Editor {
             generation,
             price_type: baseline.price_type,
             tax: baseline.tax,
+            exemption: baseline.exemption.clone(),
             visible: baseline.online_booking,
             active: baseline.active,
             assigned: base.staff_ids.clone(),
@@ -188,6 +192,7 @@ impl Editor {
             }),
             price_type: self.price_type,
             tax: self.tax,
+            exemption: self.exemption.clone(),
             online_booking: self.visible,
             active: self.active,
         }
@@ -268,6 +273,7 @@ impl Editor {
         }
         self.price_type = reviewed.price_type;
         self.tax = reviewed.tax;
+        self.exemption = reviewed.exemption;
         self.visible = reviewed.online_booking;
         self.active = reviewed.active;
         self.assigned =
@@ -722,6 +728,7 @@ impl Root {
         }
         editor.price_type = form.price_type;
         editor.tax = form.tax;
+        editor.exemption = form.exemption;
         editor.visible = form.online_booking;
         editor.active = form.active;
         let rejected_team = edit
@@ -1118,6 +1125,13 @@ impl Root {
                         ))
                     },
                 )
+                .when(draft.tax_exemption != edit.reviewed.tax_exemption, |body| {
+                    body.child(format!(
+                        "{} · {}",
+                        self.t(Key::CatalogTaxExemption),
+                        self.exemption_label(draft.tax_exemption.as_deref())
+                    ))
+                })
                 .when(
                     draft.online_booking != edit.reviewed.online_booking,
                     |body| body.child(self.t(visibility_label(draft.online_booking))),
@@ -1342,29 +1356,65 @@ impl Root {
                     )
                     .child(
                         div().flex().flex_wrap().gap_2().children(
-                            tax_choices(editor.base.details.tax_basis_points)
-                                .into_iter()
-                                .map(|tax| {
-                                    self.chip(
-                                        (
-                                            "catalog-tax",
-                                            tax.map_or(usize::MAX, |rate| rate as usize),
-                                        ),
-                                        self.tax_choice_label(tax),
-                                        tax == editor.tax,
-                                        cx.listener(move |root, _, _, cx| {
-                                            if let Overlay::ServiceCatalog(desk) = &mut root.overlay
-                                                && !desk.denied
-                                                && let Some(editor) = &mut desk.editor
-                                            {
-                                                editor.tax = tax;
+                            tax_choices(
+                                editor.base.details.tax_basis_points,
+                                self.salon_tax_regime(),
+                            )
+                            .into_iter()
+                            .map(|tax| {
+                                self.chip(
+                                    ("catalog-tax", tax.map_or(usize::MAX, |rate| rate as usize)),
+                                    self.tax_choice_label(tax),
+                                    tax == editor.tax,
+                                    cx.listener(move |root, _, _, cx| {
+                                        if let Overlay::ServiceCatalog(desk) = &mut root.overlay
+                                            && !desk.denied
+                                            && let Some(editor) = &mut desk.editor
+                                        {
+                                            editor.tax = tax;
+                                            if tax != Some(0) {
+                                                editor.exemption = None;
                                             }
-                                            cx.notify();
-                                        }),
-                                    )
-                                }),
+                                        }
+                                        cx.notify();
+                                    }),
+                                )
+                            }),
                         ),
                     )
+                    .when(editor.tax == Some(0), |body| {
+                        body.child(div().text_sm().child(self.t(Key::CatalogTaxExemption)))
+                            .child(
+                                div().flex().flex_wrap().gap_2().children(
+                                    std::iter::once(None)
+                                        .chain(TAX_EXEMPTIONS.iter().copied().map(Some))
+                                        .enumerate()
+                                        .map(|(index, cause)| {
+                                            self.chip(
+                                                ("catalog-tax-exemption", index),
+                                                self.exemption_label(cause),
+                                                editor.exemption.as_deref() == cause,
+                                                cx.listener(move |root, _, _, cx| {
+                                                    if let Overlay::ServiceCatalog(desk) =
+                                                        &mut root.overlay
+                                                        && !desk.denied
+                                                        && let Some(editor) = &mut desk.editor
+                                                    {
+                                                        editor.exemption = cause.map(str::to_owned);
+                                                    }
+                                                    cx.notify();
+                                                }),
+                                            )
+                                        }),
+                                ),
+                            )
+                            .child(
+                                div()
+                                    .text_sm()
+                                    .text_color(theme::muted())
+                                    .child(self.t(Key::CatalogTaxExemptionHelp)),
+                            )
+                    })
                     .when_some(
                         latest.filter(|value| {
                             value.online_booking != editor.base.details.online_booking
@@ -1636,10 +1686,10 @@ impl Root {
     }
 }
 
-/// The standard Spanish VAT rates, the service's own one when it is not among them, and the
-/// salon default.
-fn tax_choices(saved: Option<u32>) -> Vec<Option<u32>> {
-    let mut choices: Vec<_> = sob_core::http::VAT_RATES.map(Some).to_vec();
+/// The rates of the salon's tax (IVA, IGIC or IPSI), the service's own one when it is not among
+/// them, and the salon default.
+fn tax_choices(saved: Option<u32>, regime: sob_core::http::TaxRegime) -> Vec<Option<u32>> {
+    let mut choices: Vec<_> = regime.rates().iter().copied().map(Some).collect();
     if saved.is_some() && !choices.contains(&saved) {
         choices.push(saved);
     }
@@ -1648,6 +1698,39 @@ fn tax_choices(saved: Option<u32>) -> Vec<Option<u32>> {
 }
 
 impl Root {
+    /// The salon's indirect tax: the counter setup read at sign-in, else the cached settings.
+    pub(super) fn salon_tax_regime(&self) -> sob_core::http::TaxRegime {
+        use sob_core::http::TaxRegime;
+        match self.counter_setup.tax_regime {
+            TaxRegime::Iva => self
+                .svc
+                .store
+                .cached_salon_configuration()
+                .ok()
+                .flatten()
+                .map_or(TaxRegime::Iva, |salon| salon.settings.tax_regime),
+            regime => regime,
+        }
+    }
+
+    /// "E1 · Exenta (art. 20)", or "No sujeta" without a cause.
+    pub(super) fn exemption_label(&self, cause: Option<&str>) -> String {
+        match cause {
+            None => self.t(Key::TaxNotSubject).to_owned(),
+            Some(cause) => {
+                let key = match cause {
+                    "E1" => Key::TaxExemptE1,
+                    "E2" => Key::TaxExemptE2,
+                    "E3" => Key::TaxExemptE3,
+                    "E4" => Key::TaxExemptE4,
+                    "E5" => Key::TaxExemptE5,
+                    _ => Key::TaxExemptE6,
+                };
+                format!("{cause} · {}", self.t(key))
+            }
+        }
+    }
+
     /// "21 %", or "Por defecto (21 %)" when the service follows the salon default.
     fn tax_choice_label(&self, tax: Option<u32>) -> String {
         match tax {

@@ -6,6 +6,7 @@ use std::time::{Duration, Instant};
 use chrono_tz::Tz;
 
 use crate::billing::AppointmentCheckout;
+use crate::http::TaxRegime;
 use crate::http::fiscal::FiscalInvoice;
 use crate::http::gift_cards::{GiftReveal, GiftStatus};
 use crate::i18n::{Key, Locale, amount_label, fill, payment_method_label, receipt_status_label, t};
@@ -40,8 +41,20 @@ impl ReceiptPreview {
         locale: Locale,
         footer: Option<&str>,
     ) -> io::Result<Self> {
+        Self::with_tax(receipt, salon, timezone, locale, footer, TaxRegime::Iva)
+    }
+
+    /// The receipt naming the salon's tax (IVA, IGIC or IPSI), with the footer at the end.
+    pub fn with_tax(
+        receipt: &AppointmentCheckout,
+        salon: &str,
+        timezone: Tz,
+        locale: Locale,
+        footer: Option<&str>,
+        tax: TaxRegime,
+    ) -> io::Result<Self> {
         Self::build(|nonce| {
-            let mut page = document(receipt, salon, timezone, locale, nonce);
+            let mut page = document(receipt, salon, timezone, locale, tax, nonce);
             insert_footer(&mut page, footer);
             page
         })
@@ -233,6 +246,7 @@ fn document(
     salon: &str,
     tz: Tz,
     locale: Locale,
+    tax: TaxRegime,
     nonce: &str,
 ) -> String {
     let label = |key| t(locale, key);
@@ -318,7 +332,7 @@ tr,dl>div{{break-inside:avoid}}
             false,
         ),
         (Key::SaleTip, i64::from(sale.tip_cents), false),
-        (Key::PrintReceiptTax, i64::from(sale.tax_cents), false),
+        (Key::PrintReceiptTaxNamed, i64::from(sale.tax_cents), false),
         (Key::CheckoutTotal, i64::from(sale.total_cents), true),
         (
             Key::PrintReceiptCollected,
@@ -336,10 +350,15 @@ tr,dl>div{{break-inside:avoid}}
         .into_iter()
         .filter(|(_, cents, always)| *always || *cents != 0)
     {
+        let name = if key == Key::PrintReceiptTaxNamed {
+            fill(label(key), &[("tax", tax.name())])
+        } else {
+            label(key).to_owned()
+        };
         let _ = write!(
             out,
             "<div><dt>{}</dt><dd>{}</dd></div>",
-            label(key),
+            escaped(&name),
             money(cents)
         );
     }
@@ -514,6 +533,12 @@ fn invoice_document(invoice: &FiscalInvoice, locale: Locale, nonce: &str) -> Str
     let es = locale == Locale::Es;
     let lang = if es { "es-ES" } else { "en" };
     let money = |cents| escaped(&amount_label(locale, cents, "EUR"));
+    let tax = invoice.tax_regime.name();
+    // A 0 % line names its exemption cause; without one it is not subject to the tax.
+    let rate_label = |basis_points: i64, exemption: Option<&str>| match exemption {
+        Some(cause) if basis_points == 0 => fill(label(Key::FiscalExempt), &[("cause", cause)]),
+        _ => percent_label(locale, basis_points),
+    };
     let date = chrono::NaiveDate::parse_from_str(&invoice.issue_date, "%Y-%m-%d").map_or_else(
         |_| invoice.issue_date.clone(),
         |date| {
@@ -553,7 +578,10 @@ fn invoice_document(invoice: &FiscalInvoice, locale: Locale, nonce: &str) -> Str
             "<tr><td>{} × {}</td><td>{}</td><td>{}</td></tr>",
             escaped(&line.description),
             line.quantity,
-            escaped(&percent_label(locale, line.tax_basis_points)),
+            escaped(&rate_label(
+                line.tax_basis_points,
+                line.exemption.as_deref()
+            )),
             money(line.amount_cents)
         );
     }
@@ -561,7 +589,13 @@ fn invoice_document(invoice: &FiscalInvoice, locale: Locale, nonce: &str) -> Str
     for part in &invoice.breakdown {
         let rate = fill(
             label(Key::FiscalTaxRate),
-            &[("rate", &percent_label(locale, part.tax_basis_points))],
+            &[
+                ("tax", tax),
+                (
+                    "rate",
+                    &rate_label(part.tax_basis_points, part.exemption.as_deref()),
+                ),
+            ],
         );
         let _ = write!(
             body,
@@ -650,6 +684,33 @@ mod tests {
         assert!(page.contains("<svg") && !page.contains("<img"));
         let preview = ReceiptPreview::invoice(&invoice, Locale::Es).unwrap();
         assert!(preview.url().starts_with("http://127.0.0.1:"));
+    }
+
+    #[test]
+    fn an_igic_invoice_names_its_tax_and_the_exemption_cause_of_a_zero_line() {
+        let invoice: crate::http::fiscal::FiscalInvoice = serde_json::from_value(serde_json::json!({
+            "id": "0190c9c4-0000-7000-8000-000000000001", "kind": "F2", "number": "T2026-000008",
+            "checkoutId": "0190c9c4-0000-7000-8000-000000000002", "refundId": null,
+            "corrects": null, "replacedBy": null,
+            "issuedAt": "2026-12-09T10:00:00.000Z", "issueDate": "2026-12-09",
+            "issuer": {"name": "Salón", "taxId": "B12345674", "address": "Calle Mayor 1"},
+            "taxRegime": "igic", "recipient": null,
+            "lines": [
+                {"description": "Corte", "quantity": 1, "amountCents": 1070, "taxBasisPoints": 700},
+                {"description": "Tratamiento", "quantity": 1, "amountCents": 3000, "taxBasisPoints": 0, "exemption": "E1"}
+            ],
+            "breakdown": [
+                {"taxBasisPoints": 700, "baseCents": 1000, "taxCents": 70},
+                {"taxBasisPoints": 0, "baseCents": 3000, "taxCents": 0, "exemption": "E1"}
+            ],
+            "totalCents": 4070, "taxCents": 70, "hash": "ABCDEF0123",
+            "qrUrl": "https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR?nif=B12345674&numserie=T2026-000008"
+        }))
+        .unwrap();
+        let page = invoice_document(&invoice, Locale::Es, "nonce");
+        assert!(page.contains("IGIC 7 % 0,70 €"), "{page}");
+        assert!(page.contains("Exenta (E1)"));
+        assert!(!page.contains("IVA"));
     }
 
     #[test]
@@ -795,7 +856,14 @@ mod tests {
             "lines":[{"id":"0198f5a0-7b1c-7000-8000-000000000102","quantity":1,
                 "unitAmountCents":1000, "description":"Treatment", "pricePending":true}]
         })).unwrap();
-        let body = document(&receipt, "Test salon", chrono_tz::UTC, Locale::En, "nonce");
+        let body = document(
+            &receipt,
+            "Test salon",
+            chrono_tz::UTC,
+            Locale::En,
+            TaxRegime::Iva,
+            "nonce",
+        );
         assert!(
             body.contains(
                 "The team must set the final service price before collecting the balance."

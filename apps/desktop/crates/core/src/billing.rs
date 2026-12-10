@@ -548,6 +548,9 @@ pub struct CheckoutPriceLine {
     kind: String,
     product_id: Option<Uuid>,
     pass_period_id: Option<Uuid>,
+    /// The service a service line charges, so a pass can name its own visits for it.
+    #[serde(default)]
+    pub service_id: Option<Uuid>,
     pub description: String,
     pub quantity: u32,
     pub unit_amount_cents: u32,
@@ -998,6 +1001,25 @@ pub struct EligiblePassUse {
     pub name: String,
     pub description: String,
     pub amount_cents: u32,
+    /// Visits left for this line's service in the pass period, when the server sends them.
+    pub remaining_uses: Option<u32>,
+}
+
+/// One pool of visits of a pass period, shared by its services.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PassPeriodLine {
+    #[serde(default)]
+    pub service_ids: Vec<Uuid>,
+    pub uses: u32,
+    pub available_uses: u32,
+}
+
+/// Visits left for a service: its own line when the pass has one, else the shared pool.
+pub fn pass_uses_left(lines: &[PassPeriodLine], service_id: Option<Uuid>, pool: u32) -> u32 {
+    service_id
+        .and_then(|id| lines.iter().find(|line| line.service_ids.contains(&id)))
+        .map_or(pool, |line| line.available_uses)
 }
 
 #[derive(Clone, PartialEq, Eq, Serialize)]
@@ -1294,5 +1316,32 @@ mod tests {
         ] {
             assert_eq!(parse_reviewed_amount(invalid), None, "{invalid}");
         }
+    }
+}
+
+#[cfg(test)]
+mod pass_line_tests {
+    use super::*;
+
+    #[test]
+    fn a_service_uses_its_own_line_or_the_shared_pool() {
+        let a = Uuid::from_u128(1);
+        let b = Uuid::from_u128(2);
+        let lines = vec![
+            PassPeriodLine {
+                service_ids: vec![a],
+                uses: 5,
+                available_uses: 3,
+            },
+            PassPeriodLine {
+                service_ids: vec![b],
+                uses: 5,
+                available_uses: 5,
+            },
+        ];
+        assert_eq!(pass_uses_left(&lines, Some(a), 8), 3);
+        assert_eq!(pass_uses_left(&lines, Some(b), 8), 5);
+        assert_eq!(pass_uses_left(&lines, Some(Uuid::from_u128(3)), 8), 8);
+        assert_eq!(pass_uses_left(&[], None, 4), 4);
     }
 }

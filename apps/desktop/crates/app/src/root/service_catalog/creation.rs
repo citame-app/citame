@@ -82,6 +82,7 @@ fn empty_details(currency: String) -> ServiceDetails {
         price_cents: 0,
         currency,
         tax_basis_points: None,
+        tax_exemption: None,
         online_booking: true,
         active: true,
     }

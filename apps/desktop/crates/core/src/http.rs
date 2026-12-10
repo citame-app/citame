@@ -37,8 +37,8 @@ use crate::inventory::{
 };
 use crate::model::*;
 use crate::reports::commissions::{
-    CommissionPayoutError, CommissionPolicy, CommissionRateEdit, CommissionScope,
-    CommissionStatement, RecordedCommissionPayout, SavedCommissionPayout,
+    CommissionDefaults, CommissionPayoutError, CommissionPolicy, CommissionRateEdit,
+    CommissionScope, CommissionStatement, RecordedCommissionPayout, SavedCommissionPayout,
 };
 use crate::reports::{
     ClientReport, Outcome, OutcomePage, ReportQuery, ReportSummary,
@@ -110,7 +110,7 @@ pub use service_catalog::{
     CatalogService, CatalogWriteError, NewCatalogService, ReviewedCatalog, ServiceCreation,
     ServiceDetails, staff_prices,
 };
-pub use service_catalog_form::{CatalogForm, ServiceField};
+pub use service_catalog_form::{CatalogForm, ServiceField, TAX_EXEMPTIONS, exemption_for};
 pub use staff_access::{
     AccessPreset, AccountRole, ReviewedStaffAccess, StaffAccess, StaffAccountError,
     valid_staff_login,
@@ -671,8 +671,13 @@ impl HttpTransport {
             return Ok(Vec::new());
         }
         #[derive(serde::Deserialize)]
+        #[serde(rename_all = "camelCase")]
         struct Period {
             id: uuid::Uuid,
+            #[serde(default)]
+            available_uses: Option<u32>,
+            #[serde(default)]
+            lines: Vec<crate::billing::PassPeriodLine>,
         }
         #[derive(serde::Deserialize)]
         #[serde(rename_all = "camelCase")]
@@ -719,6 +724,14 @@ impl HttpTransport {
                             .iter()
                             .any(|candidate| candidate.id == line.id))
                     .then(|| EligiblePassUse {
+                        remaining_uses: pass.period.available_uses.map(|pool| {
+                            let service = checkout
+                                .lines
+                                .iter()
+                                .find(|candidate| candidate.id == line.id)
+                                .and_then(|candidate| candidate.service_id);
+                            crate::billing::pass_uses_left(&pass.period.lines, service, pool)
+                        }),
                         period_id: pass.period.id,
                         line_id: line.id,
                         kind: pass.kind,
@@ -2117,6 +2130,32 @@ impl HttpTransport {
             self.get(&self.agent, &path, Some("application/json"))?,
             false,
         )
+    }
+
+    pub fn commission_defaults(&self) -> Result<CommissionDefaults, TransportError> {
+        read_response(
+            self.get(
+                &self.agent,
+                "/admin/accounting/commission-defaults",
+                Some("application/json"),
+            )?,
+            false,
+        )
+    }
+
+    /// Saves the team rates; the server rejects the write when someone changed them first.
+    pub fn set_commission_defaults(
+        &self,
+        defaults: &CommissionDefaults,
+    ) -> Result<CommissionDefaults, TransportError> {
+        let saved: CommissionDefaults =
+            self.put_json("/admin/accounting/commission-defaults", defaults)?;
+        if saved.rates() != defaults.rates() {
+            return Err(TransportError::Server(
+                "Unverified commission defaults response".into(),
+            ));
+        }
+        Ok(saved)
     }
 
     pub fn reviewed_commission_policy(
