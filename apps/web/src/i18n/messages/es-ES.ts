@@ -108,6 +108,8 @@ export const esES: Record<MessageKey, string> = {
   "error.offline.title": "Parece que no tienes conexión",
   "error.offline.body": "Revisa tu conexión e inténtalo de nuevo.",
   "error.offline.banner": "Estás sin conexión. Algunas acciones no están disponibles.",
+  "error.busy.title": "Hay mucha actividad",
+  "error.busy.body": "No se ha guardado nada. Inténtalo de nuevo en unos segundos.",
   "error.rateLimited.title": "Demasiados intentos",
   "error.rateLimited.body_one": "Espera {count} segundo e inténtalo de nuevo.",
   "error.rateLimited.body_other": "Espera {count} segundos e inténtalo de nuevo.",

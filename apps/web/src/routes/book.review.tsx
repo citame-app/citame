@@ -296,7 +296,13 @@ function SingleReviewStep() {
         toast.error(t("booking.review.sessionExpired"));
         return;
       }
-      toast.error(t("booking.review.failed"));
+      toast.error(
+        t(
+          error instanceof ApiError && error.code === "busy"
+            ? "error.busy.body"
+            : "booking.review.failed",
+        ),
+      );
     },
   });
 

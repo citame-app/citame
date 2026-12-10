@@ -104,6 +104,8 @@ export const en = {
   "error.offline.title": "You appear to be offline",
   "error.offline.body": "Check your connection and try again.",
   "error.offline.banner": "You are offline. Some actions are unavailable.",
+  "error.busy.title": "It is very busy right now",
+  "error.busy.body": "Nothing was saved. Try again in a few seconds.",
   "error.rateLimited.title": "Too many attempts",
   "error.rateLimited.body_one": "Please wait {count} second and try again.",
   "error.rateLimited.body_other": "Please wait {count} seconds and try again.",

@@ -179,6 +179,7 @@ const FAILURE_TEXT: Record<FailureKind, () => string> = {
   forbidden: () => t("errors.forbidden"),
   not_found: () => t("errors.notFound"),
   rate_limited: () => t("errors.rateLimited"),
+  busy: () => t("errors.busy"),
   other: () => t("errors.other"),
 };
 

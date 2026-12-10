@@ -131,6 +131,38 @@ function isAbortError(error: unknown): boolean {
   return error instanceof Error && error.name === "AbortError";
 }
 
+/** Extra attempts after a `busy` answer before the error reaches the screen. */
+const BUSY_RETRIES = 2;
+
+function isBusy(response: Response, body: unknown) {
+  return (
+    response.status === 503 &&
+    (body as { error?: { code?: unknown } } | null)?.error?.code === "busy"
+  );
+}
+
+/** `Retry-After` (capped at 5 s), growing per attempt, with jitter so a burst does not return in step. */
+export function busyDelayMs(retryAfter: string | null, retry: number, random = Math.random) {
+  const seconds = Number.parseInt(retryAfter ?? "", 10);
+  const base = Math.min(Number.isFinite(seconds) && seconds >= 0 ? seconds : 1, 5) * 1000;
+  return base * (retry + 1) * (0.5 + random());
+}
+
+function pause(ms: number, signal?: AbortSignal) {
+  return new Promise<void>((resolve, reject) => {
+    if (signal?.aborted) return reject(signal.reason);
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(signal?.reason);
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
 export function createApiClient(options: ApiClientOptions) {
   const doFetch = options.fetch ?? ((...args: Parameters<typeof fetch>) => fetch(...args));
 
@@ -184,21 +216,30 @@ export function createApiClient(options: ApiClientOptions) {
     };
 
     const getAuthorization = options.getAuthorization;
-    let { response, text } = await send(
-      getAuthorization ? await getAuthorization({ refresh: false }) : null,
-    );
-    if (response.status === 401 && getAuthorization) {
-      const refreshed = await getAuthorization({ refresh: true });
-      if (refreshed !== null) ({ response, text } = await send(refreshed));
+    const attempt = async () => {
+      let { response, text } = await send(
+        getAuthorization ? await getAuthorization({ refresh: false }) : null,
+      );
+      if (response.status === 401 && getAuthorization) {
+        const refreshed = await getAuthorization({ refresh: true });
+        if (refreshed !== null) ({ response, text } = await send(refreshed));
+      }
+      let parsed: unknown;
+      try {
+        parsed = text ? JSON.parse(text) : null;
+      } catch {
+        parsed = null;
+      }
+      return { response, parsed };
+    };
+
+    let { response, parsed } = await attempt();
+    // `busy` means the server rolled everything back, so sending the same request again is safe.
+    for (let retry = 0; retry < BUSY_RETRIES && isBusy(response, parsed); retry++) {
+      await pause(busyDelayMs(response.headers.get("retry-after"), retry), requestOptions.signal);
+      ({ response, parsed } = await attempt());
     }
     if (response.status === 401) await options.onUnauthorized?.();
-
-    let parsed: unknown;
-    try {
-      parsed = text ? JSON.parse(text) : null;
-    } catch {
-      parsed = null;
-    }
 
     if (!response.ok) {
       throw toApiError(response.status, parsed, response.headers.get("retry-after"));

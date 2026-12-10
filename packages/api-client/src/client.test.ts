@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { z } from "zod";
-import { ApiError, createApiClient, NetworkError, ResponseShapeError } from "./client";
+import { ApiError, busyDelayMs, createApiClient, NetworkError, ResponseShapeError } from "./client";
 
 const json = (body: unknown, init: ResponseInit = {}) =>
   new Response(JSON.stringify(body), {
@@ -28,6 +28,45 @@ function clientWith(respond: (call: Call) => Response | Promise<Response>) {
 }
 
 const thing = z.object({ id: z.number() });
+
+const busy = () =>
+  json(
+    { error: { code: "busy", message: "The centre is very busy right now." } },
+    { status: 503, headers: { "content-type": "application/json", "retry-after": "0" } },
+  );
+
+describe("busy answers", () => {
+  test("a busy server is asked again and the second answer wins", async () => {
+    let n = 0;
+    const { client, calls } = clientWith(() =>
+      n++ === 0 ? busy() : json({ id: 7 }, { status: 201 }),
+    );
+    expect(await client.post("/appointments", { a: 1 }, thing)).toEqual({ id: 7 });
+    expect(calls).toHaveLength(2);
+    expect(calls[1]?.init.body).toBe(calls[0]?.init.body as string);
+  });
+  test("after two retries the busy error reaches the caller", async () => {
+    const { client, calls } = clientWith(busy);
+    const error = await client.post("/appointments", {}, thing).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as ApiError).code).toBe("busy");
+    expect((error as ApiError).status).toBe(503);
+    expect(calls).toHaveLength(3);
+  });
+  test("other 503 answers are not retried", async () => {
+    const { client, calls } = clientWith(() =>
+      json({ error: { code: "payment_unavailable", message: "x" } }, { status: 503 }),
+    );
+    await client.post("/x", {}, thing).catch(() => undefined);
+    expect(calls).toHaveLength(1);
+  });
+  test("the wait follows Retry-After, grows per attempt and is capped", () => {
+    expect(busyDelayMs("1", 0, () => 0.5)).toBe(1000);
+    expect(busyDelayMs("1", 1, () => 0.5)).toBe(2000);
+    expect(busyDelayMs("60", 0, () => 0.5)).toBe(5000);
+    expect(busyDelayMs(null, 0, () => 0)).toBe(500);
+  });
+});
 
 describe("api client requests", () => {
   test("fresh source checks explicitly bypass HTTP caches", async () => {

@@ -1,5 +1,5 @@
 import type { CalendarResponse, HealthResponse } from "@sob/contracts";
-import { type Database, user } from "@sob/db";
+import { type Database, pgErrorCode, user } from "@sob/db";
 import type { RedisClient } from "bun";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
@@ -10,6 +10,14 @@ import { valkeySecondaryStorage } from "./auth/secondary-storage";
 import { verifyExistingOAuthSigningKey } from "./auth/signing-readiness";
 import type { AppConfig } from "./config";
 import { DomainError } from "./errors";
+
+/**
+ * Lock waits that ran out (`lock_timeout`), deadlocks and serialization failures. Postgres rolls
+ * the whole transaction back, so these are safe to retry: they mean "too busy", not "broken".
+ */
+const BUSY_SQLSTATES = new Set(["55P03", "40P01", "40001"]);
+export const BUSY_RETRY_AFTER_SECONDS = 1;
+
 import { errorBody, respondError } from "./http";
 import { apiKeyAdminRoutes, integrationRoutes } from "./integrations/routes";
 import { mcpRoutes } from "./mcp/routes";
@@ -234,6 +242,16 @@ export function createApp(input: AppDeps): App {
 
   app.onError((error, c) => {
     if (error instanceof DomainError) return respondError(c, error);
+    const sqlstate = pgErrorCode(error);
+    if (sqlstate && BUSY_SQLSTATES.has(sqlstate)) {
+      // The transaction rolled back before it changed anything: tell the caller to try again.
+      logger.warn("database busy", { sqlstate, err: error });
+      c.header("Retry-After", String(BUSY_RETRY_AFTER_SECONDS));
+      return c.json(
+        errorBody("busy", "The centre is very busy right now. Try again in a moment."),
+        503,
+      );
+    }
     logger.error("unhandled error", { err: error });
     return c.json(errorBody("internal_error", "Internal server error"), 500);
   });

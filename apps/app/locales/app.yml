@@ -325,6 +325,9 @@ errors.notFound:
 errors.rateLimited:
   en: Too many attempts. Wait a moment.
   es: Demasiados intentos. Espera un momento.
+errors.busy:
+  en: It is very busy right now. Nothing was saved, try again.
+  es: Ahora hay mucha actividad. No se ha guardado nada, inténtalo de nuevo.
 errors.other:
   en: Try again in a moment.
   es: Inténtalo de nuevo en un momento.

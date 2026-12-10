@@ -38,6 +38,7 @@ export type FailureKind =
   | "forbidden"
   | "not_found"
   | "rate_limited"
+  | "busy"
   | "other";
 
 /** What went wrong with a request, as the screens explain it. */
@@ -48,6 +49,7 @@ export function failureKind(error: unknown): FailureKind {
     if (error.status === 403) return "forbidden";
     if (error.status === 404) return "not_found";
     if (error.status === 429) return "rate_limited";
+    if (error.code === "busy") return "busy";
   }
   return "other";
 }

@@ -60,6 +60,7 @@ export const commonEn = {
   "problem.notFound": "That record no longer exists. Reload to see the latest data.",
   "problem.validation": "Some values are not valid. Check the form and try again.",
   "problem.rateLimited": "Too many requests. Wait a moment and try again.",
+  "problem.busy": "The centre is very busy right now. Nothing was saved: try again.",
   "problem.offline": "You appear to be offline. Check your connection and try again.",
   "problem.generic": "Something went wrong. Please try again.",
   "problem.reload": "Reload latest",
@@ -131,6 +132,8 @@ export const commonEsES: Record<keyof typeof commonEn, string> = {
   "problem.validation":
     "Algunos valores no son válidos. Revisa el formulario e inténtalo de nuevo.",
   "problem.rateLimited": "Demasiadas solicitudes. Espera un momento e inténtalo de nuevo.",
+  "problem.busy":
+    "Ahora mismo hay mucha actividad en el centro. No se ha guardado nada: inténtalo de nuevo.",
   "problem.offline": "Parece que no tienes conexión. Revísala e inténtalo de nuevo.",
   "problem.generic": "Algo ha fallado. Inténtalo de nuevo.",
   "problem.reload": "Recargar lo último",
