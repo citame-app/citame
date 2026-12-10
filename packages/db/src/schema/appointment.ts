@@ -59,6 +59,14 @@ export const appointment = pgTable(
     /** Name of the attendee when the appointment was booked; survives edits and archiving. */
     attendeeName: text(),
     sourceBusinessMessage: text(),
+    /** Why the salon cancelled it (`cancellationReasonSchema`); null for legacy or client cancels. */
+    cancellationReason: text().$type<
+      "client_request" | "salon_issue" | "staff_unavailable" | "duplicate" | "other"
+    >(),
+    /** Message to the client sent with the cancellation notice. */
+    cancellationNote: text(),
+    /** Message to the client sent with the confirmation notice. */
+    clientMessage: text(),
     /** Travel to a home visit, blocked before `startsAt` and after `endsAt` in the agenda. */
     travelMinutes: integer().notNull().default(0),
     /** Address and travel fee of a home visit; null for visits at the salon. */
@@ -79,6 +87,18 @@ export const appointment = pgTable(
         and array_position(${t.combinationStaffIds}, null) is null
         and ${t.staffId} = any(${t.combinationStaffIds})
       )`,
+    ),
+    check(
+      "appointment_cancellation_reason_valid",
+      sql`${t.cancellationReason} is null or ${t.cancellationReason} in ('client_request', 'salon_issue', 'staff_unavailable', 'duplicate', 'other')`,
+    ),
+    check(
+      "appointment_cancellation_note_valid",
+      sql`${t.cancellationNote} is null or length(${t.cancellationNote}) between 1 and 500`,
+    ),
+    check(
+      "appointment_client_message_valid",
+      sql`${t.clientMessage} is null or length(${t.clientMessage}) between 1 and 500`,
     ),
     check("appointment_ends_after_starts", sql`${t.endsAt} > ${t.startsAt}`),
     check(

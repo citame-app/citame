@@ -180,6 +180,29 @@ describe("AppointmentDrawer", () => {
     expect(within(dialog).getByText(/11:00 AM/)).toBeInTheDocument();
   });
 
+  test("a cancelled appointment shows the reason and the message sent to the client", async () => {
+    open({
+      appointment: {
+        ...appointment,
+        status: "cancelled",
+        cancellation: { reason: "staff_unavailable", note: "Ana is ill" },
+        clientMessage: "Come early",
+      },
+    });
+    const dialog = await screen.findByRole("dialog", { name: "Lucia Perez" });
+    expect(within(dialog).getByText("Reason: Professional not available")).toBeInTheDocument();
+    expect(within(dialog).getByText("Message sent to the client: Ana is ill")).toBeInTheDocument();
+    expect(within(dialog).getByText("Message to the client: Come early")).toBeInTheDocument();
+  });
+
+  test("book again hands the appointment to the new-appointment form", async () => {
+    const onRebook = mock();
+    open({ onRebook });
+    const dialog = await screen.findByRole("dialog", { name: "Lucia Perez" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Book again" }));
+    expect(onRebook).toHaveBeenCalledWith(expect.objectContaining({ id: appointment.id }));
+  });
+
   test("a changed Booksy balance offers payment review without offering unpaid confirmation", async () => {
     open({
       appointment: {

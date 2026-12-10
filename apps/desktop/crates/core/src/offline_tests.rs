@@ -1012,6 +1012,7 @@ fn new_appt(start: &str) -> NewAppointment {
         client_id: LUCIA.into(),
         notes: Some("first visit".into()),
         override_notice: false,
+        client_message: None,
     }
 }
 
@@ -1797,7 +1798,13 @@ fn a_rejected_move_preserves_dependent_appointment_edits_for_review_instead_of_s
     s.apply_page(&[up(20, "appointment", EXISTING, json!(cloud))], 20)
         .unwrap();
     assert!(matches!(
-        queue_reviewed_appointment_edit(&mut s, EXISTING, &review, AppointmentEdit::Cancel, None),
+        queue_reviewed_appointment_edit(
+            &mut s,
+            EXISTING,
+            &review,
+            AppointmentEdit::Cancel(CancelDetails::default()),
+            None
+        ),
         Err(crate::error::CoreError::AppointmentChanged)
     ));
     assert!(s.outbox(10).unwrap().is_empty());
@@ -2337,6 +2344,7 @@ fn free_text_beyond_the_server_limits_is_rejected_before_it_is_queued() {
         client_id: LUCIA.into(),
         notes: Some(notes),
         override_notice: false,
+        client_message: None,
     };
     assert!(create_appointment(&mut s, booking("n".repeat(2000))).is_ok());
     assert!(create_appointment(&mut s, booking("n".repeat(2001))).is_err());
@@ -2626,5 +2634,214 @@ fn a_note_edited_only_at_the_desk_is_merged_over_a_web_move() {
     assert_eq!(
         retry.payload,
         json!({"id": EXISTING, "version": 4, "notes": "Desk note"})
+    );
+}
+
+#[test]
+fn a_cancel_queues_its_reason_and_the_message_for_the_client() {
+    let mut s = seeded();
+    let details = CancelDetails::new(
+        Some(CancellationReason::SalonIssue),
+        "  Lo sentimos, hoy no podemos atenderte.  ",
+    )
+    .unwrap();
+    cancel_appointment_with(&mut s, EXISTING, &details).unwrap();
+    let job = s.outbox(10).unwrap().remove(0);
+    assert_eq!(job.kind, "appointment.cancel");
+    assert_eq!(
+        job.payload,
+        json!({"id": EXISTING, "version": 3, "reason": "salon_issue",
+            "note": "Lo sentimos, hoy no podemos atenderte."})
+    );
+    let projected = effective_appointment(&s, EXISTING).unwrap().unwrap();
+    assert_eq!(projected.status, AppointmentStatus::Cancelled);
+    assert_eq!(
+        projected.cancellation,
+        Some(AppointmentCancellation {
+            reason: Some(CancellationReason::SalonIssue),
+            note: Some("Lo sentimos, hoy no podemos atenderte.".into()),
+        })
+    );
+}
+
+#[test]
+fn a_cancel_without_details_sends_neither_reason_nor_note() {
+    let mut s = seeded();
+    let blank = CancelDetails::new(None, "   ").unwrap();
+    assert!(blank.is_empty());
+    cancel_appointment_with(&mut s, EXISTING, &blank).unwrap();
+    let job = s.outbox(10).unwrap().remove(0);
+    assert_eq!(job.payload, json!({"id": EXISTING, "version": 3}));
+    assert_eq!(
+        effective_appointment(&s, EXISTING)
+            .unwrap()
+            .unwrap()
+            .cancellation,
+        None
+    );
+}
+
+#[test]
+fn a_message_for_the_client_is_limited_to_500_characters() {
+    assert_eq!(client_message("").unwrap(), None);
+    assert_eq!(client_message(" \n ").unwrap(), None);
+    assert_eq!(client_message(" Hola ").unwrap().as_deref(), Some("Hola"));
+    assert!(client_message(&"a".repeat(500)).unwrap().is_some());
+    assert!(client_message(&"a".repeat(501)).is_err());
+    assert!(CancelDetails::new(None, &"a".repeat(501)).is_err());
+    let mut s = seeded();
+    let too_long = CancelDetails {
+        reason: None,
+        note: Some("a".repeat(501)),
+    };
+    assert!(cancel_appointment_with(&mut s, EXISTING, &too_long).is_err());
+    assert!(s.outbox(10).unwrap().is_empty());
+}
+
+#[test]
+fn a_reviewed_cancel_carries_its_details() {
+    let mut s = seeded();
+    let current = effective_appointment(&s, EXISTING).unwrap().unwrap();
+    let review = ReviewedAppointment::from(&current);
+    let details = CancelDetails::new(Some(CancellationReason::ClientRequest), "").unwrap();
+    queue_reviewed_appointment_edit(
+        &mut s,
+        EXISTING,
+        &review,
+        AppointmentEdit::Cancel(details),
+        None,
+    )
+    .unwrap();
+    let job = s.outbox(10).unwrap().remove(0);
+    assert_eq!(job.payload["reason"], "client_request");
+    assert!(job.payload.get("note").is_none());
+}
+
+#[test]
+fn a_merged_cancel_is_sent_again_with_its_reason_and_note() {
+    let (mut store, _) = stale_edit(
+        |store| {
+            let details =
+                CancelDetails::new(Some(CancellationReason::Duplicate), "Era un duplicado")
+                    .unwrap();
+            cancel_appointment_with(store, EXISTING, &details).unwrap()
+        },
+        |cloud| cloud.notes = Some("Note added on the web".into()),
+    );
+    assert_eq!(
+        auto_merge_appointment_conflicts(&mut store, at("2026-03-09T12:00:00Z")).unwrap(),
+        1
+    );
+    let retry = store.outbox(10).unwrap().remove(0);
+    assert_eq!(retry.payload["reason"], "duplicate");
+    assert_eq!(retry.payload["note"], "Era un duplicado");
+    assert_eq!(retry.payload["version"], 4);
+}
+
+#[test]
+fn appointments_read_the_cancellation_and_the_client_message() {
+    let mut appointment = seeded().appointment(EXISTING).unwrap().unwrap();
+    assert_eq!(appointment.cancellation, None);
+    assert_eq!(appointment.client_message, None);
+    let mut value = serde_json::to_value(&appointment).unwrap();
+    value["status"] = json!("cancelled");
+    value["cancellation"] = json!({"reason": "staff_unavailable", "note": null});
+    value["clientMessage"] = json!("Trae el pelo seco");
+    appointment = serde_json::from_value(value.clone()).unwrap();
+    assert_eq!(
+        appointment.cancellation,
+        Some(AppointmentCancellation {
+            reason: Some(CancellationReason::StaffUnavailable),
+            note: None,
+        })
+    );
+    assert_eq!(
+        appointment.client_message.as_deref(),
+        Some("Trae el pelo seco")
+    );
+    value["cancellation"] = json!({"reason": "a_future_reason", "note": "Hasta pronto"});
+    appointment = serde_json::from_value(value).unwrap();
+    assert_eq!(
+        appointment.cancellation.unwrap().reason,
+        Some(CancellationReason::Other)
+    );
+}
+
+#[test]
+fn a_new_booking_queues_the_trimmed_client_message_and_omits_a_blank_one() {
+    let mut s = seeded();
+    let id = create_appointment(
+        &mut s,
+        NewAppointment {
+            client_message: Some("  Ven 5 minutos antes  ".into()),
+            ..new_appt("2026-03-10T13:00:00Z")
+        },
+    )
+    .unwrap();
+    let job = s.outbox(10).unwrap().remove(0);
+    assert_eq!(job.payload["clientMessage"], "Ven 5 minutos antes");
+    assert_eq!(
+        effective_appointment(&s, &id)
+            .unwrap()
+            .unwrap()
+            .client_message
+            .as_deref(),
+        Some("Ven 5 minutos antes")
+    );
+
+    let mut s = seeded();
+    create_appointment(
+        &mut s,
+        NewAppointment {
+            client_message: Some("   ".into()),
+            ..new_appt("2026-03-10T13:00:00Z")
+        },
+    )
+    .unwrap();
+    assert!(
+        s.outbox(10).unwrap()[0]
+            .payload
+            .get("clientMessage")
+            .is_none()
+    );
+
+    let mut s = seeded();
+    assert!(
+        create_appointment(
+            &mut s,
+            NewAppointment {
+                client_message: Some("a".repeat(501)),
+                ..new_appt("2026-03-10T13:00:00Z")
+            },
+        )
+        .is_err()
+    );
+    assert!(s.outbox(10).unwrap().is_empty());
+}
+
+#[test]
+fn overview_status_selection_overrides_the_cancelled_toggle() {
+    let mut s = seeded();
+    cancel_appointment(&mut s, EXISTING).unwrap();
+    let items = overview_days(&s, day("2026-03-09"), 1).unwrap();
+    let item = items[0]
+        .columns
+        .iter()
+        .flat_map(|column| &column.items)
+        .find(|item| item.appointment.id == EXISTING)
+        .unwrap();
+    assert!(!OverviewFilter::new("", None, false).matches(item));
+    let mut agenda = crate::calendar_filters::AgendaFilter::default();
+    agenda.toggle_status(AppointmentStatus::Cancelled);
+    assert!(
+        OverviewFilter::new("", None, false)
+            .with_agenda(agenda.clone())
+            .matches(item)
+    );
+    agenda.payment = crate::calendar_filters::PaymentFilter::Paid;
+    assert!(
+        !OverviewFilter::new("", None, false)
+            .with_agenda(agenda)
+            .matches(item)
     );
 }

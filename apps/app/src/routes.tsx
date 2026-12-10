@@ -2,6 +2,7 @@
 import type { Route } from "./nav";
 import { Agenda } from "./screens/Agenda";
 import { AppointmentDetail } from "./screens/AppointmentDetail";
+import { BlockTime } from "./screens/BlockTime";
 import { NewBooking } from "./screens/booking/NewBooking";
 import { Reschedule } from "./screens/booking/Reschedule";
 import { renderBusiness } from "./screens/business/routes";
@@ -36,7 +37,16 @@ export function renderRoute(route: Route) {
     case "appointment":
       return <AppointmentDetail appointmentId={route.id} />;
     case "newBooking":
-      return <NewBooking date={route.date} staffId={route.staffId} clientId={route.clientId} />;
+      return (
+        <NewBooking
+          date={route.date}
+          staffId={route.staffId}
+          clientId={route.clientId}
+          serviceIds={route.serviceIds}
+        />
+      );
+    case "blockTime":
+      return <BlockTime date={route.date} staffId={route.staffId} />;
     case "reschedule":
       return <Reschedule appointmentId={route.appointmentId} />;
     case "clients":

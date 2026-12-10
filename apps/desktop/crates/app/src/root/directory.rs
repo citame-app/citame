@@ -45,6 +45,16 @@ impl Root {
         self.svc.store.client_directory_enabled().unwrap_or(false)
     }
 
+    fn rebook_from_history(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
+        let Overlay::Directory(desk) = &self.overlay else {
+            return;
+        };
+        let Some(source) = desk.history.iter().find(|visit| visit.id == id).cloned() else {
+            return;
+        };
+        self.rebook(&source, window, cx);
+    }
+
     pub(super) fn open_directory(&mut self, cx: &mut Context<Self>) {
         if !self.directory_enabled() {
             return;
@@ -478,7 +488,10 @@ impl Root {
                                         self.date_time_label(start),
                                         names.join(", ")
                                     );
-                                    self.directory_button(
+                                    let rebook_id = id.clone();
+                                    let can_rebook =
+                                        self.calendar_edits_allowed && start < self.calendar_now;
+                                    let open = self.directory_button(
                                         SharedString::from(format!("directory-visit-{id}")),
                                         SharedString::from(caption),
                                         Kind::Ghost,
@@ -490,7 +503,46 @@ impl Root {
                                             this.reload(cx);
                                             this.open_details(&id, cx);
                                         }),
-                                    )
+                                    );
+                                    div()
+                                        .flex()
+                                        .flex_col()
+                                        .gap_1()
+                                        .child(
+                                            div().flex().items_center().gap_2().child(open).when(
+                                                can_rebook,
+                                                |row| {
+                                                    row.child(
+                                                        self.button(
+                                                            SharedString::from(format!(
+                                                                "directory-rebook-{rebook_id}"
+                                                            )),
+                                                            self.t(Key::Rebook),
+                                                            Kind::Quiet,
+                                                            cx.listener(
+                                                                move |this, _, window, cx| {
+                                                                    this.rebook_from_history(
+                                                                        &rebook_id, window, cx,
+                                                                    )
+                                                                },
+                                                            ),
+                                                        )
+                                                        .debug_selector(|| {
+                                                            "directory-rebook".into()
+                                                        }),
+                                                    )
+                                                },
+                                            ),
+                                        )
+                                        .children(self.appointment_messages(visit).into_iter().map(
+                                            |line| {
+                                                div()
+                                                    .pl_3()
+                                                    .text_xs()
+                                                    .text_color(theme::muted())
+                                                    .child(line)
+                                            },
+                                        ))
                                 }))
                         }),
                 ),

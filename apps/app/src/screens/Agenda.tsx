@@ -2,7 +2,7 @@
  * The agenda: a day's appointments, or a week's (Monday first) day by day, the user's own or
  * every professional's for those who see all calendars. Days are the salon's, in its time zone.
  */
-import type { CalendarAppointment } from "@sob/contracts";
+import type { CalendarAppointment, TimeOff } from "@sob/contracts";
 import { computed, List, PanResponder, resource, signal, Text, View } from "nsh";
 import { Button, type CalendarEntry, DatePicker, NavPage } from "nsh/base";
 import { t } from "nsh/i18n";
@@ -37,6 +37,11 @@ type WeekRow =
   | { kind: "day"; date: string; count: number }
   | { kind: "appointment"; appointment: CalendarAppointment }
   | { kind: "free"; date: string };
+
+/** A row of the day's list: an appointment, or a time blocked for a professional. */
+type DayRow =
+  | { kind: "appointment"; appointment: CalendarAppointment }
+  | { kind: "blocked"; entry: TimeOff };
 
 /** How far a sideways swipe must go, in points, to change the day. */
 const SWIPE_DISTANCE = 60;
@@ -84,6 +89,16 @@ export function Agenda() {
     const data = current();
     if (!data) return [];
     return [...data.appointments].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  });
+  /** The day's appointments and blocked times (time off), in order of start. */
+  const dayRows = computed((): DayRow[] => {
+    const rows: DayRow[] = [
+      ...appointments().map((appointment) => ({ kind: "appointment" as const, appointment })),
+      ...(current()?.timeOff ?? []).map((entry) => ({ kind: "blocked" as const, entry })),
+    ];
+    const start = (row: DayRow) =>
+      row.kind === "appointment" ? row.appointment.startsAt : row.entry.startsAt;
+    return rows.sort((a, b) => start(a).localeCompare(start(b)));
   });
   const staffNames = computed(() => {
     const names = new Map<string, string>();
@@ -285,14 +300,21 @@ export function Agenda() {
     </View>
   );
 
+  // Own time for whoever edits the calendar; anyone's for whoever manages schedules.
+  const canBlock = () =>
+    permissions()?.editCalendar === true &&
+    (Boolean(me()?.staffId) || permissions()?.editSchedules === true);
+
   const refreshing = () => calendar.loading() && current() !== undefined;
   const refresh = () => calendar.refetch();
 
   const dayList = (
     <List
       testID="agenda-list"
-      each={appointments()}
-      keyExtractor={(item) => item.id}
+      each={dayRows()}
+      keyExtractor={(row) =>
+        row.kind === "appointment" ? row.appointment.id : `blocked-${row.entry.id}`
+      }
       estimatedItemSize={84}
       refreshing={refreshing()}
       onRefresh={refresh}
@@ -300,7 +322,21 @@ export function Agenda() {
       contentClass="p-4 gap-3"
       empty={() => <EmptyState title={t("agenda.emptyTitle")} message={t("agenda.emptyMessage")} />}
     >
-      {(item) => card(item)}
+      {(row) => (
+        <If
+          when={row().kind === "blocked"}
+          else={card(() => (row() as Extract<DayRow, { kind: "appointment" }>).appointment)}
+        >
+          <BlockedCard
+            entry={(row() as Extract<DayRow, { kind: "blocked" }>).entry}
+            staffName={
+              effectiveScope() === "all"
+                ? staffNames().get((row() as Extract<DayRow, { kind: "blocked" }>).entry.staffId)
+                : undefined
+            }
+          />
+        </If>
+      )}
     </List>
   );
 
@@ -350,7 +386,24 @@ export function Agenda() {
   );
 
   return (
-    <NavPage testID="agenda" headerTitle={<Text>{t("tabs.agenda")}</Text>}>
+    <NavPage
+      testID="agenda"
+      headerTitle={<Text>{t("tabs.agenda")}</Text>}
+      headerRight={
+        <If when={canBlock()}>
+          <Button
+            testID="block-time"
+            accessibilityLabel={t("agenda.blockTime")}
+            onPress={() =>
+              nav.push({ kind: "blockTime", date: day(), staffId: me()?.staffId ?? undefined })
+            }
+            class="min-h-11 justify-center rounded-full px-3 active:bg-muted"
+          >
+            <Text class="text-sm font-semibold text-accent-text">{t("agenda.blockTime")}</Text>
+          </Button>
+        </If>
+      }
+    >
       <Screen>
         {header}
         <If
@@ -441,6 +494,41 @@ function WeekDayHeader(props: {
       </If>
       <Text class="text-lg text-muted-foreground">›</Text>
     </Button>
+  );
+}
+
+/** A blocked time of the day: when, why and, seeing everyone, whose. */
+function BlockedCard(props: { entry: TimeOff; staffName?: string }) {
+  const when = () => {
+    const zone = timeZone();
+    const { startsAt, endsAt } = props.entry;
+    if (dateIn(new Date(startsAt), zone) !== dateIn(new Date(endsAt), zone))
+      return t("agenda.allDay");
+    const locale = displayLocale();
+    return `${formatTime(startsAt, locale, zone)}–${formatTime(endsAt, locale, zone)}`;
+  };
+  return (
+    <View
+      testID={`blocked-${props.entry.id}`}
+      accessible
+      accessibilityLabel={[when(), t("agenda.blocked"), props.entry.reason, props.staffName]
+        .filter(Boolean)
+        .join(", ")}
+      class="flex-row overflow-hidden rounded-(--radius-xl) border border-dashed border-border bg-muted"
+    >
+      <View class="w-28 justify-center py-3 pl-3">
+        <Text class="text-sm font-semibold text-muted-foreground">{when()}</Text>
+      </View>
+      <View class="flex-1 gap-1 py-3 pr-3">
+        <Text class="text-base font-semibold text-foreground">{t("agenda.blocked")}</Text>
+        <If when={props.entry.reason}>
+          <Text class="text-sm text-muted-foreground line-clamp-2">{props.entry.reason ?? ""}</Text>
+        </If>
+        <If when={props.staffName}>
+          <Text class="text-xs text-muted-foreground">{props.staffName}</Text>
+        </If>
+      </View>
+    </View>
   );
 }
 

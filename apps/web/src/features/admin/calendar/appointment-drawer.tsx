@@ -37,6 +37,7 @@ import {
   usePendingCalendarWrites,
 } from "./appointment-writes";
 import { invalidateCalendarData, mergeAppointment, mergeCalendarAppointment } from "./cache";
+import { cancellationReasonKey } from "./filters";
 import { availableActions } from "./logic";
 import { StatusBadge } from "./status-badge";
 
@@ -52,6 +53,7 @@ export function AppointmentDrawer({
   ownStaffId,
   now,
   onReload,
+  onRebook,
   readOnly = false,
 }: {
   appointment: CalendarAppointment | null;
@@ -64,6 +66,8 @@ export function AppointmentDrawer({
   now: Date;
   /** Refetch the calendar so the drawer shows the latest version after a conflict. */
   onReload?: () => void;
+  /** "Book again": open a new appointment with the same client, services and professional. */
+  onRebook?: (appointment: CalendarAppointment) => void;
   readOnly?: boolean;
 }) {
   const { t } = useI18n();
@@ -86,6 +90,7 @@ export function AppointmentDrawer({
           now={now}
           onClose={onClose}
           onReload={onReload}
+          onRebook={onRebook}
           readOnly={readOnly || Boolean(appointment.sourceCopy)}
         />
       )}
@@ -103,6 +108,7 @@ function DrawerBody({
   now,
   onClose,
   onReload,
+  onRebook,
   readOnly = false,
 }: {
   appointment: CalendarAppointment;
@@ -114,6 +120,7 @@ function DrawerBody({
   now: Date;
   onClose: () => void;
   onReload?: () => void;
+  onRebook?: (appointment: CalendarAppointment) => void;
   readOnly?: boolean;
 }) {
   const { t, locale, timeZone } = useI18n();
@@ -220,9 +227,38 @@ function DrawerBody({
         className="font-medium"
       />
       <HomeVisitLine visit={appointment.homeVisit} showTravel className="font-medium" />
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <StatusBadge status={appointment.status} />
+        {onRebook && !readOnly && (
+          <Button variant="secondary" className="ml-auto" onClick={() => onRebook(appointment)}>
+            {t("calendar.rebook")}
+          </Button>
+        )}
       </div>
+      {(appointment.cancellation || appointment.clientMessage) && (
+        <section className="space-y-1 rounded-lg border border-line p-3 text-sm">
+          {appointment.cancellation && (
+            <h3 className="font-medium">{t("calendar.cancellation.title")}</h3>
+          )}
+          {appointment.cancellation?.reason && (
+            <p>
+              {t("calendar.cancellation.reason", {
+                reason: t(cancellationReasonKey(appointment.cancellation.reason)),
+              })}
+            </p>
+          )}
+          {appointment.cancellation?.note && (
+            <p className="whitespace-pre-wrap">
+              {t("calendar.cancellation.note", { note: appointment.cancellation.note })}
+            </p>
+          )}
+          {appointment.clientMessage && (
+            <p className="whitespace-pre-wrap text-muted">
+              {t("calendar.clientMessage.sent", { message: appointment.clientMessage })}
+            </p>
+          )}
+        </section>
+      )}
 
       {visibleProblem && (
         <div

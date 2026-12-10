@@ -1,7 +1,16 @@
-/** One appointment: who, when, what, and the day's actions on it (done, no-show, cancel). */
-import type { AppointmentTransition, CalendarAppointment } from "@sob/contracts";
+/**
+ * One appointment: who, when, what, and the day's actions on it (done, no-show, cancel with a
+ * reason and a message for the client), and booking it again.
+ */
+import {
+  type AppointmentTransition,
+  type CalendarAppointment,
+  type CancellationReason,
+  CLIENT_MESSAGE_MAX,
+  cancellationReasonSchema,
+} from "@sob/contracts";
 import { resource, Scroll, signal, Text, View } from "nsh";
-import { AlertDialog, NavPage } from "nsh/base";
+import { NavPage } from "nsh/base";
 import { t } from "nsh/i18n";
 import { Haptics } from "nsh/mobile";
 import { requireApi } from "../data/api";
@@ -23,7 +32,20 @@ import {
   Screen,
   SectionTitle,
 } from "../ui/kit";
+import { Chip } from "./booking/parts";
+import { Field, FormSheet, TextField } from "./catalog/shared";
 import { statusLabel, statusTone } from "./status";
+
+const REASONS = cancellationReasonSchema.options;
+
+const REASON_LABEL: Record<CancellationReason, () => string> = {
+  client_request: () => t("appointment.reason.client_request"),
+  salon_issue: () => t("appointment.reason.salon_issue"),
+  staff_unavailable: () => t("appointment.reason.staff_unavailable"),
+  duplicate: () => t("appointment.reason.duplicate"),
+  other: () => t("appointment.reason.other"),
+};
+const reasonLabel = (reason: CancellationReason) => REASON_LABEL[reason]();
 
 export function AppointmentDetail(props: { appointmentId: string; onChanged?: () => void }) {
   const entry = resource(
@@ -34,25 +56,39 @@ export function AppointmentDetail(props: { appointmentId: string; onChanged?: ()
   const nav = useNav();
   const pending = signal<AppointmentTransition | null>(null);
   const failure = signal<string | null>(null);
+  // The cancellation sheet: why, and what the client is told.
+  const cancelling = signal(false);
+  const reason = signal<CancellationReason | null>(null);
+  const message = signal("");
 
-  async function transition(appointment: CalendarAppointment, status: AppointmentTransition) {
-    if (status === "cancelled") {
-      const { action } = await AlertDialog.show({
-        title: t("appointment.cancelTitle"),
-        description: t("appointment.cancelMessage", { client: appointment.clientName }),
-        actions: [
-          { id: "keep", label: t("appointment.keep"), role: "cancel" },
-          { id: "cancel", label: t("appointment.cancel"), role: "destructive" },
-        ],
-      });
-      if (action !== "cancel") return;
-    }
+  function startCancel() {
+    reason.set(null);
+    message.set("");
+    cancelling.set(true);
+  }
+
+  async function confirmCancel(appointment: CalendarAppointment) {
+    const note = message().trim();
+    const chosen = reason();
+    cancelling.set(false);
+    await transition(appointment, "cancelled", {
+      ...(chosen ? { cancellationReason: chosen } : {}),
+      ...(note ? { cancellationNote: note } : {}),
+    });
+  }
+
+  async function transition(
+    appointment: CalendarAppointment,
+    status: AppointmentTransition,
+    cancellation: { cancellationReason?: CancellationReason; cancellationNote?: string } = {},
+  ) {
     pending.set(status);
     failure.set(null);
     try {
       await requireApi().appointments.update(appointment.id, {
         version: appointment.version,
         status,
+        ...cancellation,
       });
       Haptics.notification("success");
       appointmentsChanged();
@@ -137,6 +173,29 @@ export function AppointmentDetail(props: { appointmentId: string; onChanged?: ()
                 </Card>
               </If>
 
+              <If when={appointment().cancellation}>
+                {(cancellation) => (
+                  <View>
+                    <SectionTitle>{t("appointment.cancellation")}</SectionTitle>
+                    <Card class="gap-2 p-4">
+                      <If when={cancellation().reason}>
+                        {(why) => (
+                          <Text class="text-base text-foreground">{reasonLabel(why())}</Text>
+                        )}
+                      </If>
+                      <If when={cancellation().note}>
+                        <View class="gap-1">
+                          <Text class="text-xs text-muted-foreground">
+                            {t("appointment.cancellationNote")}
+                          </Text>
+                          <Text class="text-base text-foreground">{cancellation().note}</Text>
+                        </View>
+                      </If>
+                    </Card>
+                  </View>
+                )}
+              </If>
+
               <If
                 when={
                   permissions()?.commerce &&
@@ -194,14 +253,41 @@ export function AppointmentDetail(props: { appointmentId: string; onChanged?: ()
                       onPress={() => void transition(appointment(), "no_show")}
                     />
                     <ActionButton
+                      testID="cancel"
                       class="flex-1"
                       tone="danger"
                       label={t("appointment.cancel")}
                       busy={pending() === "cancelled"}
                       disabled={pending() !== null}
-                      onPress={() => void transition(appointment(), "cancelled")}
+                      onPress={startCancel}
                     />
                   </View>
+                </View>
+              </If>
+              <If
+                when={
+                  permissions()?.editCalendar &&
+                  !appointment().sourceCopy &&
+                  appointment().services.some((service) => service.serviceId)
+                }
+              >
+                <View class="pt-3">
+                  <ActionButton
+                    testID="rebook"
+                    tone="secondary"
+                    label={t("appointment.rebook")}
+                    disabled={pending() !== null}
+                    onPress={() =>
+                      nav.push({
+                        kind: "newBooking",
+                        clientId: appointment().clientId,
+                        staffId: appointment().staffId,
+                        serviceIds: appointment().services.flatMap((service) =>
+                          service.serviceId ? [service.serviceId] : [],
+                        ),
+                      })
+                    }
+                  />
                 </View>
               </If>
               <If when={appointment().sourceCopy}>
@@ -209,6 +295,61 @@ export function AppointmentDetail(props: { appointmentId: string; onChanged?: ()
                   {t("appointment.readOnlyImport")}
                 </Text>
               </If>
+              <FormSheet
+                open={cancelling()}
+                title={t("appointment.cancelTitle")}
+                onClose={() => cancelling.set(false)}
+              >
+                <Text class="text-sm text-muted-foreground">
+                  {t("appointment.cancelMessage", { client: appointment().clientName })}
+                </Text>
+                <Field label={t("appointment.cancelReason")}>
+                  <View
+                    class="flex-row flex-wrap gap-2"
+                    role="radiogroup"
+                    accessibilityLabel={t("appointment.cancelReason")}
+                  >
+                    <Each of={REASONS}>
+                      {(option) => (
+                        <Chip
+                          testID={`cancel-reason-${option()}`}
+                          selected={reason() === option()}
+                          onPress={() => {
+                            reason.set(reason() === option() ? null : option());
+                            Haptics.selection();
+                          }}
+                        >
+                          <Text
+                            class={`text-sm ${reason() === option() ? "font-semibold text-primary-foreground" : "text-foreground"}`}
+                          >
+                            {reasonLabel(option())}
+                          </Text>
+                        </Chip>
+                      )}
+                    </Each>
+                  </View>
+                </Field>
+                <TextField
+                  testID="cancel-message"
+                  label={t("appointment.cancelClientMessage")}
+                  hint={t("appointment.cancelClientMessageHint")}
+                  value={message()}
+                  onChange={(value) => message.set(value)}
+                  multiline
+                  maxLength={CLIENT_MESSAGE_MAX}
+                />
+                <ActionButton
+                  testID="cancel-confirm"
+                  tone="danger"
+                  label={t("appointment.cancel")}
+                  onPress={() => void confirmCancel(appointment())}
+                />
+                <ActionButton
+                  tone="ghost"
+                  label={t("appointment.keep")}
+                  onPress={() => cancelling.set(false)}
+                />
+              </FormSheet>
             </Scroll>
           )}
         </If>

@@ -213,6 +213,36 @@ describe("NewAppointmentSheet", () => {
     await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
   });
 
+  test("booking again starts from the same client, services and professional, with a message", async () => {
+    open({
+      initial: {
+        staffId: ANA,
+        date: "2026-03-09",
+        minutesOfDay: 9 * 60,
+        clientId: CLIENT,
+        clientName: "Lucia Perez",
+        serviceIds: [CUT],
+      },
+    });
+    expect(await screen.findByText("Selected: Lucia Perez")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole<HTMLInputElement>("checkbox", { name: /Haircut/ }).checked).toBe(
+        true,
+      ),
+    );
+    fireEvent.change(screen.getAllByLabelText("Message to the client (optional)")[0] as Element, {
+      target: { value: " Bring your voucher " },
+    });
+    await clickReady("Create appointment");
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0]).toMatchObject({
+      staffId: ANA,
+      serviceIds: [CUT],
+      clientId: CLIENT,
+      clientMessage: "Bring your voucher",
+    });
+  });
+
   test("books a brand new client inline", async () => {
     open();
     fireEvent.click(await screen.findByRole("radio", { name: "New client" }));

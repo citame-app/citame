@@ -1,8 +1,14 @@
 import { Popover } from "@base-ui/react/popover";
 import { ApiError } from "@sob/api-client";
-import type { CalendarAppointment, ScheduleConflict, UserRole } from "@sob/contracts";
+import type {
+  AppointmentStatus,
+  CalendarAppointment,
+  CalendarPreferences,
+  ScheduleConflict,
+  UserRole,
+} from "@sob/contracts";
 import { permissionsFor } from "@sob/contracts";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   type CSSProperties,
   useCallback,
@@ -25,8 +31,15 @@ import {
 } from "~/components/ui/icons";
 import { Input } from "~/components/ui/input";
 import { EmptyState, ErrorState, Skeleton } from "~/components/ui/states";
+import { useToast } from "~/components/ui/toast";
 import { useI18n } from "~/i18n/react";
-import { adminStaffQuery, calendarEntryQuery, calendarQuery } from "~/lib/admin-queries";
+import {
+  adminStaffQuery,
+  calendarEntryQuery,
+  calendarPreferencesQuery,
+  calendarQuery,
+} from "~/lib/admin-queries";
+import { api } from "~/lib/api/instance";
 import { addDaysLocal, formatDateLong, formatTime, localDateOf } from "~/lib/format";
 import { salonQuery } from "~/lib/queries";
 import { minutesIntoLocalDay, zonedInstant } from "~/lib/zoned";
@@ -36,6 +49,13 @@ import { AppointmentDrawer } from "./appointment-drawer";
 import type { MoveRequest } from "./appointment-writes";
 import { BooksyContextImport } from "./booksy-context-import";
 import { CalendarGrid, type GridColumn } from "./calendar-grid";
+import {
+  type AppointmentFilters,
+  appointmentStatuses,
+  DEFAULT_APPOINTMENT_FILTERS,
+  matchesAppointmentFilters,
+  rebookInitial,
+} from "./filters";
 import { CalendarInbox } from "./inbox";
 import { shortcutFor } from "./keys";
 import { useCalendarLive } from "./live-provider";
@@ -134,8 +154,20 @@ export function CalendarView({
     role === "owner" && !consultation
       ? calendarViews
       : calendarViews.filter((view) => view !== "resources");
-  const [showCancelled, setShowCancelled] = useState(false);
-  const [status, setStatus] = useState("all");
+  const [filters, setFilters] = useState<AppointmentFilters>(DEFAULT_APPOINTMENT_FILTERS);
+  const filter = (patch: Partial<AppointmentFilters>) =>
+    setFilters((current) => ({ ...current, ...patch }));
+  const showCancelled = filters.showCancelled || filters.statuses.includes("cancelled");
+  const toast = useToast();
+  const preferences = useQuery(calendarPreferencesQuery);
+  const savePreferences = useMutation({
+    mutationFn: (next: CalendarPreferences) => api().calendarPreferences.save(next),
+    onSuccess: (saved) => {
+      queryClient.setQueryData(calendarPreferencesQuery.queryKey, saved);
+      toast.success(t("calendar.prefs.saved"));
+    },
+  });
+  const currentPreferences = preferences.data ?? { defaultView: "day", density: "normal" };
   const [resource, setResource] = useState<{ id: string; name: string } | null>(null);
   const [text, setText] = useState("");
   const deferredText = useDeferredValue(text);
@@ -198,13 +230,12 @@ export function CalendarView({
     return (calendar?.appointments ?? []).filter(
       (a) =>
         staffIds.has(a.staffId) &&
-        (showCancelled || a.status !== "cancelled") &&
-        (status === "all" || a.status === status) &&
+        matchesAppointmentFilters(a, filters) &&
         (!resource || a.resources?.some((booked) => booked.resourceId === resource.id)) &&
         (!needle ||
           `${a.clientName} ${a.serviceNames.join(" ")}`.toLocaleLowerCase(locale).includes(needle)),
     );
-  }, [calendar?.appointments, showCancelled, status, resource, deferredText, locale, staffIds]);
+  }, [calendar?.appointments, filters, resource, deferredText, locale, staffIds]);
   const isDay = search.view === "day";
   const index = useMemo(
     () => (isDay || resourceMode ? null : indexCalendar(appointments, timeZone)),
@@ -314,6 +345,23 @@ export function CalendarView({
         });
     },
     [readOnly, calendar, role, ownStaffId, selectedIds, staff, search.date, defaultStartMinutes],
+  );
+  const rebookEntry = useQuery({
+    ...calendarEntryQuery(search.rebook ?? "", accessScope),
+    enabled: Boolean(search.rebook && !readOnly),
+  });
+  useEffect(() => {
+    if (!search.rebook || !rebookEntry.data) return;
+    setCreating(rebookInitial(rebookEntry.data, search.date));
+    go({ rebook: undefined });
+  }, [search.rebook, rebookEntry.data, search.date, go]);
+  const onRebook = useCallback(
+    (appointment: CalendarAppointment) => {
+      setOpenId(null);
+      if (search.appointment) go({ appointment: undefined });
+      setCreating(rebookInitial(appointment, search.date));
+    },
+    [go, search.appointment, search.date],
   );
   const handlers = useRef({
     go,
@@ -634,41 +682,64 @@ export function CalendarView({
           {role === "owner" && !readOnly && <BooksyContextImport />}
           <section className="calendar-filter-section" hidden={resourceMode}>
             <h3>
-              <label htmlFor="calendar-status">{t("calendar.statusFilter")}</label>
+              <span id="calendar-status">{t("calendar.statusFilter")}</span>
             </h3>
-            <select
-              id="calendar-status"
-              aria-label={t("calendar.statusFilter")}
-              className="calendar-filter-select"
-              value={status}
-              onChange={(event) => {
-                setStatus(event.target.value);
-                if (event.target.value === "cancelled") setShowCancelled(true);
-              }}
-            >
-              <option value="all">{t("calendar.allStatuses")}</option>
-              {(["booked", "completed", "no_show", "cancelled"] as const).map((value) => (
-                <option key={value} value={value}>
+            <fieldset aria-labelledby="calendar-status" className="space-y-1">
+              {appointmentStatuses.map((value) => (
+                <label key={value} className="calendar-filter-check">
+                  <Checkbox
+                    checked={filters.statuses.includes(value)}
+                    onChange={(event) =>
+                      filter({
+                        statuses: event.target.checked
+                          ? [...filters.statuses, value]
+                          : filters.statuses.filter((s): s is AppointmentStatus => s !== value),
+                      })
+                    }
+                  />
                   {t(statusAppearance(value).labelKey)}
-                </option>
+                </label>
               ))}
-            </select>
+              <p className="text-xs text-muted">{t("calendar.filter.statusesHint")}</p>
+            </fieldset>
             <label className="calendar-filter-check">
               <Checkbox
-                checked={showCancelled}
-                onChange={(event) => {
-                  setShowCancelled(event.target.checked);
-                  if (!event.target.checked && status === "cancelled") setStatus("all");
-                }}
+                checked={filters.showCancelled}
+                onChange={(event) => filter({ showCancelled: event.target.checked })}
               />
               {t("calendar.showCancelled")}
             </label>
+            <label htmlFor="calendar-payment">{t("calendar.filter.payment")}</label>
+            <select
+              id="calendar-payment"
+              className="calendar-filter-select"
+              value={filters.payment}
+              onChange={(event) =>
+                filter({ payment: event.target.value as AppointmentFilters["payment"] })
+              }
+            >
+              <option value="all">{t("calendar.filter.all")}</option>
+              <option value="paid">{t("calendar.filter.paid")}</option>
+              <option value="unpaid">{t("calendar.filter.unpaid")}</option>
+            </select>
+            <label htmlFor="calendar-staff-choice">{t("calendar.filter.staffChoice")}</label>
+            <select
+              id="calendar-staff-choice"
+              className="calendar-filter-select"
+              value={filters.staffChoice}
+              onChange={(event) =>
+                filter({ staffChoice: event.target.value as AppointmentFilters["staffChoice"] })
+              }
+            >
+              <option value="all">{t("calendar.filter.all")}</option>
+              <option value="requested">{t("calendar.filter.requested")}</option>
+              <option value="automatic">{t("calendar.filter.automatic")}</option>
+            </select>
             <button
               type="button"
               className="calendar-reset"
               onClick={() => {
-                setStatus("all");
-                setShowCancelled(false);
+                setFilters(DEFAULT_APPOINTMENT_FILTERS);
                 setText("");
                 setResource(null);
                 go({ staff: undefined, working: undefined });
@@ -718,6 +789,44 @@ export function CalendarView({
               </ul>
             </section>
           )}
+          <section className="calendar-filter-section">
+            <h3>{t("calendar.prefs.title")}</h3>
+            <label htmlFor="calendar-default-view">{t("calendar.prefs.defaultView")}</label>
+            <select
+              id="calendar-default-view"
+              className="calendar-filter-select"
+              value={currentPreferences.defaultView}
+              disabled={preferences.isPending || savePreferences.isPending}
+              onChange={(event) =>
+                savePreferences.mutate({
+                  ...currentPreferences,
+                  defaultView: event.target.value as CalendarPreferences["defaultView"],
+                })
+              }
+            >
+              {views.map((view) => (
+                <option key={view} value={view}>
+                  {t(`calendar.view.${view}`)}
+                </option>
+              ))}
+            </select>
+            <label htmlFor="calendar-density">{t("calendar.prefs.density")}</label>
+            <select
+              id="calendar-density"
+              className="calendar-filter-select"
+              value={currentPreferences.density}
+              disabled={preferences.isPending || savePreferences.isPending}
+              onChange={(event) =>
+                savePreferences.mutate({
+                  ...currentPreferences,
+                  density: event.target.value as CalendarPreferences["density"],
+                })
+              }
+            >
+              <option value="normal">{t("calendar.prefs.normal")}</option>
+              <option value="compact">{t("calendar.prefs.compact")}</option>
+            </select>
+          </section>
           {query.dataUpdatedAt > 0 && (
             <p className="calendar-updated">
               {t("calendar.updatedAt", {
@@ -877,6 +986,7 @@ export function CalendarView({
               now={now}
               granularity={granularity}
               showCancelled={showCancelled}
+              density={currentPreferences.density}
               canMove={canMove}
               highlightId={conflict?.appointmentId ?? null}
               onSlotClick={openNew}
@@ -918,6 +1028,7 @@ export function CalendarView({
         ownStaffId={ownStaffId}
         now={now}
         onReload={() => void queryClient.invalidateQueries({ queryKey: ["admin"] })}
+        onRebook={readOnly ? undefined : onRebook}
       />
       {creating && !readOnly && (
         <NewAppointmentSheet

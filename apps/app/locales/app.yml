@@ -308,3 +308,36 @@ agenda.newBooking:
 appointment.reschedule:
   en: Change time
   es: Cambiar hora
+appointment.rebook:
+  en: Book again
+  es: Reservar de nuevo
+appointment.cancelReason:
+  en: Reason
+  es: Motivo
+appointment.cancelClientMessage:
+  en: Message for the client
+  es: Mensaje para el cliente
+appointment.cancelClientMessageHint:
+  en: "Included in the cancellation notice (optional)."
+  es: "Se incluye en el aviso de cancelación (opcional)."
+appointment.cancellation:
+  en: Cancellation reason
+  es: Motivo de la cancelación
+appointment.cancellationNote:
+  en: Message sent to the client
+  es: Mensaje enviado al cliente
+appointment.reason.client_request:
+  en: At the client's request
+  es: A petición del cliente
+appointment.reason.salon_issue:
+  en: Illness or an issue at the salon
+  es: Enfermedad o imprevisto del centro
+appointment.reason.staff_unavailable:
+  en: Professional unavailable
+  es: Profesional no disponible
+appointment.reason.duplicate:
+  en: Duplicate or mistake
+  es: Duplicada o error
+appointment.reason.other:
+  en: Other
+  es: Otro

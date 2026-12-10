@@ -9,6 +9,8 @@ export interface CalendarSearch {
   staff?: string;
   working?: boolean;
   appointment?: string;
+  /** "Rebook" from a client's history: the past appointment to copy into a new one. */
+  rebook?: string;
 }
 
 /** The URL is the calendar state, so views are deep-linkable and survive a reload. */
@@ -29,6 +31,7 @@ export function validateCalendarSearch(
     ...(idSchema.safeParse(raw.appointment).success
       ? { appointment: raw.appointment as string }
       : {}),
+    ...(idSchema.safeParse(raw.rebook).success ? { rebook: raw.rebook as string } : {}),
   };
 }
 

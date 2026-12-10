@@ -81,6 +81,13 @@ export const calendarEntryQuery = (id: string, accessScope?: string) =>
     refetchInterval: CALENDAR_POLL_MS,
   });
 
+/** How the signed-in person likes the calendar to open (`/me/calendar-preferences`). */
+export const calendarPreferencesQuery = queryOptions({
+  queryKey: ["me", "calendar-preferences"] as const,
+  queryFn: ({ signal }) => api().calendarPreferences.get(signal),
+  staleTime: 5 * 60_000,
+});
+
 export const staffQuery = (endpoints = api) =>
   queryOptions({
     queryKey: ["admin", "staff"],

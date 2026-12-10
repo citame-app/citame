@@ -1,8 +1,16 @@
-import type { CalendarAppointment, CalendarResponse, UserRole } from "@sob/contracts";
+import {
+  type CalendarAppointment,
+  type CalendarResponse,
+  type CancellationReason,
+  CLIENT_MESSAGE_MAX,
+  type UserRole,
+} from "@sob/contracts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Button } from "~/components/ui/button";
 import { ConfirmDialog } from "~/components/ui/dialog";
+import { NativeSelect } from "~/components/ui/native-select";
+import { Textarea } from "~/components/ui/textarea";
 import { useToast } from "~/components/ui/toast";
 import { useI18n } from "~/i18n/react";
 import { api } from "~/lib/api/instance";
@@ -15,6 +23,7 @@ import {
   usePendingCalendarWrites,
 } from "./appointment-writes";
 import { invalidateCalendarData, mergeAppointment } from "./cache";
+import { cancellationReasonKey, cancellationReasons } from "./filters";
 import { availableActions } from "./logic";
 
 type Transition = CalendarStatusChange["status"];
@@ -26,8 +35,17 @@ export function useStatusChange() {
   const { t } = useI18n();
   const change = useMutation({
     mutationKey: calendarWriteKey,
-    mutationFn: ({ appointment, status }: CalendarStatusChange) =>
-      api().appointments.update(appointment.id, { version: appointment.version, status }),
+    mutationFn: ({ appointment, status, cancellation }: CalendarStatusChange) => {
+      const note = cancellation?.note?.trim();
+      return api().appointments.update(appointment.id, {
+        version: appointment.version,
+        status,
+        ...(status === "cancelled" && cancellation?.reason
+          ? { cancellationReason: cancellation.reason }
+          : {}),
+        ...(status === "cancelled" && note ? { cancellationNote: note } : {}),
+      });
+    },
     onError: (error) => toast.error(t(describeProblem(error).messageKey)),
     onSuccess: (saved, { status }) => {
       queryClient.setQueriesData<CalendarResponse>({ queryKey: CALENDAR_KEY }, (data) =>
@@ -77,6 +95,10 @@ export function AppointmentActions({
   const change = useStatusChange();
   const writePending = usePendingCalendarWrites().has(appointment.id);
   const [cancelReview, setCancelReview] = useState<CalendarAppointment | null>(null);
+  const [cancelReason, setCancelReason] = useState<CancellationReason | "">("");
+  const [cancelNote, setCancelNote] = useState("");
+  const reasonId = useId();
+  const noteId = useId();
   // A no-show can carry a fee and reception cannot undo it: it takes a second, explicit click.
   const [noShowArmed, setNoShowArmed] = useState<string | null>(null);
   const armedVersion = `${appointment.id}:${appointment.version}`;
@@ -126,7 +148,11 @@ export function AppointmentActions({
         <Button
           variant="secondary"
           disabled={writePending}
-          onClick={() => setCancelReview(appointment)}
+          onClick={() => {
+            setCancelReason("");
+            setCancelNote("");
+            setCancelReview(appointment);
+          }}
         >
           {t("calendar.action.cancel")}
         </Button>
@@ -150,7 +176,18 @@ export function AppointmentActions({
         onConfirm={() => {
           if (!reviewedCancellation || !actions.cancel) return;
           change.mutate(
-            { appointment: reviewedCancellation, status: "cancelled" },
+            {
+              appointment: reviewedCancellation,
+              status: "cancelled",
+              ...(cancelReason || cancelNote.trim()
+                ? {
+                    cancellation: {
+                      ...(cancelReason ? { reason: cancelReason } : {}),
+                      ...(cancelNote.trim() ? { note: cancelNote } : {}),
+                    },
+                  }
+                : {}),
+            },
             {
               onSuccess: () => {
                 setCancelReview(null);
@@ -161,6 +198,38 @@ export function AppointmentActions({
           );
         }}
       >
+        <div className="mt-4 space-y-3">
+          <div className="space-y-1">
+            <label htmlFor={reasonId} className="block text-sm font-medium">
+              {t("calendar.cancelReason.label")}
+            </label>
+            <NativeSelect
+              id={reasonId}
+              value={cancelReason}
+              onChange={(event) => setCancelReason(event.target.value as CancellationReason | "")}
+            >
+              <option value="">{t("calendar.cancelReason.none")}</option>
+              {cancellationReasons.map((reason) => (
+                <option key={reason} value={reason}>
+                  {t(cancellationReasonKey(reason))}
+                </option>
+              ))}
+            </NativeSelect>
+          </div>
+          <div className="space-y-1">
+            <label htmlFor={noteId} className="block text-sm font-medium">
+              {t("calendar.cancelNote.label")}
+            </label>
+            <Textarea
+              id={noteId}
+              value={cancelNote}
+              maxLength={CLIENT_MESSAGE_MAX}
+              rows={3}
+              onChange={(event) => setCancelNote(event.target.value)}
+            />
+            <p className="text-sm text-muted">{t("calendar.cancelNote.hint")}</p>
+          </div>
+        </div>
         {cancelReview && !reviewedCancellation && (
           <p role="status" className="mt-3 text-sm text-danger-fg">
             {t("problem.versionConflict")}

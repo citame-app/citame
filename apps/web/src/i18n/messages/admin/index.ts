@@ -1,3 +1,4 @@
+import { agendaEn, agendaEsES } from "./agenda";
 import { calendarEn, calendarEsES } from "./calendar";
 import { calendarUiEn, calendarUiEsES } from "./calendar-ui";
 import { clientsEn, clientsEsES } from "./clients";
@@ -28,6 +29,7 @@ export const adminEn = {
   ...deskEn,
   ...reportsEn,
   ...settingsEn,
+  ...agendaEn,
   // @@en
 } as const;
 export const adminEsES: Record<keyof typeof adminEn, string> = {
@@ -44,5 +46,6 @@ export const adminEsES: Record<keyof typeof adminEn, string> = {
   ...deskEsES,
   ...reportsEsES,
   ...settingsEsES,
+  ...agendaEsES,
   // @@es
 };

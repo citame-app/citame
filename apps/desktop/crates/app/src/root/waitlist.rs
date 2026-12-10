@@ -170,6 +170,29 @@ impl Root {
         }
     }
 
+    /// The waitlist for the dates on screen, next to the calendar's date controls.
+    pub(super) fn waitlist_header_button(&self, cx: &mut Context<Self>) -> Stateful<gpui::Div> {
+        let range = self.calendar_waitlist_range();
+        let label = self.waitlist_count.total_for(range).map_or_else(
+            || self.t(Key::Waitlist).to_owned(),
+            |total| {
+                i18n::fill(
+                    self.t(Key::WaitlistHeaderCount),
+                    &[("n", &total.to_string())],
+                )
+            },
+        );
+        self.button(
+            "calendar-waitlist",
+            label,
+            Kind::Ghost,
+            cx.listener(move |root, _, _, cx| {
+                root.open_waitlist(WaitlistView::Calendar(range), 1, cx);
+            }),
+        )
+        .debug_selector(|| "calendar-waitlist".to_owned())
+    }
+
     pub(super) fn can_view_waitlist(&self) -> bool {
         self.calendar_edits_allowed && self.directory_enabled()
     }

@@ -21,6 +21,28 @@ import { processingTimeSchema, workWindowSchema } from "./staff-capacity";
 export const appointmentStatusSchema = z.enum(["booked", "completed", "cancelled", "no_show"]);
 export type AppointmentStatus = z.infer<typeof appointmentStatusSchema>;
 
+/** Why the salon cancelled an appointment. Clients cancelling their own booking give none. */
+export const cancellationReasonSchema = z.enum([
+  "client_request",
+  "salon_issue",
+  "staff_unavailable",
+  "duplicate",
+  "other",
+]);
+export type CancellationReason = z.infer<typeof cancellationReasonSchema>;
+
+/** Longest message to the client sent with a cancellation or confirmation notice. */
+export const CLIENT_MESSAGE_MAX = 500;
+/** A message to the client: trimmed, never blank. */
+export const clientMessageSchema = z.string().trim().min(1).max(CLIENT_MESSAGE_MAX);
+
+export const appointmentCancellationSchema = z.object({
+  reason: cancellationReasonSchema.nullable(),
+  /** Sent to the client with the cancellation notice. */
+  note: z.string().nullable(),
+});
+export type AppointmentCancellation = z.infer<typeof appointmentCancellationSchema>;
+
 export const appointmentServiceSchema = z
   .object({
     serviceId: idSchema.nullable(),
@@ -72,6 +94,10 @@ export const appointmentSchema = z.object({
   endsAt: instantSchema,
   status: appointmentStatusSchema,
   notes: z.string().nullable(),
+  /** Present on a cancelled appointment when the salon gave a reason or a note. */
+  cancellation: appointmentCancellationSchema.optional(),
+  /** Message to the client sent with the confirmation. */
+  clientMessage: z.string().optional(),
   version: z.number().int().positive(),
   services: z.array(appointmentServiceSchema),
   workWindows: z.array(workWindowSchema).max(48).optional(),
@@ -123,6 +149,8 @@ export const createAppointmentBaseSchema = z.object({
   /** Book at the client's home; every service must allow it and the postcode be covered. */
   homeVisit: homeVisitRequestSchema.optional(),
   notes: z.string().max(LIMITS.notes).optional(),
+  /** Staff and owners only: a message to the client, included in the confirmation notice. */
+  clientMessage: clientMessageSchema.optional(),
   /**
    * Staff and owners only: book inside the minimum-notice window. It never bypasses working
    * hours, time off or the maximum advance window, and the use is audited.
@@ -173,7 +201,17 @@ export const updateAppointmentRequestSchema = z
     staffId: idSchema.optional(),
     notes: z.string().max(LIMITS.notes).optional(),
     override: z.boolean().optional(),
+    /** Staff and owners only, with `status: "cancelled"`. */
+    cancellationReason: cancellationReasonSchema.optional(),
+    /** Staff and owners only, with `status: "cancelled"`: sent to the client with the notice. */
+    cancellationNote: clientMessageSchema.optional(),
   })
+  .refine(
+    (value) =>
+      value.status === "cancelled" ||
+      (value.cancellationReason === undefined && value.cancellationNote === undefined),
+    { message: "A cancellation reason goes with a cancellation", path: ["cancellationReason"] },
+  )
   .refine(
     (value) =>
       value.status !== undefined ||

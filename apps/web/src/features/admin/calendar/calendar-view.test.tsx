@@ -185,6 +185,94 @@ describe("CalendarView", () => {
     expect(within(agenda).getByRole("button", { name: /Nora/ })).toBeInTheDocument();
   });
 
+  test("filters by several statuses, by payment and by who chose the professional", async () => {
+    const badge = {
+      servicePosition: 0,
+      invoiced: false,
+      billingSource: null,
+      internalNote: false,
+      customerComment: false,
+    };
+    stored = { ...lucia, serviceBadges: [{ ...badge, paid: true, requested: true }] };
+    additionalAppointments = [
+      {
+        ...lucia,
+        id: "0198f5a0-7b1c-7000-8000-0000000000a2",
+        clientName: "Marta",
+        serviceBadges: [{ ...badge, paid: false, requested: false }],
+      },
+      {
+        ...lucia,
+        id: "0198f5a0-7b1c-7000-8000-0000000000a3",
+        clientName: "Nora",
+        status: "cancelled",
+      },
+      {
+        ...lucia,
+        id: "0198f5a0-7b1c-7000-8000-0000000000a4",
+        clientName: "Olga",
+        status: "completed",
+      },
+    ];
+    open({ search: { date: "2026-03-09", view: "list" } });
+    const agenda = await screen.findByRole("region", { name: "List" });
+    expect(within(agenda).queryByRole("button", { name: /Nora/ })).toBeNull();
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Cancelled" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Completed" }));
+    expect(within(agenda).getByRole("button", { name: /Nora/ })).toBeInTheDocument();
+    expect(within(agenda).getByRole("button", { name: /Olga/ })).toBeInTheDocument();
+    expect(within(agenda).queryByRole("button", { name: /Lucia|Marta/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+
+    fireEvent.change(screen.getByRole("combobox", { name: "Payment" }), {
+      target: { value: "unpaid" },
+    });
+    expect(within(agenda).getByRole("button", { name: /Marta/ })).toBeInTheDocument();
+    expect(within(agenda).queryByRole("button", { name: /Lucia/ })).toBeNull();
+    fireEvent.change(screen.getByRole("combobox", { name: "Payment" }), {
+      target: { value: "all" },
+    });
+    fireEvent.change(screen.getByRole("combobox", { name: "Professional" }), {
+      target: { value: "requested" },
+    });
+    expect(within(agenda).getByRole("button", { name: /Lucia/ })).toBeInTheDocument();
+    expect(within(agenda).queryByRole("button", { name: /Marta/ })).toBeNull();
+  });
+
+  test("book again from the drawer opens a new appointment for the same client", async () => {
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: /Lucia/ }));
+    const drawer = await screen.findByRole("dialog", { name: "Lucia" });
+    fireEvent.click(within(drawer).getByRole("button", { name: "Book again" }));
+    expect(await screen.findByText("Selected: Lucia")).toBeInTheDocument();
+  });
+
+  test("rebooking from a client's history opens a new appointment and clears the link", async () => {
+    const base = globalThis.fetch;
+    globalThis.fetch = mock(async (input: string | URL | Request, init?: RequestInit) => {
+      const url = new URL(String(input), "http://localhost");
+      if (url.pathname === `/api/appointments/${lucia.id}/calendar-entry`) return json(lucia);
+      return base(input, init);
+    }) as unknown as typeof fetch;
+    const { onSearchChange } = open({
+      search: { view: "day", date: "2026-03-10", rebook: lucia.id },
+    });
+    expect(await screen.findByText("Selected: Lucia")).toBeInTheDocument();
+    expect(onSearchChange).toHaveBeenCalledWith(
+      expect.not.objectContaining({ rebook: expect.anything() }),
+    );
+  });
+
+  test("calendar preferences are saved for the person", async () => {
+    open();
+    await screen.findByRole("group", { name: /Schedule for Ana/ });
+    fireEvent.change(screen.getByRole("combobox", { name: "Row density" }), {
+      target: { value: "compact" },
+    });
+    await waitFor(() => expect(requests).toContain("PUT /api/me/calendar-preferences"));
+  });
+
   test("the week shows every professional and drills down to a professional's day", async () => {
     const { onSearchChange } = open({ search: { date: "2026-03-09", view: "week" } });
     const week = await screen.findByRole("region", { name: "Week" });

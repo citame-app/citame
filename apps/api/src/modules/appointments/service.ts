@@ -91,6 +91,23 @@ export interface Actor {
 type AppointmentRow = typeof appointment.$inferSelect;
 type SnapshotRow = typeof appointmentService.$inferSelect;
 
+/** The salon's cancellation reason and note, and the message sent with the confirmation. */
+export function appointmentMessages(
+  row: Pick<AppointmentRow, "status" | "cancellationReason" | "cancellationNote" | "clientMessage">,
+): Pick<Appointment, "cancellation" | "clientMessage"> {
+  return {
+    ...(row.status === "cancelled" && (row.cancellationReason || row.cancellationNote)
+      ? {
+          cancellation: {
+            reason: row.cancellationReason ?? null,
+            note: row.cancellationNote ?? null,
+          },
+        }
+      : {}),
+    ...(row.clientMessage ? { clientMessage: row.clientMessage } : {}),
+  };
+}
+
 export function toAppointment(
   row: AppointmentRow,
   snapshots: SnapshotRow[],
@@ -108,6 +125,7 @@ export function toAppointment(
     endsAt: row.endsAt.toISOString(),
     status: row.status,
     notes: row.notes,
+    ...appointmentMessages(row),
     version: row.version,
     ...(row.workWindows ? { workWindows: row.workWindows } : {}),
     ...(row.combinationId ? { combinationId: row.combinationId } : {}),
@@ -321,6 +339,7 @@ export async function createAppointment(
           endsAt,
           ...(home ? { homeVisit: home.snapshot, travelMinutes: home.travelMinutes } : {}),
           notes: request.notes,
+          clientMessage: actor?.role === "client" ? null : request.clientMessage || null,
           ...(fixed ? { combinationId: fixed.review.id, combinationStaffIds: fixed.staffIds } : {}),
           requestedStaffId: request.professionalPreference === "specific" ? request.staffId : null,
           customerComment: actor?.role === "client" ? request.notes?.trim() || null : null,
@@ -821,6 +840,12 @@ export async function updateAppointment(
           startsAt,
           endsAt,
           ...(request.status ? { status: request.status } : {}),
+          ...(request.status === "cancelled" && current.status !== "cancelled"
+            ? {
+                cancellationReason: request.cancellationReason ?? null,
+                cancellationNote: request.cancellationNote ?? null,
+              }
+            : {}),
           ...(request.notes !== undefined ? { notes: request.notes } : {}),
           version: sql`${appointment.version} + 1`,
         })
@@ -845,6 +870,9 @@ export async function updateAppointment(
             toStaffId: updated.staffId,
             version: updated.version,
             ...(transitionAction ? { fromStatus: current.status, toStatus: updated.status } : {}),
+            ...(updated.cancellationReason && request.status === "cancelled"
+              ? { cancellationReason: updated.cancellationReason }
+              : {}),
             ...(slotChanges && request.override ? { override: true, noticeOverridden } : {}),
             ...(actor.via ? { via: actor.via } : {}),
           },

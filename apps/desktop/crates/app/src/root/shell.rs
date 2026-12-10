@@ -764,7 +764,12 @@ impl Root {
                     )),
             )
             .child(self.calendar_date_button(cx))
+            .children(
+                self.can_view_waitlist()
+                    .then(|| self.waitlist_header_button(cx)),
+            )
             .child(div().flex_1())
+            .child(self.render_agenda_toolbar_buttons(cx))
             .child(modes)
     }
 }

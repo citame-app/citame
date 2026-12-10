@@ -1,4 +1,5 @@
 import { permissionsFor } from "@sob/contracts";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { AlertIcon } from "~/components/ui/icons";
 import { CalendarView } from "~/features/admin/calendar/calendar-view";
@@ -6,7 +7,12 @@ import { rangeFor } from "~/features/admin/calendar/logic";
 import { type CalendarSearch, validateCalendarSearch } from "~/features/admin/calendar/search";
 import { adminHead } from "~/features/admin/route-head";
 import { useI18n } from "~/i18n/react";
-import { calendarQuery, calendarScope, staffQuery } from "~/lib/admin-queries";
+import {
+  calendarPreferencesQuery,
+  calendarQuery,
+  calendarScope,
+  staffQuery,
+} from "~/lib/admin-queries";
 import { localDateOf } from "~/lib/format";
 import { calendarWaitlistQuery } from "~/lib/waitlist-queries";
 import { routeEndpoints } from "~/server/request";
@@ -26,6 +32,7 @@ export const Route = createFileRoute("/admin/calendar")({
       ...(parsed.staff ? { staff: parsed.staff } : {}),
       ...(parsed.working ? { working: true } : {}),
       ...(parsed.appointment ? { appointment: parsed.appointment } : {}),
+      ...(parsed.rebook ? { rebook: parsed.rebook } : {}),
       ...(raw.notice === "forbidden" ? { notice: "forbidden" } : {}),
     };
   },
@@ -73,6 +80,8 @@ function CalendarPage() {
   const { session } = Route.useRouteContext();
   const search = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
+  // Without a view in the URL the calendar opens on the person's saved default.
+  const preferences = useQuery({ ...calendarPreferencesQuery, enabled: Boolean(session) });
   if (!session) return null;
   const permissions = permissionsFor(session.user.role, session.accessPreset);
   const accessScope = calendarScope(session);
@@ -93,14 +102,14 @@ function CalendarPage() {
         accessScope={accessScope}
         userId={session.user.id}
         search={{
-          view:
-            search.view === "resources" && !permissions.allCalendars
-              ? "day"
-              : (search.view ?? "day"),
+          view: ((view) => (view === "resources" && !permissions.allCalendars ? "day" : view))(
+            search.view ?? preferences.data?.defaultView ?? "day",
+          ),
           date,
           ...(search.staff ? { staff: search.staff } : {}),
           ...(search.working ? { working: true } : {}),
           ...(search.appointment ? { appointment: search.appointment } : {}),
+          ...(search.rebook ? { rebook: search.rebook } : {}),
         }}
         onSearchChange={(next) => void navigate({ search: next, replace: true })}
         role={permissions.allCalendars ? "owner" : session.user.role}

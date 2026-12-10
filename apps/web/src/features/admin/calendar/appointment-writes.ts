@@ -1,4 +1,4 @@
-import type { Appointment, AppointmentContextUpdate } from "@sob/contracts";
+import type { Appointment, AppointmentContextUpdate, CancellationReason } from "@sob/contracts";
 import { type Mutation, type QueryClient, useMutationState } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { api } from "~/lib/api/instance";
@@ -14,6 +14,8 @@ export type CalendarMove = {
 export type CalendarStatusChange = {
   appointment: Pick<Appointment, "id" | "version">;
   status: "completed" | "no_show" | "cancelled";
+  /** With `status: "cancelled"`: why, and an optional message for the client. */
+  cancellation?: { reason?: CancellationReason; note?: string };
 };
 
 export type CalendarNoteChange = {

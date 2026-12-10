@@ -13,7 +13,7 @@ import type {
   Service,
   ServiceCombination,
 } from "@sob/contracts";
-import { withStaffPrices } from "@sob/contracts";
+import { CLIENT_MESSAGE_MAX, withStaffPrices } from "@sob/contracts";
 import { computed, resource, Scroll, signal, Text, View } from "nsh";
 import { Button, Input, NavPage } from "nsh/base";
 import { t } from "nsh/i18n";
@@ -98,7 +98,13 @@ const INPUT =
 /** Services a client books on their own: add-ons only ride along another service. */
 const bookable = (service: Service) => service.catalog?.kind !== "addon";
 
-export function NewBooking(props: { date?: string; staffId?: string; clientId?: string }) {
+export function NewBooking(props: {
+  date?: string;
+  staffId?: string;
+  clientId?: string;
+  /** Services that start chosen, as when booking an appointment again. */
+  serviceIds?: string[];
+}) {
   const nav = useNav();
   const canSeeAll = () => permissions()?.allCalendars === true;
 
@@ -153,7 +159,7 @@ export function NewBooking(props: { date?: string; staffId?: string; clientId?: 
   });
   const comboId = signal<string | null>(null);
   const staff = resource(api, (client, { signal: abort }) => client.staff(false, abort));
-  const serviceIds = signal<string[]>([]);
+  const serviceIds = signal<string[]>(props.serviceIds ?? []);
   const serviceFilter = signal("");
   const ownStaffId = () => me()?.staffId ?? null;
   /** Who may be booked: everyone with all calendars, otherwise only oneself. */
@@ -247,6 +253,8 @@ export function NewBooking(props: { date?: string; staffId?: string; clientId?: 
     return offered()?.find((s) => s.startsAt === slotStart()) ?? null;
   });
   const notes = signal("");
+  /** Sent to the client with the confirmation of a single booking. */
+  const clientMessage = signal("");
   const settledNotes = debounced(() => notes().trim(), 500);
 
   // Repeating.
@@ -394,6 +402,7 @@ export function NewBooking(props: { date?: string; staffId?: string; clientId?: 
 
   async function bookOne(chosen: { startsAt: string }, id: string): Promise<string> {
     const note = notes().trim();
+    const message = clientMessage().trim();
     const quote = peak()?.startsAt === chosen.startsAt ? peak() : undefined;
     const request: CreateAppointmentRequest = {
       staffId: id,
@@ -401,6 +410,7 @@ export function NewBooking(props: { date?: string; staffId?: string; clientId?: 
       startsAt: chosen.startsAt,
       ...clientFields(),
       ...(note ? { notes: note } : {}),
+      ...(message ? { clientMessage: message } : {}),
       ...(quote?.review ? { peakPriceReview: quote.review } : {}),
       ...(comboId() && quote?.combination ? { combination: quote.combination } : {}),
       ...(otherTime() ? { override: true } : {}),
@@ -921,6 +931,19 @@ export function NewBooking(props: { date?: string; staffId?: string; clientId?: 
             onChange={(e) => notes.set(e.value)}
             placeholder={t("booking.notesPlaceholder")}
           />
+          <If when={!repeating()}>
+            <SectionTitle>{t("booking.clientMessage")}</SectionTitle>
+            <Input
+              testID="client-message"
+              class={`${INPUT} min-h-20 py-3`}
+              multiline
+              maxLength={CLIENT_MESSAGE_MAX}
+              value={clientMessage()}
+              onChange={(e) => clientMessage.set(e.value)}
+              placeholder={t("booking.clientMessagePlaceholder")}
+              accessibilityLabel={t("booking.clientMessage")}
+            />
+          </If>
           <SectionTitle>{t("booking.summary")}</SectionTitle>
           <Card class="gap-2 p-4">
             <Text class="text-lg font-semibold text-foreground">

@@ -194,6 +194,21 @@ describe("ClientDetail", () => {
     expect(within(past).getByText("Completed")).toBeInTheDocument();
   });
 
+  test("a past appointment can be rebooked from the history; upcoming ones cannot", async () => {
+    open();
+    await screen.findByRole("heading", { name: "Lucia Perez" });
+    fireEvent.click(screen.getByRole("button", { name: "Calendar" }));
+    const past = (await screen.findByRole("heading", { name: "Past" })).closest(
+      "section",
+    ) as HTMLElement;
+    const rebook = within(past).getByRole("link", { name: "Rebook Haircut" });
+    expect(rebook.getAttribute("href")).toBe("/admin/calendar");
+    const upcoming = screen
+      .getByRole("heading", { name: "Upcoming" })
+      .closest("section") as HTMLElement;
+    expect(within(upcoming).queryByRole("link", { name: /Rebook/ })).toBeNull();
+  });
+
   test("saving sends only what changed and confirms with a toast", async () => {
     open();
     const save = await screen.findByRole("button", { name: "Save changes" });

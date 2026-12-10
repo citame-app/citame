@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { appointmentSchema, createAppointmentBaseSchema } from "./appointments";
+import {
+  appointmentSchema,
+  cancellationReasonSchema,
+  clientMessageSchema,
+  createAppointmentBaseSchema,
+} from "./appointments";
 import { appointmentDepositStatusSchema } from "./booking-protection";
 import { booksyBillingCapabilitiesSchema, calendarAppointmentSchema } from "./calendar";
 import {
@@ -135,7 +140,12 @@ const appointmentReschedule = z.object({
 const appointmentCancel = z.object({
   ...envelope,
   kind: z.literal("appointment.cancel"),
-  payload: z.object({ id: idSchema, version: z.number().int().positive() }),
+  payload: z.object({
+    id: idSchema,
+    version: z.number().int().positive(),
+    reason: cancellationReasonSchema.optional(),
+    note: clientMessageSchema.optional(),
+  }),
 });
 
 const appointmentSetStatus = z.object({

@@ -161,7 +161,12 @@ export async function applyMutation(
       const { id, ...rest } = mutation.payload;
       const body: UpdateAppointmentRequest =
         mutation.kind === "appointment.cancel"
-          ? { version: mutation.payload.version, status: "cancelled" }
+          ? {
+              version: mutation.payload.version,
+              status: "cancelled",
+              ...(mutation.payload.reason ? { cancellationReason: mutation.payload.reason } : {}),
+              ...(mutation.payload.note ? { cancellationNote: mutation.payload.note } : {}),
+            }
           : { ...rest };
       authorizeAppointmentChange(principal, await getAppointmentOwnership(db, id), body, now);
       await updateAppointment(db, id, body, actor, { now });

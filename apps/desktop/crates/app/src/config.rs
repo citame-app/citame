@@ -187,6 +187,26 @@ impl Config {
         std::fs::write(&temporary, if dark { "dark\n" } else { "light\n" })?;
         std::fs::rename(temporary, self.data_dir.join("theme"))
     }
+
+    /// The calendar's opening view and density on this device.
+    pub fn saved_calendar_preferences(&self) -> sob_core::calendar_filters::CalendarPreferences {
+        sob_core::calendar_filters::CalendarPreferences::parse(
+            &std::fs::read_to_string(self.data_dir.join("calendar-preferences"))
+                .unwrap_or_default(),
+        )
+    }
+
+    pub fn save_calendar_preferences(
+        &self,
+        preferences: sob_core::calendar_filters::CalendarPreferences,
+    ) -> std::io::Result<()> {
+        std::fs::create_dir_all(&self.data_dir)?;
+        let temporary = self
+            .data_dir
+            .join(format!(".calendar-preferences-{}.tmp", std::process::id()));
+        std::fs::write(&temporary, preferences.to_text())?;
+        std::fs::rename(temporary, self.data_dir.join("calendar-preferences"))
+    }
 }
 
 /// `SOB_LANG` wins, then a real `LANG`, then the system language. Finder and the Dock start apps

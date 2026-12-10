@@ -1,6 +1,8 @@
 import {
   type Appearance,
   appearanceSchema,
+  type CalendarPreferences,
+  calendarPreferencesSchema,
   type DesktopWorkspacesResponse,
   type MeResponse,
   updateProfileRequestSchema,
@@ -15,7 +17,14 @@ import { preferenceRoutes } from "../../notifications/routes";
 import { oauthConnectionRoutes } from "../../oauth/connections";
 import { desktopDeviceAccountRoutes } from "../../oauth/desktop-devices";
 import { desktopWorkspaces } from "../../oauth/desktop-workspaces";
-import { getAppearance, getPhone, saveAppearance, updateProfile } from "./service";
+import {
+  getAppearance,
+  getCalendarPreferences,
+  getPhone,
+  saveAppearance,
+  saveCalendarPreferences,
+  updateProfile,
+} from "./service";
 
 export function meRoutes({ db }: Pick<AppDeps, "db">) {
   const respond = async (principal: Principal): Promise<MeResponse> => ({
@@ -54,6 +63,16 @@ export function meRoutes({ db }: Pick<AppDeps, "db">) {
       const choice = parseOrThrow(appearanceSchema, await readJson(c));
       await saveAppearance(db, c.get("principal"), choice);
       return c.json<Appearance>(choice);
+    })
+    .get("/calendar-preferences", async (c) =>
+      c.json<CalendarPreferences>(await getCalendarPreferences(db, c.get("principal")), 200, {
+        "Cache-Control": "private, no-store",
+      }),
+    )
+    .put("/calendar-preferences", async (c) => {
+      const choice = parseOrThrow(calendarPreferencesSchema, await readJson(c));
+      await saveCalendarPreferences(db, c.get("principal"), choice);
+      return c.json<CalendarPreferences>(choice);
     })
     .get("/", async (c) => c.json(await respond(c.get("principal"))))
     .patch("/", async (c) => {

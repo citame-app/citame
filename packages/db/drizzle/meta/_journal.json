@@ -1100,6 +1100,13 @@
       "when": 1797200000000,
       "tag": "0156_stock_take",
       "breakpoints": true
+    },
+    {
+      "idx": 159,
+      "version": "7",
+      "when": 1797500000000,
+      "tag": "0159_appointment_cancellation_messages",
+      "breakpoints": true
     }
   ]
 }

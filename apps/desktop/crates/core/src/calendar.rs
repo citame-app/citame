@@ -54,6 +54,7 @@ pub struct OverviewFilter {
     search: String,
     status: Option<AppointmentStatus>,
     show_cancelled: bool,
+    agenda: crate::calendar_filters::AgendaFilter,
 }
 
 impl OverviewFilter {
@@ -62,15 +63,29 @@ impl OverviewFilter {
             search: search.trim().to_lowercase(),
             status,
             show_cancelled,
+            agenda: Default::default(),
         }
+    }
+
+    /// Adds the agenda filters. Choosing statuses there overrides the single status and shows
+    /// cancelled appointments when they are among them.
+    pub fn with_agenda(mut self, agenda: crate::calendar_filters::AgendaFilter) -> Self {
+        self.agenda = agenda;
+        self
     }
 
     pub fn matches(&self, item: &CalendarItem) -> bool {
         let appointment = &item.appointment;
-        (self.show_cancelled || appointment.status != AppointmentStatus::Cancelled)
-            && self
-                .status
-                .is_none_or(|status| appointment.status == status)
+        let status = if self.agenda.statuses().is_empty() {
+            (self.show_cancelled || appointment.status != AppointmentStatus::Cancelled)
+                && self
+                    .status
+                    .is_none_or(|status| appointment.status == status)
+        } else {
+            self.agenda.has_status(appointment.status)
+        };
+        status
+            && self.agenda.matches_billing(appointment)
             && (self.search.is_empty()
                 || item.client_name.to_lowercase().contains(&self.search)
                 || appointment
@@ -301,6 +316,8 @@ fn overlay_calendar_outbox(
                         external_balance: None,
                         imported_from_booksy: false,
                         booksy_unpaid_confirmed: false,
+                        cancellation: None,
+                        client_message: str_of(p, "clientMessage"),
                         created_at: stamp,
                         updated_at: stamp,
                     },
@@ -346,7 +363,13 @@ fn overlay_calendar_outbox(
                             }
                             AppointmentStatus::parse(s).unwrap_or(a.status)
                         }
-                        _ => AppointmentStatus::Cancelled,
+                        _ => {
+                            let details = crate::ops::CancelDetails::from_payload(p);
+                            if !details.is_empty() {
+                                a.cancellation = Some(details.into_cancellation());
+                            }
+                            AppointmentStatus::Cancelled
+                        }
                     };
                     a.version += 1;
                     a.updated_at = stamp;

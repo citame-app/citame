@@ -79,6 +79,8 @@ export function authorizeAppointmentCreate(
     case "client": {
       if (!principal.clientId) throw forbidden("Your account has no booking profile");
       if (request.override) throw forbidden("Only staff can override the booking notice window");
+      if (request.clientMessage !== undefined)
+        throw forbidden("Only the salon can add a message to the client");
       if (request.clientId && request.clientId !== principal.clientId) {
         throw forbidden("You can only book appointments for yourself");
       }
@@ -122,6 +124,8 @@ export function authorizeAppointmentChange(
         throw forbidden("This is not your appointment");
       }
       if (marking) throw forbidden("Clients can only cancel their appointments");
+      if (request.cancellationReason !== undefined || request.cancellationNote !== undefined)
+        throw forbidden("Only the salon can give a cancellation reason");
       // A cancel attempt on a closed appointment passes through to the state machine, which
       // answers 409 `invalid_state` (cancelled is terminal, finished ones are not cancellable).
       if (appointment.status !== "booked" && request.status !== "cancelled") {
