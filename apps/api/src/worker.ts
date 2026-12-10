@@ -5,6 +5,7 @@ import { startApprovalExpiry } from "./modules/appointments/approval";
 import { startGiftDelivery } from "./modules/gift-cards/delivery";
 import { startLowStockAlerts } from "./modules/inventory/low-stock-alerts";
 import { startInventoryExpiry } from "./modules/inventory/runtime";
+import { startAutomaticReviewRequests } from "./modules/reputation/review-email";
 import { startNotificationRuntime } from "./notifications/runtime";
 import { rootLogger } from "./observability/logger";
 import { startWorkerReadiness } from "./observability/worker-ready";
@@ -26,6 +27,7 @@ const runtime = startNotificationRuntime({ db, config });
 const inventoryExpiry = startInventoryExpiry(db);
 const approvalExpiry = startApprovalExpiry(db);
 const lowStockAlerts = startLowStockAlerts({ db, config });
+const reviewRequests = startAutomaticReviewRequests({ db, config });
 const giftDelivery = startGiftDelivery({ db, config });
 const maintenance = config.maintenance.enabled
   ? startMaintenance({
@@ -52,6 +54,7 @@ async function shutdown(signal: string) {
       inventoryExpiry.stop(),
       approvalExpiry.stop(),
       lowStockAlerts.stop(),
+      reviewRequests.stop(),
       giftDelivery.stop(),
     ]);
     await close();

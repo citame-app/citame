@@ -2,11 +2,13 @@ import {
   adminReviewsSchema,
   ownReviewsSchema,
   publicReviewsSchema,
+  type ReviewAutoRequest,
   type ReviewCreate,
   type ReviewEdit,
   type ReviewModeration,
   type ReviewRequestQuery,
   type ReviewSort,
+  reviewAutoRequestStateSchema,
   reviewEmailRequestSchema,
   reviewPrivateSchema,
   reviewRequestsSchema,
@@ -39,6 +41,12 @@ export function reviewEndpoints(client: ApiClient) {
       client.get("/admin/reviews/requests", reviewRequestsSchema, { query, cache: "no-store" }),
     requestEmail: (appointmentId: string) =>
       client.post(`/admin/reviews/requests/${appointmentId}/email`, {}, reviewEmailRequestSchema),
+    automatic: () =>
+      client.get("/admin/reviews/requests/automatic", reviewAutoRequestStateSchema, {
+        cache: "no-store",
+      }),
+    setAutomatic: (input: ReviewAutoRequest) =>
+      client.put("/admin/reviews/requests/automatic", input, reviewAutoRequestStateSchema),
     moderate: (id: string, input: ReviewModeration) =>
       client.put(`/admin/reviews/${id}/moderation`, input, reviewPrivateSchema),
     reply: (id: string, version: number, reply: string | null) =>

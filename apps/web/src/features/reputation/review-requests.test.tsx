@@ -120,3 +120,28 @@ test("a live refresh updates the invitation and drops rows after revocation", as
   expect(screen.queryByText("Test client")).toBeNull();
   expect(screen.queryByRole("button", { name: "Copy review link" })).toBeNull();
 });
+
+test("automatic email requests can be switched on with a delay and off again", async () => {
+  const saved: unknown[] = [];
+  globalThis.fetch = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (url.includes("/admin/reviews/requests/automatic")) {
+      if (init?.method === "PUT") {
+        const body = JSON.parse(String(init.body));
+        saved.push(body);
+        return Response.json({ ...body, emailEnabled: true });
+      }
+      return Response.json({ delayHours: null, emailEnabled: true });
+    }
+    return Response.json({ visits: [], hasMore: false, emailEnabled: true });
+  }) as unknown as typeof fetch;
+  renderApp(<ReviewRequests />);
+  const select = await screen.findByRole("combobox", { name: "Ask by email automatically" });
+  expect(select).toHaveValue("");
+  fireEvent.change(select, { target: { value: "24" } });
+  expect(await screen.findByText("Saved")).toHaveAttribute("role", "status");
+  expect(select).toHaveValue("24");
+  fireEvent.change(select, { target: { value: "" } });
+  await waitFor(() => expect(saved).toEqual([{ delayHours: 24 }, { delayHours: null }]));
+  await waitFor(() => expect(select).toHaveValue(""));
+});

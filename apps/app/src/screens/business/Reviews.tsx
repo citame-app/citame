@@ -4,7 +4,7 @@
  * and copy a published one the client allowed for social use to share it. Every change sends the
  * version shown; a review changed meanwhile reloads.
  */
-import type { ReviewPrivate, ReviewSort } from "@sob/contracts";
+import { REVIEW_AUTO_DELAY_HOURS, type ReviewPrivate, type ReviewSort } from "@sob/contracts";
 import { Clipboard, computed, List, resource, signal, Text, View } from "nsh";
 import { Button } from "nsh/base";
 import { t } from "nsh/i18n";
@@ -21,6 +21,7 @@ import {
   Loading,
   Pill,
   type PillTone,
+  Row,
   Segmented,
 } from "../../ui/kit";
 import {
@@ -30,6 +31,7 @@ import {
   FormSheet,
   formatCount,
   HBars,
+  HeaderButton,
   Notice,
   Page,
   SheetActions,
@@ -46,6 +48,8 @@ const STATUS: Record<Status, { label: () => string; tone: PillTone }> = {
   hidden: { label: () => t("business.reviews.hidden"), tone: "neutral" },
   withdrawn: { label: () => t("business.reviews.withdrawn"), tone: "neutral" },
 };
+
+const AUTO_CHOICES: (number | null)[] = [null, ...REVIEW_AUTO_DELAY_HOURS];
 
 type Editing = { review: ReviewPrivate; kind: "reply" | "hide" } | null;
 
@@ -81,6 +85,24 @@ export function Reviews() {
         .reviews.summary()
         .catch(() => null),
   );
+
+  // Automatic requests need commercial email; without it the button stays hidden.
+  const automatic = resource(
+    () => (canSee() ? 1 : null),
+    () =>
+      requireApi()
+        .reviews.automatic()
+        .catch(() => null),
+  );
+  const automaticOpen = signal(false);
+  const automaticSave = useSave(failureText);
+  async function setAutomatic(delayHours: number | null) {
+    await automaticSave.run(async () => {
+      automatic.mutate(await requireApi().reviews.setAutomatic({ delayHours }));
+      automaticOpen.set(false);
+      return true;
+    });
+  }
 
   function reload() {
     if (page() === null) void list.refetch();
@@ -138,7 +160,19 @@ export function Reviews() {
   }
 
   return (
-    <Page testID="business-reviews" title={t("business.reviews.title")}>
+    <Page
+      testID="business-reviews"
+      title={t("business.reviews.title")}
+      headerRight={
+        <If when={automatic()?.emailEnabled}>
+          <HeaderButton
+            testID="reviews-automatic"
+            label={t("business.reviews.autoButton")}
+            onPress={() => automaticOpen.set(true)}
+          />
+        </If>
+      }
+    >
       <If
         when={canSee()}
         else={
@@ -353,6 +387,32 @@ export function Reviews() {
             </List>
           </If>
         </If>
+        <FormSheet
+          open={automaticOpen()}
+          title={t("business.reviews.autoTitle")}
+          onClose={() => automaticOpen.set(false)}
+        >
+          <Text class="text-sm text-muted-foreground">{t("business.reviews.autoHint")}</Text>
+          <View class="overflow-hidden rounded-(--radius-lg) border border-border">
+            <Each of={AUTO_CHOICES}>
+              {(hours) => (
+                <Row
+                  testID={`reviews-automatic-${hours() ?? "off"}`}
+                  title={
+                    hours() === null
+                      ? t("business.reviews.autoOff")
+                      : t("business.reviews.autoHours", { hours: String(hours()) })
+                  }
+                  selected={(automatic()?.delayHours ?? null) === hours()}
+                  onPress={() => void setAutomatic(hours())}
+                />
+              )}
+            </Each>
+          </View>
+          <If when={automaticSave.failure()}>
+            <Notice text={automaticSave.failure() ?? ""} />
+          </If>
+        </FormSheet>
         <FormSheet
           open={editing() !== null}
           title={

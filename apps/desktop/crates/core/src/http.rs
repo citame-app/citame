@@ -1483,6 +1483,28 @@ impl HttpTransport {
         Ok(result.status)
     }
 
+    pub fn review_auto_requests(&self) -> Result<reviews::AutoRequests, TransportError> {
+        read_response(
+            self.get(&self.agent, reviews::AUTO_PATH, Some("application/json"))?,
+            false,
+        )
+    }
+
+    pub fn set_review_auto_requests(
+        &self,
+        delay_hours: Option<u8>,
+    ) -> Result<reviews::AutoRequests, TransportError> {
+        if delay_hours.is_some_and(|hours| !reviews::AUTO_DELAY_HOURS.contains(&hours)) {
+            return Err(TransportError::BadRequest(
+                "unsupported review delay".to_owned(),
+            ));
+        }
+        self.put_json(
+            reviews::AUTO_PATH,
+            &serde_json::json!({ "delayHours": delay_hours }),
+        )
+    }
+
     pub fn message_threads(&self, page: u32) -> Result<crate::messages::Threads, TransportError> {
         read_response(
             self.get(

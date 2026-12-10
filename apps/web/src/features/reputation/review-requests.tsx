@@ -1,5 +1,6 @@
 import { ApiError, reviewRequestQueryKey } from "@sob/api-client";
 import {
+  REVIEW_AUTO_DELAY_HOURS,
   REVIEW_REQUEST_MAX_PAGE,
   REVIEW_REQUEST_SEARCH_LENGTH,
   type reviewRequestsSchema,
@@ -10,6 +11,7 @@ import type { z } from "zod";
 import { Button } from "~/components/ui/button";
 import { ConfirmDialog } from "~/components/ui/dialog";
 import { TextField } from "~/components/ui/field";
+import { SelectField } from "~/components/ui/select-field";
 import { EmptyState, ErrorState, Skeleton } from "~/components/ui/states";
 import { useCalendarLive } from "~/features/admin/calendar/live-provider";
 import { useI18n } from "~/i18n/react";
@@ -124,6 +126,49 @@ function ReviewRequest({ visit }: { visit: Visit }) {
   );
 }
 
+const automaticKey = ["reviews", "automatic"] as const;
+
+function AutomaticRequests() {
+  const { t } = useI18n();
+  const cache = useQueryClient();
+  const query = useQuery({
+    queryKey: automaticKey,
+    queryFn: () => api().reviews.automatic(),
+    retry: (failures, error) => !isAccessDenied(error) && failures < 3,
+  });
+  const save = useMutation({
+    mutationFn: (delayHours: number | null) => api().reviews.setAutomatic({ delayHours }),
+    onSuccess: (state) => cache.setQueryData(automaticKey, state),
+  });
+  if (!query.data?.emailEnabled) return null;
+  const value = save.isPending ? save.variables : query.data.delayHours;
+  return (
+    <div className="max-w-sm space-y-1">
+      <SelectField
+        label={t("reviews.request.auto.label")}
+        hint={t("reviews.request.auto.hint")}
+        value={value === null || value === undefined ? "" : String(value)}
+        disabled={save.isPending}
+        options={[
+          { value: "", label: t("reviews.request.auto.off") },
+          ...REVIEW_AUTO_DELAY_HOURS.map((hours) => ({
+            value: String(hours),
+            label: t("reviews.request.auto.hours", { hours }),
+          })),
+        ]}
+        onChange={(next) => save.mutate(next ? Number(next) : null)}
+      />
+      <p role="status" className="text-sm text-muted">
+        {save.isError
+          ? t("reviews.request.auto.error")
+          : save.isSuccess
+            ? t("reviews.request.auto.saved")
+            : null}
+      </p>
+    </div>
+  );
+}
+
 export function ReviewRequests() {
   const { t } = useI18n();
   const live = useCalendarLive();
@@ -150,6 +195,7 @@ export function ReviewRequests() {
   return (
     <section className="space-y-4">
       <p className="max-w-prose text-sm text-muted">{t("reviews.request.lead")}</p>
+      <AutomaticRequests />
       {data?.emailEnabled && (
         <p className="max-w-prose text-sm text-muted">{t("reviews.request.emailEligibility")}</p>
       )}

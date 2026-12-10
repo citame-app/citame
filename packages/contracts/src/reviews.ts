@@ -154,6 +154,26 @@ export const reviewRequestsSchema = z.object({
   hasMore: z.boolean(),
   emailEnabled: z.boolean().default(false),
 });
+/** Hours after a completed visit for the automatic review email. */
+export const REVIEW_AUTO_DELAY_HOURS = [2, 6, 24, 48, 72] as const;
+export const reviewAutoDelaySchema = z
+  .number()
+  .int()
+  .refine((hours) => (REVIEW_AUTO_DELAY_HOURS as readonly number[]).includes(hours));
+/**
+ * Review emails sent by themselves after each completed visit, to clients whose account and
+ * consent allow it. Null `delayHours` means off; only visits that end after it was switched on
+ * are asked.
+ */
+export const reviewAutoRequestSchema = z.strictObject({
+  delayHours: reviewAutoDelaySchema.nullable(),
+});
+export const reviewAutoRequestStateSchema = reviewAutoRequestSchema.extend({
+  /** Commercial email and the delivery worker are configured. */
+  emailEnabled: z.boolean(),
+});
+export type ReviewAutoRequest = z.infer<typeof reviewAutoRequestSchema>;
+export type ReviewAutoRequestState = z.infer<typeof reviewAutoRequestStateSchema>;
 export type ReviewCreate = z.infer<typeof reviewCreateSchema>;
 export type ReviewEdit = z.infer<typeof reviewEditSchema>;
 export type ReviewModeration = z.infer<typeof reviewModerationSchema>;

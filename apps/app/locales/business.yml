@@ -1056,6 +1056,26 @@ business.reviews.shareCopied:
   en: Review copied. Paste it in a post or a message.
   es: Reseña copiada. Pégala en una publicación o un mensaje.
 
+business.reviews.autoButton:
+  en: Automatic
+  es: Automático
+
+business.reviews.autoTitle:
+  en: Ask for reviews by email
+  es: Pedir reseñas por correo
+
+business.reviews.autoHint:
+  en: Only visits completed after switching it on are asked, once each, to clients who can receive the email.
+  es: Solo se pide en las visitas completadas después de activarlo, una vez cada una y a quien pueda recibir el correo.
+
+business.reviews.autoOff:
+  en: "Off"
+  es: Desactivado
+
+business.reviews.autoHours:
+  en: "%{hours} h after the visit"
+  es: "%{hours} h después de la visita"
+
 business.finance.title:
   en: Financial reports
   es: Informes financieros

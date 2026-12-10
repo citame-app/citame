@@ -134,6 +134,9 @@ export const appointment = pgTable(
     index("appointment_visit_group_idx")
       .on(t.visitGroupId)
       .where(sql`${t.visitGroupId} is not null`),
+    index("appointment_completed_ends_at_idx")
+      .on(t.endsAt)
+      .where(sql`${t.status} = 'completed' and ${t.deletedAt} is null`),
   ],
 );
 

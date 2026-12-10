@@ -28,6 +28,7 @@ import {
   count,
   desc,
   eq,
+  gte,
   ilike,
   inArray,
   isNull,
@@ -415,6 +416,31 @@ export async function reviewEmailTarget(db: Connection, appointmentId: string, n
     and(eq(appointment.id, appointmentId), eligibleSql(now), isNull(review.id), canEmailReview()),
   );
   return row;
+}
+
+/**
+ * Completed visits that ended in `[since, until]` and can still be asked by email, oldest
+ * first. Visits that already have a review or a queued email are left out.
+ */
+export async function automaticReviewCandidates(
+  db: Connection,
+  since: Date,
+  until: Date,
+  limit: number,
+) {
+  const rows = await reviewRequestVisits(db)
+    .where(
+      and(
+        eligibleSql(until),
+        gte(appointment.endsAt, since),
+        isNull(review.id),
+        isNull(marketingDelivery.id),
+        canEmailReview(),
+      ),
+    )
+    .orderBy(asc(appointment.endsAt), asc(appointment.id))
+    .limit(limit);
+  return rows.map((row) => row.appointmentId);
 }
 
 export function reviewRequestLink(origin: string, appointmentId: string) {

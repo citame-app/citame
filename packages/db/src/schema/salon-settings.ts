@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, integer, jsonb, pgTable, text } from "drizzle-orm/pg-core";
+import { boolean, check, integer, jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 import { createdAt, updatedAt } from "./helpers";
 
 /** Single-row table (id is pinned to 1) holding salon-wide configuration. */
@@ -20,6 +20,10 @@ export const salonSettings = pgTable(
     reminderSecondLeadMinutes: integer().default(120),
     /** Email owners and managers when products cross their minimum stock. */
     lowStockAlerts: boolean().notNull().default(true),
+    /** Hours after a completed visit for the automatic review email; null is off. */
+    reviewRequestDelayHours: integer(),
+    /** When automatic review emails were switched on: earlier visits are never asked. */
+    reviewRequestsSince: timestamp({ withTimezone: true }),
     /** VAT for services without their own rate, in basis points (2100 = 21 %). */
     defaultServiceTaxBasisPoints: integer().notNull().default(2100),
     /** VAT proposed for new products that do not state one. */
@@ -48,6 +52,10 @@ export const salonSettings = pgTable(
   },
   (t) => [
     check("salon_settings_singleton", sql`${t.id} = 1`),
+    check(
+      "salon_settings_review_request_delay",
+      sql`${t.reviewRequestDelayHours} is null or ${t.reviewRequestDelayHours} in (2, 6, 24, 48, 72)`,
+    ),
     check("salon_settings_granularity_positive", sql`${t.slotGranularityMinutes} > 0`),
     check("salon_settings_min_notice_non_negative", sql`${t.minNoticeMinutes} >= 0`),
     check("salon_settings_max_days_positive", sql`${t.maxDaysAhead} > 0`),

@@ -307,6 +307,7 @@ export function requireAuth(
         (path === "/admin/passes/refund-quote" && method !== "POST") ||
         (path === "/admin/benefit-plans" && method !== "GET" && method !== "POST") ||
         (path.startsWith("/admin/benefit-plans/") && method !== "PATCH") ||
+        (path === "/admin/reviews/requests/automatic" && method !== "GET" && method !== "PUT") ||
         (path.startsWith("/admin/commerce/checkouts/") &&
           path.endsWith("/prices") &&
           method !== "PUT") ||

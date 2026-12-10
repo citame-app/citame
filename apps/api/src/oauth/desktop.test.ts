@@ -1225,6 +1225,15 @@ test("desktop review invitations and moderation require the live management perm
     .returning({ id: staffProfile.id });
   expect((await request(requests, access)).status).toBe(200);
   expect((await send()).status).toBe(400);
+  const automatic = (method: string) =>
+    t.app.request(`${requests}/automatic`, {
+      method,
+      headers: { authorization: `Bearer ${access}`, "content-type": "application/json" },
+      body: method === "GET" ? undefined : JSON.stringify({ delayHours: 24 }),
+    });
+  expect((await automatic("GET")).status).toBe(200);
+  expect((await automatic("PUT")).status).toBe(200);
+  expect((await automatic("POST")).status).toBe(403);
   expect((await request(`/admin/reviews/${visit}/social`, access)).status).toBe(403);
   const customer = await actor(t, "client", "native-reviewer@example.test");
   await t.db.insert(appointment).values({

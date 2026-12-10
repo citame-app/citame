@@ -136,6 +136,7 @@ describe("route mapping", () => {
       "/admin/reports/outcomes/export?from=2026-11-18&to=2026-11-20&status=no_show",
       "/admin/reviews/requests?page=2&search=A%26B",
       "/admin/reviews/requests/aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa/email",
+      "/admin/reviews/requests/automatic",
       "/admin/reviews?status=pending",
       "/admin/reviews/aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa/moderation",
       "/admin/reviews/aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa/reply",

@@ -92,6 +92,7 @@ const product = {
 
 function network(calls: Call[]) {
   let current = { ...review };
+  let automaticHours: number | null = null;
   let stock = { ...product };
   const record = (method: string, request: Request) =>
     calls.push({ method, url: request.url, body: JSON.parse(request.body || "{}") });
@@ -170,6 +171,14 @@ function network(calls: Call[]) {
         rows: [],
       },
     }),
+    [`GET ${api}/admin/reviews/requests/automatic`]: () => ({
+      body: { delayHours: automaticHours, emailEnabled: true },
+    }),
+    [`PUT ${api}/admin/reviews/requests/automatic`]: (request: Request) => {
+      record("PUT", request);
+      automaticHours = JSON.parse(request.body || "{}").delayHours;
+      return { body: { delayHours: automaticHours, emailEnabled: true } };
+    },
     [`GET ${api}/admin/reviews*`]: (request: Request) => ({
       body: {
         reviews: request.url.includes("status=pending") ? [] : [current],
@@ -329,6 +338,21 @@ describe("business", () => {
     expect(replies[0]?.url).toBe(`${api}/admin/reviews/${reviewId}/reply`);
     expect(replies[0]?.body).toEqual({ version: 3, reply: "¡Gracias, Lucía! Te esperamos." });
     expect(app.texts()).toContain("¡Gracias, Lucía! Te esperamos.");
+  });
+
+  test("switches automatic review emails on with the hours after the visit", async () => {
+    const calls: Call[] = [];
+    const app = await openMore(calls);
+    await app.press("id:open-reviews");
+    await app.waitFor("id:reviews-automatic >> nth=1");
+    await app.press("id:reviews-automatic >> nth=1");
+    await app.waitFor("text:Pedir reseñas por correo");
+    await app.press("id:reviews-automatic-24");
+    const saves = () =>
+      calls.filter((call) => call.url.endsWith("/admin/reviews/requests/automatic"));
+    await app.waitUntil(() => saves().length === 1);
+    await app.waitUntil(() => !app.texts().includes("Pedir reseñas por correo"));
+    expect(saves().map((call) => call.body)).toEqual([{ delayHours: 24 }]);
   });
 
   test("creates a product with its opening stock and edits it with its version", async () => {

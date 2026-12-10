@@ -30,6 +30,13 @@ export const reputationEn = {
   "reviews.request.email": "Send by email",
   "reviews.request.emailTitle": "Email a review request?",
   "reviews.request.emailConfirm": "We’ll send one invitation to {client} for this visit.",
+  "reviews.request.auto.label": "Ask by email automatically",
+  "reviews.request.auto.off": "Off",
+  "reviews.request.auto.hours": "{hours} h after the visit",
+  "reviews.request.auto.hint":
+    "Only visits completed after switching it on are asked, once each, to clients who can receive the email.",
+  "reviews.request.auto.saved": "Saved",
+  "reviews.request.auto.error": "Could not save. Try again.",
   "reviews.request.emailEligibility":
     "Email is available for clients with a verified address and permission to receive emails.",
   "reviews.request.emailSaving": "Queueing email…",
@@ -130,6 +137,13 @@ export const reputationEsES: Record<keyof typeof reputationEn, string> = {
   "reviews.request.email": "Enviar por correo",
   "reviews.request.emailTitle": "¿Enviar una solicitud de reseña?",
   "reviews.request.emailConfirm": "Enviaremos a {client} una invitación para valorar esta cita.",
+  "reviews.request.auto.label": "Pedir por correo automáticamente",
+  "reviews.request.auto.off": "Desactivado",
+  "reviews.request.auto.hours": "{hours} h después de la visita",
+  "reviews.request.auto.hint":
+    "Solo se pide en las visitas completadas después de activarlo, una vez cada una y a quien pueda recibir el correo.",
+  "reviews.request.auto.saved": "Guardado",
+  "reviews.request.auto.error": "No se ha podido guardar. Inténtalo de nuevo.",
   "reviews.request.emailEligibility":
     "El envío está disponible para la clientela con correo verificado y permiso para recibir mensajes comerciales.",
   "reviews.request.emailSaving": "Poniendo el correo en cola…",

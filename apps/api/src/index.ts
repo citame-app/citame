@@ -13,6 +13,7 @@ import { startGiftDelivery } from "./modules/gift-cards/delivery";
 import { startLowStockAlerts } from "./modules/inventory/low-stock-alerts";
 import { startInventoryExpiry } from "./modules/inventory/runtime";
 import { startMembershipBilling } from "./modules/passes/runtime";
+import { startAutomaticReviewRequests } from "./modules/reputation/review-email";
 import { startRewardsExpiry } from "./modules/rewards/runtime";
 import { startWaitlist } from "./modules/waitlist/runtime";
 import { createProviders } from "./notifications/providers";
@@ -45,6 +46,7 @@ try {
 const inventoryExpiry = startInventoryExpiry(db);
 const approvalExpiry = startApprovalExpiry(db);
 const lowStockAlerts = startLowStockAlerts({ db, config });
+const reviewRequests = startAutomaticReviewRequests({ db, config });
 const giftDelivery = startGiftDelivery({ db, config });
 const bookingExpiry = startBookingExpiry(db);
 const rewardsExpiry = startRewardsExpiry(db);
@@ -96,6 +98,7 @@ async function shutdown(signal: string) {
       inventoryExpiry.stop(),
       approvalExpiry.stop(),
       lowStockAlerts.stop(),
+      reviewRequests.stop(),
       giftDelivery.stop(),
       bookingExpiry.stop(),
       rewardsExpiry.stop(),
