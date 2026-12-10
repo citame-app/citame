@@ -177,9 +177,9 @@ export const accountingEsES: Record<keyof typeof accountingEn, string> = {
   "accounting.emptyHelp":
     "Los servicios y productos del catálogo, asignados a un profesional y cobrados por completo, generan la comisión configurada.",
   "accounting.sales": "Ventas y cobros",
-  "accounting.clientSales": "Informe de ventas del cliente",
+  "accounting.clientSales": "Informe de ventas de cliente",
   "accounting.allReports": "Todos los informes",
-  "accounting.backToClient": "Volver a la ficha del cliente",
+  "accounting.backToClient": "Volver a la ficha de cliente",
   "accounting.clientReportRestricted":
     "No tienes permiso para consultar las ventas de este cliente.",
   "accounting.allStaff": "Todo el equipo",

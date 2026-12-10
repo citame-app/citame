@@ -169,7 +169,7 @@ export const loyaltyEsES: Record<keyof typeof loyaltyEn, string> = {
   "loyalty.saleClientHelp":
     "Opcional. Selecciona un cliente para obtener y usar puntos. Déjalo vacío para una venta anónima.",
   "loyalty.searchClient": "Buscar cliente",
-  "loyalty.client": "Cuenta de puntos del cliente",
+  "loyalty.client": "Cuenta de puntos de cliente",
   "loyalty.emptyClient": "Selecciona un cliente antes de consultar o ajustar sus puntos.",
   "loyalty.adjustment": "Ajuste del salón",
   "loyalty.adjustPoints": "Puntos que añadir o quitar",

@@ -286,7 +286,7 @@ describe("appointment actions", () => {
     await app.waitFor("id:cancel");
     await app.press("id:cancel");
     await app.waitFor("id:cancel-reason-salon_issue");
-    expect(app.texts()).toContain("A petición del cliente");
+    expect(app.texts()).toContain("A petición de quien reservó");
     expect(app.texts()).toContain("Profesional no disponible");
     expect(app.texts()).toContain("Duplicada o error");
     expect(app.texts()).toContain("Otro");

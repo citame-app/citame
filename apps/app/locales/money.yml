@@ -559,7 +559,7 @@ money.refund.confirmTitle:
   es: "¿Devolver %{amount}?"
 money.refund.confirmCash:
   en: Take it out of the register and hand it to the client.
-  es: Sácalo de la caja y entrégaselo al cliente.
+  es: Sácalo de la caja y entrégalo en mano.
 money.refund.confirmBank:
   en: The refund is prepared; send it to the bank from the receipt.
   es: La devolución queda preparada; envíala al banco desde el ticket.
@@ -601,7 +601,7 @@ money.refund.sendTitle:
   es: ¿Enviar la devolución?
 money.refund.sendMessage:
   en: "The bank will return %{amount} to the client."
-  es: "El banco devolverá %{amount} al cliente."
+  es: "El banco devolverá %{amount} al medio de pago original."
 money.refund.cancel:
   en: Cancel refund
   es: Cancelar devolución

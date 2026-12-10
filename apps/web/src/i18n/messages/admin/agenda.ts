@@ -37,7 +37,7 @@ export const agendaEn = {
 export const agendaEsES: Record<keyof typeof agendaEn, string> = {
   "calendar.cancelReason.label": "Motivo",
   "calendar.cancelReason.none": "Sin indicar",
-  "calendar.cancelReason.client_request": "A petición del cliente",
+  "calendar.cancelReason.client_request": "A petición de quien reservó",
   "calendar.cancelReason.salon_issue": "Enfermedad o imprevisto del centro",
   "calendar.cancelReason.staff_unavailable": "Profesional no disponible",
   "calendar.cancelReason.duplicate": "Duplicada o error",
@@ -48,7 +48,7 @@ export const agendaEsES: Record<keyof typeof agendaEn, string> = {
   "calendar.clientMessage.hint": "Se incluye en el email y el SMS de confirmación.",
   "calendar.cancellation.title": "Cancelación",
   "calendar.cancellation.reason": "Motivo: {reason}",
-  "calendar.cancellation.note": "Mensaje enviado al cliente: {note}",
+  "calendar.cancellation.note": "Mensaje enviado a quien tiene la cita: {note}",
   "calendar.clientMessage.sent": "Mensaje enviado: {message}",
   "calendar.rebook": "Reservar de nuevo",
   "clients.detail.rebook": "Rehacer",

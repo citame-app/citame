@@ -267,7 +267,7 @@ export const posEs: Record<keyof typeof posEn, string> = {
   "pos.clientGroups": "Grupos de clientes",
   "pos.allCustomers": "Toda la clientela",
   "pos.noGroups": "Añade etiquetas a las fichas para crear grupos.",
-  "pos.clientTags": "Etiquetas del cliente",
+  "pos.clientTags": "Etiquetas de cliente",
   "pos.tagsHelp": "Separa las etiquetas con comas.",
   "pos.invalidField": "Revisa este campo antes de continuar.",
   "pos.email": "Correo electrónico",

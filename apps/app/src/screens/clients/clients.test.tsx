@@ -544,7 +544,7 @@ describe("clients", () => {
     await app.waitFor("text:Escribe una descripción breve.");
     await app.type("id:photo-caption-input", "Después");
     await app.press("id:photo-upload");
-    await app.waitFor("text:Confirma que el cliente ha dado permiso para la foto.");
+    await app.waitFor("text:Confirma que hay permiso para la foto.");
     await app.press("id:photo-permission");
     await app.press("id:photo-upload");
     await app.waitUntil(() => recorded.photos?.length === 1);
@@ -593,7 +593,7 @@ describe("clients", () => {
     await app.press("id:client-add");
     await app.waitFor("id:client-form-name");
     await app.press("id:client-form-save");
-    await app.waitFor("text:Escribe el nombre del cliente.");
+    await app.waitFor("text:Escribe el nombre.");
     await app.type("id:client-form-name", "Elena Ruiz");
     await app.type("id:client-form-phone", "600 000 111");
     await app.press("id:client-form-save");
@@ -606,7 +606,7 @@ describe("clients", () => {
   test("explains when the user has no access to clients", async () => {
     const recorded: Recorded = { patches: [], posts: [] };
     const app = await openClients(recorded, "restricted");
-    await app.waitFor("text:No tienes acceso a los clientes");
+    await app.waitFor("text:No tienes acceso a la clientela");
     expect(app.shows("id:client-add")).toBe(false);
     expect(app.requests().some((r) => r.url.includes("/admin/clients"))).toBe(false);
   });

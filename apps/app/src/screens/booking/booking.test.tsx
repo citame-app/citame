@@ -286,8 +286,8 @@ describe("new booking", () => {
     const app = await open("../../../App.tsx", options(network("receptionist", { posts })));
     await app.waitFor("id:new-booking");
     await app.press("id:new-booking");
-    await app.waitFor("text:Nueva clienta");
-    await app.press("text:Nueva clienta");
+    await app.waitFor("text:Ficha nueva");
+    await app.press("text:Ficha nueva");
     await app.waitFor("id:client-name");
     await app.type("id:client-name", "Carmen Ruiz");
     await app.type("id:client-phone", "600333444");
@@ -399,7 +399,7 @@ describe("new booking follow-ups", () => {
     await app.waitFor("id:slot-14:00");
     await app.press("id:slot-14:00");
     await app.waitFor("id:client-message");
-    expect(app.texts()).toContain("MENSAJE PARA EL CLIENTE");
+    expect(app.texts()).toContain("MENSAJE PARA QUIEN TIENE LA CITA");
     await app.type("id:client-message", "  Trae el pelo limpio, por favor.  ");
     await app.waitUntil(() => app.enabled("id:book"));
     await app.press("id:book");

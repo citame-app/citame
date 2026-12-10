@@ -17,13 +17,13 @@ waitlist.emptyTitle:
   es: Nadie está esperando
 waitlist.emptyMessage:
   en: When a client asks for a full day, they'll show up here.
-  es: Cuando una clienta pida un día completo, aparecerá aquí.
+  es: Cuando alguien pida un día completo, aparecerá aquí.
 waitlist.emptyAll:
   en: No waitlist requests yet
   es: Aún no hay solicitudes en la lista de espera
 waitlist.client:
   en: Client
-  es: Clienta
+  es: Cliente
 waitlist.waiting:
   en: Waiting
   es: Esperando

@@ -185,7 +185,7 @@ catalog.service.buffer:
   es: "Descanso después (min)"
 catalog.service.bufferHint:
   en: "The break keeps the professional free to tidy up before the next client."
-  es: "El descanso deja tiempo para recoger antes de la siguiente clienta."
+  es: "El descanso deja tiempo para recoger antes de la siguiente cita."
 catalog.service.processingSection:
   en: "Processing time"
   es: "Tiempo de exposición"
@@ -251,7 +251,7 @@ catalog.service.online:
   es: "Se reserva online"
 catalog.service.onlineHint:
   en: "Clients can book it from the booking page."
-  es: "Las clientas pueden reservarlo desde la web."
+  es: "La clientela puede reservarlo desde la web."
 catalog.service.homeVisit:
   en: "Also at home"
   es: "También a domicilio"
@@ -536,7 +536,7 @@ catalog.team.name:
   es: "Nombre completo"
 catalog.team.displayName:
   en: "Name clients see"
-  es: "Nombre que ven las clientas"
+  es: "Nombre que ve la clientela"
 catalog.team.displayNameHint:
   en: "As it shows when booking."
   es: "Tal y como sale al reservar."
@@ -671,10 +671,10 @@ catalog.access.managerHint:
   es: "Todo menos cuentas y ajustes del centro."
 catalog.access.receptionistHint:
   en: "Every agenda, clients, sales and the till."
-  es: "Todas las agendas, clientas, ventas y caja."
+  es: "Todas las agendas, la clientela, las ventas y la caja."
 catalog.access.professionalHint:
   en: "Their own agenda, clients and sales."
-  es: "Su agenda, clientas y ventas."
+  es: "Su agenda, su clientela y sus ventas."
 catalog.access.restrictedHint:
   en: "Only their own agenda, to look at."
   es: "Solo ver su propia agenda."

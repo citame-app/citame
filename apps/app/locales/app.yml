@@ -58,7 +58,7 @@ signIn.errors.network:
   es: No se ha podido conectar con esa dirección. Revisa la conexión y la dirección.
 signIn.errors.not_staff:
   en: This app is for the salon's team. Clients can book on the salon's website.
-  es: Esta app es para el equipo del salón. Los clientes pueden reservar en la web del salón.
+  es: Esta app es para el equipo del salón. La clientela puede reservar en la web del salón.
 signIn.errors.server:
   en: The salon's Citame didn't answer as expected. Try again in a moment.
   es: El Citame del salón no ha respondido como se esperaba. Inténtalo de nuevo en un momento.
@@ -355,7 +355,7 @@ appointment.cancelReason:
   es: Motivo
 appointment.cancelClientMessage:
   en: Message for the client
-  es: Mensaje para el cliente
+  es: Mensaje para quien tiene la cita
 appointment.cancelClientMessageHint:
   en: "Included in the cancellation notice (optional)."
   es: "Se incluye en el aviso de cancelación (opcional)."
@@ -364,10 +364,10 @@ appointment.cancellation:
   es: Motivo de la cancelación
 appointment.cancellationNote:
   en: Message sent to the client
-  es: Mensaje enviado al cliente
+  es: Mensaje enviado a quien tiene la cita
 appointment.reason.client_request:
   en: At the client's request
-  es: A petición del cliente
+  es: A petición de quien reservó
 appointment.reason.salon_issue:
   en: Illness or an issue at the salon
   es: Enfermedad o imprevisto del centro

@@ -41,10 +41,10 @@ sales.client.search:
   es: "Busca por nombre, teléfono o email"
 sales.client.none:
   en: "No client matches “%{query}”."
-  es: "Ninguna clienta coincide con «%{query}»."
+  es: "No hay clientes que coincidan con «%{query}»."
 sales.client.optional:
   en: "Leave it empty for a buyer who isn't a client."
-  es: "Déjalo vacío si quien compra no es clienta."
+  es: "Déjalo vacío si quien compra no tiene ficha."
 sales.client.change:
   en: "Change"
   es: "Cambiar"
@@ -290,7 +290,7 @@ sales.passes.catalogue:
   es: "Catálogo"
 sales.passes.search:
   en: "Search by client or pass"
-  es: "Busca por clienta o bono"
+  es: "Busca por cliente o bono"
 sales.passes.all:
   en: "All"
   es: "Todos"
@@ -359,13 +359,13 @@ sales.passes.sellFor:
   es: "Vender por %{amount}"
 sales.passes.client:
   en: "Client"
-  es: "Clienta"
+  es: "Cliente"
 sales.passes.plan:
   en: "Pass or membership"
   es: "Bono o cuota"
 sales.passes.clientRequired:
   en: "Choose the client."
-  es: "Elige la clienta."
+  es: "Elige a quién."
 sales.passes.planRequired:
   en: "Choose what to sell."
   es: "Elige qué vender."
@@ -626,10 +626,10 @@ sales.rewards.title:
   es: "Fidelización"
 sales.rewards.clientTitle:
   en: "A client's points and stamps"
-  es: "Puntos y sellos de una clienta"
+  es: "Puntos y sellos por cliente"
 sales.rewards.clientLabel:
   en: "Client"
-  es: "Clienta"
+  es: "Cliente"
 sales.rewards.ownerOnly:
   en: "Only the owner can change the rewards programme."
   es: "Solo la dirección puede cambiar el programa de fidelización."
@@ -851,7 +851,7 @@ sales.stamps.automatic:
   es: "Dar tarjetas automáticamente"
 sales.stamps.automaticHint:
   en: "Clients get a card on their first qualifying visit."
-  es: "Las clientas reciben tarjeta en su primera visita válida."
+  es: "Cada cliente recibe su tarjeta en su primera visita válida."
 sales.stamps.keepCards:
   en: "Cards already given keep their terms. The services, the look and the reward's link are edited on the web."
   es: "Las tarjetas ya entregadas mantienen sus condiciones. Los servicios, el diseño y el premio del catálogo se editan en la web."

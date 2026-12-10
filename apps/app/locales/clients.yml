@@ -26,7 +26,7 @@ clients.noResultsMessage:
   es: "Nadie coincide con «%{query}». Prueba con otro nombre, teléfono o email."
 clients.noAccessTitle:
   en: Clients aren't available to you
-  es: No tienes acceso a los clientes
+  es: No tienes acceso a la clientela
 clients.noAccessMessage:
   en: Your access doesn't include the client directory. Ask the salon's owner if you need it.
   es: Tu acceso no incluye el directorio de clientes. Pídeselo a la dueña del salón si lo necesitas.
@@ -145,7 +145,7 @@ clients.form.email:
   es: Email
 clients.form.emailLocked:
   en: The client manages this email from her account.
-  es: Este email lo gestiona el cliente desde su cuenta.
+  es: Este email se gestiona desde la cuenta de cliente.
 clients.form.notes:
   en: Notes
   es: Notas
@@ -163,7 +163,7 @@ clients.form.create:
   es: Añadir cliente
 clients.form.nameRequired:
   en: Write the client's name.
-  es: Escribe el nombre del cliente.
+  es: Escribe el nombre.
 clients.form.phoneInvalid:
   en: That phone looks too short.
   es: Ese teléfono parece demasiado corto.
@@ -484,13 +484,13 @@ clients.photos.captionRequired:
   es: "Escribe una descripción breve."
 clients.photos.permission:
   en: "The client agreed"
-  es: "El cliente ha dado su permiso"
+  es: "Ha dado su permiso"
 clients.photos.permissionHint:
   en: "Photos are private to the team and only kept with the client's consent."
-  es: "Las fotos son privadas del equipo y solo se guardan con el consentimiento del cliente."
+  es: "Las fotos son privadas del equipo y solo se guardan con consentimiento."
 clients.photos.permissionRequired:
   en: "Confirm that the client agreed to the photo."
-  es: "Confirma que el cliente ha dado permiso para la foto."
+  es: "Confirma que hay permiso para la foto."
 clients.photos.upload:
   en: "Save photo"
   es: "Guardar foto"

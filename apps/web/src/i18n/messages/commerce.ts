@@ -329,7 +329,7 @@ export const commerceEsES: Record<keyof typeof commerceEn, string> = {
   "commerce.email.error":
     "No se pudo enviar el recibo. Revisa la dirección y vuelve a intentarlo en un minuto.",
   "commerce.email.noAddress":
-    "La ficha del cliente no tiene correo. Escribe una dirección para enviar el recibo.",
+    "La ficha de cliente no tiene correo. Escribe una dirección para enviar el recibo.",
   "commerce.lineStaff": "Profesional",
   "commerce.lineStaffDefault": "El de la venta",
   "commerce.assign.title": "Asignar venta",

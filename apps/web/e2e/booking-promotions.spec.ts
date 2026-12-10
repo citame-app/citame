@@ -488,7 +488,7 @@ for (const scheme of ["light", "dark"] as const)
 
         await page.goto(`/admin/reports?preset=custom&from=${paymentDate}&to=${paymentDate}`);
         const overviewEs = page.getByRole("group", { name: "Resumen", exact: true });
-        await expect(overviewEs.getByText("Clientes atendidos", { exact: true })).toBeVisible();
+        await expect(overviewEs.getByText("Clientela atendida", { exact: true })).toBeVisible();
         await expect(
           overviewEs.getByText("Productos con stock bajo", { exact: true }),
         ).toBeVisible();

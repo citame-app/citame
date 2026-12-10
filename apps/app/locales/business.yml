@@ -56,7 +56,7 @@ business.reports.title:
   es: Informes
 business.reports.subtitle:
   en: Revenue, appointments, occupancy and clients
-  es: Facturación, citas, ocupación y clientas
+  es: Facturación, citas, ocupación y clientela
 business.reports.noAccess:
   en: Ask the owner for access to the financial reports.
   es: Pide a la dueña acceso a los informes económicos.
@@ -101,10 +101,10 @@ business.reports.averageTicket:
   es: Ticket medio
 business.reports.visiting:
   en: Clients who came
-  es: Clientas atendidas
+  es: Clientela atendida
 business.reports.newClients:
   en: New clients
-  es: Clientas nuevas
+  es: Clientela nueva
 business.reports.returning:
   en: "%{count} returning"
   es: "%{count} repiten"
@@ -528,7 +528,7 @@ business.campaigns.trigger.firstVisit:
   es: Tras la primera visita
 business.campaigns.trigger.inactive:
   en: Clients who stopped coming
-  es: Clientas que no vuelven
+  es: Clientela que no vuelve
 business.campaigns.trigger.birthday:
   en: Birthday
   es: Cumpleaños
@@ -582,13 +582,13 @@ business.campaigns.reviewAudience:
   es: Revisar público y enviar
 business.campaigns.audience:
   en: "%{count} clients will receive it"
-  es: "La recibirán %{count} clientas"
+  es: "La recibirán %{count} personas"
 business.campaigns.audienceDetail:
   en: "%{email} by email · %{sms} by SMS · %{excluded} left out (no permission or contact)"
   es: "%{email} por email · %{sms} por SMS · %{excluded} fuera (sin permiso o contacto)"
 business.campaigns.nobody:
   en: "No client can receive it: none has given permission or has a contact."
-  es: "Ninguna clienta puede recibirla: no han dado permiso o no tienen contacto."
+  es: "Nadie puede recibirla: no han dado permiso o no tienen contacto."
 business.campaigns.send:
   en: Send now
   es: Enviar ahora
@@ -600,10 +600,10 @@ business.campaigns.sendTitle:
   es: ¿Enviar esta campaña?
 business.campaigns.sendMessage:
   en: "“%{name}” goes to %{count} clients now. It can't be undone once sent."
-  es: "«%{name}» se enviará ahora a %{count} clientas. Una vez enviada no se puede deshacer."
+  es: "«%{name}» se enviará ahora a %{count} personas. Una vez enviada no se puede deshacer."
 business.campaigns.activateMessage:
   en: "“%{name}” will be sent automatically to each client who qualifies."
-  es: "«%{name}» se enviará sola a cada clienta que cumpla las condiciones."
+  es: "«%{name}» se enviará sola a cada cliente que cumpla las condiciones."
 business.campaigns.queued:
   en: Campaign on its way.
   es: Campaña en marcha.

@@ -112,7 +112,7 @@ export const intakeEsES: Record<keyof typeof intakeEn, string> = {
   "intake.series":
     "Estas respuestas acompañarán cada fecha de la serie revisada. Comprueba que sean válidas para todas las visitas.",
   "intake.private":
-    "Se guarda en la ficha privada del cliente. No autoriza comunicaciones comerciales.",
+    "Se guarda en la ficha privada. No autoriza comunicaciones comerciales.",
   "intake.choose": "Elige una respuesta",
   "intake.yes": "Sí",
   "intake.no": "No",

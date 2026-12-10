@@ -150,7 +150,7 @@ const words = {
       "Cancelación de cita",
     ],
     fields: [
-      "Nombre del cliente",
+      "Nombre de cliente",
       "Nombre del centro",
       "Fecha de la cita",
       "Hora de la cita",

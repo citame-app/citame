@@ -168,7 +168,7 @@ export const chainEsES: Record<keyof typeof chainEn, string> = {
   "chain.completed": "Realizadas",
   "chain.revenue": "Ventas de servicios",
   "chain.collected": "Cobrado neto",
-  "chain.clients": "Clientes atendidos",
+  "chain.clients": "Clientela atendida",
   "chain.occupancy": "Ocupación",
   "chain.noShows": "No presentados",
   "chain.lowStock": "Stock bajo",

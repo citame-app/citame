@@ -135,13 +135,13 @@ test("a receipt lists its invoices and issues a full one replacing the simplifie
   });
   expect(await screen.findByText("Factura simplificada T2026-000001")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Factura completa" }));
-  fireEvent.change(screen.getByLabelText("Nombre o razón social del cliente"), {
+  fireEvent.change(screen.getByLabelText("Nombre o razón social de quien recibe la factura"), {
     target: { value: "Ana López" },
   });
-  fireEvent.change(screen.getByLabelText("NIF, NIE o CIF del cliente"), {
+  fireEvent.change(screen.getByLabelText("NIF, NIE o CIF de quien recibe la factura"), {
     target: { value: "x1234567l" },
   });
-  fireEvent.change(screen.getByLabelText("Domicilio del cliente"), {
+  fireEvent.change(screen.getByLabelText("Domicilio de quien recibe la factura"), {
     target: { value: "Calle Sol 2, Sevilla" },
   });
   fireEvent.click(screen.getByRole("button", { name: "Emitir factura completa" }));
