@@ -7,6 +7,7 @@
  * - `{ kind: "business.commission", staffId, name }`: one professional's commissions and payouts.
  * - `{ kind: "business.inventory", lowStock: true }`: the products running low.
  * - `{ kind: "business.product", id }`: one product's stock, to adjust or receive it.
+ * - `{ kind: "business.stockTakes" }`: the stock counts; `{ kind: "business.stockTake", id }` one.
  */
 import type { Component } from "nsh";
 import { t } from "nsh/i18n";
@@ -21,6 +22,7 @@ import { Portfolio } from "./Portfolio";
 import { Profitability } from "./Profitability";
 import { Reports } from "./Reports";
 import { Reviews } from "./Reviews";
+import { StockTakeDetail, StockTakes } from "./StockTakes";
 
 export type BusinessRoute =
   | { kind: "business.reports"; view?: "overview" | "team" }
@@ -33,7 +35,9 @@ export type BusinessRoute =
   | { kind: "business.portfolio" }
   | { kind: "business.inventory"; lowStock?: boolean }
   | { kind: "business.product"; id: string }
-  | { kind: "business.ledger" };
+  | { kind: "business.ledger" }
+  | { kind: "business.stockTakes" }
+  | { kind: "business.stockTake"; id: string };
 
 export function renderBusiness(route: Route): ReturnType<Component> | undefined {
   switch (route.kind) {
@@ -59,6 +63,10 @@ export function renderBusiness(route: Route): ReturnType<Component> | undefined 
       return <ProductDetail id={route.id} />;
     case "business.ledger":
       return <Ledger />;
+    case "business.stockTakes":
+      return <StockTakes />;
+    case "business.stockTake":
+      return <StockTakeDetail id={route.id} />;
     default:
       return undefined;
   }
@@ -129,6 +137,13 @@ export function BusinessSection() {
             title={t("business.inventory.title")}
             subtitle={t("business.inventory.subtitle")}
             onPress={() => nav.push({ kind: "business.inventory" })}
+          />
+          <Divider />
+          <Row
+            testID="open-stock-takes"
+            title={t("business.stockTakes.title")}
+            subtitle={t("business.stockTakes.subtitle")}
+            onPress={() => nav.push({ kind: "business.stockTakes" })}
           />
         </If>
       </Card>

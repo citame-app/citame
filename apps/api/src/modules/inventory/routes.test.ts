@@ -11,6 +11,8 @@ import {
   stockLedgerSchema,
   stockReceiptInputSchema,
   stockReceiptSchema,
+  stockTakeListSchema,
+  stockTakeSchema,
   stockTransferSchema,
   supplierSchema,
   warehouseStockSchema,
@@ -768,6 +770,112 @@ test("a stock count lists each active product with its photo and records the cou
     onHand: 3,
     version: row.version + 1,
   });
+});
+
+test("a stock take is a numbered draft until it is finished, and keeps units used while counting", async () => {
+  const serum = await product({ name: "Take serum", sku: "TAKE-SERUM" });
+  const mask = await product({
+    name: "Take mask",
+    sku: "TAKE-MASK",
+    openingStock: 2,
+    costCents: null,
+  });
+  const root = "/admin/inventory/stock-takes";
+  const id = crypto.randomUUID();
+  const generation = serum.inventoryGeneration;
+  const draft = {
+    warehouseId: "main",
+    countedOn: "2026-12-10",
+    includeEmpty: false,
+    note: "Year-end count",
+    generation,
+    version: 0,
+    lines: [{ productId: serum.id, counted: 3, expected: 5 }],
+  };
+  expect((await call(staff, `${root}/${id}`, "PUT", draft)).status).toBe(403);
+  const created = await call(owner, `${root}/${id}`, "PUT", draft);
+  expect(created.status, await created.clone().text()).toBe(200);
+  const first = stockTakeSchema.parse(await created.json());
+  expect(first).toMatchObject({
+    status: "draft",
+    version: 1,
+    lineCount: 1,
+    note: "Year-end count",
+  });
+  expect((await call(owner, `${root}/${id}`, "PUT", draft)).status).toBe(409);
+
+  const saved = stockTakeSchema.parse(
+    await (
+      await call(owner, `${root}/${id}`, "PUT", {
+        ...draft,
+        version: 1,
+        lines: [...draft.lines, { productId: mask.id, counted: 4, expected: 2 }],
+      })
+    ).json(),
+  );
+  expect(saved).toMatchObject({ version: 2, lineCount: 2 });
+  const listed = stockTakeListSchema.parse(await (await call(staff, root)).json());
+  expect(listed.stockTakes).toMatchObject([{ id, status: "draft", lineCount: 2 }]);
+  expect(listed.stockTakes[0]?.differenceCostCents).toBeUndefined();
+
+  // One serum is used while the shelf is being counted: the count must not bring it back.
+  const used = await call(owner, `/admin/inventory/products/${serum.id}/movements`, "POST", {
+    kind: "consume",
+    quantity: 1,
+    reason: "Used in a treatment",
+    version: serum.version,
+    idempotencyKey: crypto.randomUUID(),
+    generation,
+  });
+  expect(used.status, await used.clone().text()).toBe(201);
+  expect(
+    (await call(owner, `${root}/${id}/finish`, "POST", { version: 1, generation })).status,
+  ).toBe(409);
+  const finished = await call(owner, `${root}/${id}/finish`, "POST", { version: 2, generation });
+  expect(finished.status, await finished.clone().text()).toBe(200);
+  const document = stockTakeSchema.parse(await finished.json());
+  expect(document).toMatchObject({
+    status: "finished",
+    differenceUnits: 0,
+    differenceCostCents: -1400,
+    productsMissingCost: 1,
+  });
+  expect(document.lines.find((line) => line.productId === serum.id)).toMatchObject({
+    recordedQuantity: 2,
+    quantityDelta: -2,
+    unitCostCents: 700,
+  });
+  expect(document.lines.find((line) => line.productId === mask.id)).toMatchObject({
+    recordedQuantity: 4,
+    quantityDelta: 2,
+  });
+  expect(
+    productSchema.parse(await (await call(owner, `/admin/inventory/products/${serum.id}`)).json()),
+  ).toMatchObject({ stockOnHand: 2 });
+  const ledger = stockLedgerSchema.parse(
+    await (await call(owner, "/admin/inventory/movements?kind=count")).json(),
+  );
+  expect(ledger.movements.map((row) => row.reason)).toEqual([
+    `#${document.number} · 2026-12-10`,
+    `#${document.number} · 2026-12-10`,
+  ]);
+  expect(
+    (await call(owner, `${root}/${id}/delete`, "POST", { version: document.version, generation }))
+      .status,
+  ).toBe(409);
+  const staffView = stockTakeSchema.parse(await (await call(staff, `${root}/${id}`)).json());
+  expect(staffView.differenceCostCents).toBeUndefined();
+  expect(staffView.lines[0]?.unitCostCents).toBeUndefined();
+
+  const other = crypto.randomUUID();
+  expect((await call(owner, `${root}/${other}`, "PUT", { ...draft, lines: [] })).status).toBe(200);
+  expect(
+    (await call(owner, `${root}/${other}/finish`, "POST", { version: 1, generation })).status,
+  ).toBe(409);
+  expect(
+    (await call(owner, `${root}/${other}/delete`, "POST", { version: 1, generation })).status,
+  ).toBe(204);
+  expect((await call(owner, `${root}/${other}`)).status).toBe(404);
 });
 
 test("brand logos are private, survive sync replay and reject revisions from before removal", async () => {

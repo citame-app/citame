@@ -34,6 +34,9 @@ import {
   type StockReceiptInput,
   type StockReceiptQuery,
   type StockReturnInput,
+  type StockTakeCommand,
+  type StockTakeDraft,
+  type StockTakeQuery,
   type StockTransferInput,
   type SupplierInput,
   type SupplierQuery,
@@ -42,6 +45,8 @@ import {
   stockLedgerSchema,
   stockLotListSchema,
   stockReceiptSchema,
+  stockTakeListSchema,
+  stockTakeSchema,
   stockTransferSchema,
   supplierListSchema,
   supplierSchema,
@@ -52,6 +57,7 @@ import {
   warehouseSchema,
   warehouseStockSchema,
 } from "@sob/contracts";
+import { z } from "zod";
 import type { ApiClient } from "./client";
 
 const inventoryParams = ({ resellable, lowStock, ...query }: Partial<ProductQuery>) => ({
@@ -79,6 +85,7 @@ export const stockLedgerExportHref = (filters: Partial<StockLedgerFilters>) =>
 export const lowStockAlertsKey = ["admin", "inventory", "alerts"] as const;
 export const serviceUsageKey = ["admin", "inventory", "usage"] as const;
 export const stockLotsKey = ["admin", "inventory", "lots"] as const;
+export const stockTakesKey = ["inventory", "stock-takes"] as const;
 
 export function inventoryEndpoints(client: ApiClient) {
   return {
@@ -174,6 +181,16 @@ export function inventoryEndpoints(client: ApiClient) {
       client.get(`/admin/inventory/products/${id}/movements`, reviewedInventoryMovementsSchema, {
         query: { page },
       }),
+    stockTakes: (query: Partial<StockTakeQuery> = {}, signal?: AbortSignal) =>
+      client.get("/admin/inventory/stock-takes", stockTakeListSchema, { query, signal }),
+    stockTake: (id: string, signal?: AbortSignal) =>
+      client.get(`/admin/inventory/stock-takes/${id}`, stockTakeSchema, { signal }),
+    saveStockTake: (id: string, body: StockTakeDraft) =>
+      client.put(`/admin/inventory/stock-takes/${id}`, body, stockTakeSchema),
+    finishStockTake: (id: string, body: StockTakeCommand) =>
+      client.post(`/admin/inventory/stock-takes/${id}/finish`, body, stockTakeSchema),
+    deleteStockTake: (id: string, body: StockTakeCommand) =>
+      client.post(`/admin/inventory/stock-takes/${id}/delete`, body, z.null()),
     returnStock: (body: StockReturnInput) =>
       client.post("/admin/inventory/returns", body, productSchema),
   };

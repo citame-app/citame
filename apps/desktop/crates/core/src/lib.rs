@@ -37,6 +37,7 @@ pub mod runner;
 pub mod service_resources;
 pub mod sse;
 pub mod staff_portrait_image;
+pub mod stock_takes;
 pub mod store;
 pub mod sync;
 pub mod team_shifts;

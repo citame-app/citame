@@ -92,6 +92,7 @@ mod service_catalog_form;
 mod service_resources;
 mod staff_access;
 mod staff_portraits;
+mod stock_takes;
 mod warehouses;
 pub mod whatsapp;
 pub use crate::model::{CatalogPrice, ServiceOption};

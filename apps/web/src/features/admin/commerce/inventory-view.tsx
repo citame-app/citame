@@ -324,7 +324,7 @@ export function InventoryView({
           />
         </Suspense>
       ) : currentSection === "count" && writeInventory ? (
-        <InventoryCount userId={userId} onEditingChange={setInventoryEditor} />
+        <InventoryCount readCosts={readCosts} onEditingChange={setInventoryEditor} />
       ) : currentSection === "expiry" ? (
         <InventoryExpiry canWrite={writeInventory} />
       ) : currentSection === "shipments" ? (

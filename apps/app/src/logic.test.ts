@@ -19,6 +19,7 @@ import {
   weekDays,
   weekRange,
 } from "./format";
+import { countSummary, draftChanged, lineState, nextDraft } from "./screens/business/stock-take";
 
 describe("normalizeServer", () => {
   test("takes a bare host as HTTPS", () => {
@@ -177,5 +178,81 @@ describe("salon weeks", () => {
       "D",
     ]);
     expect(formatWeek("2026-12-09", "es-ES")).toBe("7 dic – 13 dic");
+  });
+});
+
+describe("stock counts", () => {
+  const draft = {
+    id: "0198f5a0-7b1c-7000-8000-000000000500",
+    number: 3,
+    status: "draft" as const,
+    version: 2,
+    warehouseId: null,
+    warehouseName: null,
+    countedOn: "2026-03-09",
+    includeEmpty: false,
+    note: "Shelf B",
+    lineCount: 1,
+    updatedByName: null,
+    createdAt: "2026-03-09T10:00:00.000Z",
+    updatedAt: "2026-03-09T10:00:00.000Z",
+    finishedAt: null,
+    differenceUnits: null,
+    productsMissingCost: null,
+    generation: "reviewed",
+    lines: [
+      {
+        productId: "0198f5a0-7b1c-7000-8000-000000000100",
+        name: "Serum",
+        sku: "S",
+        unitLabel: "unit",
+        counted: 3,
+        expected: 5,
+        recordedQuantity: null,
+        quantityDelta: null,
+      },
+    ],
+  };
+  const line = (productId: string, counted: string, expected: number, reserved = 0) => ({
+    productId,
+    name: "Product",
+    sku: "P",
+    counted,
+    expected,
+    reserved,
+  });
+
+  test("a counted value is compared with the units expected when it was counted", () => {
+    expect(lineState(line("a", " ", 5))).toEqual({ kind: "empty" });
+    expect(lineState(line("a", "5", 5))).toEqual({ kind: "matches" });
+    expect(lineState(line("a", "3", 5))).toEqual({ kind: "difference", delta: -2 });
+    expect(lineState(line("a", "1", 5, 2))).toEqual({ kind: "belowReserved", reserved: 2 });
+    expect(lineState(line("a", "2,5", 5))).toEqual({ kind: "invalid" });
+  });
+
+  test("the next draft keeps every counted line and refuses invalid ones", () => {
+    const lines = [
+      line(draft.lines[0]?.productId ?? "", "3", 5),
+      line("b", "4", 4),
+      line("c", "", 1),
+    ];
+    expect(countSummary(lines)).toEqual({ counted: 2, differences: 1, invalid: 0 });
+    const next = nextDraft(draft, lines);
+    expect(next?.version).toBe(2);
+    expect(next?.warehouseId).toBe("main");
+    expect(next?.lines).toEqual([
+      { productId: draft.lines[0]?.productId, counted: 3, expected: 5 },
+      { productId: "b", counted: 4, expected: 4 },
+    ]);
+    expect(nextDraft(draft, [line("b", "x", 4)])).toBe(null);
+  });
+
+  test("a draft is changed only when what was counted differs", () => {
+    const same = new Map([
+      [draft.lines[0]?.productId ?? "", line(draft.lines[0]?.productId ?? "", "3", 5)],
+    ]);
+    expect(draftChanged(draft, same)).toBe(false);
+    same.set("b", line("b", "1", 0));
+    expect(draftChanged(draft, same)).toBe(true);
   });
 });

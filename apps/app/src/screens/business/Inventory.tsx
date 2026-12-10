@@ -3,8 +3,8 @@
  * product with its recent movements, and the centre's whole stock ledger. With permission to write
  * inventory, a product's stock is received, taken out (used, broken, expired) or counted; each
  * change sends the product version and inventory generation shown, so stock changed meanwhile is
- * reloaded instead of overwritten. Purchase orders, supplier receipts with several lines, lots,
- * warehouses and transfers stay on the web.
+ * reloaded instead of overwritten. Whole stock counts live in `StockTakes`. Purchase orders,
+ * supplier receipts with several lines, lots, warehouses and transfers stay on the web.
  */
 import type { Product } from "@sob/contracts";
 import { computed, effect, List, resource, Scroll, signal, Text, untracked, View } from "nsh";
@@ -134,11 +134,18 @@ export function Inventory(props: { lowStock?: boolean }) {
       title={t("business.inventory.title")}
       headerRight={
         <If when={canSee()}>
-          <HeaderButton
-            testID="open-ledger"
-            label={t("business.inventory.movements")}
-            onPress={() => nav.push({ kind: "business.ledger" })}
-          />
+          <View class="flex-row">
+            <HeaderButton
+              testID="open-stock-counts"
+              label={t("business.stockTakes.short")}
+              onPress={() => nav.push({ kind: "business.stockTakes" })}
+            />
+            <HeaderButton
+              testID="open-ledger"
+              label={t("business.inventory.movements")}
+              onPress={() => nav.push({ kind: "business.ledger" })}
+            />
+          </View>
         </If>
       }
     >

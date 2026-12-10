@@ -20,6 +20,9 @@ import {
   stockReceiptInputSchema,
   stockReceiptQuerySchema,
   stockReturnSchema,
+  stockTakeCommandSchema,
+  stockTakeDraftSchema,
+  stockTakeQuerySchema,
   stockTransferInputSchema,
   supplierInputSchema,
   supplierQuerySchema,
@@ -64,6 +67,13 @@ import {
   updateProduct,
 } from "./service";
 import { listServiceUsage, setServiceUsage } from "./service-usage";
+import {
+  deleteStockTake,
+  finishStockTake,
+  getStockTake,
+  listStockTakes,
+  saveStockTakeDraft,
+} from "./stock-takes";
 import {
   getStockTransfer,
   listWarehouses,
@@ -228,6 +238,61 @@ export function inventoryRoutes(deps: AppDeps) {
         { "Cache-Control": "private, no-store" },
       ),
     )
+    .get("/stock-takes", async (c) =>
+      c.json(
+        await listStockTakes(
+          deps.db,
+          parseOrThrow(stockTakeQuerySchema, c.req.query()),
+          c.get("principal"),
+        ),
+        200,
+        { "Cache-Control": "private, no-store" },
+      ),
+    )
+    .get("/stock-takes/:id", async (c) =>
+      c.json(
+        await getStockTake(
+          deps.db,
+          parseOrThrow(idSchema, c.req.param("id")),
+          c.get("principal"),
+          generation,
+        ),
+        200,
+        { "Cache-Control": "private, no-store" },
+      ),
+    )
+    .put("/stock-takes/:id", async (c) =>
+      c.json(
+        await saveStockTakeDraft(
+          deps.db,
+          parseOrThrow(idSchema, c.req.param("id")).toLowerCase(),
+          parseOrThrow(stockTakeDraftSchema, await readJson(c)),
+          c.get("principal"),
+          generation,
+        ),
+      ),
+    )
+    .post("/stock-takes/:id/finish", async (c) =>
+      c.json(
+        await finishStockTake(
+          deps.db,
+          parseOrThrow(idSchema, c.req.param("id")),
+          parseOrThrow(stockTakeCommandSchema, await readJson(c)),
+          c.get("principal"),
+          generation,
+        ),
+      ),
+    )
+    .post("/stock-takes/:id/delete", async (c) => {
+      await deleteStockTake(
+        deps.db,
+        parseOrThrow(idSchema, c.req.param("id")),
+        parseOrThrow(stockTakeCommandSchema, await readJson(c)),
+        c.get("principal"),
+        generation,
+      );
+      return c.body(null, 204);
+    })
     .get("/facets", async (c) => c.json(await inventoryFacets(deps.db, c.get("principal"))))
     .get("/orders", async (c) =>
       c.json(

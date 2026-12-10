@@ -849,3 +849,109 @@ business.inventory.kind.return:
 business.inventory.kind.transfer:
   en: Transfer
   es: Traspaso
+
+business.stockTakes.title:
+  en: Stock counts
+  es: Recuentos de inventario
+business.stockTakes.short:
+  en: Counts
+  es: Recuentos
+business.stockTakes.subtitle:
+  en: Count the shelves, save a draft and finish it to update the stock
+  es: Cuenta las estanterías, guarda un borrador y finalízalo para actualizar las existencias
+business.stockTakes.lead:
+  en: Each count is a numbered document per warehouse. A draft can be continued on the web, the desktop or here.
+  es: Cada recuento es un documento numerado por almacén. Un borrador se puede continuar en la web, en el escritorio o aquí.
+business.stockTakes.new:
+  en: New count
+  es: Nuevo recuento
+business.stockTakes.start:
+  en: Start count
+  es: Empezar recuento
+business.stockTakes.loading:
+  en: The warehouses are still loading.
+  es: Los almacenes todavía se están cargando.
+business.stockTakes.none:
+  en: There are no counts yet
+  es: Todavía no hay recuentos
+business.stockTakes.number:
+  en: "Count #%{number}"
+  es: "Recuento n.º %{number}"
+business.stockTakes.main:
+  en: Main warehouse
+  es: Almacén principal
+business.stockTakes.products:
+  en: "Products: %{count}"
+  es: "Productos: %{count}"
+business.stockTakes.draft:
+  en: Draft
+  es: Borrador
+business.stockTakes.note:
+  en: Note (optional)
+  es: Nota (opcional)
+business.stockTakes.difference:
+  en: Difference in units
+  es: Diferencia en unidades
+business.stockTakes.value:
+  en: Value of the difference
+  es: Valor de la diferencia
+business.stockTakes.missingCost:
+  en: "Products without a cost price, left out: %{count}"
+  es: "Productos sin precio de coste, fuera del valor: %{count}"
+business.stockTakes.line:
+  en: "expected %{expected} · counted %{counted}"
+  es: "previstas %{expected} · contadas %{counted}"
+business.stockTakes.expected:
+  en: "%{sku} · expected %{count}"
+  es: "%{sku} · previstas %{count}"
+business.stockTakes.counted:
+  en: Counted
+  es: Contadas
+business.stockTakes.matches:
+  en: Matches
+  es: Cuadra
+business.stockTakes.invalid:
+  en: Whole units only
+  es: Solo unidades enteras
+business.stockTakes.belowReserved:
+  en: "At least %{count}: they are reserved"
+  es: "Como mínimo %{count}: están reservadas"
+business.stockTakes.more:
+  en: Search to find more products of this warehouse.
+  es: Busca para encontrar más productos de este almacén.
+business.stockTakes.summary:
+  en: "Counted: %{counted} · With a difference: %{differences}"
+  es: "Contados: %{counted} · Con diferencia: %{differences}"
+business.stockTakes.saveDraft:
+  en: Save draft
+  es: Guardar borrador
+business.stockTakes.saved:
+  en: Draft saved.
+  es: Borrador guardado.
+business.stockTakes.finish:
+  en: Save and finish
+  es: Guardar y finalizar
+business.stockTakes.finishTitle:
+  en: Save the results and update the stock?
+  es: ¿Guardar los resultados y actualizar las existencias?
+business.stockTakes.finishMessage:
+  en: "Counted products: %{counted}. With a difference: %{differences}. The count can no longer be edited."
+  es: "Productos contados: %{counted}. Con diferencia: %{differences}. El recuento ya no se podrá editar."
+business.stockTakes.nothing:
+  en: Count at least one product first.
+  es: Cuenta al menos un producto primero.
+business.stockTakes.fix:
+  en: Fix the marked lines first.
+  es: Corrige primero las líneas marcadas.
+business.stockTakes.changed:
+  en: The count changed on another device. Go back and open it again.
+  es: El recuento ha cambiado en otro dispositivo. Vuelve atrás y ábrelo de nuevo.
+business.stockTakes.delete:
+  en: Delete draft
+  es: Eliminar borrador
+business.stockTakes.deleteTitle:
+  en: Delete this draft?
+  es: ¿Eliminar este borrador?
+business.stockTakes.deleteMessage:
+  en: What was counted is lost. The stock does not change.
+  es: Se pierde lo contado. Las existencias no cambian.

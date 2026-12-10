@@ -46,6 +46,7 @@ export * from "./inventory-classification";
 export * from "./inventory-numbering";
 export * from "./inventory-orders";
 export * from "./inventory-receipts";
+export * from "./inventory-stock-takes";
 export * from "./inventory-warehouses";
 export * from "./marketing";
 export * from "./mcp";

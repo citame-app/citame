@@ -1,9 +1,14 @@
 //! A physical stock count: every active product of one location with its photo, the units the
-//! replica expects and a field for the units on the shelf. Recording queues one count adjustment
-//! per product that differs, through the same offline queue as a single warehouse adjustment.
+//! replica expects and a field for the units on the shelf. Online, the count is a numbered
+//! document: it can be saved as a draft, continued from any device and finished, which records the
+//! differences. Offline, recording queues one count adjustment per product that differs, through
+//! the same offline queue as a single warehouse adjustment.
 
 use super::image::{Preview, tracked_image};
 use super::*;
+use sob_core::stock_takes::{
+    StockTake, StockTakeCommand, StockTakeDraft, StockTakeLineInput, StockTakeList, StockTakeStatus,
+};
 use sob_core::warehouses::{CountedUnits, WarehouseBalance, WarehouseList, WarehouseStock};
 use std::collections::HashMap;
 use uuid::Uuid;
@@ -44,6 +49,12 @@ struct Line {
     changed: bool,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Confirm {
+    Finish,
+    Delete,
+}
+
 enum Photo {
     Loading(Uuid),
     Ready(Uuid, Preview),
@@ -65,6 +76,11 @@ pub(super) struct Panel {
     request: Option<Arc<()>>,
     discard: bool,
     observed_revision: i64,
+    /// The draft being counted, once saved or continued.
+    document: Option<StockTake>,
+    history: Option<StockTakeList>,
+    sending: bool,
+    confirm: Option<Confirm>,
 }
 
 impl Panel {
@@ -125,8 +141,13 @@ impl Root {
             request: None,
             discard: false,
             observed_revision: -1,
+            document: None,
+            history: None,
+            sending: false,
+            confirm: None,
         }));
         self.load_stock_count(cx);
+        self.load_stock_take_history(cx);
     }
 
     /// Keeps what was counted when the replica's generation changes; the list is read again.
@@ -186,7 +207,7 @@ impl Root {
         let Some(panel) = self.count_panel() else {
             return;
         };
-        if panel.counted(cx) > 0 || panel.location == location {
+        if panel.counted(cx) > 0 || panel.document.is_some() || panel.location == location {
             return;
         }
         panel.location = location;
@@ -512,13 +533,413 @@ impl Root {
             }
             panel.discard = false;
             panel.notice = None;
+            panel.document = None;
+            panel.confirm = None;
         }
         self.sync_count_lines(cx);
         cx.notify();
     }
 
+    fn online_transport(&self) -> Option<Arc<sob_core::http::HttpTransport>> {
+        self.svc
+            .transport()
+            .filter(|_| self.svc.status().connectivity == Connectivity::Online)
+    }
+
+    fn load_stock_take_history(&mut self, cx: &mut Context<Self>) {
+        let Some(transport) = self.online_transport() else {
+            return;
+        };
+        let session = self.svc.session.clone();
+        cx.spawn(async move |handle, cx| {
+            let result = cx
+                .background_executor()
+                .spawn(async move { transport.stock_takes("", 1) })
+                .await;
+            let _ = handle.update(cx, |root, cx| {
+                if !Arc::ptr_eq(&root.svc.session, &session) {
+                    return;
+                }
+                if let (Some(panel), Ok(list)) = (root.count_panel(), result) {
+                    panel.history = Some(list);
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
+
+    /// What was counted, as document lines; `None` while a line needs fixing.
+    fn stock_take_lines(&mut self, cx: &mut Context<Self>) -> Option<Vec<StockTakeLineInput>> {
+        let panel = self.count_panel()?;
+        let mut lines = Vec::new();
+        for line in panel.lines.values() {
+            let text = line.field.read(cx).text().to_owned();
+            match line_state(&line.balance, &text) {
+                LineState::Empty => {}
+                LineState::Invalid | LineState::BelowReserved => return None,
+                LineState::Matches | LineState::Difference(_) => lines.push(StockTakeLineInput {
+                    product_id: line.balance.product_id,
+                    counted: text.trim().parse().unwrap_or_default(),
+                    expected: line.balance.on_hand,
+                }),
+            }
+        }
+        lines.sort_by_key(|line| line.product_id);
+        Some(lines)
+    }
+
+    /// Saves the count as a draft and, when `finish`, records it and updates the stock.
+    fn send_stock_take(&mut self, finish: bool, cx: &mut Context<Self>) {
+        let Some(transport) = self.online_transport() else {
+            self.record_stock_count(cx);
+            return;
+        };
+        let today = Utc::now().with_timezone(&self.tz).date_naive();
+        let default_reason = self.t(Key::InventoryCountDefaultReason).to_owned();
+        let lines = self.stock_take_lines(cx);
+        let session = self.svc.session.clone();
+        let Some(panel) = self.count_panel() else {
+            return;
+        };
+        panel.confirm = None;
+        let Some(lines) = lines else {
+            panel.notice = Some(Key::InventoryCountFix);
+            cx.notify();
+            return;
+        };
+        if lines.is_empty() && (finish || panel.document.is_none()) {
+            panel.notice = Some(Key::InventoryCountNothing);
+            cx.notify();
+            return;
+        }
+        let draft = match &panel.document {
+            Some(document) => (document.summary.id, StockTakeDraft::next(document, lines)),
+            None => {
+                let Some(generation) = panel.stock.as_ref().map(|stock| stock.generation.clone())
+                else {
+                    panel.notice = Some(Key::InventoryCountChanged);
+                    cx.notify();
+                    return;
+                };
+                let note = panel.reason.read(cx).text().trim().to_owned();
+                let id = Uuid::now_v7();
+                (
+                    id,
+                    StockTakeDraft {
+                        warehouse_id: panel.location,
+                        counted_on: today,
+                        include_empty: true,
+                        note: (!note.is_empty() && note != default_reason).then_some(note),
+                        version: 0,
+                        generation,
+                        lines,
+                    },
+                )
+            }
+        };
+        panel.sending = true;
+        panel.notice = None;
+        cx.notify();
+        cx.spawn(async move |handle, cx| {
+            let (id, draft) = draft;
+            let result = cx
+                .background_executor()
+                .spawn(async move {
+                    let saved = transport.save_stock_take(id, &draft)?;
+                    if !finish {
+                        return Ok(saved);
+                    }
+                    let command = StockTakeCommand {
+                        version: saved.summary.version,
+                        generation: saved.generation.clone(),
+                    };
+                    transport.finish_stock_take(id, &command)
+                })
+                .await;
+            let _ = handle.update(cx, |root, cx| {
+                if !Arc::ptr_eq(&root.svc.session, &session) {
+                    return;
+                }
+                root.stock_take_sent(result, cx);
+            });
+        })
+        .detach();
+    }
+
+    fn stock_take_sent(
+        &mut self,
+        result: Result<StockTake, TransportError>,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(panel) = self.count_panel() else {
+            return;
+        };
+        panel.sending = false;
+        let finished = match result {
+            Ok(document) if document.summary.status == StockTakeStatus::Finished => {
+                panel.document = None;
+                panel.notice = Some(Key::InventoryCountFinished);
+                for line in panel.lines.values_mut() {
+                    line.changed = false;
+                }
+                for line in panel.lines.values() {
+                    line.field.update(cx, |field, cx| field.set_text("", cx));
+                }
+                true
+            }
+            Ok(document) => {
+                panel.document = Some(document);
+                panel.notice = Some(Key::InventoryCountDraftSaved);
+                false
+            }
+            Err(TransportError::ReplicaGenerationChanged | TransportError::BadRequest(_)) => {
+                panel.notice = Some(Key::InventoryCountChanged);
+                false
+            }
+            Err(_) => {
+                panel.notice = Some(Key::InventoryCountDocumentFailed);
+                false
+            }
+        };
+        self.load_stock_take_history(cx);
+        if finished {
+            self.edited(cx);
+            self.load_stock_count(cx);
+        }
+        cx.notify();
+    }
+
+    /// Opens a saved draft: its location, and the units counted against what was expected then.
+    fn continue_stock_take(&mut self, id: Uuid, cx: &mut Context<Self>) {
+        let Some(transport) = self.online_transport() else {
+            return;
+        };
+        let session = self.svc.session.clone();
+        let Some(panel) = self.count_panel() else {
+            return;
+        };
+        if panel.counted(cx) > 0 || panel.sending {
+            return;
+        }
+        panel.sending = true;
+        cx.notify();
+        cx.spawn(async move |handle, cx| {
+            let result = cx
+                .background_executor()
+                .spawn(async move { transport.stock_take(id) })
+                .await;
+            let _ = handle.update(cx, |root, cx| {
+                if !Arc::ptr_eq(&root.svc.session, &session) {
+                    return;
+                }
+                match result {
+                    Ok(document) if document.summary.status == StockTakeStatus::Draft => {
+                        root.open_stock_take_draft(document, cx)
+                    }
+                    _ => {
+                        if let Some(panel) = root.count_panel() {
+                            panel.sending = false;
+                            panel.notice = Some(Key::InventoryCountDocumentFailed);
+                        }
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    fn open_stock_take_draft(&mut self, document: StockTake, cx: &mut Context<Self>) {
+        let label = self.t(Key::InventoryCountCounted);
+        let Some(panel) = self.count_panel() else {
+            return;
+        };
+        panel.sending = false;
+        panel.location = document.summary.warehouse_id;
+        panel.page = 1;
+        panel.lines.clear();
+        panel.notice = None;
+        for saved in &document.lines {
+            let field = cx.new(|cx| TextField::new(label, false, cx));
+            let counted = saved.counted.to_string();
+            field.update(cx, |input, cx| input.set_text(&counted, cx));
+            cx.observe(&field, |_, _, cx| cx.notify()).detach();
+            panel.lines.insert(
+                saved.product_id,
+                Line {
+                    balance: WarehouseBalance {
+                        product_id: saved.product_id,
+                        sku: saved.sku.clone(),
+                        name: saved.name.clone(),
+                        photo_version: saved.photo_version,
+                        version: 0,
+                        on_hand: saved.expected,
+                        reserved: 0,
+                    },
+                    field,
+                    changed: false,
+                },
+            );
+        }
+        panel.document = Some(document);
+        self.load_stock_count(cx);
+    }
+
+    fn delete_stock_take(&mut self, cx: &mut Context<Self>) {
+        let Some(transport) = self.online_transport() else {
+            return;
+        };
+        let session = self.svc.session.clone();
+        let Some(panel) = self.count_panel() else {
+            return;
+        };
+        panel.confirm = None;
+        let Some(document) = panel.document.as_ref() else {
+            return;
+        };
+        let id = document.summary.id;
+        let command = StockTakeCommand {
+            version: document.summary.version,
+            generation: document.generation.clone(),
+        };
+        panel.sending = true;
+        cx.notify();
+        cx.spawn(async move |handle, cx| {
+            let result = cx
+                .background_executor()
+                .spawn(async move { transport.delete_stock_take(id, &command) })
+                .await;
+            let _ = handle.update(cx, |root, cx| {
+                if !Arc::ptr_eq(&root.svc.session, &session) {
+                    return;
+                }
+                let deleted = result.is_ok();
+                if deleted {
+                    root.discard_stock_count(cx);
+                }
+                if let Some(panel) = root.count_panel() {
+                    panel.sending = false;
+                    panel.notice = Some(if deleted {
+                        Key::InventoryCountDraftDeleted
+                    } else {
+                        Key::InventoryCountDocumentFailed
+                    });
+                }
+                root.load_stock_take_history(cx);
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    fn ask_stock_take(&mut self, confirm: Option<Confirm>, cx: &mut Context<Self>) {
+        if let Some(panel) = self.count_panel() {
+            panel.confirm = confirm;
+            cx.notify();
+        }
+    }
+
+    fn render_stock_take_history(&self, panel: &Panel, cx: &mut Context<Self>) -> gpui::Div {
+        let can_continue = panel.document.is_none() && !panel.sending && panel.counted(cx) == 0;
+        let rows = panel
+            .history
+            .iter()
+            .flat_map(|list| &list.stock_takes)
+            .enumerate()
+            .map(|(index, row)| {
+                let mut details = vec![
+                    i18n::date_label(self.locale, row.counted_on),
+                    row.warehouse_name
+                        .clone()
+                        .unwrap_or_else(|| self.t(Key::InventoryWarehouseMain).to_owned()),
+                ];
+                details.extend(row.updated_by_name.clone());
+                let outcome = match (row.status, row.difference_units) {
+                    (StockTakeStatus::Finished, Some(units)) => {
+                        let mut text = format!(
+                            "{} {}{}",
+                            self.t(Key::InventoryCountDifference),
+                            if units > 0 {
+                                "+"
+                            } else if units < 0 {
+                                "−"
+                            } else {
+                                ""
+                            },
+                            units.unsigned_abs()
+                        );
+                        if let Some(cents) = row.difference_cost_cents {
+                            text.push_str(&format!(
+                                " · {} {}",
+                                self.t(Key::InventoryCountValue),
+                                self.amount_label(cents, "EUR")
+                            ));
+                        }
+                        text
+                    }
+                    _ => self.t(Key::InventoryCountDraft).to_owned(),
+                };
+                let id = row.id;
+                div()
+                    .flex()
+                    .items_center()
+                    .gap_3()
+                    .py_2()
+                    .border_b_1()
+                    .border_color(theme::line())
+                    .child(
+                        div()
+                            .flex_1()
+                            .child(format!(
+                                "{}{}",
+                                self.t(Key::InventoryCountNumber),
+                                row.number
+                            ))
+                            .child(
+                                div()
+                                    .text_xs()
+                                    .text_color(theme::muted())
+                                    .child(details.join(" · ")),
+                            ),
+                    )
+                    .child(div().text_sm().child(outcome))
+                    .when(
+                        row.status == StockTakeStatus::Draft && can_continue,
+                        |line| {
+                            line.child(self.button(
+                                ("count-continue", index),
+                                self.t(Key::InventoryCountContinue),
+                                Kind::Ghost,
+                                cx.listener(move |root, _, _, cx| root.continue_stock_take(id, cx)),
+                            ))
+                        },
+                    )
+            })
+            .collect::<Vec<_>>();
+        div()
+            .flex()
+            .flex_col()
+            .gap_1()
+            .child(
+                div()
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .child(self.t(Key::InventoryCountHistory)),
+            )
+            .when(rows.is_empty(), |list| {
+                list.child(
+                    div()
+                        .text_sm()
+                        .text_color(theme::muted())
+                        .child(self.t(Key::InventoryCountNoHistory)),
+                )
+            })
+            .children(rows)
+    }
+
     pub(super) fn render_stock_count(&self, panel: &Panel, cx: &mut Context<Self>) -> gpui::Div {
         let counted = panel.counted(cx);
+        let online = self.svc.status().connectivity == Connectivity::Online;
         let mut differences = 0;
         for line in panel.lines.values() {
             if matches!(
@@ -528,28 +949,34 @@ impl Root {
                 differences += 1;
             }
         }
-        let body = div()
-            .flex()
-            .flex_col()
-            .gap_3()
-            .child(
-                div()
-                    .text_lg()
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .child(self.t(Key::InventoryCountTitle)),
-            )
-            .child(
-                div()
-                    .text_sm()
-                    .text_color(theme::muted())
-                    .child(self.t(Key::InventoryCountLead)),
-            )
-            .when_some(panel.notice, |body, key| {
-                body.child(div().text_sm().child(self.t(key)))
-            })
-            .when(panel.request.is_some(), |body| {
-                body.child(self.t(Key::InventoryLoading))
-            });
+        let body =
+            div()
+                .flex()
+                .flex_col()
+                .gap_3()
+                .child(div().text_lg().font_weight(FontWeight::SEMIBOLD).child(
+                    match &panel.document {
+                        Some(document) => format!(
+                            "{}{} · {}",
+                            self.t(Key::InventoryCountNumber),
+                            document.summary.number,
+                            self.t(Key::InventoryCountDraft)
+                        ),
+                        None => self.t(Key::InventoryCountTitle).to_owned(),
+                    },
+                ))
+                .child(
+                    div()
+                        .text_sm()
+                        .text_color(theme::muted())
+                        .child(self.t(Key::InventoryCountLead)),
+                )
+                .when_some(panel.notice, |body, key| {
+                    body.child(div().text_sm().child(self.t(key)))
+                })
+                .when(panel.request.is_some() || panel.sending, |body| {
+                    body.child(self.t(Key::InventoryLoading))
+                });
         if panel.discard {
             return body
                 .child(self.t(Key::SalonConfirmDiscard))
@@ -644,33 +1071,120 @@ impl Root {
                         self.t(Key::InventoryCountCounted),
                         self.t(Key::InventoryCountWithDifference),
                     )))
-                    .child(self.label(Key::InventoryCountReason))
-                    .child(panel.reason.clone())
-                    .child(
-                        div()
-                            .flex()
-                            .gap_2()
-                            .child(self.button(
-                                "count-record",
-                                self.t(Key::InventoryCountSave),
+                    .when(panel.document.is_none(), |bar| {
+                        bar.child(self.label(if online {
+                            Key::InventoryCountNote
+                        } else {
+                            Key::InventoryCountReason
+                        }))
+                        .child(panel.reason.clone())
+                    })
+                    .when(!online, |bar| {
+                        bar.child(
+                            div()
+                                .text_xs()
+                                .text_color(theme::muted())
+                                .child(self.t(Key::InventoryCountOffline)),
+                        )
+                    })
+                    .when_some(panel.confirm, |bar, confirm| {
+                        let (text, label, kind) = match confirm {
+                            Confirm::Finish => (
+                                Key::InventoryCountFinishConfirm,
+                                Key::InventoryCountFinish,
                                 Kind::Primary,
-                                cx.listener(|root, _, _, cx| root.record_stock_count(cx)),
-                            ))
-                            .when(counted > 0, |row| {
-                                row.child(self.button(
-                                    "count-discard",
-                                    self.t(Key::InventoryCountDiscard),
-                                    Kind::Ghost,
-                                    cx.listener(|root, _, _, cx| {
-                                        if let Some(panel) = root.count_panel() {
-                                            panel.discard = true;
-                                            cx.notify();
-                                        }
+                            ),
+                            Confirm::Delete => (
+                                Key::InventoryCountDeleteConfirm,
+                                Key::InventoryCountDeleteDraft,
+                                Kind::Danger,
+                            ),
+                        };
+                        bar.child(div().text_sm().child(self.t(text))).child(
+                            div()
+                                .flex()
+                                .gap_2()
+                                .child(self.button(
+                                    "count-confirm",
+                                    self.t(label),
+                                    kind,
+                                    cx.listener(move |root, _, _, cx| match confirm {
+                                        Confirm::Finish => root.send_stock_take(true, cx),
+                                        Confirm::Delete => root.delete_stock_take(cx),
                                     }),
                                 ))
-                            }),
-                    ),
+                                .child(self.button(
+                                    "count-confirm-cancel",
+                                    self.t(Key::Cancel),
+                                    Kind::Ghost,
+                                    cx.listener(|root, _, _, cx| root.ask_stock_take(None, cx)),
+                                )),
+                        )
+                    })
+                    .when(panel.confirm.is_none() && !panel.sending, |bar| {
+                        bar.child(
+                            div()
+                                .flex()
+                                .flex_wrap()
+                                .gap_2()
+                                .when(online, |row| {
+                                    row.child(self.button(
+                                        "count-finish",
+                                        self.t(Key::InventoryCountFinish),
+                                        Kind::Primary,
+                                        cx.listener(|root, _, _, cx| {
+                                            root.ask_stock_take(Some(Confirm::Finish), cx)
+                                        }),
+                                    ))
+                                    .child(self.button(
+                                        "count-draft",
+                                        self.t(Key::InventoryCountSaveDraft),
+                                        Kind::Ghost,
+                                        cx.listener(|root, _, _, cx| {
+                                            root.send_stock_take(false, cx)
+                                        }),
+                                    ))
+                                    .when(
+                                        panel.document.is_some(),
+                                        |row| {
+                                            row.child(self.button(
+                                                "count-delete",
+                                                self.t(Key::InventoryCountDeleteDraft),
+                                                Kind::Ghost,
+                                                cx.listener(|root, _, _, cx| {
+                                                    root.ask_stock_take(Some(Confirm::Delete), cx)
+                                                }),
+                                            ))
+                                        },
+                                    )
+                                })
+                                .when(!online, |row| {
+                                    row.child(self.button(
+                                        "count-record",
+                                        self.t(Key::InventoryCountSave),
+                                        Kind::Primary,
+                                        cx.listener(|root, _, _, cx| root.record_stock_count(cx)),
+                                    ))
+                                })
+                                .when(counted > 0, |row| {
+                                    row.child(self.button(
+                                        "count-discard",
+                                        self.t(Key::InventoryCountDiscard),
+                                        Kind::Ghost,
+                                        cx.listener(|root, _, _, cx| {
+                                            if let Some(panel) = root.count_panel() {
+                                                panel.discard = true;
+                                                cx.notify();
+                                            }
+                                        }),
+                                    ))
+                                }),
+                        )
+                    }),
             )
+            .when(online, |body| {
+                body.child(self.render_stock_take_history(panel, cx))
+            })
     }
 
     fn render_count_line(
@@ -929,6 +1443,65 @@ mod tests {
                     root.count_panel().unwrap().notice,
                     Some(Key::InventoryCountFix)
                 );
+            })
+            .unwrap();
+    }
+
+    #[gpui::test]
+    async fn a_continued_draft_restores_what_was_counted_and_keeps_its_location(
+        cx: &mut TestAppContext,
+    ) {
+        let (_dir, window) = crate::root::tests::open(cx);
+        window
+            .update(cx, |root, _, cx| {
+                root.svc.stop_sync();
+                let generation = root.svc.store.verified_reviewed_generation().unwrap();
+                root.svc
+                    .store
+                    .set_meta("inventory_write_access", &generation)
+                    .unwrap();
+                root.prepare_inventory(cx);
+                root.open_stock_count(cx);
+                let back_room = Uuid::now_v7();
+                let product = Uuid::now_v7();
+                let document: StockTake = serde_json::from_value(serde_json::json!({
+                    "id": Uuid::now_v7(), "number": 12, "status": "draft", "version": 2,
+                    "warehouseId": back_room, "warehouseName": "Back room",
+                    "countedOn": "2026-03-09", "includeEmpty": true, "note": null,
+                    "lineCount": 1, "updatedByName": null,
+                    "createdAt": "2026-03-09T10:00:00.000Z",
+                    "updatedAt": "2026-03-09T10:00:00.000Z", "finishedAt": null,
+                    "differenceUnits": null, "productsMissingCost": null,
+                    "generation": generation,
+                    "lines": [{ "productId": product, "name": "Synthetic serum", "sku": "S",
+                        "unitLabel": "unit", "counted": 4, "expected": 6,
+                        "recordedQuantity": null, "quantityDelta": null }]
+                }))
+                .unwrap();
+                root.open_stock_take_draft(document, cx);
+                let panel = root.count_panel().unwrap();
+                assert_eq!(panel.location, Some(back_room));
+                assert_eq!(panel.counted(cx), 1);
+                let line = &panel.lines[&product];
+                assert_eq!(
+                    line_state(&line.balance, line.field.read(cx).text()),
+                    LineState::Difference(-2)
+                );
+                root.choose_count_location(None, cx);
+                assert_eq!(root.count_panel().unwrap().location, Some(back_room));
+                let lines = root.stock_take_lines(cx).unwrap();
+                assert_eq!(
+                    lines,
+                    vec![StockTakeLineInput {
+                        product_id: product,
+                        counted: 4,
+                        expected: 6,
+                    }]
+                );
+                root.discard_stock_count(cx);
+                let panel = root.count_panel().unwrap();
+                assert!(panel.document.is_none());
+                assert_eq!(panel.counted(cx), 0);
             })
             .unwrap();
     }
