@@ -417,7 +417,8 @@ button{{font:inherit;padding:.65rem 1rem;background:#823054;color:white;border:0
 }
 
 /// A tax rate in basis points, as "21 %" or "21%".
-fn percent_label(locale: Locale, basis_points: i64) -> String {
+/// A rate in basis points as a percentage, the reader's way ("21 %" in Spanish).
+pub fn percent_label(locale: Locale, basis_points: i64) -> String {
     let whole = basis_points / 100;
     let fraction = (basis_points % 100).unsigned_abs();
     let separator = if locale == Locale::Es { "," } else { "." };

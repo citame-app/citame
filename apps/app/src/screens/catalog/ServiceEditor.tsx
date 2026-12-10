@@ -4,12 +4,13 @@
  * it allows. Saving an existing one sends the version it showed: someone else's change meanwhile
  * reloads it and says so. Archiving hides it from new bookings; restoring brings it back.
  */
-import type {
-  AdminService,
-  AdminStaff,
-  CreateServiceRequest,
-  ServicePriceType,
-  UpdateServiceRequest,
+import {
+  type AdminService,
+  type AdminStaff,
+  type CreateServiceRequest,
+  type ServicePriceType,
+  type UpdateServiceRequest,
+  VAT_RATES,
 } from "@sob/contracts";
 import { computed, resource, Scroll, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
@@ -56,6 +57,8 @@ interface Draft {
   price: string;
   onlineBooking: boolean;
   homeVisit: boolean;
+  /** VAT in basis points; null follows the salon default. */
+  tax: number | null;
   staffIds: string[];
   parentId: string;
   optionLabel: string;
@@ -79,6 +82,10 @@ function priceTypeLabel(type: ServicePriceType): string {
   }
 }
 
+/** A VAT rate in basis points as the reader writes a percentage. */
+const rateLabel = (basisPoints: number) =>
+  t("catalog.service.taxRate", { rate: String(basisPoints / 100) });
+
 const unpriced = (type: ServicePriceType) => type === "variable" || type === "free";
 
 /** The version the API checks a configuration against. */
@@ -97,6 +104,7 @@ function draftOf(service: AdminService): Draft {
     price: unpriced(service.priceType ?? "fixed") ? "" : centsToInput(service.priceCents),
     onlineBooking: service.onlineBooking ?? true,
     homeVisit: service.homeVisit ?? false,
+    tax: service.taxBasisPoints ?? null,
     staffIds: [...service.staffIds],
     parentId: service.catalog?.kind === "variant" ? service.catalog.parentServiceId : "",
     optionLabel: service.catalog?.kind === "variant" ? service.catalog.optionLabel : "",
@@ -116,6 +124,7 @@ function newDraft(parent: AdminService | undefined, kind: Kind | undefined): Dra
     price: "",
     onlineBooking: true,
     homeVisit: false,
+    tax: null,
     staffIds: [],
     parentId: "",
     optionLabel: "",
@@ -172,6 +181,7 @@ function fields(draft: Draft, currency: string) {
     currency,
     onlineBooking: draft.onlineBooking,
     homeVisit: draft.homeVisit,
+    taxBasisPoints: draft.tax,
   } satisfies UpdateServiceRequest;
 }
 
@@ -193,11 +203,17 @@ export function ServiceEditor(props: {
     () => (canEdit() ? 1 : null),
     async () => {
       const client = requireApi();
-      const [services, staff] = await Promise.all([
+      const [services, staff, settings] = await Promise.all([
         client.admin.services.list(),
         client.admin.staff.list(),
+        // Only to name the default VAT; the editor works without it.
+        client.admin.settings.get().catch(() => null),
       ]);
-      const loaded = { services: services.services, staff: staff.staff };
+      const loaded = {
+        services: services.services,
+        staff: staff.staff,
+        defaultTax: settings?.defaultServiceTaxBasisPoints ?? null,
+      };
       if (resetOnLoad) {
         resetOnLoad = false;
         const current = props.id ? loaded.services.find((s) => s.id === props.id) : undefined;
@@ -541,6 +557,32 @@ export function ServiceEditor(props: {
                         maxLength={12}
                       />
                     </If>
+                    <Field label={t("catalog.service.tax")}>
+                      <View class="flex-row flex-wrap gap-2">
+                        <Each of={[...VAT_RATES]}>
+                          {(rate) => (
+                            <Chip
+                              testID={`service-tax-${rate()}`}
+                              label={rateLabel(rate())}
+                              selected={d().tax === rate()}
+                              onPress={() => patch({ tax: rate() })}
+                            />
+                          )}
+                        </Each>
+                        <Chip
+                          testID="service-tax-default"
+                          label={
+                            data()?.defaultTax == null
+                              ? t("catalog.service.taxDefault")
+                              : t("catalog.service.taxDefaultRate", {
+                                  rate: rateLabel(data()?.defaultTax ?? 0),
+                                })
+                          }
+                          selected={d().tax === null}
+                          onPress={() => patch({ tax: null })}
+                        />
+                      </View>
+                    </Field>
                   </Card>
 
                   <SectionTitle>{t("catalog.service.bookingSection")}</SectionTitle>

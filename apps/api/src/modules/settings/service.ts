@@ -55,6 +55,8 @@ export function toOwnerSettings(settings: Row): OwnerSalonSettings {
     ...toSalonResponse(settings),
     reminderFirstLeadMinutes: settings.reminderFirstLeadMinutes,
     reminderSecondLeadMinutes: settings.reminderSecondLeadMinutes,
+    defaultServiceTaxBasisPoints: settings.defaultServiceTaxBasisPoints,
+    defaultProductTaxBasisPoints: settings.defaultProductTaxBasisPoints,
   };
 }
 
@@ -78,6 +80,8 @@ const EDITABLE = [
   "onlineBookingEnabled",
   "reminderFirstLeadMinutes",
   "reminderSecondLeadMinutes",
+  "defaultServiceTaxBasisPoints",
+  "defaultProductTaxBasisPoints",
 ] as const;
 
 /** Edits the single settings row; a request that changes nothing writes nothing and audits nothing. */

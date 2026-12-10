@@ -130,6 +130,10 @@ export async function seedFixtures(db: Database): Promise<Fixtures> {
     slotGranularityMinutes: 30,
     minNoticeMinutes: 60,
     maxDaysAhead: 90,
+    // The fixture salon is not Spanish: its services and new products carry no VAT unless a
+    // test sets a rate. The migration's own defaults (21 %) are covered by the tax tests.
+    defaultServiceTaxBasisPoints: 0,
+    defaultProductTaxBasisPoints: 0,
   });
   const [haircut, color] = await db
     .insert(service)

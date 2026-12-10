@@ -107,6 +107,19 @@ function network(calls: Call[]) {
       body: { page: 1, pageSize: 20, total: 0, entries: [] },
     },
     [`GET ${api}/admin/services`]: { body: { services: [manicure] } },
+    [`GET ${api}/admin/settings`]: {
+      body: {
+        name: "Salón Prueba",
+        timezone: "Europe/Madrid",
+        slotGranularityMinutes: 15,
+        minNoticeMinutes: 0,
+        maxDaysAhead: 60,
+        reminderFirstLeadMinutes: 1440,
+        reminderSecondLeadMinutes: 120,
+        defaultServiceTaxBasisPoints: 2100,
+        defaultProductTaxBasisPoints: 2100,
+      },
+    },
     [`POST ${api}/admin/services`]: (request: Request) => {
       record("POST", request);
       const body = JSON.parse(request.body || "{}");
@@ -264,6 +277,7 @@ describe("catalog", () => {
     await app.clear("id:service-duration");
     await app.type("id:service-duration", "45");
     await app.type("id:service-price", "30,50");
+    await app.press("id:service-tax-1000");
     await app.press(`id:service-staff-${ownerStaffId}`);
     await app.press("id:service-save");
     await app.waitFor(`id:service-${serviceId}`);
@@ -281,6 +295,7 @@ describe("catalog", () => {
       currency: "EUR",
       onlineBooking: true,
       homeVisit: false,
+      taxBasisPoints: 1000,
       staffIds: [ownerStaffId],
     });
   });
@@ -308,6 +323,8 @@ describe("catalog", () => {
     await app.waitFor("id:service-price");
     await app.clear("id:service-price");
     await app.type("id:service-price", "28");
+    // No rate of its own: it follows the salon default, which the editor names.
+    await app.waitFor("text:Por defecto (21 %)");
     await app.press("id:service-online");
     await app.press("id:service-save");
     await app.waitFor(`id:service-${serviceId}`);
@@ -327,6 +344,7 @@ describe("catalog", () => {
         currency: "EUR",
         onlineBooking: false,
         homeVisit: false,
+        taxBasisPoints: null,
       },
       staffIds: [ownerStaffId],
     });

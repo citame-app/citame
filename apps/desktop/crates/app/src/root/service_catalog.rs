@@ -111,6 +111,8 @@ struct Editor {
     generation: String,
     fields: [Vec<CatalogLine>; ServiceField::COUNT],
     price_type: CatalogPrice,
+    /// VAT in basis points; `None` follows the salon default.
+    tax: Option<u32>,
     visible: bool,
     active: bool,
     assigned: BTreeSet<String>,
@@ -161,6 +163,7 @@ impl Editor {
         Self {
             generation,
             price_type: baseline.price_type,
+            tax: baseline.tax,
             visible: baseline.online_booking,
             active: baseline.active,
             assigned: base.staff_ids.clone(),
@@ -184,6 +187,7 @@ impl Editor {
                     .join("\n")
             }),
             price_type: self.price_type,
+            tax: self.tax,
             online_booking: self.visible,
             active: self.active,
         }
@@ -263,6 +267,7 @@ impl Editor {
             }
         }
         self.price_type = reviewed.price_type;
+        self.tax = reviewed.tax;
         self.visible = reviewed.online_booking;
         self.active = reviewed.active;
         self.assigned =
@@ -716,6 +721,7 @@ impl Root {
             }
         }
         editor.price_type = form.price_type;
+        editor.tax = form.tax;
         editor.visible = form.online_booking;
         editor.active = form.active;
         let rejected_team = edit
@@ -1103,6 +1109,16 @@ impl Root {
                     body.child(self.t(price_label(draft.price_type)))
                 })
                 .when(
+                    draft.tax_basis_points != edit.reviewed.tax_basis_points,
+                    |body| {
+                        body.child(format!(
+                            "{} · {}",
+                            self.t(Key::CatalogTax),
+                            self.tax_choice_label(draft.tax_basis_points)
+                        ))
+                    },
+                )
+                .when(
                     draft.online_booking != edit.reviewed.online_booking,
                     |body| body.child(self.t(visibility_label(draft.online_booking))),
                 )
@@ -1310,6 +1326,44 @@ impl Root {
                                     }),
                                 )
                             })),
+                    )
+                    .child(div().text_sm().child(self.t(Key::CatalogTax)))
+                    .when_some(
+                        latest.filter(|value| {
+                            value.tax_basis_points != editor.base.details.tax_basis_points
+                        }),
+                        |body, value| {
+                            body.child(format!(
+                                "{} {}",
+                                self.t(Key::CatalogCurrent),
+                                self.tax_choice_label(value.tax_basis_points)
+                            ))
+                        },
+                    )
+                    .child(
+                        div().flex().flex_wrap().gap_2().children(
+                            tax_choices(editor.base.details.tax_basis_points)
+                                .into_iter()
+                                .map(|tax| {
+                                    self.chip(
+                                        (
+                                            "catalog-tax",
+                                            tax.map_or(usize::MAX, |rate| rate as usize),
+                                        ),
+                                        self.tax_choice_label(tax),
+                                        tax == editor.tax,
+                                        cx.listener(move |root, _, _, cx| {
+                                            if let Overlay::ServiceCatalog(desk) = &mut root.overlay
+                                                && !desk.denied
+                                                && let Some(editor) = &mut desk.editor
+                                            {
+                                                editor.tax = tax;
+                                            }
+                                            cx.notify();
+                                        }),
+                                    )
+                                }),
+                        ),
                     )
                     .when_some(
                         latest.filter(|value| {
@@ -1579,6 +1633,36 @@ impl Root {
                         }),
                 )
             }))
+    }
+}
+
+/// The standard Spanish VAT rates, the service's own one when it is not among them, and the
+/// salon default.
+fn tax_choices(saved: Option<u32>) -> Vec<Option<u32>> {
+    let mut choices: Vec<_> = sob_core::http::VAT_RATES.map(Some).to_vec();
+    if saved.is_some() && !choices.contains(&saved) {
+        choices.push(saved);
+    }
+    choices.push(None);
+    choices
+}
+
+impl Root {
+    /// "21 %", or "Por defecto (21 %)" when the service follows the salon default.
+    fn tax_choice_label(&self, tax: Option<u32>) -> String {
+        match tax {
+            Some(rate) => self.tax_rate(rate),
+            None => {
+                let label = self.t(Key::CatalogTaxDefault);
+                match self.svc.store.cached_salon_configuration() {
+                    Ok(Some(salon)) => format!(
+                        "{label} ({})",
+                        self.tax_rate(salon.settings.default_service_tax_basis_points)
+                    ),
+                    _ => label.to_owned(),
+                }
+            }
+        }
     }
 }
 

@@ -57,6 +57,7 @@ fn valid_patch(
         "bookingIntervalMinutes" => proposed
             .booking_interval_minutes
             .is_none_or(|minutes| (1..=120).contains(&minutes)),
+        "taxBasisPoints" => proposed.tax_basis_points.is_none_or(|rate| rate <= 10_000),
         "sortOrder" => proposed.sort_order <= 100_000,
         "processing" => proposed.processing.as_ref().is_none_or(|time| {
             (1..=1438).contains(&time.starts_after_minutes) && (1..=1438).contains(&time.minutes)

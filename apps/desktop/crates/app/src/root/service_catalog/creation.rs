@@ -81,6 +81,7 @@ fn empty_details(currency: String) -> ServiceDetails {
         price_type: CatalogPrice::Fixed,
         price_cents: 0,
         currency,
+        tax_basis_points: None,
         online_booking: true,
         active: true,
     }

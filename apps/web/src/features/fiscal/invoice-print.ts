@@ -1,7 +1,7 @@
 import type { FiscalInvoice } from "@sob/contracts";
 import { printDocument } from "~/features/admin/commerce/print-receipt";
 import type { Translator } from "~/i18n";
-import { formatMoney } from "~/lib/format";
+import { formatMoney, formatTaxRate } from "~/lib/format";
 
 /** The AEAT verification QR, drawn locally: the invoice data never goes to a QR service. */
 export async function invoiceQr(url: string): Promise<string> {
@@ -10,10 +10,7 @@ export async function invoiceQr(url: string): Promise<string> {
   return qr.toDataURL(url, { width: 320, margin: 2, errorCorrectionLevel: "M" });
 }
 
-const percent = (basisPoints: number, locale: string) =>
-  new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 2 }).format(
-    basisPoints / 10000,
-  );
+const percent = formatTaxRate;
 
 /** Invoice data only, with the QR and the "VERI*FACTU" legend on top as the AEAT requires. */
 export function printableInvoice(

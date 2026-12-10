@@ -21,6 +21,8 @@ beforeEach(() => {
     maxDaysAhead: 60,
     reminderFirstLeadMinutes: 1440,
     reminderSecondLeadMinutes: 120,
+    defaultServiceTaxBasisPoints: 2100,
+    defaultProductTaxBasisPoints: 2100,
   };
   globalThis.fetch = mock(async (input: string | URL | Request, init?: RequestInit) => {
     const url = new URL(String(input), "http://localhost");
@@ -104,6 +106,16 @@ describe("SettingsView", () => {
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "Save settings" })).toBeDisabled(),
     );
+  });
+
+  test("sets the default VAT for services and new products", async () => {
+    renderApp(<SettingsView />);
+    const services = await screen.findByLabelText("Default VAT for services");
+    expect(services).toHaveValue("2100");
+    expect(screen.getByLabelText("Default VAT for new products")).toHaveValue("2100");
+    fireEvent.change(services, { target: { value: "1000" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save settings" }));
+    await waitFor(() => expect(patches).toEqual([{ defaultServiceTaxBasisPoints: 1000 }]));
   });
 
   test("invalid values are explained and nothing is sent", async () => {

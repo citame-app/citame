@@ -455,6 +455,41 @@ describe("PATCH /admin/settings", () => {
     expect(rows[0]?.metadata).toEqual({ fields: ["name"] });
   });
 
+  test("the owner sets the default VAT for services and new products", async () => {
+    // The fixture salon starts without VAT; a new database starts at 21 %.
+    expect(await (await call(owner, "GET")).json()).toMatchObject({
+      defaultServiceTaxBasisPoints: 0,
+      defaultProductTaxBasisPoints: 0,
+    });
+    for (const bad of [
+      { defaultServiceTaxBasisPoints: 10001 },
+      { defaultProductTaxBasisPoints: -1 },
+    ])
+      expect((await call(owner, "PATCH", bad)).status).toBe(400);
+    const res = await call(owner, "PATCH", {
+      defaultServiceTaxBasisPoints: 1000,
+      defaultProductTaxBasisPoints: 400,
+    });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({
+      defaultServiceTaxBasisPoints: 1000,
+      defaultProductTaxBasisPoints: 400,
+    });
+    const product = async (extra: Record<string, unknown>) => {
+      const created = await json(
+        t.app,
+        "/admin/inventory/products",
+        "POST",
+        { name: "Champú", priceCents: 1500, idempotencyKey: crypto.randomUUID(), ...extra },
+        owner.cookie,
+      );
+      expect(created.status).toBe(201);
+      return ((await created.json()) as { taxBasisPoints: number }).taxBasisPoints;
+    };
+    expect(await product({})).toBe(400);
+    expect(await product({ taxBasisPoints: 0 })).toBe(0);
+  });
+
   test("the owner can read the settings", async () => {
     const res = await call(owner, "GET");
     expect(res.status).toBe(200);

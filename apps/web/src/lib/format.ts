@@ -136,3 +136,10 @@ export function hourOf(instant: string, timeZone: string): number {
   }).format(new Date(instant));
   return Number(hour);
 }
+
+/** A VAT rate in basis points as a percentage, the reader's way ("21 %" in Spanish). */
+export function formatTaxRate(basisPoints: number, locale: string): string {
+  return new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 2 }).format(
+    basisPoints / 10000,
+  );
+}

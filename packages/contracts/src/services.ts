@@ -10,6 +10,11 @@ import { processingTimeSchema } from "./staff-capacity";
 
 export const SERVICE_CATEGORY_MAX_LENGTH = 100;
 
+/** A VAT rate in basis points: 2100 is 21 %. */
+export const taxBasisPointsSchema = z.number().int().min(0).max(10000);
+/** The Spanish VAT rates offered in the editors. */
+export const VAT_RATES = [2100, 1000, 400, 0] as const;
+
 const presentationFields = {
   bookingIntervalMinutes: z.number().int().min(1).max(120).nullable().optional(),
   category: z.string().trim().min(1).max(SERVICE_CATEGORY_MAX_LENGTH).nullable().optional(),
@@ -18,6 +23,8 @@ const presentationFields = {
   /** Can be performed at the client's home, within a travel zone. */
   homeVisit: z.boolean().optional(),
   clientInstructions: z.string().trim().max(2000).nullable().optional(),
+  /** VAT included in the price, in basis points (2100 = 21 %); null uses the salon default. */
+  taxBasisPoints: taxBasisPointsSchema.nullable().optional(),
 };
 
 /** A professional who charges their own price for a service. */

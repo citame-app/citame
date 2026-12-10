@@ -300,7 +300,25 @@ impl Root {
             }
             (product.id, Some(baseline.clone()), baseline.fields)
         } else {
-            (uuid::Uuid::now_v7(), None, ProductDraft::default())
+            // New products start at the salon's default product VAT; staff without the owner's
+            // settings cached get the general rate, which is also the salon default unless changed.
+            let tax_basis_points = self
+                .svc
+                .store
+                .cached_salon_configuration()
+                .ok()
+                .flatten()
+                .map_or(2100, |salon| {
+                    salon.settings.default_product_tax_basis_points
+                });
+            (
+                uuid::Uuid::now_v7(),
+                None,
+                ProductDraft {
+                    tax_basis_points,
+                    ..ProductDraft::default()
+                },
+            )
         };
         if self
             .svc

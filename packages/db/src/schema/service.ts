@@ -38,6 +38,8 @@ export const service = pgTable(
       .notNull()
       .default("fixed"),
     currency: text().notNull().default("EUR"),
+    /** VAT included in the price, in basis points; null applies the salon default. */
+    taxBasisPoints: integer(),
     resourceVersion: integer().notNull().default(1),
     catalogKind: text().$type<"service" | "variant" | "addon">().notNull().default("service"),
     parentServiceId: uuid().references((): AnyPgColumn => service.id),
@@ -71,6 +73,10 @@ export const service = pgTable(
     check(
       "service_category_valid",
       sql`${t.category} is null or (length(trim(${t.category})) between 1 and 100 and ${t.category}=trim(${t.category}))`,
+    ),
+    check(
+      "service_tax_valid",
+      sql`${t.taxBasisPoints} is null or ${t.taxBasisPoints} between 0 and 10000`,
     ),
     check("service_sort_order_valid", sql`${t.sortOrder} between 0 and 100000`),
     check(

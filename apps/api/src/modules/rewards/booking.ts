@@ -10,6 +10,7 @@ import { membershipDiscounts } from "../passes/value";
 import { quotePeakSlot } from "../peak-prices/service";
 import { assertCombinationStaff, resolveBookingSelection } from "../services/combination-booking";
 import { assertOnlineServices } from "../services/service";
+import { serviceTaxRates } from "../services/tax";
 import { getSalonSettings } from "../settings/service";
 import { assertStaffExists } from "../staff/service";
 import { rewardHash } from "./accounts";
@@ -71,6 +72,10 @@ async function quoteInTransaction(
     source,
     new Date(input.startsAt),
   );
+  const rates = await serviceTaxRates(
+    tx,
+    services.map((s) => s.id),
+  );
   const lines: RewardPricingLine[] = services.map((s, index) => ({
     id: s.id,
     kind: "service",
@@ -78,7 +83,7 @@ async function quoteInTransaction(
     quantity: 1,
     unitAmountCents: prices.get(s.id) ?? s.priceCents,
     discountCents: discounts[index]?.amountCents ?? 0,
-    taxBasisPoints: 0,
+    taxBasisPoints: rates.of(s.id),
   }));
   const subtotalCents = lines.reduce((sum, line) => sum + line.unitAmountCents, 0);
   if (subtotalCents > 999999999)

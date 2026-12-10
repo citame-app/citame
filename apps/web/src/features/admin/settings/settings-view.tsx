@@ -2,6 +2,7 @@ import {
   type OwnerSalonSettings,
   SLOT_GRANULARITIES,
   updateSalonSettingsRequestSchema,
+  VAT_RATES,
 } from "@sob/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
@@ -15,6 +16,7 @@ import { useToast } from "~/components/ui/toast";
 import { useI18n } from "~/i18n/react";
 import { adminSettingsQuery } from "~/lib/admin-queries";
 import { api } from "~/lib/api/instance";
+import { formatTaxRate } from "~/lib/format";
 import { describeProblem } from "../problems";
 import { UnsavedGuard } from "../unsaved-guard";
 
@@ -28,6 +30,9 @@ interface Form {
   /** Empty means the reminder is off. */
   reminderFirstLeadMinutes: string;
   reminderSecondLeadMinutes: string;
+  /** VAT rates in basis points. */
+  defaultServiceTaxBasisPoints: string;
+  defaultProductTaxBasisPoints: string;
 }
 
 const toForm = (s: OwnerSalonSettings): Form => ({
@@ -39,7 +44,13 @@ const toForm = (s: OwnerSalonSettings): Form => ({
   onlineBookingEnabled: s.onlineBookingEnabled ?? true,
   reminderFirstLeadMinutes: s.reminderFirstLeadMinutes?.toString() ?? "",
   reminderSecondLeadMinutes: s.reminderSecondLeadMinutes?.toString() ?? "",
+  defaultServiceTaxBasisPoints: String(s.defaultServiceTaxBasisPoints),
+  defaultProductTaxBasisPoints: String(s.defaultProductTaxBasisPoints),
 });
+
+/** The standard Spanish VAT rates, plus the saved one when it is not among them. */
+const taxRates = (saved: string) =>
+  VAT_RATES.map(String).includes(saved) ? VAT_RATES.map(String) : [...VAT_RATES.map(String), saved];
 
 const leadValue = (value: string) => (value.trim() === "" ? null : Number(value));
 
@@ -58,7 +69,7 @@ export function SettingsView({
   section?: "all" | "business" | "booking" | "reminders";
   onInvalidSection?: (section: "business" | "booking" | "reminders") => void;
 } = {}) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const toast = useToast();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -111,6 +122,8 @@ export function SettingsView({
       changes.reminderFirstLeadMinutes = leadValue(form.reminderFirstLeadMinutes);
     if (form.reminderSecondLeadMinutes !== initial.reminderSecondLeadMinutes)
       changes.reminderSecondLeadMinutes = leadValue(form.reminderSecondLeadMinutes);
+    for (const key of ["defaultServiceTaxBasisPoints", "defaultProductTaxBasisPoints"] as const)
+      if (form[key] !== initial[key]) changes[key] = Number(form[key]);
     const parsed = updateSalonSettingsRequestSchema.safeParse(changes);
     const found: typeof errors = {};
     if (!parsed.success) {
@@ -254,6 +267,33 @@ export function SettingsView({
           hint={t("settings.reminderSecond.hint")}
           error={errors.reminderSecondLeadMinutes}
         />
+      </section>
+      <section
+        hidden={section !== "all" && section !== "business"}
+        className="space-y-4"
+        aria-labelledby="settings-tax"
+      >
+        <h2 id="settings-tax" className="text-heading">
+          {t("settings.section.tax")}
+        </h2>
+        <p className="text-sm text-muted">{t("settings.tax.lead")}</p>
+        {(
+          [
+            ["defaultServiceTaxBasisPoints", "settings.tax.service"],
+            ["defaultProductTaxBasisPoints", "settings.tax.product"],
+          ] as const
+        ).map(([key, label]) => (
+          <SelectField
+            key={key}
+            label={t(label)}
+            value={form[key]}
+            options={taxRates(initial[key]).map((rate) => ({
+              value: rate,
+              label: formatTaxRate(Number(rate), locale),
+            }))}
+            onChange={(value) => set(key, value)}
+          />
+        ))}
       </section>
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={!dirty} loading={save.isPending}>

@@ -110,6 +110,11 @@ export const settingsEn = {
   "settings.minNotice.hint": "Clients cannot book closer to now than this. Staff can override it.",
   "settings.maxDays": "Booking window (days ahead)",
   "settings.maxDays.hint": "How far in the future clients can book.",
+  "settings.section.tax": "VAT",
+  "settings.tax.lead":
+    "Prices include VAT. Services and new products without their own rate use these defaults on receipts and invoices.",
+  "settings.tax.service": "Default VAT for services",
+  "settings.tax.product": "Default VAT for new products",
   "settings.save": "Save settings",
   "settings.saved": "Settings saved",
   "settings.saveFailed": "Could not save the settings",
@@ -234,6 +239,11 @@ export const settingsEsES: Record<keyof typeof settingsEn, string> = {
     "Los clientes no pueden reservar más cerca de ahora que esto. El personal puede omitirlo.",
   "settings.maxDays": "Ventana de reservas (días hacia adelante)",
   "settings.maxDays.hint": "Con cuánta anticipación máxima pueden reservar los clientes.",
+  "settings.section.tax": "IVA",
+  "settings.tax.lead":
+    "Los precios incluyen el IVA. Los servicios y los productos nuevos sin un tipo propio usan estos tipos en tickets y facturas.",
+  "settings.tax.service": "IVA por defecto de los servicios",
+  "settings.tax.product": "IVA por defecto de los productos nuevos",
   "settings.save": "Guardar ajustes",
   "settings.saved": "Ajustes guardados",
   "settings.saveFailed": "No se pudieron guardar los ajustes",

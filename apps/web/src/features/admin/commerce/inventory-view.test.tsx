@@ -316,3 +316,17 @@ test("the catalog resets pagination when the sort or page size changes", async (
   expect(csv.searchParams.has("page")).toBe(false);
   expect(csv.searchParams.has("pageSize")).toBe(false);
 });
+
+test("a new product left without a VAT rate takes the salon default", async () => {
+  renderApp(<InventoryView role="owner" />);
+  await screen.findByText("Repair shampoo");
+  fireEvent.click(screen.getByRole("button", { name: "New product" }));
+  const tax = await screen.findByLabelText("Included tax (%)");
+  expect(tax).toHaveValue("");
+  fireEvent.change(screen.getByLabelText("Product name"), { target: { value: "Mascarilla" } });
+  fireEvent.change(screen.getByLabelText("Sale price (EUR)"), { target: { value: "12" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save product" }));
+  await waitFor(() => expect(calls).toHaveLength(1));
+  expect(calls[0]).toMatchObject({ name: "Mascarilla", priceCents: 1200 });
+  expect(calls[0]).not.toHaveProperty("taxBasisPoints");
+});

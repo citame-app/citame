@@ -15,6 +15,8 @@ const salonSettings = {
   onlineBookingEnabled: true,
   reminderFirstLeadMinutes: 1440,
   reminderSecondLeadMinutes: 120,
+  defaultServiceTaxBasisPoints: 2100,
+  defaultProductTaxBasisPoints: 2100,
   revision: "2026-12-01T10:00:00.000Z",
   generation: "gen1",
   businessProfile: {

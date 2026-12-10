@@ -189,6 +189,18 @@ catalog.service.bufferHint:
 catalog.service.priceSection:
   en: "Price"
   es: "Precio"
+catalog.service.tax:
+  en: "VAT included"
+  es: "IVA incluido"
+catalog.service.taxRate:
+  en: "%{rate}%"
+  es: "%{rate} %"
+catalog.service.taxDefault:
+  en: "Salon default"
+  es: "Por defecto"
+catalog.service.taxDefaultRate:
+  en: "Default (%{rate})"
+  es: "Por defecto (%{rate})"
 catalog.service.priceFixed:
   en: "Fixed"
   es: "Fijo"

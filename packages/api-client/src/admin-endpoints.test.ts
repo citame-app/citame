@@ -111,6 +111,8 @@ describe("admin endpoints", () => {
       maxDaysAhead: 60,
       reminderFirstLeadMinutes: 1440,
       reminderSecondLeadMinutes: 120,
+      defaultServiceTaxBasisPoints: 2100,
+      defaultProductTaxBasisPoints: 2100,
     });
     await api.settings.update({ minNoticeMinutes: 30 });
     expect(calls[0]?.url).toBe("/api/admin/settings");

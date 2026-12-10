@@ -19,6 +19,9 @@ pub struct ServiceDetails {
     pub price_type: CatalogPrice,
     pub price_cents: u32,
     pub currency: String,
+    /// VAT included in the price, in basis points; `None` follows the salon default.
+    #[serde(default)]
+    pub tax_basis_points: Option<u32>,
     pub online_booking: bool,
     pub active: bool,
 }

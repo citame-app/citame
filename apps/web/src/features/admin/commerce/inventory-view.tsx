@@ -748,7 +748,8 @@ function ProductEditor({
     target: product?.targetStock == null ? "" : String(product.targetStock),
     price: product ? centsInput(product.priceCents) : "",
     cost: product?.costCents == null ? "" : centsInput(product.costCents),
-    tax: String((product?.taxBasisPoints ?? 0) / 100),
+    // A new product left without a rate takes the salon's default product VAT.
+    tax: product ? String(product.taxBasisPoints / 100) : "",
     unit: product?.unitLabel ?? "unit",
     packageQuantity: product?.packageContent
       ? Number(product.packageContent.quantity).toLocaleString(locale, { useGrouping: false })
@@ -793,7 +794,7 @@ function ProductEditor({
     mutationFn: (packageContent: PackageContent | null) => {
       const priceCents = inputCents(values.price);
       const costCents = values.cost.trim() ? inputCents(values.cost) : null;
-      const taxBasisPoints = inputCents(values.tax);
+      const taxBasisPoints = product || values.tax.trim() ? inputCents(values.tax) : undefined;
       const lowStockThreshold = Number(values.threshold);
       const openingStock = Number(values.opening);
       const targetStock = values.target.trim() ? Number(values.target) : null;
@@ -803,7 +804,7 @@ function ProductEditor({
         priceCents === null ||
         (values.cost.trim() && costCents === null) ||
         taxBasisPoints === null ||
-        taxBasisPoints > 10000 ||
+        (taxBasisPoints ?? 0) > 10000 ||
         !Number.isInteger(lowStockThreshold) ||
         lowStockThreshold < 0 ||
         !Number.isInteger(openingStock) ||
@@ -829,7 +830,7 @@ function ProductEditor({
         barcode: values.barcode.trim() || null,
         priceCents,
         costCents,
-        taxBasisPoints,
+        ...(taxBasisPoints === undefined ? {} : { taxBasisPoints }),
         unitLabel: values.unit.trim(),
         ...(packageContent || product?.packageContent ? { packageContent } : {}),
         storageLocation: values.location.trim() || null,
@@ -960,7 +961,13 @@ function ProductEditor({
               label={t(label)}
               name={field}
               value={values[field]}
-              hint={packField && t(packField.hint)}
+              hint={
+                packField
+                  ? t(packField.hint)
+                  : field === "tax" && !product
+                    ? t("inventory.tax.defaultHint")
+                    : undefined
+              }
               error={packField && field === packageError ? t(packField.error) : undefined}
               inputMode={
                 packField?.inputMode ??

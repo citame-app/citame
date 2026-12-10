@@ -199,6 +199,8 @@ export const EMPTY_BUSINESS_PROFILE: BusinessProfile = {
   openingSchedule: EMPTY_OPENING_SCHEDULE,
 };
 
+const taxRateSchema = z.number().int().min(0).max(10000);
+
 /** Public salon information: what the booking flow needs to render dates and limits. */
 export const salonResponseSchema = z.object({
   name: z.string().min(1),
@@ -217,6 +219,10 @@ export const ownerSalonSettingsSchema = salonResponseSchema.extend({
   reminderFirstLeadMinutes: reminderLeadSchema,
   /** Minutes before the start for the second reminder (default 120 = 2 h); null turns it off. */
   reminderSecondLeadMinutes: reminderLeadSchema,
+  /** VAT for services without their own rate, in basis points (2100 = 21 %). */
+  defaultServiceTaxBasisPoints: taxRateSchema,
+  /** VAT for new products created without a rate. */
+  defaultProductTaxBasisPoints: taxRateSchema,
 });
 export type OwnerSalonSettings = z.infer<typeof ownerSalonSettingsSchema>;
 
@@ -269,6 +275,8 @@ const salonSettingsChanges = z.object({
   onlineBookingEnabled: z.boolean(),
   reminderFirstLeadMinutes: reminderLeadSchema,
   reminderSecondLeadMinutes: reminderLeadSchema,
+  defaultServiceTaxBasisPoints: taxRateSchema,
+  defaultProductTaxBasisPoints: taxRateSchema,
 });
 const hasChange = (value: object) => Object.values(value).some((field) => field !== undefined);
 const missingChange = { message: "Provide at least one change", path: ["name"] };

@@ -192,7 +192,11 @@ export const homeVisitView = (row: {
     : null;
 
 /** Receipt line for the travel fee of a home visit, if it has one. */
-export function travelFeeLine(booking: { homeVisit: AppointmentHomeVisit | null }) {
+/** The travel fee is part of the service, so it carries the salon's service VAT. */
+export function travelFeeLine(
+  booking: { homeVisit: AppointmentHomeVisit | null },
+  taxBasisPoints: number,
+) {
   const visit = booking.homeVisit;
   if (!visit || visit.feeCents <= 0) return null;
   return {
@@ -200,6 +204,6 @@ export function travelFeeLine(booking: { homeVisit: AppointmentHomeVisit | null 
     description: `Desplazamiento a domicilio (${visit.zoneName})`,
     quantity: 1,
     unitAmountCents: visit.feeCents,
-    taxBasisPoints: 0,
+    taxBasisPoints,
   };
 }

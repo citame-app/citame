@@ -23,6 +23,7 @@ Se facturan los cobros cerrados **desde el momento en que se activa**; los anter
 | Devolución de un cobro con factura completa (F1 o F3) | R1, rectificativa (art. 80.1, 80.2 y 80.6 LIVA) | `R` |
 
 - Las líneas son las del cobro, con el IVA incluido en el precio; la propina no forma parte de la venta y no se factura. El desglose agrupa base y cuota por tipo de IVA.
+- El tipo de cada línea se fija al crear el cobro y no cambia después. Un servicio lleva su propio IVA o, si no tiene, el IVA por defecto de los servicios (Ajustes, 21 % de entrada). Una variante sin tipo propio usa el de su servicio. El desplazamiento a domicilio lleva el IVA por defecto de los servicios. Un producto lleva su tipo; al crearlo sin tipo, toma el IVA por defecto de los productos (21 % de entrada). Las tarjetas regalo se venden sin IVA: su IVA se devenga al canjearlas. Bonos y suscripciones llevan el tipo de su plan.
 - El límite de 3.000 € es el de las facturas simplificadas en peluquería y estética (art. 4.1 del RD 1619/2012). Por encima, el recibo avisa y hay que emitir una factura completa.
 - Las rectificativas son **por diferencias**: importe negativo igual a lo devuelto, repartido entre los tipos de IVA de la factura en proporción a su importe. Nunca superan lo facturado (una devolución de la propina no rectifica nada). Una R1 copia el destinatario de la factura que corrige.
 - Un cobro con alguna devolución ya no admite factura completa en sustitución: se pide antes de devolver.
@@ -63,7 +64,7 @@ Esto deja preparada la facturación, pero **no es todavía un sistema VeriFactu 
 1. **Envío a la AEAT.** Un sistema VeriFactu debe remitir cada registro. Falta conectar el servicio web de la AEAT con el certificado electrónico del titular y validar el XML contra los esquemas (XSD) oficiales en el entorno de pruebas antes de activarlo. Sin envío, el modo alternativo (no VeriFactu) exige además firmar cada registro y llevar un registro de eventos, que tampoco está hecho.
 2. **Declaración responsable** del sistema informático. Hoy el registro declara al propio salón como productor del software; hay que revisarlo con la gestoría antes de producción.
 3. **IVA de bonos, tarjetas regalo y suscripciones.** Se facturan con el tipo de cada línea del cobro. Si una tarjeta regalo o un bono es un bono polivalente, su IVA se devenga al usarlo y no al venderlo; la gestoría debe confirmar el tratamiento.
-4. **Tipo 0 %.** Una línea sin IVA se declara como no sujeta (`N1`). Si se trata de una operación exenta, falta su causa de exención.
+4. **Tipo 0 %.** Una línea sin IVA se declara como no sujeta (`N1`). Si se trata de una operación exenta, falta su causa de exención. Los servicios ya no salen a 0 %: llevan el IVA del servicio o el de los servicios por defecto. Los cobros anteriores a este cambio conservan el tipo con el que se crearon.
 ## Desktop
 
 Con conexión, Ajustes › Facturas edita los datos fiscales, las series y el entorno con la misma validación del NIF que la API, y muestra el registro de facturas con la comprobación de la cadena. Quien no gestiona la facturación ve los datos sin poder cambiarlos. Un recibo cobrado muestra sus facturas, las imprime con el QR de la AEAT dibujado en local y emite la factura completa con los datos del cliente. Sin conexión no se consulta ni se emite nada.

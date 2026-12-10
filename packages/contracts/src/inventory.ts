@@ -62,7 +62,8 @@ const fields = {
   targetStock: quantity.nullable().optional(),
   priceCents: moneyCentsSchema,
   costCents: moneyCentsSchema.nullable().optional(),
-  taxBasisPoints: z.number().int().min(0).max(10000).default(0),
+  /** Omitted on creation, the salon's default product VAT applies. */
+  taxBasisPoints: z.number().int().min(0).max(10000).optional(),
   unitLabel: z.string().trim().min(1).max(20).default("unit"),
   packageContent: packageContentSchema.nullable().optional(),
   storageLocation: z.string().trim().max(80).nullable().optional(),

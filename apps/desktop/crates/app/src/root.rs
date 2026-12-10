@@ -714,6 +714,11 @@ impl Root {
         i18n::t(self.locale, key)
     }
 
+    /// A VAT rate in basis points as the reader writes it ("21 %" in Spanish).
+    fn tax_rate(&self, basis_points: u32) -> String {
+        sob_core::receipt_print::percent_label(self.locale, i64::from(basis_points))
+    }
+
     // ---------------------------------------------------------------- session
 
     fn submit_login(&mut self, cx: &mut Context<Self>) {

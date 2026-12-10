@@ -8,6 +8,12 @@ use super::{DateShiftRange, HttpTransport, TransportError, read_response};
 
 const PATH: &str = "/admin/settings/desktop";
 pub const SALON_SLOT_STEPS: [u32; 6] = [5, 10, 15, 20, 30, 60];
+/// The Spanish VAT rates offered in the editors, in basis points (2100 = 21 %).
+pub const VAT_RATES: [u32; 4] = [2100, 1000, 400, 0];
+
+fn general_vat() -> u32 {
+    2100
+}
 pub const OPENING_EXCEPTION_LIMIT: usize = 366;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -135,6 +141,12 @@ pub struct SalonConfiguration {
     pub online_booking_enabled: bool,
     pub reminder_first_lead_minutes: Option<u32>,
     pub reminder_second_lead_minutes: Option<u32>,
+    /// VAT for services without their own rate, in basis points.
+    #[serde(default = "general_vat")]
+    pub default_service_tax_basis_points: u32,
+    /// VAT for new products created without a rate, in basis points.
+    #[serde(default = "general_vat")]
+    pub default_product_tax_basis_points: u32,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub business_profile: Option<BusinessProfile>,
 }
@@ -183,6 +195,8 @@ pub struct SalonConfigurationDraft<'a> {
     pub online_booking: bool,
     pub first_reminder: &'a str,
     pub second_reminder: &'a str,
+    pub service_tax: u32,
+    pub product_tax: u32,
 }
 
 impl SalonConfigurationDraft<'_> {
@@ -202,7 +216,11 @@ impl SalonConfigurationDraft<'_> {
                 bounded(text, 5, 20_160).map(Some)
             }
         };
-        if name.is_empty() || name.encode_utf16().count() > 120 {
+        if name.is_empty()
+            || name.encode_utf16().count() > 120
+            || self.service_tax > 10_000
+            || self.product_tax > 10_000
+        {
             return None;
         }
         Some(SalonConfiguration {
@@ -214,6 +232,8 @@ impl SalonConfigurationDraft<'_> {
             online_booking_enabled: self.online_booking,
             reminder_first_lead_minutes: reminder(self.first_reminder)?,
             reminder_second_lead_minutes: reminder(self.second_reminder)?,
+            default_service_tax_basis_points: self.service_tax,
+            default_product_tax_basis_points: self.product_tax,
             business_profile: None,
         })
     }
@@ -416,6 +436,8 @@ mod tests {
             online_booking_enabled: true,
             reminder_first_lead_minutes: Some(1440),
             reminder_second_lead_minutes: None,
+            default_service_tax_basis_points: 2100,
+            default_product_tax_basis_points: 2100,
             business_profile: None,
         };
 
@@ -438,5 +460,48 @@ mod tests {
                 "changes": { "onlineBookingEnabled": false, "reminderFirstLeadMinutes": null }
             })
         );
+    }
+    #[test]
+    fn vat_defaults_follow_the_general_rate_and_send_only_the_changed_one() {
+        let reviewed: ReviewedSalonConfiguration = serde_json::from_value(serde_json::json!({
+            "name": "Studio", "timezone": "Europe/Madrid", "slotGranularityMinutes": 15,
+            "minNoticeMinutes": 30, "maxDaysAhead": 60, "onlineBookingEnabled": true,
+            "reminderFirstLeadMinutes": null, "reminderSecondLeadMinutes": null,
+            "revision": "2026-11-21T00:00:00Z", "generation": "initial",
+        }))
+        .unwrap();
+        assert_eq!(reviewed.settings.default_service_tax_basis_points, 2100);
+        assert_eq!(reviewed.settings.default_product_tax_basis_points, 2100);
+        let draft = SalonConfigurationDraft {
+            name: "Studio",
+            timezone: "Europe/Madrid",
+            slot_step: 15,
+            notice: "30",
+            horizon: "60",
+            online_booking: true,
+            first_reminder: "",
+            second_reminder: "",
+            service_tax: 1000,
+            product_tax: 2100,
+        };
+        let draft = draft.validated().unwrap();
+        let write = SalonConfigurationWrite::new(&reviewed, &draft).unwrap();
+        assert_eq!(
+            serde_json::to_value(write).unwrap()["changes"],
+            serde_json::json!({ "defaultServiceTaxBasisPoints": 1000 })
+        );
+        let invalid = SalonConfigurationDraft {
+            name: "Studio",
+            timezone: "Europe/Madrid",
+            slot_step: 15,
+            notice: "30",
+            horizon: "60",
+            online_booking: true,
+            first_reminder: "",
+            second_reminder: "",
+            service_tax: 10_001,
+            product_tax: 2100,
+        };
+        assert!(invalid.validated().is_none());
     }
 }

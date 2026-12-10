@@ -1,6 +1,7 @@
 use super::*;
 use sob_core::http::{
     ReviewedSalonConfiguration, SALON_SLOT_STEPS, SalonConfiguration, SalonConfigurationDraft,
+    VAT_RATES,
 };
 use sob_core::store::SalonConfigurationWork;
 
@@ -52,6 +53,9 @@ struct Editor {
     inputs: [Entity<TextField>; 6],
     online: bool,
     step: u32,
+    /// Default VAT for services and for new products, in basis points.
+    service_tax: u32,
+    product_tax: u32,
     profile: Option<BusinessEditor>,
     show_profile: bool,
 }
@@ -89,6 +93,8 @@ impl Editor {
         Self {
             online: input.online_booking_enabled,
             step: input.slot_granularity_minutes,
+            service_tax: input.default_service_tax_basis_points,
+            product_tax: input.default_product_tax_basis_points,
             saved,
             inputs,
             profile,
@@ -110,6 +116,8 @@ impl Editor {
             online_booking: self.online,
             first_reminder: first,
             second_reminder: second,
+            service_tax: self.service_tax,
+            product_tax: self.product_tax,
         }
         .validated()?;
         if let Some(profile) = &self.profile {
@@ -618,9 +626,15 @@ impl Root {
             "reminderSecondLeadMinutes" => Key::SalonSecondReminder,
             "slotGranularityMinutes" => Key::SalonStep,
             "onlineBookingEnabled" => Key::SalonBooking,
+            "defaultServiceTaxBasisPoints" => Key::SalonServiceTax,
+            "defaultProductTaxBasisPoints" => Key::SalonProductTax,
             _ => return None,
         };
         let value = match value {
+            serde_json::Value::Number(rate) if field.ends_with("TaxBasisPoints") => rate
+                .as_u64()
+                .and_then(|rate| u32::try_from(rate).ok())
+                .map_or_else(|| value.to_string(), |rate| self.tax_rate(rate)),
             serde_json::Value::String(text) => text.clone(),
             serde_json::Value::Bool(enabled) => self
                 .t(if *enabled {
@@ -750,6 +764,68 @@ impl Root {
                     }
                 }),
             ))
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(theme::muted())
+                    .child(self.t(Key::SalonTaxHelp)),
+            )
+            .children([false, true].map(|product| {
+                let (label, current, saved) = if product {
+                    (
+                        Key::SalonProductTax,
+                        editor.product_tax,
+                        editor.saved.settings.default_product_tax_basis_points,
+                    )
+                } else {
+                    (
+                        Key::SalonServiceTax,
+                        editor.service_tax,
+                        editor.saved.settings.default_service_tax_basis_points,
+                    )
+                };
+                let mut rates = VAT_RATES.to_vec();
+                if !rates.contains(&saved) {
+                    rates.push(saved);
+                }
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap_1()
+                    .child(div().text_sm().child(self.t(label)))
+                    .child(
+                        div()
+                            .flex()
+                            .flex_wrap()
+                            .gap_2()
+                            .children(rates.into_iter().map(|rate| {
+                                self.chip(
+                                    (
+                                        if product {
+                                            "salon-product-tax"
+                                        } else {
+                                            "salon-service-tax"
+                                        },
+                                        rate as usize,
+                                    ),
+                                    SharedString::from(self.tax_rate(rate)),
+                                    current == rate,
+                                    cx.listener(move |root, _, _, cx| {
+                                        if let Overlay::SalonConfiguration(desk) = &mut root.overlay
+                                            && let Some(editor) = &mut desk.editor
+                                        {
+                                            if product {
+                                                editor.product_tax = rate;
+                                            } else {
+                                                editor.service_tax = rate;
+                                            }
+                                            cx.notify();
+                                        }
+                                    }),
+                                )
+                            })),
+                    )
+            }))
     }
 }
 

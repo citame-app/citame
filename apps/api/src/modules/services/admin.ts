@@ -50,6 +50,7 @@ function toAdminService(
     homeVisit: row.homeVisit,
     clientInstructions: row.clientInstructions,
     bookingIntervalMinutes: row.bookingIntervalMinutes,
+    taxBasisPoints: row.taxBasisPoints,
     durationMinutes: row.durationMinutes,
     bufferMinutes: row.bufferMinutes,
     ...(row.processingStartMinutes !== null && row.processingMinutes !== null
@@ -185,6 +186,10 @@ export async function createService(
           input.bookingIntervalMinutes === undefined
             ? (parent?.bookingIntervalMinutes ?? null)
             : input.bookingIntervalMinutes,
+        taxBasisPoints:
+          input.taxBasisPoints === undefined
+            ? (parent?.taxBasisPoints ?? null)
+            : input.taxBasisPoints,
         processingStartMinutes: input.processing?.startsAfterMinutes ?? null,
         processingMinutes: input.processing?.minutes ?? null,
         color: input.color ?? parent?.color ?? null,
@@ -254,6 +259,7 @@ export async function createService(
 
 const EDITABLE = [
   "bookingIntervalMinutes",
+  "taxBasisPoints",
   "priceType",
   "category",
   "sortOrder",

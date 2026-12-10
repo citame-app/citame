@@ -6,6 +6,7 @@ import {
   serviceCatalogUpdateSchema,
   servicePriceTypeSchema,
   serviceProcessingInputSchema,
+  VAT_RATES,
 } from "@sob/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createColumnHelper, type SortingState } from "@tanstack/react-table";
@@ -26,9 +27,9 @@ import { catalogText } from "~/features/booking/catalog-browser";
 import { priceLabel } from "~/features/booking/service-price";
 import { PortfolioAdmin } from "~/features/reputation/portfolio";
 import { useI18n } from "~/i18n/react";
-import { adminServicesQuery, adminStaffQuery } from "~/lib/admin-queries";
+import { adminServicesQuery, adminSettingsQuery, adminStaffQuery } from "~/lib/admin-queries";
 import { api } from "~/lib/api/instance";
-import { formatDuration } from "~/lib/format";
+import { formatDuration, formatTaxRate } from "~/lib/format";
 import { describeProblem } from "../problems";
 import { ResourcesPanel } from "../resources/resources-panel";
 import { UnsavedGuard } from "../unsaved-guard";
@@ -441,7 +442,16 @@ export function ServiceSheet({
     clientInstructions:
       service?.clientInstructions ??
       (draft?.kind === "variant" ? (draft.parent.clientInstructions ?? "") : ""),
+    /** Basis points; empty follows the salon default. */
+    taxBasisPoints: String(
+      (service
+        ? service.taxBasisPoints
+        : draft?.kind === "variant"
+          ? draft.parent.taxBasisPoints
+          : null) ?? "",
+    ),
   };
+  const salonSettings = useQuery(adminSettingsQuery).data;
   const [priceType, setPriceType] = useState<ServicePriceType>(
     service?.priceType ?? draft?.parent.priceType ?? "fixed",
   );
@@ -541,6 +551,13 @@ export function ServiceSheet({
           : {}),
         ...(presentation.clientInstructions || service?.clientInstructions
           ? { clientInstructions: presentation.clientInstructions.trim() || null }
+          : {}),
+        ...(presentation.taxBasisPoints || service?.taxBasisPoints != null
+          ? {
+              taxBasisPoints: presentation.taxBasisPoints
+                ? Number(presentation.taxBasisPoints)
+                : null,
+            }
           : {}),
       };
       const draft = catalogDraft();
@@ -1041,6 +1058,29 @@ export function ServiceSheet({
               }))}
             />
             <p className="text-sm text-muted">{t("services.price.help")}</p>
+            <SelectField
+              label={t("services.tax")}
+              hint={t("services.tax.help")}
+              value={presentation.taxBasisPoints}
+              onChange={(value) => setPresentation((p) => ({ ...p, taxBasisPoints: value }))}
+              options={[
+                ...[
+                  ...VAT_RATES.map(String),
+                  ...(defaults.taxBasisPoints &&
+                  !VAT_RATES.map(String).includes(defaults.taxBasisPoints)
+                    ? [defaults.taxBasisPoints]
+                    : []),
+                ].map((rate) => ({ value: rate, label: formatTaxRate(Number(rate), locale) })),
+                {
+                  value: "",
+                  label: t("services.tax.default", {
+                    rate: salonSettings
+                      ? formatTaxRate(salonSettings.defaultServiceTaxBasisPoints, locale)
+                      : "…",
+                  }),
+                },
+              ]}
+            />
             <TextField
               label={t("services.bookingInterval")}
               hint={t("services.bookingIntervalHelp")}

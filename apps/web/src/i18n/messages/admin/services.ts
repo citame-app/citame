@@ -7,6 +7,9 @@ export const servicesEn = {
   "services.bookingInterval": "Booking interval (minutes)",
   "services.bookingIntervalHelp":
     "Leave empty to use the salon interval. Applies to the first treatment of an online visit.",
+  "services.tax": "VAT",
+  "services.tax.default": "Default ({rate})",
+  "services.tax.help": "The price includes this VAT. Receipts and invoices show it.",
   "services.priceType": "Price type",
   "services.price.fixed": "Fixed",
   "services.price.variable": "Price varies",
@@ -139,6 +142,9 @@ export const servicesEsES: Record<keyof typeof servicesEn, string> = {
   "services.bookingInterval": "Intervalo de reserva (minutos)",
   "services.bookingIntervalHelp":
     "Déjalo vacío para usar el intervalo del salón. Se aplica al primer tratamiento de una visita online.",
+  "services.tax": "IVA",
+  "services.tax.default": "Por defecto ({rate})",
+  "services.tax.help": "El precio incluye este IVA. Los tickets y las facturas lo muestran.",
   "services.priceType": "Tipo de precio",
   "services.price.fixed": "Fijo",
   "services.price.variable": "Precio variable",

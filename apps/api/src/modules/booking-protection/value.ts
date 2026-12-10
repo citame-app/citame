@@ -26,6 +26,7 @@ import type { Actor } from "../appointments/service";
 import { travelFeeLine } from "../home-visits/service";
 import { membershipDiscounts } from "../passes/value";
 import { releaseCheckoutReward } from "../rewards/value";
+import { includedTaxCents, serviceTaxRates } from "../services/tax";
 import { getBookingPolicy } from "./policy";
 
 type Connection = Database | Tx;
@@ -245,10 +246,41 @@ export async function createProtection(
       "Review and accept the exact fixed deposit for this variable-price service",
     );
   // The deposit is worked out on the services; the travel fee is paid with the balance.
-  const travel = request.promotion ? null : travelFeeLine(booking);
+  const rates = await serviceTaxRates(
+    tx,
+    snapshots.map((s) => s.serviceId),
+  );
+  const travel = request.promotion ? null : travelFeeLine(booking, rates.fallback);
   const travelCents = travel?.unitAmountCents ?? 0;
   let sale = promotionalSale;
   if (!sale) {
+    let provisionalAssigned = false;
+    const lines = snapshots.map((s, index) => {
+      const extra = s.priceType === "variable" && !provisionalAssigned ? provisionalExtra : 0;
+      if (s.priceType === "variable") provisionalAssigned = true;
+      const unitAmountCents = s.priceCents + extra;
+      const discount = discounts[index]?.amountCents ?? 0;
+      const taxBasisPoints = rates.of(s.serviceId);
+      return {
+        kind: "service",
+        serviceId: s.serviceId,
+        description: s.name,
+        quantity: 1,
+        unitAmountCents,
+        pricePending: needsFinalPrice(s.priceType),
+        minimumUnitAmountCents: s.priceType === "from" ? s.priceCents : 0,
+        discountCents: discount,
+        membershipPeriodId: discounts[index]?.periodId,
+        taxBasisPoints,
+        taxCents: includedTaxCents(unitAmountCents - discount, taxBasisPoints),
+      };
+    });
+    const travelLine = travel && {
+      ...travel,
+      taxCents: includedTaxCents(travel.unitAmountCents, travel.taxBasisPoints),
+    };
+    const taxCents =
+      lines.reduce((sum, line) => sum + line.taxCents, 0) + (travelLine?.taxCents ?? 0);
     const [created] = await tx
       .insert(checkout)
       .values({
@@ -258,6 +290,7 @@ export async function createProtection(
         subtotalCents: receiptSubtotalCents + travelCents,
         discountCents,
         totalCents: totalCents + travelCents,
+        taxCents,
         status: totalCents + travelCents === 0 && !pendingPrices ? "paid" : "open",
         createdBy: actor?.userId,
         idempotencyKey: `booking-${booking.id}`,
@@ -265,26 +298,10 @@ export async function createProtection(
       })
       .returning();
     if (!created) throw new Error("Protected receipt insert failed");
-    let provisionalAssigned = false;
-    await tx.insert(checkoutLine).values(
-      snapshots.map((s, index) => {
-        const extra = s.priceType === "variable" && !provisionalAssigned ? provisionalExtra : 0;
-        if (s.priceType === "variable") provisionalAssigned = true;
-        return {
-          checkoutId: created.id,
-          kind: "service",
-          serviceId: s.serviceId,
-          description: s.name,
-          quantity: 1,
-          unitAmountCents: s.priceCents + extra,
-          pricePending: needsFinalPrice(s.priceType),
-          minimumUnitAmountCents: s.priceType === "from" ? s.priceCents : 0,
-          discountCents: discounts[index]?.amountCents ?? 0,
-          membershipPeriodId: discounts[index]?.periodId,
-        };
-      }),
-    );
-    if (travel) await tx.insert(checkoutLine).values({ checkoutId: created.id, ...travel });
+    await tx
+      .insert(checkoutLine)
+      .values(lines.map((line) => ({ checkoutId: created.id, ...line })));
+    if (travelLine) await tx.insert(checkoutLine).values({ checkoutId: created.id, ...travelLine });
     sale = created;
   }
   const expiresAt = new Date(

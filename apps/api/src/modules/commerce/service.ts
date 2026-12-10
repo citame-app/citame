@@ -76,6 +76,7 @@ import {
   syncCheckoutRewards,
   syncStampsAfterSpecialRefund,
 } from "../rewards/value";
+import { serviceTaxRates } from "../services/tax";
 import { getSalonSettings } from "../settings/service";
 import {
   assertAppointmentBillable,
@@ -630,7 +631,11 @@ export async function createCheckoutInTransaction(
         unitAmountCents: partial.dueInCitameCents,
         taxBasisPoints: 0,
       });
-    } else
+    } else {
+      const rates = await serviceTaxRates(
+        tx,
+        booked.map((s) => s.serviceId),
+      );
       lines.push(
         ...booked.map((s) => ({
           kind: "service",
@@ -640,14 +645,16 @@ export async function createCheckoutInTransaction(
           unitAmountCents: s.reviewedPriceCents ?? s.priceCents,
           pricePending: s.reviewedPriceCents === null && needsFinalPrice(s.priceType),
           minimumUnitAmountCents: s.priceType === "from" ? s.priceCents : 0,
-          taxBasisPoints: 0,
+          taxBasisPoints: rates.of(s.serviceId),
         })),
       );
-    const travel = partial ? null : travelFeeLine(booking);
-    if (travel) lines.push(travel);
+      const travel = travelFeeLine(booking, rates.fallback);
+      if (travel) lines.push(travel);
+    }
   }
   const products = await loadCheckoutProducts(tx, input.lines);
   const services = await checkoutServices(tx, input);
+  const serviceRates = await serviceTaxRates(tx, [...services.keys()]);
   if (clientId && !input.appointmentId) {
     const root = await lockClientRoot(tx, clientId);
     if (root.id !== clientId)
@@ -672,7 +679,7 @@ export async function createCheckoutInTransaction(
         unitAmountCents: reviewedCatalogPrice(item.priceCents, line.catalogPriceReview),
         pricePending: needsFinalPrice(item.priceType),
         minimumUnitAmountCents: item.priceType === "from" ? item.priceCents : 0,
-        taxBasisPoints: 0,
+        taxBasisPoints: serviceRates.of(item.id),
       });
       continue;
     }

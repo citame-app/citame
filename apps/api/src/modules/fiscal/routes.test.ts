@@ -1,13 +1,30 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
 import type { CheckoutInvoices, FiscalInvoicePage, FiscalSettings } from "@sob/contracts";
-import { checkoutPayment, checkoutRefund, fiscalInvoice, fiscalSettings } from "@sob/db";
+import {
+  appointment,
+  appointmentService,
+  checkoutPayment,
+  checkoutRefund,
+  fiscalInvoice,
+  fiscalSettings,
+  salonSettings,
+  service,
+} from "@sob/db";
 import { eq, sql } from "drizzle-orm";
-import { type Actor, actor, json, seedFixtures, setupApiTest } from "../../../test/helpers";
+import {
+  type Actor,
+  actor,
+  type Fixtures,
+  json,
+  seedFixtures,
+  setupApiTest,
+} from "../../../test/helpers";
 import { issuePendingInvoices } from "./service";
 import { recordHash } from "./verifactu";
 
 let t: Awaited<ReturnType<typeof setupApiTest>>;
 let owner: Actor;
+let f: Fixtures;
 const call = (path: string, body?: unknown, method?: string, who: Actor = owner) =>
   json(t.app, path, method ?? (body ? "POST" : "GET"), body, who.cookie);
 const SETTINGS = {
@@ -29,7 +46,7 @@ afterAll(async () => {
 });
 beforeEach(async () => {
   await t.reset();
-  await seedFixtures(t.db);
+  f = await seedFixtures(t.db);
   owner = await actor(t, "owner", "fiscal-owner@example.com");
 });
 
@@ -128,6 +145,85 @@ test("a settled receipt gets one simplified invoice in a gapless series and chai
   const next = (await invoices(second.id)).invoices[0];
   expect(next?.number).toBe("T2026-000002");
   expect(next?.previousHash).toBe(invoice?.hash as string);
+});
+
+/** Checks out a booking for a haircut and a colour, both priced in EUR with VAT included. */
+async function bookingSale() {
+  const [booking] = await t.db
+    .insert(appointment)
+    .values({
+      staffId: f.anaId,
+      clientId: f.clientId,
+      startsAt: new Date("2026-03-09T12:00:00Z"),
+      endsAt: new Date("2026-03-09T14:00:00Z"),
+    })
+    .returning();
+  if (!booking) throw new Error("Appointment insert failed");
+  const line = { appointmentId: booking.id, bufferMinutes: 0, currency: "EUR" };
+  await t.db.insert(appointmentService).values([
+    {
+      ...line,
+      serviceId: f.haircutId,
+      position: 0,
+      name: "Haircut",
+      durationMinutes: 45,
+      priceCents: 12100,
+    },
+    {
+      ...line,
+      serviceId: f.colorId,
+      position: 1,
+      name: "Color",
+      durationMinutes: 75,
+      priceCents: 11000,
+    },
+  ]);
+  const created = await call("/admin/commerce/checkouts", {
+    appointmentId: booking.id,
+    idempotencyKey: crypto.randomUUID(),
+  });
+  expect(created.status, await created.clone().text()).toBe(201);
+  const receipt = (await created.json()) as {
+    id: string;
+    totalCents: number;
+    taxCents: number;
+    lines: { serviceId: string; taxBasisPoints: number }[];
+  };
+  const paid = await call(`/admin/commerce/checkouts/${receipt.id}/payments`, {
+    amountCents: receipt.totalCents,
+    method: "external_card",
+    idempotencyKey: crypto.randomUUID(),
+  });
+  expect(paid.status).toBeLessThan(300);
+  return receipt;
+}
+
+test("booked services carry their own VAT or the salon default, and the invoice declares it", async () => {
+  await enable();
+  await t.db.update(salonSettings).set({ defaultServiceTaxBasisPoints: 2100 });
+  // The colour has a reduced rate of its own; the haircut uses the salon default of 21 %.
+  await t.db.update(service).set({ taxBasisPoints: 1000 }).where(eq(service.id, f.colorId));
+  const receipt = await bookingSale();
+  expect(receipt.lines.map((l) => [l.serviceId, l.taxBasisPoints])).toEqual([
+    [f.haircutId, 2100],
+    [f.colorId, 1000],
+  ]);
+  expect(receipt.taxCents).toBe(2100 + 1000);
+  const [invoice] = (await invoices(receipt.id)).invoices;
+  expect(invoice?.totalCents).toBe(23100);
+  expect(invoice?.breakdown).toEqual([
+    { taxBasisPoints: 2100, baseCents: 10000, taxCents: 2100 },
+    { taxBasisPoints: 1000, baseCents: 10000, taxCents: 1000 },
+  ]);
+});
+
+test("the salon default service VAT applies to services without a rate", async () => {
+  await enable();
+  await t.db.update(salonSettings).set({ defaultServiceTaxBasisPoints: 1000 });
+  const receipt = await bookingSale();
+  expect(receipt.lines.map((l) => l.taxBasisPoints)).toEqual([1000, 1000]);
+  const [invoice] = (await invoices(receipt.id)).invoices;
+  expect(invoice?.breakdown).toEqual([{ taxBasisPoints: 1000, baseCents: 21000, taxCents: 2100 }]);
 });
 
 test("a full invoice replaces the simplified one, then refunds rectify the full one", async () => {

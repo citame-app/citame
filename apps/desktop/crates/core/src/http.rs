@@ -129,7 +129,7 @@ pub use profile_media::{
 pub use salon_configuration::{
     BusinessAmenity, BusinessProfile, OPENING_EXCEPTION_LIMIT, OpeningException, OpeningSchedule,
     ReviewedSalonConfiguration, SALON_SLOT_STEPS, SalonConfiguration, SalonConfigurationDraft,
-    SalonConfigurationWrite,
+    SalonConfigurationWrite, VAT_RATES,
 };
 
 /// The stream is reconnected at least this often. ureq bounds the whole body, not each read,

@@ -26,6 +26,55 @@ El alcance acordado es la gestión del centro. Se excluyen Boost, la suscripció
 | Ranking de clientela y horas trabajadas | El ranking de clientela está en Web y Desktop: ordena a todas las personas con actividad en el período por cobro neto o por visitas realizadas, muestra el ticket medio y la última visita, y se exporta en CSV. Las horas realmente trabajadas salen del [registro de jornada](time-clock.md): cada profesional ficha entrada y salida en Web o Desktop, la gerencia corrige con motivo auditado y el registro se exporta en CSV. |
 | Conciliación de datos de Booksy | Siguen pendientes los saldos, bonos, tarjetas, consentimientos y el paso final de cobro descritos más abajo. |
 
+## Revisión del 10/12/2026: pantalla por pantalla en la sesión de Booksy
+
+Revisión en solo lectura de todas las secciones de Booksy (salvo Boost y la suscripción a Booksy) contra el código de Citame. Las casillas marcan lo implementado después de la revisión.
+
+**Fiscalidad y cobro**
+- [x] IVA por servicio, régimen e IVA por defecto de servicios y productos; las líneas de servicio salían con tipo 0 (`N1`).
+- [ ] Informe fiscal por tipo de IVA (base, cuota, total, CSV).
+- [ ] Enviar el recibo por correo.
+- [ ] Métodos de pago de mostrador configurables (Bizum, transferencia…).
+- [ ] Tasa de cancelación o inasistencia pendiente de cobro aunque no haya depósito, con «Omitir tasa».
+- [ ] Profesional por línea en el TPV y reasignación tras el cobro.
+- [ ] Propinas activables y pie del recibo.
+
+**Agenda**
+- [ ] Motivo de cancelación y nota para el cliente; mensaje para el cliente al crear la cita.
+- [ ] «Reservar de nuevo» en la cita y «Rehacer» en el historial del cliente.
+- [ ] Filtros de agenda: pagada/sin pagar, profesional solicitado, varios estados.
+- [ ] Aviso de lista de espera en la cabecera de la agenda.
+- [ ] Preferencias de la agenda (vista por defecto, densidad).
+- [ ] Reserva de grupo en web, móvil y API (hoy solo escritorio).
+- [ ] Bloquear franja desde la agenda del móvil.
+- [ ] Confirmación manual de reservas online.
+- [ ] Cliente de confianza automático tras N citas completadas.
+
+**Clientes y marketing**
+- [ ] Grupos automáticos (nuevos, leales, cumpleaños, inactivos, sin reservas, cita hoy…) y búsqueda por reservas.
+- [ ] Selección múltiple y «Enviar mensaje a N».
+- [ ] Acciones rápidas en la ficha (nueva cita, llamar/WhatsApp) e ingresos totales en la cabecera.
+- [ ] Citas e ingresos atribuidos a cada campaña.
+- [ ] Biblioteca de plantillas y campañas en fechas fijas.
+- [ ] Happy Hours semanal en una sola promoción.
+
+**Inventario**
+- [ ] Precio de compra por línea de entrega, último coste y coste medio.
+- [ ] Ajuste rápido ± en la lista con motivos tipificados; cliente y profesional en los consumos.
+- [ ] Vista de tabla y acciones en bloque en Productos.
+- [ ] Historial de cambios del producto con valores anteriores y nuevos.
+- [ ] Botón «Vender» en la ficha de producto.
+
+**Equipo, bonos e informes**
+- [ ] Bonos con varios servicios y usos por servicio; nota interna del bono.
+- [ ] Comisiones de tarjetas regalo, bonos y suscripciones, con valor por defecto del equipo.
+- [ ] Ficha de profesional: puesto, descripción pública, visible en agenda, reservable online.
+- [ ] Horario propio de los recursos.
+- [ ] Panel con variación frente al periodo anterior y tendencia de 12 meses.
+- [ ] Informes de propinas por profesional, clientes en riesgo, descuentos y pendientes de cobro.
+
+Donde Citame ya va por delante: pedidos a proveedor con entregas parciales, lotes y caducidades, consumo por servicio, almacenes y traspasos, VeriFactu, calendarios externos por suscripción, lista de espera con ofertas, ficha técnica del cliente, editor de correo con prueba, precio mínimo de 30 días, tarjetas regalo sin conexión, turnos por fecha, fichaje y rango libre de fechas en informes.
+
 ## Cotejo de inventario, promoción, beneficios, informes, equipo, cartera, perfil y ajustes
 
 La matriz reúne las observaciones anteriores de la extensión de ChatGPT en modo lectura, la ayuda oficial de Booksy y la comprobación del código de Citame. La extensión no expuso una sesión autenticada para repetir la revisión actual. La conciliación histórica y la configuración real de proveedores siguen pendientes de verificación.

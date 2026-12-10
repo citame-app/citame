@@ -19,6 +19,7 @@ import {
   pgErrorCode,
   retailProduct,
   retailProductPhoto,
+  salonSettings,
   staffProfile,
   stockMovement,
   user,
@@ -29,6 +30,7 @@ import { requirePermission } from "../../auth/policy";
 import { loadPrincipal, type Principal } from "../../auth/principal";
 import { DomainError } from "../../errors";
 import type { Tx } from "../../tx";
+import { FALLBACK_TAX_BASIS_POINTS } from "../services/tax";
 
 import {
   classificationFields,
@@ -273,10 +275,18 @@ export async function createProduct(
       if (hasClassificationChanges(input)) await lockInventoryClassification(tx);
       const { openingStock, idempotencyKey, classification: _, ...fields } = baseInput;
       const assignment = await classificationFields(tx, input);
+      const [settings] =
+        fields.taxBasisPoints === undefined
+          ? await tx
+              .select({ rate: salonSettings.defaultProductTaxBasisPoints })
+              .from(salonSettings)
+              .limit(1)
+          : [];
       const [row] = await tx
         .insert(retailProduct)
         .values({
           ...fields,
+          taxBasisPoints: fields.taxBasisPoints ?? settings?.rate ?? FALLBACK_TAX_BASIS_POINTS,
           ...assignment,
           ...(requestedProductId ? { id: requestedProductId } : {}),
           ...packageColumns(packageContent),

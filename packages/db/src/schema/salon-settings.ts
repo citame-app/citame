@@ -20,6 +20,10 @@ export const salonSettings = pgTable(
     reminderSecondLeadMinutes: integer().default(120),
     /** Email owners and managers when products cross their minimum stock. */
     lowStockAlerts: boolean().notNull().default(true),
+    /** VAT for services without their own rate, in basis points (2100 = 21 %). */
+    defaultServiceTaxBasisPoints: integer().notNull().default(2100),
+    /** VAT proposed for new products that do not state one. */
+    defaultProductTaxBasisPoints: integer().notNull().default(2100),
     businessProfile: jsonb().$type<Record<string, unknown>>().notNull().default({}),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -31,5 +35,9 @@ export const salonSettings = pgTable(
     check("salon_settings_max_days_positive", sql`${t.maxDaysAhead} > 0`),
     check("salon_settings_reminder_first_positive", sql`${t.reminderFirstLeadMinutes} > 0`),
     check("salon_settings_reminder_second_positive", sql`${t.reminderSecondLeadMinutes} > 0`),
+    check(
+      "salon_settings_default_tax_valid",
+      sql`${t.defaultServiceTaxBasisPoints} between 0 and 10000 and ${t.defaultProductTaxBasisPoints} between 0 and 10000`,
+    ),
   ],
 );

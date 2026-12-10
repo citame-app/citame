@@ -33,6 +33,7 @@ export function targetFingerprint(kind: string, row: Record<string, unknown>) {
     if (row.onlineBooking === true) delete originalFields.onlineBooking;
     if (row.clientInstructions === null) delete originalFields.clientInstructions;
     if (row.bookingIntervalMinutes === null) delete originalFields.bookingIntervalMinutes;
+    if (row.taxBasisPoints === null) delete originalFields.taxBasisPoints;
     if (row.priceType === "fixed") delete originalFields.priceType;
     return fingerprint(originalFields);
   }
