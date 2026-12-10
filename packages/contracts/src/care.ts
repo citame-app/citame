@@ -221,3 +221,23 @@ export type ClientCareResponse = z.infer<typeof clientCareResponseSchema>;
 
 /** Removing an item names the version last read. */
 export const careItemDeleteQuerySchema = z.object({ updatedAt: instantSchema });
+
+/**
+ * What the team must see before treating or charging a client: the general precautions of the
+ * care record (allergies, medication, pregnancy…) and the body notes marked as precautions.
+ * Empty when there is nothing to warn about.
+ */
+export function careWarnings(care: Pick<ClientCare, "profile" | "marks">): {
+  alerts: string;
+  precautions: string[];
+} {
+  const alerts = care.profile.alerts.trim();
+  const precautions = care.marks
+    .filter((mark) => mark.kind === "precaution")
+    .map((mark) => (mark.note.trim() ? `${mark.label}: ${mark.note.trim()}` : mark.label))
+    .filter((text, index, all) => all.indexOf(text) === index);
+  return { alerts, precautions };
+}
+
+export const hasCareWarnings = (warnings: ReturnType<typeof careWarnings>) =>
+  Boolean(warnings.alerts) || warnings.precautions.length > 0;

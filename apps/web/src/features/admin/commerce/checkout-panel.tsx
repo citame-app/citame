@@ -18,6 +18,7 @@ import { CheckoutInvoices } from "~/features/fiscal/checkout-invoices";
 import { useI18n } from "~/i18n/react";
 import { api } from "~/lib/api/instance";
 import { dateFormatter, formatMoney } from "~/lib/format";
+import { CareAlert } from "../clients/care/care-alert";
 import { ChainTender } from "./chain-tender";
 import { CheckoutPricesForm } from "./checkout-prices";
 import { invalidateCommerce } from "./invalidate";
@@ -215,6 +216,7 @@ export function CheckoutPanel({
           {t(`commerce.status.${order.status}`)}
         </p>
       </div>
+      {mode === "admin" && order.status === "open" && <CareAlert clientId={order.clientId} />}
       {(mode === "admin" || clientPurchase) &&
         order.status === "open" &&
         !order.protection &&

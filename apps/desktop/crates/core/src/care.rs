@@ -244,6 +244,43 @@ impl CareRecord {
     pub fn avoid_marks(&self) -> impl Iterator<Item = &BodyMark> {
         self.marks.iter().filter(|mark| mark.avoid_ipl)
     }
+
+    /// Allergies and precautions to show before treating or charging the client.
+    pub fn warnings(&self) -> CareWarnings {
+        let mut precautions: Vec<String> = Vec::new();
+        for mark in self
+            .marks
+            .iter()
+            .filter(|mark| mark.kind == MarkKind::Precaution)
+        {
+            let note = mark.note.trim();
+            let text = if note.is_empty() {
+                mark.label.trim().to_owned()
+            } else {
+                format!("{}: {note}", mark.label.trim())
+            };
+            if !text.is_empty() && !precautions.contains(&text) {
+                precautions.push(text);
+            }
+        }
+        CareWarnings {
+            alerts: self.profile.alerts.trim().to_owned(),
+            precautions,
+        }
+    }
+}
+
+/// The care warnings a desk shows prominently next to an appointment or a sale.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct CareWarnings {
+    pub alerts: String,
+    pub precautions: Vec<String>,
+}
+
+impl CareWarnings {
+    pub fn is_empty(&self) -> bool {
+        self.alerts.is_empty() && self.precautions.is_empty()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -665,6 +702,54 @@ mod tests {
 
     fn day(text: &str) -> NaiveDate {
         text.parse().unwrap()
+    }
+
+    fn mark(kind: MarkKind, label: &str, note: &str) -> BodyMark {
+        BodyMark {
+            id: label.into(),
+            region: Region::UnderarmLeft,
+            x: 0.0,
+            y: 0.0,
+            z: 0.0,
+            kind,
+            label: label.into(),
+            note: note.into(),
+            avoid_ipl: false,
+            created_at: Utc::now(),
+            updated_at: Utc::now(),
+        }
+    }
+
+    #[test]
+    fn warnings_join_the_alerts_and_precaution_notes_once() {
+        let mut record = CareRecord {
+            client_id: "c".into(),
+            profile: CareProfile::default(),
+            marks: vec![
+                mark(MarkKind::Precaution, "Latex", " alergia "),
+                mark(MarkKind::Mole, "Lunar", ""),
+                mark(MarkKind::Precaution, "Latex", "alergia"),
+                mark(MarkKind::Precaution, "Piel sensible", ""),
+            ],
+            sessions: vec![],
+            editable: false,
+            pending: 0,
+        };
+        assert!(
+            CareRecord {
+                marks: vec![],
+                ..record.clone()
+            }
+            .warnings()
+            .is_empty()
+        );
+        record.profile.alerts = "  Embarazo ".into();
+        let warnings = record.warnings();
+        assert_eq!(warnings.alerts, "Embarazo");
+        assert_eq!(
+            warnings.precautions,
+            vec!["Latex: alergia", "Piel sensible"]
+        );
     }
 
     #[test]

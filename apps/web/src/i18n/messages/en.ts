@@ -9,6 +9,7 @@ import { bookingProtectionEn } from "./booking-protection";
 import { chainEn } from "./chain";
 import { clientCareEn } from "./client-care";
 import { clientControlsEn } from "./client-controls";
+import { clientExtrasEn } from "./client-extras";
 import { clientMergeEn } from "./client-merge";
 import { clientPhotosEn } from "./client-photos";
 import { clientTransferEn } from "./client-transfer";
@@ -78,6 +79,7 @@ export const en = {
   ...intakeEn,
   ...bookingProtectionEn,
   ...clientControlsEn,
+  ...clientExtrasEn,
   ...clientMergeEn,
   ...clientCareEn,
   ...clientPhotosEn,

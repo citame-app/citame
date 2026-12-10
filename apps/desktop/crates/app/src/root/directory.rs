@@ -3,6 +3,7 @@ use super::*;
 mod bookings;
 mod controls;
 mod files;
+mod holdings;
 mod segments;
 
 const PAGE_SIZE: usize = 20;
@@ -32,6 +33,8 @@ pub(super) struct Directory {
     /// Outcome of the last CSV export or import preview.
     files_notice: Option<Key>,
     files_busy: bool,
+    holdings: holdings::Holdings,
+    invite: holdings::InviteDraft,
     error: Option<String>,
 }
 
@@ -102,6 +105,8 @@ impl Root {
             import: None,
             files_notice: None,
             files_busy: false,
+            holdings: holdings::Holdings::default(),
+            invite: holdings::InviteDraft::default(),
             error: None,
         }));
         self.reload_directory();
@@ -215,11 +220,13 @@ impl Root {
         });
         desk.sales_history = None;
         desk.error = None;
+        desk.invite = holdings::InviteDraft::default();
         desk.history = id
             .and_then(|id| self.svc.store.client_history(id).ok())
             .unwrap_or_default();
         if let Some(id) = id.filter(|id| self.svc.store.client_is_synced(id).unwrap_or(false)) {
             self.load_client_lifetime(id.to_owned(), cx);
+            self.load_client_holdings(id.to_owned(), cx);
         }
         cx.notify();
     }
@@ -279,21 +286,25 @@ impl Root {
         let name = form.name.read(cx).text();
         let phone = form.phone.read(cx).text();
         let notes = form.notes.read(cx).text();
+        let mut invite = None;
         let result = if let Some(previous) = &form.previous {
             let email = previous.email_editable.then(|| form.email.read(cx).text());
             ops::update_directory_client(&mut self.svc.store, previous, name, phone, email, notes)
         } else {
-            ops::create_directory_client(
-                &mut self.svc.store,
-                name,
-                phone,
-                form.email.read(cx).text(),
-                notes,
-            )
-            .map(|_| ())
+            let email = form.email.read(cx).text();
+            ops::create_directory_client(&mut self.svc.store, name, phone, email, notes).map(|id| {
+                invite = Some((id, name.to_owned(), email.to_owned(), phone.to_owned()));
+            })
         };
         match result {
             Ok(()) => {
+                let desk_invite = desk.invite.enabled;
+                if let Some((id, name, email, phone)) = invite.filter(|_| desk_invite) {
+                    self.queue_booking_invite(id, name, email, phone, cx);
+                }
+                let Overlay::Directory(desk) = &mut self.overlay else {
+                    return;
+                };
                 desk.form = None;
                 desk.error = None;
                 desk.search.update(cx, |field, cx| field.clear(cx));
@@ -465,6 +476,18 @@ impl Root {
                                 },
                             )
                         })
+                        .when_some(
+                            form.previous.as_ref().filter(|client| {
+                                self.svc.store.client_is_synced(&client.id).unwrap_or(false)
+                            }),
+                            |body, client| {
+                                body.child(self.render_client_holdings(desk, &client.id))
+                            },
+                        )
+                        .when(
+                            form.previous.is_none() && self.svc.store.cached_catalogue_access(),
+                            |body| body.child(self.render_invite_choice(desk, cx)),
+                        )
                         .when_some(desk.error.as_ref(), |d, error| {
                             d.child(
                                 div()
@@ -605,6 +628,15 @@ impl Root {
         self.modal(
             div()
                 .child(title(Key::ClientDirectory))
+                .when_some(desk.invite.outcome, |d, key| {
+                    d.child(
+                        div()
+                            .debug_selector(|| "directory-invite-outcome".to_owned())
+                            .text_sm()
+                            .text_color(theme::muted())
+                            .child(self.t(key)),
+                    )
+                })
                 .child(desk.search.clone())
                 .when_some(
                     desk.bookings

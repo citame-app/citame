@@ -9,6 +9,7 @@ import { bookingProtectionEsES } from "./booking-protection";
 import { chainEsES } from "./chain";
 import { clientCareEsES } from "./client-care";
 import { clientControlsEsES } from "./client-controls";
+import { clientExtrasEsES } from "./client-extras";
 import { clientMergeEs } from "./client-merge";
 import { clientPhotosEsES } from "./client-photos";
 import { clientTransferEsES } from "./client-transfer";
@@ -81,6 +82,7 @@ export const esES: Record<MessageKey, string> = {
   ...intakeEsES,
   ...bookingProtectionEsES,
   ...clientControlsEsES,
+  ...clientExtrasEsES,
   ...clientMergeEs,
   ...clientCareEsES,
   ...clientPhotosEsES,

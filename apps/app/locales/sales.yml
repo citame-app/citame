@@ -979,8 +979,35 @@ sales.stamps.defaultExpiry:
   en: "Empty: the card's usual expiry."
   es: "Vacío: la caducidad habitual de la tarjeta."
 sales.summary.passes:
-  en: "Passes and memberships"
-  es: "Bonos y cuotas"
+  en: "Passes and products"
+  es: "Bonos y productos"
+sales.summary.giftCards:
+  en: "Gift cards"
+  es: "Tarjetas regalo"
+sales.summary.noGiftCards:
+  en: "No gift cards bought or received."
+  es: "Sin tarjetas regalo compradas ni recibidas."
+sales.summary.giftCard:
+  en: "Gift card"
+  es: "Tarjeta regalo"
+sales.summary.giftBought:
+  en: "Bought"
+  es: "Comprada"
+sales.summary.giftReceived:
+  en: "Received"
+  es: "Recibida"
+sales.summary.giftOf:
+  en: "of %{amount}"
+  es: "de %{amount}"
+sales.summary.giftUntil:
+  en: "until %{date}"
+  es: "hasta el %{date}"
+sales.summary.noProducts:
+  en: "No products bought."
+  es: "Sin productos comprados."
+sales.summary.productLine:
+  en: "%{count} units · last on %{date}"
+  es: "%{count} uds. · la última, el %{date}"
 sales.summary.noPasses:
   en: "No passes or memberships."
   es: "Sin bonos ni cuotas."

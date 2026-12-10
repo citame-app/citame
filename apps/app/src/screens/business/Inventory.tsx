@@ -28,6 +28,8 @@ import {
   SectionTitle,
   Segmented,
 } from "../../ui/kit";
+import { ClientPicker } from "../sales/shared";
+import { activeStaff, StaffChoice } from "../staff-choice";
 import {
   Field,
   FormMessage,
@@ -587,6 +589,10 @@ function MovementForm(props: {
 }) {
   const quantity = signal(props.kind === "count" ? String(props.product.stockOnHand) : "");
   const reason = signal("");
+  // A salon use may name who it was for and who used it; both stay optional.
+  const client = signal<{ id: string; name: string } | null>(null);
+  const staffId = signal<string | null>(null);
+  const staff = activeStaff(() => props.kind === "consume");
   // One key per opening: a retry after a lost answer moves the stock once.
   const key = idempotencyKey();
   const save = useSave(failureText);
@@ -610,6 +616,8 @@ function MovementForm(props: {
           generation: props.product.inventoryGeneration,
           idempotencyKey: key,
           ...(actor ? { actorUserId: actor } : {}),
+          ...(props.kind === "consume" && client() ? { clientId: client()?.id } : {}),
+          ...(props.kind === "consume" && staffId() ? { staffId: staffId() ?? undefined } : {}),
           // A count of a product split across warehouses counts the main one, as the web does.
           ...(props.kind === "count" && props.product.stockAllocated
             ? { warehouseId: "main" }
@@ -663,6 +671,29 @@ function MovementForm(props: {
         maxLength={300}
         autoCapitalize="sentences"
       />
+      <If when={props.kind === "consume"}>
+        <ClientPicker
+          testID="movement-client"
+          label={t("business.inventory.usageClient")}
+          value={client()}
+          onChange={client.set}
+          optional
+          disabled={save.busy()}
+        />
+        <If when={staff()}>
+          {(members) => (
+            <StaffChoice
+              testID="movement-staff"
+              label={t("business.inventory.usageStaff")}
+              noneLabel={t("business.inventory.usageNobody")}
+              staff={members()}
+              value={staffId()}
+              onChange={staffId.set}
+              disabled={save.busy()}
+            />
+          )}
+        </If>
+      </If>
       <SheetActions
         testID="movement-save"
         saveLabel={t("business.save")}

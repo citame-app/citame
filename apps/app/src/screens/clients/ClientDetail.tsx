@@ -18,7 +18,7 @@ import { Haptics } from "nsh/mobile";
 import { failureKind, requireApi } from "../../data/api";
 import { displayLocale } from "../../data/preferences";
 import { permissions, timeZone } from "../../data/workspace";
-import { formatDateTime } from "../../format";
+import { formatDateTime, formatMoney } from "../../format";
 import { useNav } from "../../nav";
 import {
   ActionButton,
@@ -60,6 +60,14 @@ export function ClientDetail(props: { id: string }) {
   const controls = resource(
     () => props.id,
     (id) => requireApi().admin.clients.controls(id),
+  );
+  // Completed visits and, for whoever reads the money, what the client has paid over time.
+  const lifetime = resource(
+    () => props.id,
+    (id) =>
+      requireApi()
+        .admin.clients.lifetime(id)
+        .catch(() => null),
   );
   const editing = signal(false);
   const editingControls = signal(false);
@@ -184,6 +192,36 @@ export function ClientDetail(props: { id: string }) {
                     date: formatShortDate(loaded().client.createdAt, displayLocale(), timeZone()),
                   })}
                 </Text>
+                <If when={lifetime()}>
+                  {(figures) => (
+                    <View testID="client-lifetime" class="flex-row justify-center gap-6 pt-1">
+                      <View class="items-center">
+                        <Text class="text-lg font-semibold text-foreground">
+                          {String(figures().visits)}
+                        </Text>
+                        <Text class="text-xs text-muted-foreground">
+                          {t("clients.lifetime.visits")}
+                        </Text>
+                      </View>
+                      <If when={figures().netCents !== null}>
+                        <View
+                          class="items-center"
+                          accessibilityHint={t("clients.lifetime.revenueHelp")}
+                        >
+                          <Text
+                            testID="client-lifetime-revenue"
+                            class="text-lg font-semibold text-foreground"
+                          >
+                            {formatMoney(figures().netCents ?? 0, "EUR", displayLocale())}
+                          </Text>
+                          <Text class="text-xs text-muted-foreground">
+                            {t("clients.lifetime.revenue")}
+                          </Text>
+                        </View>
+                      </If>
+                    </View>
+                  )}
+                </If>
                 <If
                   when={
                     (controls()?.tags ?? loaded().client.tags ?? []).length > 0 ||

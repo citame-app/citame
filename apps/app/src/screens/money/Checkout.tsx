@@ -35,6 +35,8 @@ import {
   Segmented,
 } from "../../ui/kit";
 import { Toggle } from "../../ui/Toggle";
+import { CareAlert } from "../clients/CareAlert";
+import { activeStaff, StaffChoice } from "../staff-choice";
 import { isAmbiguous, moneyFailure } from "./errors";
 import { euros, MAX_CENTS, moneyChanged, newKey, parseCents } from "./money";
 import { AmountInput, Banner, FIELD, Field, MoneyPage } from "./parts";
@@ -53,6 +55,8 @@ interface Item {
   /** Units that can still be sold, for a product. */
   available?: number;
   service?: Service;
+  /** Professional credited with the line; none keeps the appointment's or the seller's. */
+  staffId?: string;
 }
 
 type Resolution =
@@ -197,6 +201,8 @@ function SaleDraft(props: { appointment?: CalendarAppointment; onCreated: (id: s
       .catch(() => null),
   );
   const tipsEnabled = () => capabilities()?.tipsEnabled !== false;
+  // Whoever sees every sale may credit each line to a professional, as on the web.
+  const staff = activeStaff(() => permissions()?.allSales === true);
   const clientDiscount = signal(false);
   const client = signal<{ id: string; name: string } | null>(null);
   const picking = signal(false);
@@ -263,6 +269,14 @@ function SaleDraft(props: { appointment?: CalendarAppointment; onCreated: (id: s
     edited();
   }
 
+  function assign(key: string, staffId: string | null) {
+    if (uncertain()) return;
+    items.set(
+      items().map((row) => (row.key === key ? { ...row, staffId: staffId ?? undefined } : row)),
+    );
+    edited();
+  }
+
   function invalid(): string | null {
     if (!props.appointment && items().length === 0) return t("money.sale.empty");
     if (items().length > 100) return t("money.sale.tooMany");
@@ -287,7 +301,11 @@ function SaleDraft(props: { appointment?: CalendarAppointment; onCreated: (id: s
     const input: CreateCheckoutInput = {
       currency: "EUR",
       lines: items().map((item): CreateCheckoutInput["lines"][number] => {
-        const common = { quantity: item.quantity, taxBasisPoints: 0 };
+        const common = {
+          quantity: item.quantity,
+          taxBasisPoints: 0,
+          ...(item.staffId ? { staffId: item.staffId } : {}),
+        };
         if (item.kind === "custom")
           return {
             ...common,
@@ -369,6 +387,8 @@ function SaleDraft(props: { appointment?: CalendarAppointment; onCreated: (id: s
         </Card>
       </If>
 
+      <CareAlert clientId={clientId()} class="mt-3" />
+
       <SectionTitle>{t("money.sale.items")}</SectionTitle>
       <Card>
         <Each of={booked()}>
@@ -411,6 +431,21 @@ function SaleDraft(props: { appointment?: CalendarAppointment; onCreated: (id: s
                   onStep={(by) => step(item().key, by)}
                 />
               </View>
+              <If when={staff()}>
+                {(members) => (
+                  <View class="px-4 pb-3">
+                    <StaffChoice
+                      testID={`money-item-staff-${item().key}`}
+                      label={t("money.sale.lineStaff")}
+                      noneLabel={t("money.sale.lineStaffDefault")}
+                      staff={members()}
+                      value={item().staffId ?? null}
+                      disabled={uncertain()}
+                      onChange={(id) => assign(item().key, id)}
+                    />
+                  </View>
+                )}
+              </If>
             </View>
           )}
         </Each>

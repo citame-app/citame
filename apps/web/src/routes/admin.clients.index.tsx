@@ -25,6 +25,11 @@ function ClientsPage() {
       {session && permissionsFor(session.user.role, session.accessPreset).editClients && (
         <div className="mb-4 flex justify-end">
           <NewClient
+            invite={
+              permissionsFor(session.user.role, session.accessPreset).editCatalog
+                ? { consent: permissionsFor(session.user.role, session.accessPreset).deleteClients }
+                : undefined
+            }
             onCreated={(client) =>
               void navigate({ to: "/admin/clients/$id", params: { id: client.id } })
             }

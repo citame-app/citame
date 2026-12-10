@@ -5,6 +5,7 @@ import {
   type CampaignSmsTestReview,
   type CampaignTestRequest,
   type CampaignUpdate,
+  type ClientBookingInvite,
   campaignAttributionSchema,
   campaignCapabilitySchema,
   campaignComparisonSchema,
@@ -14,6 +15,7 @@ import {
   campaignSchema,
   campaignTemplatesSchema,
   campaignTestReceiptSchema,
+  clientBookingInviteResultSchema,
   type MarketingConsentInput,
   marketingConsentSchema,
   marketingOverviewSchema,
@@ -70,6 +72,13 @@ export function marketingEndpoints(client: ApiClient) {
       client.get(`/admin/clients/${id}/marketing-consent`, marketingConsentSchema),
     setConsent: (id: string, input: MarketingConsentInput) =>
       client.patch(`/admin/clients/${id}/marketing-consent`, input, marketingConsentSchema),
+    /** "Añadir e invitar": the booking link to one client, on a channel they agreed to. */
+    inviteClient: (id: string, input: ClientBookingInvite) =>
+      client.post(
+        `/admin/clients/${id}/booking-invitation`,
+        input,
+        clientBookingInviteResultSchema,
+      ),
     ownConsent: () => client.get("/me/marketing-consent", marketingConsentSchema),
     setOwnConsent: (input: MarketingConsentInput) =>
       client.patch("/me/marketing-consent", input, marketingConsentSchema),

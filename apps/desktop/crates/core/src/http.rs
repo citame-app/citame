@@ -75,6 +75,7 @@ pub mod chain;
 mod checkout_rewards;
 pub mod client_controls;
 pub mod client_files;
+pub mod client_holdings;
 pub mod client_segments;
 mod counter;
 pub mod email_delivery;

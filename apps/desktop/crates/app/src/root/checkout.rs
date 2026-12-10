@@ -678,6 +678,17 @@ impl Root {
                 let collectible = receipt.collectible_cents();
                 let money = |cents: i64| self.amount_label(cents, &receipt.currency);
                 let body = body
+                    .children(
+                        (receipt.status == "open")
+                            .then(|| receipt.client())
+                            .flatten()
+                            .and_then(|client| {
+                                self.render_care_warning(
+                                    &client.to_string(),
+                                    "checkout-care-warning",
+                                )
+                            }),
+                    )
                     .child(format!(
                         "{}: {}",
                         self.t(Key::CheckoutTotal),

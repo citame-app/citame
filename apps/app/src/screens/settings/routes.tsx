@@ -19,6 +19,7 @@ import { ApiKeys } from "./ApiKeys";
 import { Booking } from "./Booking";
 import { Calendars, StaffCalendars } from "./Calendars";
 import { Chain } from "./Chain";
+import { Counter } from "./Counter";
 import { EmailDelivery } from "./EmailDelivery";
 import { Fiscal } from "./Fiscal";
 import { HomeVisits, HomeVisitZone } from "./HomeVisits";
@@ -29,6 +30,7 @@ import { WhatsApp } from "./WhatsApp";
 export type SettingsRoute =
   | { kind: "settings.profile" }
   | { kind: "settings.booking" }
+  | { kind: "settings.counter" }
   | { kind: "settings.notifications" }
   | { kind: "settings.email" }
   | { kind: "settings.whatsapp" }
@@ -47,6 +49,8 @@ export function renderSettings(route: Route): ReturnType<Component> | undefined 
       return <Profile />;
     case "settings.booking":
       return <Booking />;
+    case "settings.counter":
+      return <Counter />;
     case "settings.notifications":
       return <Notifications />;
     case "settings.email":
@@ -97,6 +101,13 @@ export function SettingsSection() {
             title={t("settings.booking.title")}
             subtitle={t("settings.booking.row")}
             onPress={() => nav.push({ kind: "settings.booking" })}
+          />
+          <Divider />
+          <Row
+            testID="open-settings-counter"
+            title={t("settings.counter.title")}
+            subtitle={t("settings.counter.row")}
+            onPress={() => nav.push({ kind: "settings.counter" })}
           />
           <Divider />
           <Row

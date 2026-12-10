@@ -34,6 +34,7 @@ import {
 } from "../ui/kit";
 import { Chip } from "./booking/parts";
 import { Field, FormSheet, TextField } from "./catalog/shared";
+import { CareAlert } from "./clients/CareAlert";
 import { statusLabel, statusTone } from "./status";
 
 const REASONS = cancellationReasonSchema.options;
@@ -128,6 +129,7 @@ export function AppointmentDetail(props: { appointmentId: string; onChanged?: ()
                   />
                 </View>
               </View>
+              <CareAlert clientId={appointment().clientId} class="mt-2" />
 
               <SectionTitle>{t("appointment.when")}</SectionTitle>
               <Card>

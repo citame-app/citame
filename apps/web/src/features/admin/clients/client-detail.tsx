@@ -30,7 +30,6 @@ import { cancellationReasonKey } from "../calendar/filters";
 import { StatusBadge } from "../calendar/status-badge";
 import { CheckoutPanel } from "../commerce/checkout-panel";
 import { LoyaltyView } from "../commerce/loyalty-view";
-import { PassesView } from "../commerce/passes-view";
 import { Transactions } from "../commerce/transactions";
 import { describeProblem } from "../problems";
 import { UnsavedGuard } from "../unsaved-guard";
@@ -38,6 +37,7 @@ import { useNow } from "../use-now";
 import { ClientCare } from "./care/client-care";
 import { ChainClientPanel } from "./chain-clients";
 import { ClientControlsEditor } from "./client-controls";
+import { ClientGiftCards, ClientPassesAndProducts } from "./client-holdings";
 import { ClientMerge } from "./client-merge";
 import { ClientPhotos } from "./client-photos";
 import { ContactDetailFields, contactDraft, parseContactDraft } from "./contact-details";
@@ -376,9 +376,9 @@ export function ClientDetail({
           ...(permissions.commerce
             ? [
                 { value: "payments", label: t("pos.payments") },
+                { value: "giftCards", label: t("clientHoldings.giftCards") },
+                { value: "holdings", label: t("clientHoldings.tab") },
                 { value: "loyalty", label: t("loyalty.title") },
-                { value: "packages", label: t("pos.packages") },
-                { value: "memberships", label: t("pos.memberships") },
               ]
             : []),
         ].map((item) => (
@@ -629,20 +629,15 @@ export function ClientDetail({
           <LoyaltyView mode="admin" role={role} accessPreset={accessPreset} clientId={clientId} />
         </div>
       )}
-      {(["packages", "memberships"] as const).map(
-        (value) =>
-          visited.has(value) &&
-          permissions.commerce && (
-            <div key={value} hidden={tab !== value}>
-              <PassesView
-                mode="admin"
-                role={role}
-                accessPreset={accessPreset}
-                clientId={clientId}
-                kind={value === "packages" ? "package" : "membership"}
-              />
-            </div>
-          ),
+      {visited.has("giftCards") && permissions.commerce && (
+        <div hidden={tab !== "giftCards"}>
+          <ClientGiftCards clientId={clientId} />
+        </div>
+      )}
+      {visited.has("holdings") && permissions.commerce && (
+        <div hidden={tab !== "holdings"}>
+          <ClientPassesAndProducts clientId={clientId} role={role} accessPreset={accessPreset} />
+        </div>
       )}
       <Sheet
         title={t("commerce.receipt")}

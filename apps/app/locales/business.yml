@@ -894,6 +894,15 @@ business.inventory.reasonReceive:
 business.inventory.reasonConsume:
   en: Used in the salon, broken, expired…
   es: Uso en cabina, roto, caducado…
+business.inventory.usageClient:
+  en: Client (optional)
+  es: Cliente (opcional)
+business.inventory.usageStaff:
+  en: Professional
+  es: Profesional
+business.inventory.usageNobody:
+  en: Not stated
+  es: Sin indicar
 business.inventory.reasonCount:
   en: Monthly count
   es: Recuento mensual

@@ -24,6 +24,7 @@ import { api } from "~/lib/api/instance";
 import { formatDuration, formatMoney, formatTime, localDateOf } from "~/lib/format";
 import { servicesQuery } from "~/lib/queries";
 import { localDayBounds } from "~/lib/zoned";
+import { CareAlert } from "../clients/care/care-alert";
 import { NewClient } from "../clients/new-client";
 import { UnsavedGuard } from "../unsaved-guard";
 import { useDebounced } from "../use-debounced";
@@ -447,6 +448,7 @@ export function PointOfSale({
               </button>
             )}
           </div>
+          {customer && permissions.clients && <CareAlert clientId={customer.id} />}
           {permissions.allSales &&
             (staff.isSuccess ? (
               <SelectField
