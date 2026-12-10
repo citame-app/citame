@@ -10,7 +10,11 @@ export function availabilityRoutes({ db, now = () => new Date() }: AppDeps) {
   return new Hono().get("/", async (c) => {
     const query = parseOrThrow(availabilityQuerySchema, c.req.query());
     return c.json(
-      await findAvailability(db, query, now(), { publicOnlyFixed: true, onlineOnly: true, online: true }),
+      await findAvailability(db, query, now(), {
+        publicOnlyFixed: true,
+        onlineOnly: true,
+        online: true,
+      }),
     );
   });
 }
