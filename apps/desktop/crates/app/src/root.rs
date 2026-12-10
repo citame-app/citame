@@ -1034,6 +1034,7 @@ impl Root {
                 && !self.preserve_open_product_photo()
                 && !self.preserve_open_inventory_documents()
                 && !self.preserve_warehouse_panel()
+                && !self.preserve_stock_count()
                 && !self.preserve_inventory_classifications()
                 && !self.preserve_open_points_policy(cx)
                 && !self.preserve_open_stamp_programme(cx)

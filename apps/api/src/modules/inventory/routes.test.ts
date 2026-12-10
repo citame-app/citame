@@ -714,6 +714,62 @@ test("product photos are private, normalized and protected against stale writes"
   ).toBeUndefined();
 });
 
+test("a stock count lists each active product with its photo and records the counted units", async () => {
+  const photographed = await product({ name: "Counted serum", sku: "COUNT-SERUM" });
+  const retired = await product({ name: "Retired mask", sku: "COUNT-MASK" });
+  const root = "/admin/inventory";
+  const source = await sharp({
+    create: { width: 16, height: 16, channels: 3, background: "#87556a" },
+  })
+    .png()
+    .toBuffer();
+  const photo = productPhotoVersionSchema.parse(
+    await (
+      await call(owner, `${root}/products/${photographed.id}/photo`, "PUT", {
+        version: null,
+        imageBase64: source.toString("base64"),
+      })
+    ).json(),
+  );
+  expect(
+    (
+      await call(owner, `${root}/products/${retired.id}`, "PATCH", {
+        active: false,
+        version: retired.version,
+      })
+    ).status,
+  ).toBe(200);
+  const list = async (query: string) => {
+    const response = await call(staff, `${root}/warehouse-stock?warehouseId=main&${query}`);
+    expect(response.status, await response.clone().text()).toBe(200);
+    return warehouseStockSchema.parse(await response.json());
+  };
+  const all = await list("search=COUNT-");
+  expect(all.products.map((row) => row.sku).sort()).toEqual(["COUNT-MASK", "COUNT-SERUM"]);
+  expect(all.products.find((row) => row.sku === "COUNT-SERUM")?.photoVersion).toBe(
+    photo.version ?? "",
+  );
+  expect(all.products.find((row) => row.sku === "COUNT-MASK")?.photoVersion).toBeUndefined();
+  const counting = await list("search=COUNT-&activeOnly=1");
+  expect(counting.products.map((row) => row.sku)).toEqual(["COUNT-SERUM"]);
+  const row = counting.products[0];
+  if (!row) throw new Error("The counted product is missing");
+  const counted = await call(owner, `${root}/products/${row.productId}/movements`, "POST", {
+    kind: "count",
+    warehouseId: "main",
+    quantity: 3,
+    reason: "Inventory count",
+    version: row.version,
+    idempotencyKey: crypto.randomUUID(),
+    generation: counting.generation,
+  });
+  expect(counted.status, await counted.clone().text()).toBe(201);
+  expect((await list("search=COUNT-SERUM&activeOnly=1")).products[0]).toMatchObject({
+    onHand: 3,
+    version: row.version + 1,
+  });
+});
+
 test("brand logos are private, survive sync replay and reject revisions from before removal", async () => {
   const cataloguePath = "/admin/inventory/classifications";
   const catalogue = async () =>

@@ -37,6 +37,7 @@ import {
   ProductClassificationFields,
   useInventoryClassifications,
 } from "./inventory-classifications";
+import { InventoryCount } from "./inventory-count";
 import { InventoryExpiry } from "./inventory-expiry";
 import { type InventoryNavigation, inventoryTabs } from "./inventory-navigation";
 import { InventoryOrders } from "./inventory-orders";
@@ -247,7 +248,7 @@ export function InventoryView({
       </div>
       <nav className="commerce-section-nav" aria-label={t("inventory.title")}>
         {inventoryTabs
-          .filter((value) => value !== "suppliers" || writeInventory)
+          .filter((value) => (value !== "suppliers" && value !== "count") || writeInventory)
           .filter((value) => value !== "shipments" || inChain || currentSection === "shipments")
           .map((value) => (
             <button
@@ -270,21 +271,23 @@ export function InventoryView({
                     ? "pos.stockLedger"
                     : value === "stock"
                       ? "pos.stockCount"
-                      : value === "receipts"
-                        ? "inventory.receipts.title"
-                        : value === "orders"
-                          ? "inventory.orders.title"
-                          : value === "warehouses"
-                            ? "inventory.warehouse.title"
-                            : value === "usage"
-                              ? "inventory.usage.tab"
-                              : value === "expiry"
-                                ? "inventory.expiry.tab"
-                                : value === "shipments"
-                                  ? "chain.shipments.tab"
-                                  : value === "classifications"
-                                    ? "inventory.classification.title"
-                                    : "inventory.suppliers.title",
+                      : value === "count"
+                        ? "inventory.count.tab"
+                        : value === "receipts"
+                          ? "inventory.receipts.title"
+                          : value === "orders"
+                            ? "inventory.orders.title"
+                            : value === "warehouses"
+                              ? "inventory.warehouse.title"
+                              : value === "usage"
+                                ? "inventory.usage.tab"
+                                : value === "expiry"
+                                  ? "inventory.expiry.tab"
+                                  : value === "shipments"
+                                    ? "chain.shipments.tab"
+                                    : value === "classifications"
+                                      ? "inventory.classification.title"
+                                      : "inventory.suppliers.title",
               )}
             </button>
           ))}
@@ -320,6 +323,8 @@ export function InventoryView({
             onEditingChange={setInventoryEditor}
           />
         </Suspense>
+      ) : currentSection === "count" && writeInventory ? (
+        <InventoryCount userId={userId} onEditingChange={setInventoryEditor} />
       ) : currentSection === "expiry" ? (
         <InventoryExpiry canWrite={writeInventory} />
       ) : currentSection === "shipments" ? (

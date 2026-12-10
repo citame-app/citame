@@ -36,6 +36,8 @@ pub struct WarehouseBalance {
     pub product_id: Uuid,
     pub sku: String,
     pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub photo_version: Option<Uuid>,
     pub version: u32,
     pub on_hand: u32,
     pub reserved: u32,
@@ -45,6 +47,18 @@ impl WarehouseBalance {
     pub fn available(&self) -> u32 {
         self.on_hand.saturating_sub(self.reserved)
     }
+}
+
+/** Products a stock count lists per page: every active one, with or without units. */
+pub const COUNT_PAGE_SIZE: u32 = 50;
+
+/** Units counted on the shelf for one product, against the balance shown while counting. */
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CountedUnits {
+    pub product_id: Uuid,
+    pub version: u32,
+    pub reviewed_on_hand: u32,
+    pub quantity: u32,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]

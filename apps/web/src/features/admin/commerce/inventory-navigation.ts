@@ -4,6 +4,7 @@ export const inventoryTabs = [
   "products",
   "movements",
   "stock",
+  "count",
   "receipts",
   "suppliers",
   "orders",

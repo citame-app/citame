@@ -9,6 +9,7 @@ use sob_core::sync::TransportError;
 
 mod catalogue;
 mod classifications;
+mod count;
 mod documents;
 mod image;
 mod ledger;
@@ -31,6 +32,7 @@ pub(super) struct Desk {
     product_photo: Option<Box<product_photo::Panel>>,
     documents: Option<Box<documents::Panel>>,
     warehouses: Option<Box<warehouses::Panel>>,
+    stock_count: Option<Box<count::Panel>>,
     classifications: Option<Box<classifications::Panel>>,
     classification_load: classifications::Load,
     stock: Option<stock::Panel>,
@@ -92,6 +94,13 @@ impl Desk {
         if let Some(panel) = &mut self.classifications {
             if panel.dismiss() {
                 self.classifications = None;
+                self.observed_revision = -1;
+            }
+            return true;
+        }
+        if let Some(panel) = &mut self.stock_count {
+            if panel.dismiss(cx) {
+                self.stock_count = None;
                 self.observed_revision = -1;
             }
             return true;
@@ -247,6 +256,7 @@ impl Root {
             product_photo: None,
             documents: None,
             warehouses: None,
+            stock_count: None,
             classifications: None,
             classification_load: classifications::Load::default(),
             stock: None,
@@ -298,6 +308,7 @@ impl Root {
     pub(super) fn refresh_inventory(&mut self, reconnected: bool, cx: &mut Context<Self>) {
         if self.refresh_classifications(reconnected, cx)
             || self.refresh_warehouses(reconnected, cx)
+            || self.refresh_stock_count(reconnected, cx)
             || self.refresh_inventory_documents(reconnected, cx)
         {
             return;
@@ -710,6 +721,7 @@ impl Root {
                     && desk.product_photo.is_none()
                     && desk.documents.is_none()
                     && desk.warehouses.is_none()
+                    && desk.stock_count.is_none()
                     && desk.classifications.is_none(),
                 |header| {
                     header.child(self.button(
@@ -730,6 +742,8 @@ impl Root {
             });
         let content = if let Some(classifications) = &desk.classifications {
             self.render_classifications(classifications, cx)
+        } else if let Some(count) = &desk.stock_count {
+            self.render_stock_count(count, cx)
         } else if let Some(warehouses) = &desk.warehouses {
             self.render_warehouses(warehouses, cx)
         } else if let Some(documents) = &desk.documents {
@@ -836,6 +850,14 @@ impl Root {
                         Kind::Ghost,
                         cx.listener(|root, _, _, cx| root.open_warehouses(cx)),
                     ))
+                    .when(self.svc.store.can_queue_product_edits(), |row| {
+                        row.child(self.button(
+                            "inventory-stock-count",
+                            self.t(Key::InventoryCount),
+                            Kind::Ghost,
+                            cx.listener(|root, _, _, cx| root.open_stock_count(cx)),
+                        ))
+                    })
                     .child(self.button(
                         "inventory-receipts",
                         self.t(Key::InventoryReceipts),
