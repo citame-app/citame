@@ -1,4 +1,4 @@
-//! Offline-first core of the Sisters of Beauty desktop client. No GUI dependencies: everything
+//! Offline-first core of the Citame desktop client. No GUI dependencies: everything
 //! here is unit-testable and is exercised headlessly against the real API.
 
 pub mod auth;

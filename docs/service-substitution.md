@@ -1,6 +1,6 @@
 # Service catalogue and complete visits
 
-Sisters of Beauty currently has one business and one salon. The reference is Booksy's Spanish service behaviour. This delivery extends the existing Citame catalogue, booking and checkout; it does not declare complete Booksy parity or certify a production deployment.
+Citame currently has one business and one salon. The reference is Booksy's Spanish service behaviour. This delivery extends the existing Citame catalogue, booking and checkout; it does not declare complete Booksy parity or certify a production deployment.
 
 ## Catalogue and editor
 

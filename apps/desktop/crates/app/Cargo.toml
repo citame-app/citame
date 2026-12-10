@@ -4,7 +4,7 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
-description = "Sisters of Beauty front-desk client (GPUI)."
+description = "Citame front-desk client (GPUI)."
 
 [dependencies]
 chrono = { version = "=0.4.45", default-features = false, features = ["std", "clock"] }

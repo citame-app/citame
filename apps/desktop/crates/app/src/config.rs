@@ -33,6 +33,29 @@ pub struct Config {
     pub start_view: Option<String>,
 }
 
+/// The app's folder in the platform data directory. Installs from before the Citame name kept
+/// their replica and session under `sisters-of-beauty/desktop`: that folder moves to
+/// `citame/desktop` the first time, and stays in use if it cannot be moved.
+fn data_dir_in(base: &std::path::Path) -> PathBuf {
+    let current = base.join("citame").join("desktop");
+    let previous = base.join("sisters-of-beauty").join("desktop");
+    if current.exists() || !previous.is_dir() {
+        return current;
+    }
+    let moved = std::fs::create_dir_all(base.join("citame"))
+        .and_then(|()| std::fs::rename(&previous, &current));
+    match moved {
+        Ok(()) => {
+            let _ = std::fs::remove_dir(base.join("sisters-of-beauty"));
+            current
+        }
+        Err(error) => {
+            eprintln!("could not move {}: {error}", previous.display());
+            previous
+        }
+    }
+}
+
 impl Config {
     pub fn from_env() -> Self {
         let get = |k: &str| std::env::var(k).ok().filter(|v| !v.trim().is_empty());
@@ -46,9 +69,7 @@ impl Config {
                     }
                 })
             });
-            base.unwrap_or_else(|| PathBuf::from("."))
-                .join("sisters-of-beauty")
-                .join("desktop")
+            data_dir_in(&base.unwrap_or_else(|| PathBuf::from(".")))
         });
         let explicit = get("SOB_API_URL");
         let configured = explicit
@@ -261,6 +282,28 @@ pub fn server_origin(value: &str) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn an_install_from_before_the_citame_name_keeps_its_data() {
+        let base = tempfile::tempdir().unwrap();
+        let old = base.path().join("sisters-of-beauty").join("desktop");
+        std::fs::create_dir_all(&old).unwrap();
+        std::fs::write(old.join("replica.db"), "data").unwrap();
+        let dir = super::data_dir_in(base.path());
+        assert_eq!(dir, base.path().join("citame").join("desktop"));
+        assert_eq!(
+            std::fs::read_to_string(dir.join("replica.db")).unwrap(),
+            "data"
+        );
+        assert!(!base.path().join("sisters-of-beauty").exists());
+        // A later launch, or a fresh install, just uses the new folder.
+        assert_eq!(super::data_dir_in(base.path()), dir);
+        let fresh = tempfile::tempdir().unwrap();
+        assert_eq!(
+            super::data_dir_in(fresh.path()),
+            fresh.path().join("citame").join("desktop")
+        );
+    }
+
     use super::*;
 
     #[test]

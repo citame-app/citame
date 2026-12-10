@@ -1,4 +1,4 @@
-# Sisters of Beauty
+# Citame
 
 Open-source booking and salon-management platform (a Booksy alternative): online booking for clients, calendar and CRM for the salon, reminders, and an offline-capable desktop client for the front desk. Self-hosted with Docker.
 

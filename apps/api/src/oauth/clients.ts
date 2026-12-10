@@ -31,20 +31,20 @@ export async function ensureOAuthSeeds(db: Database, config: AppConfig): Promise
     .values({
       id: Bun.randomUUIDv7(),
       identifier: config.oauth.mcpResource,
-      name: "Sisters of Beauty MCP server",
+      name: "Citame MCP server",
       allowedScopes: [...MCP_SCOPES],
       createdAt: now,
       updatedAt: now,
     })
     .onConflictDoUpdate({
       target: oauthResource.identifier,
-      set: { allowedScopes: [...MCP_SCOPES] },
+      set: { name: "Citame MCP server", allowedScopes: [...MCP_SCOPES] },
     });
   // Each first-party native client gets its own audience, so a token for one is never valid
   // for the other.
   await seedNativeClient(db, now, {
     clientId: DESKTOP_CLIENT_ID,
-    name: "Sisters of Beauty Desktop",
+    name: "Citame Desktop",
     resource: desktopResource(config.auth.baseURL),
     resourceName: "Citame Desktop",
     redirectUris: ["http://127.0.0.1/callback"],
@@ -91,7 +91,7 @@ async function seedNativeClient(
     })
     .onConflictDoUpdate({
       target: oauthResource.identifier,
-      set: { allowedScopes: scopes },
+      set: { name: client.resourceName, allowedScopes: scopes },
     });
   await db
     .insert(oauthClient)
@@ -113,7 +113,7 @@ async function seedNativeClient(
     })
     .onConflictDoUpdate({
       target: oauthClient.clientId,
-      set: { scopes, grantTypes, requirePKCE: true, skipConsent: false },
+      set: { name: client.name, scopes, grantTypes, requirePKCE: true, skipConsent: false },
     });
   await db
     .insert(oauthClientResource)

@@ -138,7 +138,7 @@ export function mcpRoutes(deps: AppDeps, auth: Auth) {
     }
 
     const server = new McpServer(
-      { name: "sisters-of-beauty", version: "1.0.0" },
+      { name: "citame", version: "1.0.0" },
       { instructions: key ? VOICE_INSTRUCTIONS : INSTRUCTIONS },
     );
     if (key) {

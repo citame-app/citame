@@ -1,5 +1,5 @@
 /* biome-ignore-all lint/style/noDescendingSpecificity: independent route families intentionally use separate descendant compositions */
-/* Sisters of Beauty: the shared workspace controls. The public pages live in public.css. */
+/* Citame: the shared workspace controls. The public pages live in public.css. */
 :root {
   /* Bind the shared motion layer to Citame's light/dark color roles. */
   --action: var(--accent);

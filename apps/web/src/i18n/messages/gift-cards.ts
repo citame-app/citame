@@ -69,7 +69,7 @@ export const giftCardsEn = {
   "gift.codeHelp":
     "Anyone with this code can use its available balance. Share it only with the intended recipient.",
   "gift.check": "Check gift balance",
-  "gift.invalidCode": "Enter a valid Sisters of Beauty gift card code.",
+  "gift.invalidCode": "Enter a valid gift card code.",
   "gift.checkError": "Could not check this gift card. Verify the code and try again.",
   "gift.paymentError": "Could not redeem this card. Check its code, expiry and available balance.",
   "gift.redeem": "Redeem gift card",
@@ -198,7 +198,7 @@ export const giftCardsEsES: Record<keyof typeof giftCardsEn, string> = {
   "gift.codeHelp":
     "Quien tenga este código podrá usar su saldo disponible. Compártelo solo con su destinatario.",
   "gift.check": "Consultar saldo del regalo",
-  "gift.invalidCode": "Introduce un código válido de tarjeta regalo de Sisters of Beauty.",
+  "gift.invalidCode": "Introduce un código válido de tarjeta regalo.",
   "gift.checkError":
     "No hemos podido consultar esta tarjeta. Revisa el código e inténtalo de nuevo.",
   "gift.paymentError":

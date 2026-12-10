@@ -1,6 +1,6 @@
 # Cadenas: varios centros, cada uno con su instalación
 
-Citame gestiona un centro por instalación. Una cadena con varios centros, por ejemplo «Sisters of Beauty 1» y «Sisters of Beauty 2», monta una instalación por centro. Así, cada centro mantiene por separado:
+Citame gestiona un centro por instalación. Una cadena con varios centros, por ejemplo «Citame 1» y «Citame 2», monta una instalación por centro. Así, cada centro mantiene por separado:
 
 - su facturación: emisor, NIF, series y cadena VeriFactu;
 - su catálogo y sus precios;
@@ -22,7 +22,7 @@ Cada centro vinculado muestra qué permite su clave. Para dar más permisos, cá
 
 ## Página de reservas
 
-La página de reservas de un centro ofrece los otros centros vinculados: «Estás reservando en Sisters 1 · Elegir otro centro» lleva a la página de reservas del centro elegido, con su dirección. Cualquier clave con permisos de cadena basta para esto. Para que un centro no aparezca, desmarca «Ofrecerlo en la página de reservas» en Informes → Cadena.
+La página de reservas de un centro ofrece los otros centros vinculados: «Estás reservando en Centro 1 · Elegir otro centro» lleva a la página de reservas del centro elegido, con su dirección. Cualquier clave con permisos de cadena basta para esto. Para que un centro no aparezca, desmarca «Ofrecerlo en la página de reservas» en Informes → Cadena.
 
 ## Qué se ve
 

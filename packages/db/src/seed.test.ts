@@ -39,7 +39,7 @@ test("seeds generic sample data for the salon", async () => {
 
   const [settings] = await t.db.select().from(salonSettings);
   expect(settings?.timezone).toBe("Europe/Madrid");
-  expect(settings?.name).toBe("Sisters of Beauty");
+  expect(settings?.name).toBe("Citame");
 });
 
 test("is idempotent: running twice changes nothing", async () => {

@@ -37,8 +37,8 @@ beforeEach(() => {
         centres: [
           {
             id: CENTRE,
-            name: "Sisters 2",
-            url: "https://sisters2.example",
+            name: "Centro 2",
+            url: "https://centro2.example",
             keyPrefix: "ctm_abcdefgh",
             scopes: ["chain:staff"],
             address: null,
@@ -51,7 +51,7 @@ beforeEach(() => {
       });
     if (method === "POST" && url.pathname.endsWith("/chain"))
       calendars = [
-        { ...google, label: "Sisters 2", host: "sisters2.example", chainCentreId: CENTRE },
+        { ...google, label: "Centro 2", host: "centro2.example", chainCentreId: CENTRE },
       ];
     if (method === "POST" && url.pathname.endsWith(STAFF)) {
       if (!String(body.url).includes("google"))
@@ -127,7 +127,7 @@ test("a professional who also works in another centre gets those appointments bl
     target: { value: "ana@example.com" },
   });
   fireEvent.click(screen.getByRole("button", { name: "Vincular citas" }));
-  expect(await screen.findByText("Citas en Sisters 2")).toBeTruthy();
+  expect(await screen.findByText("Citas en Centro 2")).toBeTruthy();
   expect(requests.find((request) => request.path.endsWith("/chain"))?.body).toEqual({
     centreId: CENTRE,
     email: "ana@example.com",

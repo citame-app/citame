@@ -18,7 +18,7 @@ export function AuthFrame({ children }: { children: ReactNode }) {
       <div className="auth-content min-w-0">
         {children}
         <p className="auth-signature">
-          {locale === "en" ? "Your space at Sisters of Beauty" : "Tu espacio en Sisters of Beauty"}
+          {locale === "en" ? "Your space at Citame" : "Tu espacio en Citame"}
         </p>
       </div>
     </div>

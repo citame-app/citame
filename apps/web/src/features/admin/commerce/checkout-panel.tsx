@@ -20,6 +20,7 @@ import { useI18n } from "~/i18n/react";
 import { api } from "~/lib/api/instance";
 import { cn } from "~/lib/cn";
 import { dateFormatter, formatMoney } from "~/lib/format";
+import { salonQuery } from "~/lib/queries";
 import { CareAlert } from "../clients/care/care-alert";
 import { cashDrawersKey } from "./cash-drawers";
 import { ChainTender } from "./chain-tender";
@@ -59,6 +60,7 @@ export function CheckoutPanel({
         ? 3000
         : false,
   });
+  const salon = useQuery(salonQuery);
   const capabilities = useQuery({
     queryKey: ["commerce", mode, "capabilities"],
     queryFn: () => api().commerce.capabilities(mode),
@@ -664,7 +666,14 @@ export function CheckoutPanel({
       <Button
         variant="secondary"
         onClick={() =>
-          printReceipt(order, locale, t, timeZone, capabilities.data?.receiptFooter ?? null)
+          printReceipt(
+            order,
+            locale,
+            t,
+            timeZone,
+            capabilities.data?.receiptFooter ?? null,
+            salon.data?.name ?? null,
+          )
         }
       >
         {t("commerce.print")}

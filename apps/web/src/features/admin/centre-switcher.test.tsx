@@ -28,16 +28,16 @@ beforeEach(() => {
     if (method === "POST" && url.endsWith("/sign-in"))
       return Response.json({
         ticket: "a".repeat(43),
-        enterUrl: "https://sisters2.example/api/chain/enter",
+        enterUrl: "https://centro2.example/api/chain/enter",
       });
     if (url.includes("/admin/chain/centres"))
       return Response.json({
         centres: [
-          centre("01a24d33-2b93-7082-9c6d-5b15abe81f01", "Sisters 2", "https://sisters2.example", [
+          centre("01a24d33-2b93-7082-9c6d-5b15abe81f01", "Centro 2", "https://centro2.example", [
             "chain:read",
             "chain:sign-in",
           ]),
-          centre("01a24d33-2b93-7082-9c6d-5b15abe81f02", "Sisters 3", "https://sisters3.example", [
+          centre("01a24d33-2b93-7082-9c6d-5b15abe81f02", "Centro 3", "https://centro3.example", [
             "chain:read",
           ]),
         ],
@@ -60,11 +60,11 @@ test("the owner switches to another centre from the sidebar", async () => {
   });
   fireEvent.click(await within(sidebar).findByRole("button", { name: "Switch centre" }));
   const list = await screen.findByRole("list", { name: "Your other centres" });
-  expect(within(list).getByRole("link", { name: "Open Sisters 3" })).toHaveAttribute(
+  expect(within(list).getByRole("link", { name: "Open Centro 3" })).toHaveAttribute(
     "href",
-    "https://sisters3.example/admin",
+    "https://centro3.example/admin",
   );
-  fireEvent.click(within(list).getByRole("button", { name: "Sign in to Sisters 2" }));
+  fireEvent.click(within(list).getByRole("button", { name: "Sign in to Centro 2" }));
   await waitFor(() =>
     expect(
       requests.some(

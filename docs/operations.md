@@ -1,6 +1,6 @@
 # Operations guide
 
-For people who run Sisters of Beauty in production. Everything here matches `compose.prod.yaml`; adapt the commands if you deploy another way. Design background: [ADR 0011](adr/0011-production-hardening.md).
+For people who run Citame in production. Everything here matches `compose.prod.yaml`; adapt the commands if you deploy another way. Design background: [ADR 0011](adr/0011-production-hardening.md).
 
 ## 1. Deploy
 
@@ -10,7 +10,7 @@ export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
 export BETTER_AUTH_SECRET="$(openssl rand -base64 32)"
 export PUBLIC_URL="https://salon.example"          # the public origin, no trailing slash
 export SMTP_URL="smtps://user:pass@smtp.example:465"
-export NOTIFY_EMAIL_FROM="Sisters of Beauty <no-reply@salon.example>"
+export NOTIFY_EMAIL_FROM="Citame <no-reply@salon.example>"
 
 # 2. Build and start (migrations run first, in the one-shot `migrate` service)
 docker compose -f compose.prod.yaml up -d --build --wait

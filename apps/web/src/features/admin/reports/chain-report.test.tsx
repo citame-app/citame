@@ -32,7 +32,7 @@ beforeEach(() => {
     if (method === "POST" && url.endsWith("/sign-in"))
       return Response.json({
         ticket: "a".repeat(43),
-        enterUrl: "https://sisters2.example/api/chain/enter",
+        enterUrl: "https://centro2.example/api/chain/enter",
       });
     if (method === "POST")
       return Response.json(
@@ -47,7 +47,7 @@ beforeEach(() => {
         centres: [
           {
             centreId: CENTRE,
-            name: "Sisters 2",
+            name: "Centro 2",
             owedToUsCents: 5000,
             owedToUsCount: 2,
             owedByUsCents: 2000,
@@ -63,8 +63,8 @@ beforeEach(() => {
         centres: [
           {
             id: CENTRE,
-            name: "Sisters 2",
-            url: "https://sisters2.example",
+            name: "Centro 2",
+            url: "https://centro2.example",
             keyPrefix: "ctm_abcdefgh",
             scopes: ["chain:read", "chain:sign-in"],
             address: "Calle Mayor 2",
@@ -81,15 +81,15 @@ beforeEach(() => {
       centres: [
         {
           centreId: null,
-          name: "Sisters 1",
+          name: "Centro 1",
           url: null,
-          summary: summary("Sisters 1", 4),
+          summary: summary("Centro 1", 4),
           error: null,
         },
         {
           centreId: CENTRE,
-          name: "Sisters 2",
-          url: "https://sisters2.example",
+          name: "Centro 2",
+          url: "https://centro2.example",
           summary: null,
           error: "rejected",
         },
@@ -120,9 +120,9 @@ test("the chain shows each centre, the totals and which centre refused its key",
   );
   expect(await screen.findByText("Han respondido 1 de 2 centros")).toBeTruthy();
   const table = screen.getAllByRole("table")[0] as HTMLElement;
-  expect(within(table).getByText("Sisters 1 (este centro)")).toBeTruthy();
+  expect(within(table).getByText("Centro 1 (este centro)")).toBeTruthy();
   expect(within(table).getByText(/Ha rechazado la clave/)).toBeTruthy();
-  expect(await within(table).findByRole("button", { name: "Entrar en Sisters 2" })).toBeTruthy();
+  expect(await within(table).findByRole("button", { name: "Entrar en Centro 2" })).toBeTruthy();
   expect(requests.some((request) => request.url.includes("overview?from=2026-12-01"))).toBe(true);
 });
 
@@ -133,8 +133,8 @@ test("linking a centre that cannot be read explains what to check", async () => 
       locale: "es-ES",
     },
   );
-  fireEvent.change(await screen.findByLabelText("Nombre"), { target: { value: "Sisters 3" } });
-  fireEvent.change(screen.getByLabelText("Dirección"), { target: { value: "sisters3.example" } });
+  fireEvent.change(await screen.findByLabelText("Nombre"), { target: { value: "Centro 3" } });
+  fireEvent.change(screen.getByLabelText("Dirección"), { target: { value: "centro3.example" } });
   fireEvent.change(screen.getByLabelText("Clave del otro centro"), {
     target: { value: "ctm_secret" },
   });
@@ -142,8 +142,8 @@ test("linking a centre that cannot be read explains what to check", async () => 
   expect(await screen.findByText(/No hemos podido leer ese centro/)).toBeTruthy();
   await waitFor(() =>
     expect(requests.find((request) => request.method === "POST")?.body).toEqual({
-      name: "Sisters 3",
-      url: "sisters3.example",
+      name: "Centro 3",
+      url: "centro3.example",
       apiKey: "ctm_secret",
     }),
   );
@@ -162,10 +162,10 @@ test("an owner signs in to another centre with a one-time pass", async () => {
       { locale: "es-ES" },
     );
     expect(await screen.findByText(/Permite: .*Dejar que la propiedad/)).toBeTruthy();
-    fireEvent.click(await screen.findByRole("button", { name: "Entrar en Sisters 2" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Entrar en Centro 2" }));
     await waitFor(() =>
       expect(submitted).toEqual([
-        { action: "https://sisters2.example/api/chain/enter", ticket: "a".repeat(43) },
+        { action: "https://centro2.example/api/chain/enter", ticket: "a".repeat(43) },
       ]),
     );
   } finally {

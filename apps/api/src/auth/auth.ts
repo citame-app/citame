@@ -92,7 +92,7 @@ export function createAuth({
   });
   const defaultLocale = config.notifications.defaultLocale;
   const auth = betterAuth({
-    appName: "Sisters of Beauty",
+    appName: "Citame",
     baseURL: config.auth.baseURL,
     secret: config.auth.secret,
     trustedOrigins: config.auth.trustedOrigins,
@@ -251,7 +251,7 @@ export function createAuth({
           ? [
               {
                 identifier: config.oauth.mcpResource,
-                name: "Sisters of Beauty MCP server",
+                name: "Citame MCP server",
                 allowedScopes: [...MCP_SCOPES],
               },
               {

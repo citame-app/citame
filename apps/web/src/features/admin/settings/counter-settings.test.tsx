@@ -12,7 +12,7 @@ let settings: Record<string, unknown>;
 beforeEach(() => {
   requests = [];
   settings = {
-    name: "Sisters of Beauty",
+    name: "Citame",
     timezone: "Europe/Madrid",
     slotGranularityMinutes: 15,
     minNoticeMinutes: 60,

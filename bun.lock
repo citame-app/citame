@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "sistersofbeauty",
+      "name": "citame",
       "devDependencies": {
         "@biomejs/biome": "2.6.10",
         "turbo": "2.11.14",

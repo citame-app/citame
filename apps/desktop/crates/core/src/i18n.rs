@@ -100,7 +100,7 @@ macro_rules! keys {
 }
 
 keys! {
-    AppTitle => ("Sisters of Beauty", "Sisters of Beauty"),
+    AppTitle => ("Citame", "Citame"),
     MenuHideApp => ("Hide Citame", "Ocultar Citame"),
     MenuHideOthers => ("Hide Others", "Ocultar otros"),
     MenuShowAll => ("Show All", "Mostrar todo"),

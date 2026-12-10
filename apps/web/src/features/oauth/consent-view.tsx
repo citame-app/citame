@@ -41,7 +41,7 @@ export function ConsentView({
   client,
   role,
   email,
-  salonName = "Sisters of Beauty",
+  salonName = "Citame",
   decide,
   deny,
   navigate = (url) => window.location.assign(url),

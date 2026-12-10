@@ -11,7 +11,7 @@ describe("renderAuthEmail", () => {
         const mail = renderAuthEmail({
           kind,
           locale,
-          salonName: "Sisters of Beauty",
+          salonName: "Citame",
           url: URL_,
           expiresInMinutes: 60,
         });
@@ -20,7 +20,7 @@ describe("renderAuthEmail", () => {
         expect(mail.text).toContain(URL_);
         expect(mail.html).toContain(URL_.replaceAll("&", "&amp;"));
         expect(mail.html).toContain(`<html lang="${locale}">`);
-        expect(mail.text).toContain("Sisters of Beauty");
+        expect(mail.text).toContain("Citame");
       });
     }
   }

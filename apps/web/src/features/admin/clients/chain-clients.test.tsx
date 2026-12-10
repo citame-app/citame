@@ -26,7 +26,7 @@ const marta = {
 
 beforeEach(() => {
   requests = [];
-  centres = [{ id: CENTRE, name: "Sisters 2" }];
+  centres = [{ id: CENTRE, name: "Centro 2" }];
   globalThis.fetch = mock(async (input: string | URL | Request, init?: RequestInit) => {
     const url = String(input instanceof Request ? input.url : input);
     const method = init?.method ?? "GET";
@@ -34,7 +34,7 @@ beforeEach(() => {
     if (url.endsWith("/clients/centres")) return Response.json({ centres });
     if (url.endsWith("/clients/search"))
       return Response.json({
-        centres: [{ centreId: CENTRE, centreName: "Sisters 2", clients: [marta], error: null }],
+        centres: [{ centreId: CENTRE, centreName: "Centro 2", clients: [marta], error: null }],
       });
     return Response.json(
       {
@@ -82,7 +82,7 @@ test("a client of another centre is copied here and opened", async () => {
   });
   fireEvent.click(
     await screen.findByRole("button", {
-      name: "Copiar la ficha de Marta de Sisters 2 a este centro",
+      name: "Copiar la ficha de Marta de Centro 2 a este centro",
     }),
   );
   await waitFor(() => expect(opened).toHaveBeenCalledWith(COPY));

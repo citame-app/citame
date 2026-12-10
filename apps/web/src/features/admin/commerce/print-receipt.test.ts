@@ -149,7 +149,9 @@ test("the printed receipt names each payment method and ends with the salon foot
     createTranslator("es-ES"),
     "UTC",
     "Gracias por tu visita",
+    "Peluquería Lola",
   );
+  expect(result.querySelector("h1")?.textContent).toBe("Peluquería Lola");
   expect(result.textContent).toContain("Bizum al móvil");
   expect(result.textContent).toContain("Efectivo");
   expect(result.lastElementChild?.textContent).toBe("Gracias por tu visita");

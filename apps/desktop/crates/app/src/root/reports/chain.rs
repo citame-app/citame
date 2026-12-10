@@ -367,8 +367,8 @@ mod tests {
                 overview: serde_json::from_value(serde_json::json!({
                     "from": "2026-12-01", "to": "2026-12-07",
                     "centres": [
-                        {"centreId": null, "name": "Sisters 1", "url": null, "summary": summary, "error": null},
-                        {"centreId": "c-2", "name": "Sisters 2", "url": "https://sisters2.example", "summary": null, "error": "unreachable"}
+                        {"centreId": null, "name": "Centro 1", "url": null, "summary": summary, "error": null},
+                        {"centreId": "c-2", "name": "Centro 2", "url": "https://centro2.example", "summary": null, "error": "unreachable"}
                     ],
                     "totals": summary,
                 }))
@@ -376,7 +376,7 @@ mod tests {
                 settlement: serde_json::from_value(serde_json::json!({
                     "from": "2026-12-01", "to": "2026-12-07", "timezone": "Europe/Madrid",
                     "centres": [{
-                        "centreId": "c-2", "name": "Sisters 2", "owedToUsCents": 5000,
+                        "centreId": "c-2", "name": "Centro 2", "owedToUsCents": 5000,
                         "owedToUsCount": 2, "owedByUsCents": 2000, "owedByUsCount": 1, "netCents": 3000
                     }],
                     "totals": {"owedToUsCents": 5000, "owedByUsCents": 2000, "netCents": 3000},

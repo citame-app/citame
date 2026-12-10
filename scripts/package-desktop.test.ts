@@ -63,7 +63,7 @@ test("desktop archives are reproducible, complete and have verifiable checksums"
       });
     const installed = install();
     expect(installed.exitCode, installed.stderr.toString()).toBe(0);
-    const config = join(appData, "sisters-of-beauty", "desktop", "api-url");
+    const config = join(appData, "citame", "desktop", "api-url");
     await Bun.write(config, "https://citame.example\n");
     expect(install().exitCode).toBe(0);
     expect(await Bun.file(config).text()).toBe("https://citame.example\n");
@@ -118,25 +118,20 @@ exec /bin/sleep 30
 `,
     );
     chmodSync(binary, 0o755);
-    const result = Bun.spawnSync(
-      ["bash", "scripts/verify-desktop-startup.sh", binary],
-      {
-        timeout: 8_000,
-        env: {
-          ...process.env,
-          TMPDIR: dir,
-          SOB_DATA_DIR: profile,
-          TEST_ORIGINAL_PROFILE: profile,
-          TEST_PROCESS_INFO: processInfo,
-        },
-        stdout: "pipe",
-        stderr: "pipe",
+    const result = Bun.spawnSync(["bash", "scripts/verify-desktop-startup.sh", binary], {
+      timeout: 8_000,
+      env: {
+        ...process.env,
+        TMPDIR: dir,
+        SOB_DATA_DIR: profile,
+        TEST_ORIGINAL_PROFILE: profile,
+        TEST_PROCESS_INFO: processInfo,
       },
-    );
+      stdout: "pipe",
+      stderr: "pipe",
+    });
     expect(result.exitCode, result.stderr.toString()).toBe(0);
-    expect(result.stdout.toString()).toContain(
-      "citame startup first frame callback: 24 ms",
-    );
+    expect(result.stdout.toString()).toContain("citame startup first frame callback: 24 ms");
     const [pid] = (await Bun.file(processInfo).text()).split("\n");
     expect(() => process.kill(Number(pid), 0)).toThrow();
     expect(readdirSync(dir).sort()).toEqual(["installed Citame", "process"]);
@@ -380,10 +375,10 @@ exec /bin/sleep 30
     expect(intel.exitCode, intel.stderr.toString()).toBe(0);
     expect(intel.stdout.toString()).toContain("ZIP verified on x86_64");
     expect(readdirSync(adHocOutput).sort()).toEqual([
-      "sisters-of-beauty-desktop-0.1.0-macos-arm64.zip",
-      "sisters-of-beauty-desktop-0.1.0-macos-arm64.zip.sha256",
-      "sisters-of-beauty-desktop-0.1.0-macos-x86_64.zip",
-      "sisters-of-beauty-desktop-0.1.0-macos-x86_64.zip.sha256",
+      "citame-desktop-0.1.0-macos-arm64.zip",
+      "citame-desktop-0.1.0-macos-arm64.zip.sha256",
+      "citame-desktop-0.1.0-macos-x86_64.zip",
+      "citame-desktop-0.1.0-macos-x86_64.zip.sha256",
     ]);
     expect(readdirSync(output)).toEqual([]);
     await Bun.write(events, "");
@@ -398,8 +393,8 @@ exec /bin/sleep 30
     );
     expect(await Bun.file(events).text()).toContain("archive\nextract\nvtool -show-build\n");
     expect(readdirSync(output).sort()).toEqual([
-      "sisters-of-beauty-desktop-0.1.0-macos-arm64.zip",
-      "sisters-of-beauty-desktop-0.1.0-macos-arm64.zip.sha256",
+      "citame-desktop-0.1.0-macos-arm64.zip",
+      "citame-desktop-0.1.0-macos-arm64.zip.sha256",
     ]);
   } finally {
     rmSync(dir, { recursive: true, force: true });

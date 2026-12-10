@@ -21,6 +21,7 @@ import { useI18n } from "~/i18n/react";
 import { clientsQuery } from "~/lib/admin-queries";
 import { api } from "~/lib/api/instance";
 import { formatMoney, localDateOf } from "~/lib/format";
+import { salonQuery } from "~/lib/queries";
 import { localDayBounds } from "~/lib/zoned";
 import { CheckoutPanel } from "./checkout-panel";
 import { GiftBalanceChecker } from "./gift-balance-checker";
@@ -647,6 +648,7 @@ function GiftDetail({
 }
 function GiftCode({ card, mode }: { card: GiftCard; mode: CommerceMode }) {
   const { t, locale, timeZone } = useI18n();
+  const salon = useQuery(salonQuery);
   const online = useOnline();
   const [visible, setVisible] = useState(false);
   const [copied, setCopied] = useState<"done" | "failed" | null>(null);
@@ -689,7 +691,16 @@ function GiftCode({ card, mode }: { card: GiftCard; mode: CommerceMode }) {
             </Button>
             <Button
               variant="secondary"
-              onClick={() => printGiftVoucher(card, reveal.data.code, locale, t, timeZone)}
+              onClick={() =>
+                printGiftVoucher(
+                  card,
+                  reveal.data.code,
+                  locale,
+                  t,
+                  timeZone,
+                  salon.data?.name ?? null,
+                )
+              }
             >
               {t("gift.print")}
             </Button>

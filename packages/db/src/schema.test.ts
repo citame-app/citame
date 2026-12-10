@@ -154,7 +154,7 @@ describe("keys and defaults", () => {
 
   test("salon_settings is a single-row table", async () => {
     const values = {
-      name: "Sisters of Beauty",
+      name: "Citame",
       timezone: "America/Argentina/Buenos_Aires",
       slotGranularityMinutes: 15,
       minNoticeMinutes: 60,

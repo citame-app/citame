@@ -16,6 +16,7 @@ export function printableReceipt(
   t: Translator,
   timeZone = "UTC",
   footer: string | null = null,
+  salonName: string | null = null,
 ): HTMLElement {
   const main = doc.createElement("main");
   main.style.cssText =
@@ -25,8 +26,9 @@ export function printableReceipt(
     node.textContent = value;
     return node;
   };
+  // The centre's own name heads its receipts.
+  if (salonName) main.append(text("h1", salonName));
   main.append(
-    text("h1", "Sisters of Beauty"),
     text(
       "h2",
       `${t("commerce.receipt")} ${t("commerce.receiptNumber", { number: receiptNumber(sale.id) })}`,
@@ -117,9 +119,10 @@ export function printReceipt(
   t: Translator,
   timeZone: string,
   footer: string | null = null,
+  salonName: string | null = null,
 ) {
   printDocument(`${t("commerce.receipt")} ${sale.id}`, locale, (doc) =>
-    printableReceipt(doc, sale, locale, t, timeZone, footer),
+    printableReceipt(doc, sale, locale, t, timeZone, footer, salonName),
   );
 }
 export function printDocument(

@@ -139,7 +139,7 @@ const envSchema = z.object({
   NOTIFY_EMAIL_PROVIDER: z.enum(["none", "smtp"]).default("none"),
   /** `smtp://user:pass@host:587` or `smtps://...`. Never logged. */
   SMTP_URL: z.string().optional(),
-  NOTIFY_EMAIL_FROM: z.string().min(3).default("Sisters of Beauty <no-reply@localhost>"),
+  NOTIFY_EMAIL_FROM: z.string().min(3).default("Citame <no-reply@localhost>"),
   /** `twilio` uses the Twilio REST adapter; `none` (default) skips every SMS. */
   NOTIFY_SMS_PROVIDER: z.enum(["none", "twilio"]).default("none"),
   TWILIO_ACCOUNT_SID: z.string().optional(),

@@ -21,7 +21,7 @@ beforeEach(() => {
     const method = init?.method ?? "GET";
     requests.push({ url, method, body: init?.body ? JSON.parse(String(init.body)) : undefined });
     if (url.endsWith("/redeem/centres"))
-      return Response.json({ centres: [{ id: CENTRE, name: "Sisters 2" }] });
+      return Response.json({ centres: [{ id: CENTRE, name: "Centro 2" }] });
     if (url.includes(`/admin/clients/${CLIENT}`))
       return Response.json({
         client: {
@@ -42,7 +42,7 @@ beforeEach(() => {
         centres: [
           {
             centreId: CENTRE,
-            centreName: "Sisters 2",
+            centreName: "Centro 2",
             error: null,
             clients: [
               {
@@ -67,7 +67,7 @@ beforeEach(() => {
       {
         id: crypto.randomUUID(),
         centreId: CENTRE,
-        centreName: "Sisters 2",
+        centreName: "Centro 2",
         checkoutId: CHECKOUT,
         paymentId: outcome.status === "redeemed" ? crypto.randomUUID() : null,
         kind: "gift_card",
@@ -90,7 +90,7 @@ test("a gift card of another centre pays the receipt", async () => {
   renderApp(<ChainTender checkoutId={CHECKOUT} clientId={null} payableCents={2000} />, {
     locale: "es-ES",
   });
-  fireEvent.change(await screen.findByLabelText("Código de la tarjeta regalo de Sisters 2"), {
+  fireEvent.change(await screen.findByLabelText("Código de la tarjeta regalo de Centro 2"), {
     target: { value: CODE },
   });
   fireEvent.click(screen.getByRole("button", { name: "Canjear tarjeta regalo" }));
@@ -109,9 +109,7 @@ test("a pass or the points of the client in the other centre pay the receipt", a
   renderApp(<ChainTender checkoutId={CHECKOUT} clientId={CLIENT} payableCents={3000} />, {
     locale: "es-ES",
   });
-  fireEvent.click(
-    await screen.findByRole("button", { name: "Buscar bonos y puntos en Sisters 2" }),
-  );
+  fireEvent.click(await screen.findByRole("button", { name: "Buscar bonos y puntos en Centro 2" }));
   expect(await screen.findByRole("button", { name: /Usar 120 puntos/ })).toBeTruthy();
   fireEvent.click(
     screen.getByRole("button", { name: "Usar 1 sesión de Bono 5 cortes (quedan 3)" }),
@@ -131,13 +129,13 @@ test("a centre that does not answer is explained, and nothing is charged", async
   renderApp(<ChainTender checkoutId={CHECKOUT} clientId={null} payableCents={2000} />, {
     locale: "es-ES",
   });
-  fireEvent.change(await screen.findByLabelText("Código de la tarjeta regalo de Sisters 2"), {
+  fireEvent.change(await screen.findByLabelText("Código de la tarjeta regalo de Centro 2"), {
     target: { value: CODE },
   });
   fireEvent.click(screen.getByRole("button", { name: "Canjear tarjeta regalo" }));
   expect(
     await screen.findByText(
-      "Sisters 2 no ha respondido. No se ha cobrado nada; si llegó a descontar el saldo, se le devolverá.",
+      "Centro 2 no ha respondido. No se ha cobrado nada; si llegó a descontar el saldo, se le devolverá.",
     ),
   ).toBeTruthy();
 });

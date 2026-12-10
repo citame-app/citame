@@ -322,7 +322,7 @@ export function buildIcs(d: MessageData, now: Date = new Date()): string {
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Sisters of Beauty//Notifications//EN",
+    "PRODID:-//Citame//Notifications//EN",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",

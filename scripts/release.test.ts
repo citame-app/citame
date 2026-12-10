@@ -291,7 +291,7 @@ const packageRevision = "c".repeat(40);
 
 function packageFixture(root: string, target: string, revision: string, payload: string) {
   mkdirSync(target, { recursive: true });
-  const prefix = "sisters-of-beauty-desktop-0.1.0";
+  const prefix = "citame-desktop-0.1.0";
   const linux = `${prefix}-linux-x86_64`;
   const darwin = "Citame.app/Contents/Resources";
   for (const directory of [linux, darwin]) mkdirSync(join(root, directory), { recursive: true });
@@ -374,7 +374,7 @@ test.each([
       scenario.upload === "archived" ? packageRevision : "d".repeat(40),
       "original notarization",
     );
-    const name = "sisters-of-beauty-desktop-0.1.0-macos-arm64.zip.sha256";
+    const name = "citame-desktop-0.1.0-macos-arm64.zip.sha256";
     expect(readFileSync(join(root, "published", name), "utf8")).not.toBe(
       readFileSync(join(desktop, name), "utf8"),
     );

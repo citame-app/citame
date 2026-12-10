@@ -13,7 +13,7 @@ POSTGRES_PASSWORD=<openssl rand -hex 32>
 BETTER_AUTH_SECRET=<openssl rand -base64 32>
 PUBLIC_URL=https://salon.example
 SMTP_URL=smtps://user:password@smtp.example:465
-NOTIFY_EMAIL_FROM=Sisters of Beauty <no-reply@salon.example>
+NOTIFY_EMAIL_FROM=Citame <no-reply@salon.example>
 # HTTPS through the bundled Caddy (docker compose --profile tls):
 SITE_ADDRESS=salon.example
 ```
@@ -62,7 +62,7 @@ SITE_ADDRESS=salon.example
 | `META_WHATSAPP_GRAPH_VERSION` | `v27.0` | Graph API version for WhatsApp. See [WhatsApp Business](whatsapp-business.md) for configuration. |
 | `NOTIFY_EMAIL_PROVIDER`                                  | `none` (prod compose: `smtp`)            | `none` or `smtp`.                                                                                                                                                                |
 | `SMTP_URL`                                               | unset                                    | `smtp://user:pass@host:587` or `smtps://...:465`. Required for `smtp`. Secret (`_FILE` supported).                                                                               |
-| `NOTIFY_EMAIL_FROM`                                      | `Sisters of Beauty <no-reply@localhost>` | Sender. Use a domain you control (SPF, DKIM, DMARC).                                                                                                                             |
+| `NOTIFY_EMAIL_FROM`                                      | `Citame <no-reply@localhost>` | Sender. Use a domain you control (SPF, DKIM, DMARC).                                                                                                                             |
 | `NOTIFY_SMS_PROVIDER`                                    | `none`                                   | `none` or `twilio`. Read the regulatory notes in [notifications](notifications.md).                                                                                              |
 | `NOTIFY_CAMPAIGN_TEST_SMS_TO`                            | unset                                    | Centre-controlled E.164 number for owner-only campaign SMS tests. The reviews show the last four digits. |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` | unset                                    | All three required for `twilio`. `TWILIO_AUTH_TOKEN` is a secret (`_FILE` supported).                                                                                            |
@@ -152,7 +152,7 @@ Booksy tools use the explicit TCP endpoint and database name in their private co
 | Variable                           | Default                                    | Notes                                                                    |
 | ---------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------ |
 | `SOB_API_URL`                      | `http://127.0.0.1:3000`                    | API origin (the web origin works too).                                   |
-| `SOB_DATA_DIR`                     | `$XDG_DATA_HOME/sisters-of-beauty/desktop` | `replica.db` and `session.json` (mode 0600).                             |
+| `SOB_DATA_DIR`                     | `$XDG_DATA_HOME/citame/desktop` | `replica.db` and `session.json` (mode 0600).                             |
 | `SOB_LANG` / `LANG`                | English                                    | `es*` selects Spain Spanish (es-ES).                                             |
 | `SOB_THEME`                        | saved choice, otherwise system appearance  | `light`, `dark`, `system`; header toggle persists in the data directory. |
 | `SOB_START_DATE`, `SOB_START_VIEW` | today, none                                | QA helpers: open on a day or in a dialog.                                |

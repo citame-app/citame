@@ -81,7 +81,7 @@ else
   codesign --force --sign - "$app"
   codesign --verify --strict "$app"
 fi
-name="sisters-of-beauty-desktop-$version-macos-$arch.zip"
+name="citame-desktop-$version-macos-$arch.zip"
 archive="$work/$name"
 ditto -c -k --keepParent "$app" "$archive"
 if [ -n "$identity" ]; then

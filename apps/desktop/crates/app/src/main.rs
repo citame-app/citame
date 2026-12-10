@@ -1,4 +1,4 @@
-//! Sisters of Beauty front-desk client: GPUI shell over the offline-first `sob-core`.
+//! Citame front-desk client: GPUI shell over the offline-first `sob-core`.
 
 mod config;
 mod field;

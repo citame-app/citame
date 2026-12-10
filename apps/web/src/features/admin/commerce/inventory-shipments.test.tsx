@@ -12,7 +12,7 @@ let requests: { url: string; method: string; body?: unknown }[];
 const failed = {
   id: SHIPMENT,
   centreId: CENTRE,
-  centreName: "Sisters 2",
+  centreName: "Centro 2",
   status: "failed",
   lines: [{ productId: DYE, sku: "TINTE", name: "Tinte castaño", quantity: 2 }],
   note: null,
@@ -67,7 +67,7 @@ beforeEach(() => {
       });
     return Response.json({
       shipments: [failed],
-      centres: [{ id: CENTRE, name: "Sisters 2" }],
+      centres: [{ id: CENTRE, name: "Centro 2" }],
       canManage: true,
     });
   }) as unknown as typeof fetch;
@@ -104,7 +104,7 @@ test("a shipment the other centre could not take is cancelled and its units come
       "El otro centro no tiene estos productos: Tinte castaño. Créalos allí con el mismo SKU o código de barras, o cancela el envío.",
     ),
   ).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Cancelar el envío a Sisters 2" }));
+  fireEvent.click(screen.getByRole("button", { name: "Cancelar el envío a Centro 2" }));
   await waitFor(() =>
     expect(requests.some((request) => request.url.endsWith(`/${SHIPMENT}/cancel`))).toBe(true),
   );

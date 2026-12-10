@@ -5,7 +5,7 @@ describe("pageMeta", () => {
   const meta = pageMeta({
     title: "Book an appointment",
     description: "Choose your services and a time.",
-    siteName: "Sisters of Beauty",
+    siteName: "Citame",
     locale: "es-ES",
   });
   const find = (key: "name" | "property", value: string) =>
@@ -15,16 +15,16 @@ describe("pageMeta", () => {
 
   test("sets a title that carries the site name", () => {
     expect(meta.find((e) => "title" in e)).toEqual({
-      title: "Book an appointment · Sisters of Beauty",
+      title: "Book an appointment · Citame",
     });
   });
 
   test("describes the page for search engines and social previews", () => {
     expect(find("name", "description")?.content).toBe("Choose your services and a time.");
-    expect(find("property", "og:title")?.content).toBe("Book an appointment · Sisters of Beauty");
+    expect(find("property", "og:title")?.content).toBe("Book an appointment · Citame");
     expect(find("property", "og:description")?.content).toBe("Choose your services and a time.");
     expect(find("property", "og:type")?.content).toBe("website");
-    expect(find("property", "og:site_name")?.content).toBe("Sisters of Beauty");
+    expect(find("property", "og:site_name")?.content).toBe("Citame");
     expect(find("name", "twitter:card")?.content).toBe("summary");
   });
 
@@ -34,12 +34,12 @@ describe("pageMeta", () => {
 
   test("the home page title is just the site name", () => {
     const home = pageMeta({
-      title: "Sisters of Beauty",
+      title: "Citame",
       description: "x",
-      siteName: "Sisters of Beauty",
+      siteName: "Citame",
       locale: "en",
     });
-    expect(home.find((e) => "title" in e)).toEqual({ title: "Sisters of Beauty" });
+    expect(home.find((e) => "title" in e)).toEqual({ title: "Citame" });
   });
 
   test("private pages can opt out of indexing", () => {

@@ -67,7 +67,7 @@ export async function seedSampleData(db: Database): Promise<void> {
       .insert(salonSettings)
       .values({
         id: 1,
-        name: "Sisters of Beauty",
+        name: "Citame",
         timezone: "Europe/Madrid",
         slotGranularityMinutes: 15,
         minNoticeMinutes: 60,

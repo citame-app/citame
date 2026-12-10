@@ -22,6 +22,7 @@ export function printableGiftVoucher(
   locale: string,
   t: Translator,
   timeZone: string,
+  salonName: string | null = null,
 ) {
   const main = doc.createElement("main");
   main.style.cssText =
@@ -35,7 +36,7 @@ export function printableGiftVoucher(
     node.textContent = value;
     main.append(node);
   };
-  append("h1", "Sisters of Beauty");
+  if (salonName) append("h1", salonName);
   append("h2", t("gift.title"));
   append("p", card.label);
   if (card.dedication) {
@@ -76,8 +77,9 @@ export function printGiftVoucher(
   locale: string,
   t: Translator,
   timeZone: string,
+  salonName: string | null = null,
 ) {
   printDocument(t("gift.title"), locale, (doc) =>
-    printableGiftVoucher(doc, card, code, locale, t, timeZone),
+    printableGiftVoucher(doc, card, code, locale, t, timeZone, salonName),
   );
 }
