@@ -323,7 +323,10 @@ function CapacityForm(props: { staffId: string }) {
       capacity.refetch();
     } catch (error) {
       Haptics.notification("error");
-      if (isConflict(error)) {
+      if (error instanceof ApiError && error.code === "slot_taken")
+        // A lower limit that doesn't fit: nothing changed and the choice stays to review.
+        failure.set(t("catalog.capacity.occupied"));
+      else if (isConflict(error)) {
         chosen.set(null);
         notice.set("conflict");
         capacity.refetch();

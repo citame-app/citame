@@ -173,8 +173,14 @@ export function CommissionStatement(props: { staffId: string; name: string }) {
               {(rates) => (
                 <Text class="px-1 text-sm text-muted-foreground">
                   {t("business.commissions.rates", {
-                    services: formatPercent(effectiveRate(rates(), "serviceBasisPoints") / 10000, displayLocale()),
-                    products: formatPercent(effectiveRate(rates(), "productBasisPoints") / 10000, displayLocale()),
+                    services: formatPercent(
+                      effectiveRate(rates(), "serviceBasisPoints") / 10000,
+                      displayLocale(),
+                    ),
+                    products: formatPercent(
+                      effectiveRate(rates(), "productBasisPoints") / 10000,
+                      displayLocale(),
+                    ),
                   })}
                 </Text>
               )}
@@ -455,10 +461,7 @@ function RatesForm(props: {
     await save.run(async () => {
       // Empty follows the team default.
       const rates = Object.fromEntries(
-        RATE_KEYS.map((key) => [
-          key,
-          typed()[key].trim() ? parseBasisPoints(typed()[key]) : null,
-        ]),
+        RATE_KEYS.map((key) => [key, typed()[key].trim() ? parseBasisPoints(typed()[key]) : null]),
       ) as Record<RateKey, number | null>;
       if (RATE_KEYS.some((key) => typed()[key].trim() && rates[key] === null))
         throw new FormMessage(t("business.commissions.rateInvalid"));

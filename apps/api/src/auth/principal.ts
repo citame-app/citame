@@ -313,7 +313,9 @@ export function requireAuth(
           method !== "POST") ||
         (path.startsWith("/admin/staff/") && path.includes("/date-shifts") && !dateShiftAllowed) ||
         (path.startsWith("/admin/staff/") &&
-          (path.endsWith("/working-hours") || path.endsWith("/access/reviewed")) &&
+          (path.endsWith("/working-hours") ||
+            path.endsWith("/capacity") ||
+            path.endsWith("/access/reviewed")) &&
           method !== "GET" &&
           method !== "PUT")
       )

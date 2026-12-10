@@ -19,6 +19,7 @@ import { displayLocale } from "../data/preferences";
 import { permissions, timeZone } from "../data/workspace";
 import { formatDateTime, formatMoney, formatTime } from "../format";
 import { useNav } from "../nav";
+import { processingRanges } from "../processing";
 import {
   ActionButton,
   Avatar,
@@ -250,6 +251,22 @@ export function AppointmentDetail(props: { appointmentId: string; onChanged?: ()
                           </Text>
                         }
                       />
+                    </View>
+                  )}
+                </Each>
+                <Each of={processingRanges(appointment())}>
+                  {(range) => (
+                    <View>
+                      <Divider />
+                      <Text
+                        testID="appointment-processing"
+                        class="px-4 py-3 text-sm text-muted-foreground"
+                      >
+                        {t("appointment.processing", {
+                          from: formatTime(range().startsAt, displayLocale(), timeZone()),
+                          to: formatTime(range().endsAt, displayLocale(), timeZone()),
+                        })}
+                      </Text>
                     </View>
                   )}
                 </Each>

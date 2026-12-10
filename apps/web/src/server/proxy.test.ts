@@ -92,6 +92,7 @@ describe("route mapping", () => {
       "/admin/staff/aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa/date-shifts?from=2026-11-20&to=2026-11-20",
       "/admin/staff/aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa/date-shifts/preview",
       "/admin/staff/aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa/working-hours",
+      "/admin/staff/aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa/capacity",
       "/admin/notifications/inbox?page=2",
       "/admin/notifications/inbox/archive",
       "/admin/waitlist/desk?page=2",

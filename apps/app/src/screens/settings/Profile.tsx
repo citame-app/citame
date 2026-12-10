@@ -17,8 +17,8 @@ import { failureKind, requireApi } from "../../data/api";
 import { displayLocale } from "../../data/preferences";
 import { Card, failureText, SectionTitle } from "../../ui/kit";
 import { Toggle } from "../../ui/Toggle";
-import { Body, Fact, Field, Loaded, type Message, SaveBar, SettingsPage, WebOnly } from "./parts";
 import { ProfileChecklist } from "./ProfileChecklist";
+import { Body, Fact, Field, Loaded, type Message, SaveBar, SettingsPage, WebOnly } from "./parts";
 import { loadSalonSettings, saveSalonSettings } from "./salon";
 
 type Settings = Awaited<ReturnType<typeof loadSalonSettings>>;

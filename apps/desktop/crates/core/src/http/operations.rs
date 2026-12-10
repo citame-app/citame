@@ -234,6 +234,41 @@ impl HttpTransport {
         Ok(())
     }
 
+    /// How many clients a professional looks after at once during active work.
+    pub fn staff_capacity(&self, staff_id: uuid::Uuid) -> Result<StaffCapacity, TransportError> {
+        let capacity: StaffCapacity = read_response(
+            self.get(
+                &self.agent,
+                &format!("/admin/staff/{staff_id}/capacity"),
+                None,
+            )?,
+            false,
+        )?;
+        expect_capacity(capacity, staff_id)
+    }
+
+    /// Changes it after the person confirmed; `version` is the one they reviewed.
+    pub fn set_staff_capacity(
+        &self,
+        staff_id: uuid::Uuid,
+        version: u32,
+        max_concurrent: u8,
+    ) -> Result<StaffCapacity, CapacityError> {
+        if !(1..=STAFF_CAPACITY_MAX).contains(&max_concurrent) {
+            return Err(TransportError::BadRequest("Invalid capacity".into()).into());
+        }
+        let response = self.send_put_json(
+            &format!("/admin/staff/{staff_id}/capacity"),
+            &serde_json::json!({
+                "version": version,
+                "maxConcurrent": max_concurrent,
+                "confirmed": true,
+            }),
+        )?;
+        let capacity: StaffCapacity = read_response_with(response, capacity_error)?;
+        Ok(expect_capacity(capacity, staff_id)?)
+    }
+
     /// Books several people at the same time; every guest gets an ordinary appointment.
     pub fn create_group_booking(
         &self,
@@ -251,6 +286,61 @@ impl HttpTransport {
         }
         Ok(result)
     }
+}
+
+/// Most clients one professional may look after at once.
+pub const STAFF_CAPACITY_MAX: u8 = 6;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StaffCapacity {
+    pub staff_id: uuid::Uuid,
+    pub version: u32,
+    pub max_concurrent: u8,
+}
+
+/// Why a capacity change was not saved.
+#[derive(Debug)]
+pub enum CapacityError {
+    /// The lower limit cannot fit future active work or held offers; nothing changed and the
+    /// person keeps their choice to review.
+    Occupied,
+    /// Someone changed the capacity after it was shown; reload it before deciding again.
+    Changed,
+    Transport(TransportError),
+}
+
+impl From<TransportError> for CapacityError {
+    fn from(error: TransportError) -> Self {
+        Self::Transport(error)
+    }
+}
+
+fn capacity_error(status: u16, retry_after: Option<&str>, body: &str) -> CapacityError {
+    let code = serde_json::from_str::<serde_json::Value>(body)
+        .ok()
+        .and_then(|value| {
+            value
+                .pointer("/error/code")
+                .and_then(serde_json::Value::as_str)
+                .map(str::to_owned)
+        });
+    match (status, code.as_deref()) {
+        (409, Some("slot_taken" | "slot_unavailable")) => CapacityError::Occupied,
+        (409, Some("version_conflict")) => CapacityError::Changed,
+        _ => classify_status(status, retry_after, body, false).into(),
+    }
+}
+
+fn expect_capacity(
+    capacity: StaffCapacity,
+    staff_id: uuid::Uuid,
+) -> Result<StaffCapacity, TransportError> {
+    if capacity.staff_id != staff_id || !(1..=STAFF_CAPACITY_MAX).contains(&capacity.max_concurrent)
+    {
+        return Err(TransportError::Server("Unexpected staff capacity".into()));
+    }
+    Ok(capacity)
 }
 
 /// Largest settlement file the server reads, in bytes.
@@ -487,6 +577,25 @@ mod tests {
                 .get("overbook")
                 .is_none()
         );
+    }
+
+    #[test]
+    fn a_lower_capacity_that_does_not_fit_is_told_apart_from_a_stale_one() {
+        let taken = r#"{"error":{"code":"slot_taken","message":"busy"}}"#;
+        assert!(matches!(
+            capacity_error(409, None, taken),
+            CapacityError::Occupied
+        ));
+        let stale = r#"{"error":{"code":"version_conflict","message":"reload"}}"#;
+        assert!(matches!(
+            capacity_error(409, None, stale),
+            CapacityError::Changed
+        ));
+        let forbidden = r#"{"error":{"code":"forbidden","message":"no"}}"#;
+        assert!(matches!(
+            capacity_error(403, None, forbidden),
+            CapacityError::Transport(TransportError::Forbidden(_))
+        ));
     }
 
     #[test]
