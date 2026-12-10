@@ -48,8 +48,7 @@ export const clientPhotosEsES: Record<keyof typeof clientPhotosEn, string> = {
     "JPEG, PNG o WebP de hasta 15 MiB. Las fotos se redimensionan y se eliminan los metadatos de ubicación antes de guardarlas. Solo se guarda la imagen fija que se ve en la vista previa.",
   "clientPhotos.caption": "Descripción de la foto",
   "clientPhotos.date": "Fecha de la foto (opcional)",
-  "clientPhotos.permission":
-    "Tengo permiso para guardar esta foto en la ficha privada.",
+  "clientPhotos.permission": "Tengo permiso para guardar esta foto en la ficha privada.",
   "clientPhotos.preview": "Vista previa de la foto",
   "clientPhotos.fileError":
     "Elige una foto JPEG, PNG o WebP válida de hasta 15 MiB y una descripción de 1 a 300 caracteres. Prueba con una imagen más pequeña si no se puede procesar.",
