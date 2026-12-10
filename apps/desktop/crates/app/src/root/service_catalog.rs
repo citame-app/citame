@@ -645,7 +645,7 @@ impl Root {
         .detach();
     }
 
-    fn select_catalog_service(&mut self, id: &str, cx: &mut Context<Self>) {
+    pub(super) fn select_catalog_service(&mut self, id: &str, cx: &mut Context<Self>) {
         let labels = FIELDS.map(|key| self.t(key));
         let Overlay::ServiceCatalog(desk) = &mut self.overlay else {
             return;

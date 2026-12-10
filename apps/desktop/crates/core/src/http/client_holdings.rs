@@ -214,6 +214,24 @@ struct PassPage {
     passes: Vec<ClientPass>,
 }
 
+/// A sold package or membership found by plan or holder name.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct PassHit {
+    pub id: Uuid,
+    pub client_id: Uuid,
+    #[serde(default)]
+    pub client_name: Option<String>,
+    pub kind: String,
+    pub name: String,
+    pub status: String,
+}
+
+#[derive(Deserialize)]
+struct PassHits {
+    passes: Vec<PassHit>,
+}
+
 #[derive(Deserialize)]
 struct ReceiptPage {
     checkouts: Vec<Receipt>,
@@ -257,6 +275,22 @@ impl HttpTransport {
             passes: passes.passes,
             products: product_purchases(&receipts.checkouts),
         })
+    }
+
+    /// Sold packages and memberships whose plan or holder matches `search`.
+    pub fn search_passes(&self, search: &str) -> Result<Vec<PassHit>, TransportError> {
+        let mut query = url::form_urlencoded::Serializer::new(String::new());
+        query.append_pair("page", "1");
+        query.append_pair("search", search.trim());
+        let page: PassHits = read_response(
+            self.get(
+                &self.agent,
+                &format!("/admin/passes?{}", query.finish()),
+                None,
+            )?,
+            false,
+        )?;
+        Ok(page.passes)
     }
 
     pub fn invite_client(
@@ -310,6 +344,16 @@ mod tests {
             vec!["email", "sms"]
         );
         assert!(InviteChannel::Sms.consent("a@b.es", "").is_empty());
+    }
+
+    #[test]
+    fn pass_hits_carry_their_holder() {
+        let hits: PassHits = serde_json::from_str(
+            r#"{"passes":[{"id":"0190a000-0000-7000-8000-000000000010","clientId":"0190a000-0000-7000-8000-000000000002","clientName":"Ana","kind":"membership","name":"Club","status":"active","extra":1}],"pagination":{}}"#,
+        )
+        .unwrap();
+        assert_eq!(hits.passes[0].client_name.as_deref(), Some("Ana"));
+        assert_eq!(hits.passes[0].kind, "membership");
     }
 
     #[test]

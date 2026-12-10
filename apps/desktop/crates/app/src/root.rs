@@ -58,6 +58,7 @@ mod checkout;
 mod client_care;
 mod combination_booking;
 mod combinations;
+mod command_palette;
 mod connection;
 mod deposit_context;
 mod desk_lock;
@@ -444,6 +445,7 @@ enum Overlay {
     ReviewModeration(Box<review_moderation::Desk>),
     Waitlist(Box<waitlist::Desk>),
     Directory(Box<directory::Directory>),
+    CommandPalette(Box<command_palette::Palette>),
     Conflicts {
         editing: Option<ConflictDraft>,
         error: Option<String>,
@@ -3214,6 +3216,11 @@ impl Root {
         }
         match &mut self.overlay {
             Overlay::None => return,
+            Overlay::CommandPalette(palette) => {
+                self.overlay = palette.take_previous();
+                cx.notify();
+                return;
+            }
             Overlay::Block(_) => {
                 self.close_block_form(cx);
                 return;
@@ -5584,6 +5591,9 @@ impl Render for Root {
                         Overlay::CalendarShortcuts => {
                             Some(self.render_calendar_shortcuts(content_viewport, cx))
                         }
+                        Overlay::CommandPalette(palette) => {
+                            Some(self.render_command_palette(palette, content_viewport, cx))
+                        }
                         Overlay::Backups(desk) => {
                             Some(self.render_backups(desk, content_viewport, cx))
                         }
@@ -5827,11 +5837,12 @@ impl Render for Root {
             .capture_any_mouse_down(
                 cx.listener(|this, _: &gpui::MouseDownEvent, _, _| this.touch_desk()),
             )
-            .capture_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, _, cx| {
+            .capture_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, window, cx| {
                 this.touch_desk();
                 if matches!(this.screen, Screen::Main)
                     && !this.login.server_editor
-                    && this.desk_key(&event.keystroke.key, cx)
+                    && (this.desk_key(&event.keystroke.key, cx)
+                        || this.command_palette_key(event, window, cx))
                 {
                     cx.stop_propagation();
                 }
@@ -5992,6 +6003,67 @@ mod tests {
             .into_iter()
             .map(|e| e.kind)
             .collect()
+    }
+
+    #[gpui::test]
+    async fn ctrl_k_searches_everything_and_escape_returns_to_the_page(cx: &mut TestAppContext) {
+        let (_dir, win) = open(cx);
+        win.update(cx, |root, _, cx| {
+            root.overlay = Overlay::Blocks;
+            cx.notify();
+        })
+        .unwrap();
+
+        cx.simulate_keystrokes(win.into(), "ctrl-k m a n i");
+        win.update(cx, |root, _, cx| {
+            assert!(matches!(root.overlay, Overlay::CommandPalette(_)));
+            let hits = root.palette_hits(cx);
+            assert!(hits.iter().any(|hit| hit.title == "Manicure"
+                && hit.target == command_palette::Target::Service(NAILS.into())));
+            assert!(hits.iter().all(|hit| hit.title != "Haircut"));
+        })
+        .unwrap();
+
+        cx.simulate_keystrokes(win.into(), "escape");
+        win.update(cx, |root, _, _| {
+            assert!(matches!(root.overlay, Overlay::Blocks))
+        })
+        .unwrap();
+
+        cx.simulate_keystrokes(win.into(), "ctrl-k b e a");
+        win.update(cx, |root, _, cx| {
+            let hits = root.palette_hits(cx);
+            assert_eq!(hits[0].title, "Bea");
+            assert_eq!(hits[0].target, command_palette::Target::Staff(BEA.into()));
+        })
+        .unwrap();
+
+        cx.simulate_keystrokes(win.into(), "ctrl-k");
+        win.update(cx, |root, _, _| {
+            assert!(matches!(root.overlay, Overlay::Blocks))
+        })
+        .unwrap();
+
+        win.update(cx, |root, _, cx| {
+            root.overlay = Overlay::None;
+            cx.notify();
+        })
+        .unwrap();
+        cx.simulate_keystrokes(win.into(), "ctrl-k b l o c k s");
+        win.update(cx, |root, _, cx| {
+            let hits = root.palette_hits(cx);
+            assert_eq!(hits.len(), 1);
+            assert_eq!(
+                hits[0].target,
+                command_palette::Target::Place(command_palette::Place::TimeOff)
+            );
+        })
+        .unwrap();
+        cx.simulate_keystrokes(win.into(), "down enter");
+        win.update(cx, |root, _, _| {
+            assert!(matches!(root.overlay, Overlay::Blocks))
+        })
+        .unwrap();
     }
 
     #[gpui::test]

@@ -191,6 +191,17 @@ impl Root {
             )
             .child(
                 self.rail_item(
+                    "command-palette",
+                    Icon::Search,
+                    self.t(Key::PaletteOpen),
+                    None,
+                    None,
+                    cx.listener(|this, _, _, cx| this.toggle_command_palette(cx)),
+                )
+                .debug_selector(|| "rail-search".to_owned()),
+            )
+            .child(
+                self.rail_item(
                     "rail-agenda",
                     Icon::Agenda,
                     self.t(Key::Agenda),

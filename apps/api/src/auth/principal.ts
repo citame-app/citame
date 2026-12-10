@@ -296,6 +296,7 @@ export function requireAuth(
           "/admin/commerce/unpaid",
           "/admin/commerce/capabilities",
           "/admin/commerce/catalog-price",
+          "/admin/passes",
           "/admin/passes/eligible",
           "/admin/chain/overview",
           "/admin/chain/settlement",

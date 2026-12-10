@@ -243,6 +243,13 @@ impl Root {
         self.load_classifications(cx);
     }
 
+    /// Inventory opened straight on one product, as a search result links to it.
+    pub(super) fn open_inventory_product(&mut self, id: ProductId, cx: &mut Context<Self>) {
+        self.prepare_inventory(cx);
+        self.request_inventory(Action::Product(id), cx);
+        self.load_classifications(cx);
+    }
+
     fn prepare_inventory(&mut self, cx: &mut Context<Self>) {
         let prompt = self.t(Key::InventorySearch);
         let search = cx.new(|cx| TextField::new(prompt, false, cx));

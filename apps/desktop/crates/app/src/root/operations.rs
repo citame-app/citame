@@ -92,6 +92,8 @@ pub(super) struct Desk {
     use_key: uuid::Uuid,
     team: Option<Vec<PortraitStaff>>,
     profile: Option<ProfileForm>,
+    /// A team member to open once the team loads, as a search result links to them.
+    focus_member: Option<String>,
 }
 
 impl Desk {
@@ -192,6 +194,7 @@ impl Root {
             use_key: uuid::Uuid::now_v7(),
             team: None,
             profile: None,
+            focus_member: None,
         }));
         self.load_operations(cx);
         cx.notify();
@@ -300,7 +303,33 @@ impl Root {
             Loaded::Team(result) => result.map(|team| desk.team = Some(team)).err(),
         };
         desk.error = error.as_ref().map(failure);
+        let focus = desk.focus_member.take().and_then(|id| {
+            desk.team
+                .as_ref()?
+                .iter()
+                .position(|member| member.id == id)
+        });
+        if let Some(index) = focus {
+            self.edit_staff_profile(index, cx);
+        }
         cx.notify();
+    }
+
+    /// The team tab opened on one member's profile.
+    pub(super) fn open_team_member(&mut self, id: String, cx: &mut Context<Self>) {
+        self.open_operations(Tab::Team, cx);
+        let Some(desk) = self.operations() else {
+            return;
+        };
+        if let Some(index) = desk
+            .team
+            .as_ref()
+            .and_then(|team| team.iter().position(|member| member.id == id))
+        {
+            self.edit_staff_profile(index, cx);
+        } else {
+            desk.focus_member = Some(id);
+        }
     }
 
     fn load_payout_transactions(&mut self, id: String, cx: &mut Context<Self>) {

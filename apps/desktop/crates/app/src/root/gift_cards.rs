@@ -318,7 +318,7 @@ impl Root {
         );
     }
 
-    fn open_gift_detail(&mut self, id: Uuid, cx: &mut Context<Self>) {
+    pub(super) fn open_gift_detail(&mut self, id: Uuid, cx: &mut Context<Self>) {
         let Some(desk) = self.gift_cards_desk() else {
             return;
         };
