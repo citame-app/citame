@@ -291,7 +291,7 @@ On a single-replica installation, the gateway can return a brief error while Com
 ## 5. Scaling notes
 
 - The API and web are stateless: run several replicas behind the proxy. Sessions, rate limits and SSE fan-out go through Valkey, so replicas share them. Each replica needs `TRUST_PROXY=true` only behind the web service.
-- The booking path is protected by the database (`appointment` exclusion constraint), not by locks in the process, so replicas do not coordinate. Measured numbers are in [performance.md](performance.md).
+- The booking path is protected by the database (an advisory scheduling lock per salon plus the `appointment` exclusion constraint), not by locks in the process, so replicas do not coordinate. Writes to one salon's calendar are serialized; a booking that waits longer than `DB_LOCK_TIMEOUT_MS` answers `503 busy` and the clients retry it. Measured numbers are in [performance.md](performance.md).
 - Connection budget: each API/worker process opens up to 10 Postgres connections (`sob_db_pool_max_connections`); default Postgres allows 100.
 - Run any number of workers: reminders are claimed with `SKIP LOCKED`, housekeeping with an advisory lock.
 - Watch Postgres first: disk (the sync log and reminders grow until housekeeping trims them), connections, and slow queries (`pg_stat_statements` if enabled).
