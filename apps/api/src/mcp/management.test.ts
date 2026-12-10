@@ -827,7 +827,8 @@ test("appointment notices respect calendar ownership and archive only for the si
   expect((await archive(beaToken, true)).data?.error?.code).toBe("forbidden");
   expect((await archive(anaToken, true)).data?.data).toEqual({ ok: true });
   expect((await inbox(anaToken)).data?.data?.entries).toHaveLength(0);
-  expect((await inbox(ownerToken)).data?.data?.entries).toHaveLength(1);
+  // The owner booked it, and nobody is notified of their own changes.
+  expect((await inbox(ownerToken)).data?.data?.entries).toHaveLength(0);
   expect((await inbox(anaToken, true)).data?.data?.entries).toHaveLength(1);
   expect((await archive(anaToken, false)).data?.data).toEqual({ ok: true });
   expect((await inbox(anaToken)).data?.data?.entries).toHaveLength(1);
