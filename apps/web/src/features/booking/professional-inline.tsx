@@ -16,7 +16,7 @@ export function ProfessionalInline({ booking }: { booking: BookingContext }) {
   const value = search.staff && search.staff !== "multiple" ? search.staff : "any";
   return (
     <div className="flex flex-wrap items-end gap-x-4 gap-y-2 rounded-lg border border-line bg-surface p-4">
-      <div className="min-w-0 flex-1 sm:max-w-sm">
+      <div className="min-w-56 flex-1 sm:max-w-sm">
         <SelectField
           label={t("booking.summary.professional")}
           value={value}
