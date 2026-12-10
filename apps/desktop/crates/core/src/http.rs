@@ -2053,8 +2053,7 @@ impl HttpTransport {
         )?;
         if saved.staff_id.parse::<uuid::Uuid>().ok() != Some(staff_id)
             || saved.generation != rates.generation
-            || saved.service_basis_points != rates.service_basis_points
-            || saved.product_basis_points != rates.product_basis_points
+            || saved.own_rates() != rates.rates()
         {
             return Err(TransportError::Server(
                 "Unverified commission policy response".into(),

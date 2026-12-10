@@ -23,6 +23,7 @@ const view = (row: typeof resourcePool.$inferSelect) => ({
   name: row.name,
   kind: row.kind,
   capacity: row.capacity,
+  weeklyHours: row.weeklyHours,
   active: row.active,
   version: row.version,
   createdAt: row.createdAt.toISOString(),
@@ -148,6 +149,7 @@ export async function updateResource(
           name: input.name,
           kind: input.kind,
           capacity: input.capacity,
+          ...(input.weeklyHours !== undefined ? { weeklyHours: input.weeklyHours } : {}),
           active: input.active,
           version: current.version + 1,
         })

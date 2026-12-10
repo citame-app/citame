@@ -165,6 +165,7 @@ export async function bookForCaller(ctx: IntegrationContext, input: IntegrationB
     db,
     { date, serviceIds: input.serviceIds, staffId: input.staffId },
     now,
+    { onlineOnly: true },
   );
   const slot = availability.slots.find(
     (item) => Date.parse(item.startsAt) === Date.parse(input.startsAt),

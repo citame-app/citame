@@ -104,6 +104,13 @@ export const passesEn = {
   "passes.fees": "Membership access fees",
   "passes.planHelp":
     "Prices include tax. Existing purchases keep their original terms when you edit or archive a plan.",
+  "passes.perService": "Visits per service",
+  "passes.perServiceHelp":
+    "Each service gets its own visits, for example 5 × A + 5 × B. When off, all selected services share one pool of visits.",
+  "passes.serviceUses": "Visits of {service}",
+  "passes.internalNote": "Internal note",
+  "passes.internalNoteHelp": "Only the team sees it. Clients never see this note.",
+  "passes.lineVisits": "{services}: {available} of {uses} left",
 } as const;
 export const passesEsES: Record<keyof typeof passesEn, string> = {
   "passes.renewalPayment": "Pago de la renovación",
@@ -209,7 +216,14 @@ export const passesEsES: Record<keyof typeof passesEn, string> = {
   "passes.nominalReturned": "Visitas prepagadas devueltas (valor del recibo)",
   "passes.allocatedApplied": "Valor reconocido de visitas prepagadas",
   "passes.allocatedReturned": "Valor revertido de visitas prepagadas",
-  "passes.fees": "Cuotas de acceso de membresía",
+  "passes.fees": "Cuotas de acceso de suscripciones",
+  "passes.perService": "Visitas por servicio",
+  "passes.perServiceHelp":
+    "Cada servicio tiene sus propias visitas, por ejemplo 5 × A + 5 × B. Si está desactivado, todos los servicios elegidos comparten una sola bolsa de visitas.",
+  "passes.serviceUses": "Visitas de {service}",
+  "passes.internalNote": "Nota interna",
+  "passes.internalNoteHelp": "Solo la ve el equipo. La clientela nunca ve esta nota.",
+  "passes.lineVisits": "{services}: quedan {available} de {uses}",
   "passes.planHelp":
     "Los precios incluyen impuestos. Las compras existentes conservan sus condiciones al editar o archivar un plan.",
 };

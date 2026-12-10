@@ -12,19 +12,53 @@ import { reportQuerySchema } from "./reports";
 const basisPoints = z.number().int().min(0).max(10000);
 const signedMoney = z.number().int().min(-Number.MAX_SAFE_INTEGER).max(Number.MAX_SAFE_INTEGER);
 const aggregateMoney = signedMoney.nonnegative();
+/** Sale kinds that earn commission. */
+export const commissionKindSchema = z.enum([
+  "service",
+  "product",
+  "giftCard",
+  "package",
+  "membership",
+]);
+export type CommissionKind = z.infer<typeof commissionKindSchema>;
+export const commissionRatesSchema = z.object({
+  serviceBasisPoints: basisPoints,
+  productBasisPoints: basisPoints,
+  giftCardBasisPoints: basisPoints,
+  packageBasisPoints: basisPoints,
+  membershipBasisPoints: basisPoints,
+});
+export type CommissionRates = z.infer<typeof commissionRatesSchema>;
+/** Team-wide rates; a professional's own rate overrides each one. */
+export const commissionDefaultsSchema = commissionRatesSchema.extend({
+  version: z.number().int().positive().nullable(),
+});
+export type CommissionDefaults = z.infer<typeof commissionDefaultsSchema>;
+export const commissionDefaultsInputSchema = commissionDefaultsSchema.strict();
+const override = basisPoints.nullable();
+/** A null rate follows the team default. Omitted new kinds keep their saved value. */
 export const commissionPolicyInputSchema = z
   .object({
-    serviceBasisPoints: basisPoints,
-    productBasisPoints: basisPoints,
+    serviceBasisPoints: override,
+    productBasisPoints: override,
+    giftCardBasisPoints: override.optional(),
+    packageBasisPoints: override.optional(),
+    membershipBasisPoints: override.optional(),
     version: z.number().int().positive().nullable(),
   })
   .strict();
 export const commissionPolicySchema = z.object({
   staffId: idSchema,
-  serviceBasisPoints: basisPoints,
-  productBasisPoints: basisPoints,
+  serviceBasisPoints: override,
+  productBasisPoints: override,
+  giftCardBasisPoints: override.default(null),
+  packageBasisPoints: override.default(null),
+  membershipBasisPoints: override.default(null),
+  /** The rates that apply after the team defaults fill the gaps. */
+  effective: commissionRatesSchema.optional(),
   version: z.number().int().positive().nullable(),
 });
+export type CommissionPolicy = z.infer<typeof commissionPolicySchema>;
 export const commissionPayoutInputSchema = z
   .object({
     amountCents: moneyCentsSchema.positive(),

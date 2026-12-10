@@ -49,7 +49,7 @@ Revisión en solo lectura de todas las secciones de Booksy (salvo Boost y la sus
 - [ ] Reserva de grupo en web, móvil y API (hoy solo escritorio).
 - [x] Bloquear franja desde la agenda del móvil.
 - [ ] Confirmación manual de reservas online.
-- [ ] Cliente de confianza automático tras N citas completadas.
+- [x] Cliente de confianza automático tras N citas completadas.
 
 **Clientes y marketing**
 - [ ] Grupos automáticos (nuevos, leales, cumpleaños, inactivos, sin reservas, cita hoy…) y búsqueda por reservas.
@@ -67,10 +67,10 @@ Revisión en solo lectura de todas las secciones de Booksy (salvo Boost y la sus
 - [x] Botón «Vender» en la ficha de producto.
 
 **Equipo, bonos e informes**
-- [ ] Bonos con varios servicios y usos por servicio; nota interna del bono.
-- [ ] Comisiones de tarjetas regalo, bonos y suscripciones, con valor por defecto del equipo.
-- [ ] Ficha de profesional: puesto, descripción pública, visible en agenda, reservable online.
-- [ ] Horario propio de los recursos.
+- [x] Bonos con varios servicios y usos por servicio; nota interna del bono.
+- [x] Comisiones de tarjetas regalo, bonos y suscripciones, con valor por defecto del equipo.
+- [x] Ficha de profesional: puesto, descripción pública, visible en agenda, reservable online.
+- [x] Horario propio de los recursos.
 - [ ] Panel con variación frente al periodo anterior y tendencia de 12 meses.
 - [ ] Informes de propinas por profesional, clientes en riesgo, descuentos y pendientes de cobro.
 

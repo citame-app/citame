@@ -131,6 +131,11 @@ function network(calls: Call[]) {
       return { body: { ...manicure, ...body.service, version: 4 } };
     },
     [`GET ${api}/admin/staff`]: { body: { staff, canEditPortraits: true } },
+    [`PATCH ${api}/admin/staff/${luciaId}`]: (request: Request) => {
+      record("PATCH", request);
+      const body = JSON.parse(request.body || "{}");
+      return { body: { ...staff.find((member) => member.id === luciaId), ...body } };
+    },
     [`GET ${api}/admin/staff/${luciaId}/capacity`]: {
       body: {
         staffId: luciaId,
@@ -211,6 +216,10 @@ function network(calls: Call[]) {
     [`PUT ${api}/admin/peak-prices`]: (request: Request) => {
       record("PUT", request);
       return { body: JSON.parse(request.body || "{}") };
+    },
+    [`PUT ${api}/admin/resources/${newTimeOffId}`]: (request: Request) => {
+      record("PUT", request);
+      return { body: { ...JSON.parse(request.body || "{}"), id: newTimeOffId, version: 2 } };
     },
     [`GET ${api}/admin/resources`]: {
       body: {
@@ -417,6 +426,47 @@ describe("catalog", () => {
     await app.waitFor("text:Ausencia eliminada.");
     expect(asked).toEqual(["¿Eliminar esta ausencia?"]);
     expect(sent(calls, "DELETE", `/time-off/${timeOffId}`).length).toBe(1);
+  });
+
+  test("edits a person's public profile and hides them from online booking", async () => {
+    const calls: Call[] = [];
+    const app = await openMore(calls);
+    await app.press("id:open-catalog-team");
+    await app.waitFor(`id:member-${luciaId}`);
+    await app.press(`id:member-${luciaId}`);
+    await app.waitFor("id:member-job-title");
+    await app.type("id:member-job-title", "Estilista sénior");
+    await app.type("id:member-bio", "Especialista en color.");
+    await app.press("id:member-name-save");
+    await app.waitFor("text:Guardado.");
+    await app.press("id:member-online-bookable");
+
+    const saved = sent(calls, "PATCH", `/admin/staff/${luciaId}`);
+    expect(saved[0]?.body).toEqual({ jobTitle: "Estilista sénior", bio: "Especialista en color." });
+    await app.waitUntil(() => sent(calls, "PATCH", `/admin/staff/${luciaId}`).length === 2);
+    expect(sent(calls, "PATCH", `/admin/staff/${luciaId}`)[1]?.body).toEqual({
+      onlineBookable: false,
+    });
+  });
+
+  test("gives a resource its own opening hours", async () => {
+    const calls: Call[] = [];
+    const app = await openMore(calls);
+    await app.press("id:open-catalog-resources");
+    await app.waitFor("text:Cabina láser");
+    await app.press("text:Cabina láser");
+    await app.waitFor("id:resource-own-hours");
+    await app.press("id:resource-own-hours");
+    await app.waitFor("id:resource-hours-1");
+    await app.type("id:resource-hours-1", "10:00-14:00, 16:00-20:00");
+    await app.press("id:resource-save");
+    await app.waitUntil(() => sent(calls, "PUT", `/admin/resources/${newTimeOffId}`).length === 1);
+    expect(sent(calls, "PUT", `/admin/resources/${newTimeOffId}`)[0]?.body).toMatchObject({
+      weeklyHours: [
+        { weekday: 1, startTime: "10:00", endTime: "14:00" },
+        { weekday: 1, startTime: "16:00", endTime: "20:00" },
+      ],
+    });
   });
 
   test("changes a person's access as the owner", async () => {

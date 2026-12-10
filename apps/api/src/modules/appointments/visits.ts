@@ -19,7 +19,7 @@ import { lockCalendars, lockScheduling, type Tx } from "../../tx";
 import { totalBlockMinutes } from "../availability/compute";
 import { findAvailability } from "../availability/service";
 import { serviceWorkWindows } from "../availability/work-windows";
-import { getBookingPolicy } from "../booking-protection/policy";
+import { getBookingPolicy, isTrustedClient } from "../booking-protection/policy";
 import { assertProtectedPriceBasis, protectionView } from "../booking-protection/value";
 import { assertClientCanBook } from "../clients/controls";
 import { prepareBookingIntake } from "../clients/intake-booking";
@@ -190,7 +190,7 @@ async function reviewDesktopVisit(
   const client = await assertClientCanBook(tx, input.clientId, true, { lock: lockClient });
   const canWaive = permissionsFor(principal.role, principal.accessPreset).refunds;
   const depositApplies =
-    policy.enabled && !(policy.trustedExempt && client.bookingAccess === "trusted");
+    policy.enabled && !(policy.trustedExempt && (await isTrustedClient(tx, policy, client)));
   // Validate the complete catalogue selection as well as each individual step.
   await getBookableServices(
     tx,

@@ -735,3 +735,24 @@ test("returning part of a required signal cancels the confirmed reservation even
     protection: { state: "cancelled", feeCents: 0, refundDueCents: 2499 },
   });
 });
+test("clients become trusted automatically after the policy's completed visits", async () => {
+  const p = await enable({ trustedAfterCompleted: 2 });
+  expect(p).toMatchObject({ trustedAfterCompleted: 2 });
+  const past = (day: number, status: "completed" | "cancelled") => ({
+    staffId: f.beaId,
+    clientId: mustClient(other),
+    status,
+    startsAt: new Date(`2026-02-0${day}T12:00:00Z`),
+    endsAt: new Date(`2026-02-0${day}T13:00:00Z`),
+  });
+  await t.db.insert(appointment).values([past(2, "completed"), past(3, "cancelled")]);
+  // One completed visit is not enough: the deposit still applies and must be accepted.
+  expect((await book({ startsAt: "2026-03-09T13:00:00.000Z" }, other)).status).toBe(409);
+  await t.db.insert(appointment).values(past(4, "completed"));
+  const trusted = await book({ startsAt: "2026-03-09T13:00:00.000Z" }, other);
+  expect(trusted.status, await trusted.clone().text()).toBe(201);
+  expect(await trusted.json()).toMatchObject({ protection: { state: "waived", depositCents: 0 } });
+  // Turning the automatic rule off leaves only the manual flag.
+  await enable({ trustedAfterCompleted: null, version: p.version });
+  expect((await book({ startsAt: "2026-03-09T15:00:00.000Z" }, other)).status).toBe(409);
+});

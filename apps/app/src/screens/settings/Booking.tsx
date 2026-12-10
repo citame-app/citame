@@ -54,6 +54,8 @@ interface PolicyForm {
   late: string;
   noShow: string;
   trusted: boolean;
+  /** Completed visits that make a client trusted on their own; empty = manual only. */
+  trustedAfter: string;
 }
 
 export const policyForm = (p: BookingPolicy): PolicyForm => ({
@@ -65,6 +67,7 @@ export const policyForm = (p: BookingPolicy): PolicyForm => ({
   late: hundredthsText(p.lateCancellationBasisPoints),
   noShow: hundredthsText(p.noShowBasisPoints),
   trusted: p.trustedExempt,
+  trustedAfter: p.trustedAfterCompleted ? String(p.trustedAfterCompleted) : "",
 });
 
 /** "1440" minutes → "24 h", "90" → "1 h 30 min". */
@@ -191,6 +194,9 @@ export function Booking() {
     if (late === null || late > 10_000) errors.late = t("settings.policy.percentInvalid");
     const noShow = parseHundredths(form.noShow);
     if (noShow === null || noShow > 10_000) errors.noShow = t("settings.policy.percentInvalid");
+    const trustedAfter = form.trustedAfter.trim() ? parseWhole(form.trustedAfter) : null;
+    if (form.trustedAfter.trim() && (!trustedAfter || trustedAfter > 1000))
+      errors.trustedAfter = t("settings.policy.trustedAfterInvalid");
     const input = {
       enabled: form.enabled,
       depositKind: form.kind,
@@ -200,6 +206,8 @@ export function Booking() {
       lateCancellationBasisPoints: late ?? 0,
       noShowBasisPoints: noShow ?? 0,
       trustedExempt: form.trusted,
+      // The saved terms replace the previous ones, so the automatic rule is always sent.
+      ...(trustedAfter ? { trustedAfterCompleted: trustedAfter } : {}),
       version: base.policy.version,
     };
     const parsed = bookingPolicyInputSchema.safeParse(input);
@@ -347,6 +355,21 @@ export function Booking() {
                     checked={terms()?.trusted ?? false}
                     onChange={(checked) => setTerm("trusted", checked)}
                   />
+                  <If when={terms()?.trusted}>
+                    <View class="px-4 pb-4">
+                      <Field
+                        testID="policy-trusted-after"
+                        label={t("settings.policy.trustedAfter")}
+                        hint={t("settings.policy.trustedAfterHint")}
+                        value={terms()?.trustedAfter ?? ""}
+                        onChange={(value) => setTerm("trustedAfter", value)}
+                        error={policyErrors().trustedAfter}
+                        placeholder={t("settings.policy.trustedAfterPlaceholder")}
+                        keyboardType="number-pad"
+                        maxLength={4}
+                      />
+                    </View>
+                  </If>
                 </Card>
                 <Card class="gap-4 p-4">
                   <View class="gap-2">

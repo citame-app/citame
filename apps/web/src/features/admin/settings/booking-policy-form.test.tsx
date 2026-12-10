@@ -144,3 +144,32 @@ test("a live policy refresh keeps the draft until the owner reviews the new vers
     }),
   );
 });
+test("clients can become trusted automatically after a number of completed visits", async () => {
+  const bodies: { policy: Record<string, unknown> }[] = [];
+  const policy = {
+    enabled: true,
+    depositKind: "percent",
+    depositValue: 2500,
+    holdMinutes: 15,
+    cancellationWindowMinutes: 1440,
+    lateCancellationBasisPoints: 0,
+    noShowBasisPoints: 0,
+    trustedExempt: true,
+    version: 3,
+  };
+  globalThis.fetch = mock(async (_input, init) => {
+    if (init?.method === "PUT") bodies.push(JSON.parse(String(init.body)));
+    return Response.json({ generation: "initial", policy });
+  }) as unknown as typeof fetch;
+  renderApp(<BookingPolicyForm />);
+  const field = await screen.findByLabelText("Trusted after completed visits");
+  fireEvent.change(field, { target: { value: "0" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save booking policy" }));
+  expect(await screen.findByRole("alert")).toBeInTheDocument();
+  expect(bodies).toHaveLength(0);
+  fireEvent.change(field, { target: { value: "5" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save booking policy" }));
+  await waitFor(() => expect(bodies[0]?.policy.trustedAfterCompleted).toBe(5));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Exempt trusted customers" }));
+  expect(screen.queryByLabelText("Trusted after completed visits")).toBeNull();
+});

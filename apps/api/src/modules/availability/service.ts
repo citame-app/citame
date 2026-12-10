@@ -9,7 +9,7 @@ import { resolveFixedCombination } from "../services/combination-booking";
 import { getBookableServices } from "../services/service";
 import { getSalonSettings } from "../settings/service";
 import { asDatedHours, loadShiftRows } from "../staff/date-hours";
-import { assertStaffExists, staffQualifiedFor } from "../staff/service";
+import { assertStaffExists, onlineBookableStaff, staffQualifiedFor } from "../staff/service";
 import { computeAvailability, totalBlockMinutes } from "./compute";
 import { staffOccupied } from "./staff-reservations";
 import { serviceWorkWindows } from "./work-windows";
@@ -24,6 +24,8 @@ export async function findAvailability(
     services?: TimedService[];
     staffIds?: string[];
     publicOnlyFixed?: boolean;
+    /** Clients and partners only see professionals who take online bookings. */
+    onlineOnly?: boolean;
     granularityMinutes?: number;
     /** Travel of an existing home visit being rescheduled. */
     travelMinutes?: number;
@@ -60,6 +62,7 @@ export async function findAvailability(
       services.map((s) => s.id),
     ));
   if (query.staffId) staffIds = staffIds.filter((id) => id === query.staffId);
+  if (options.onlineOnly) staffIds = await onlineBookableStaff(db, staffIds);
 
   const base = { date: query.date, timezone: settings.timezone };
   if (staffIds.length === 0) return { ...base, slots: [] };

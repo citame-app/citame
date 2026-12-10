@@ -119,7 +119,18 @@ export function CalendarView({
   const queryClient = useQueryClient();
   const salon = useQuery(salonQuery);
   const allStaff = useQuery(adminStaffQuery);
-  const selectedIds = useMemo(() => search.staff?.split(",") ?? [], [search.staff]);
+  // Professionals marked "not visible in the agenda" start unticked until someone shows them.
+  const selectedIds = useMemo(() => {
+    if (search.staff === "all") return [];
+    if (search.staff) return search.staff.split(",");
+    const active = (allStaff.data ?? []).filter((member) => member.active);
+    return active.some((member) => member.calendarVisible === false)
+      ? active.filter((member) => member.calendarVisible !== false).map((member) => member.id)
+      : [];
+  }, [search.staff, allStaff.data]);
+  const hasHiddenStaff = (allStaff.data ?? []).some(
+    (member) => member.active && member.calendarVisible === false,
+  );
   const resourceMode = search.view === "resources";
   const apiStaffIds =
     role === "owner" && !resourceMode && selectedIds.length > 0 ? selectedIds : undefined;
@@ -644,7 +655,7 @@ export function CalendarView({
               <label className="calendar-filter-check">
                 <Checkbox
                   checked={selectedIds.length === 0}
-                  onChange={() => go({ staff: undefined })}
+                  onChange={() => go({ staff: hasHiddenStaff ? "all" : undefined })}
                 />
                 {t("calendar.staffFilter.all")}
               </label>

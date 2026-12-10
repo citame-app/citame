@@ -153,7 +153,7 @@ export function integrationRoutes(deps: AppDeps) {
         ...query,
         serviceIds: (query.serviceIds ?? "").split(",").filter(Boolean),
       });
-      return c.json(await findAvailability(db, input, now()));
+      return c.json(await findAvailability(db, input, now(), { onlineOnly: true }));
     })
     .post("/quote", scope("catalog:read"), limit, async (c) => {
       const input = parseOrThrow(integrationQuoteSchema, await readJson(c));

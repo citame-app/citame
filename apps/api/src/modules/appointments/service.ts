@@ -71,7 +71,7 @@ import { assertOnlineServices, getBookableServices } from "../services/service";
 import { assertOnlineBookingEnabled, getSalonSettings } from "../settings/service";
 import { loadDatedHours } from "../staff/date-hours";
 import { assertStaffActive } from "../staff/guards";
-import { assertStaffExists } from "../staff/service";
+import { assertOnlineBookable, assertStaffExists } from "../staff/service";
 import { appointmentIntentFingerprint } from "./intent";
 import { loadBookingPrices } from "./pricing";
 import { loadSeriesReferences } from "./series-references";
@@ -250,6 +250,7 @@ export async function createAppointment(
           );
       if (fixed && onlineCustomer && !fixed.onlineBooking)
         throw new DomainError("not_found", "Combination unavailable for online booking");
+      if (onlineCustomer) await assertOnlineBookable(tx, request.staffId);
       if (fixed) await assertCombinationStaff(tx, request.staffId, fixed.staffIds);
       else
         await assertStaffPerforms(

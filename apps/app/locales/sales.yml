@@ -561,6 +561,27 @@ sales.plan.active:
 sales.plan.activeHint:
   en: "Off: it can't be sold, but sold ones keep working."
   es: "Desactivado: no se vende, pero los vendidos siguen valiendo."
+sales.plan.perService:
+  en: "Visits per service"
+  es: "Visitas por servicio"
+sales.plan.perServiceHint:
+  en: "Each service has its own visits, for example 5 cuts and 5 colours. Off: one shared pool."
+  es: "Cada servicio tiene sus propias visitas, por ejemplo 5 de corte y 5 de color. Desactivado: una bolsa común."
+sales.plan.serviceUses:
+  en: "Visits of %{service}"
+  es: "Visitas de %{service}"
+sales.plan.internalNote:
+  en: "Internal note"
+  es: "Nota interna"
+sales.plan.internalNoteHint:
+  en: "Only the team sees it. Clients never do."
+  es: "Solo la ve el equipo; no aparece a la clientela."
+sales.passes.byService:
+  en: "By service"
+  es: "Por servicio"
+sales.passes.lineServices:
+  en: "Included services"
+  es: "Servicios incluidos"
 sales.plan.services:
   en: "Services it covers"
   es: "Servicios que incluye"

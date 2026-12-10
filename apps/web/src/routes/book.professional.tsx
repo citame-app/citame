@@ -134,7 +134,9 @@ function ProfessionalStep() {
                 <ProfessionalChoice
                   value={member.id}
                   name={member.displayName}
-                  description={priceWith(member.id)}
+                  description={[member.jobTitle, member.bio, priceWith(member.id)]
+                    .filter(Boolean)
+                    .join(" · ")}
                   portraitUrl={
                     member.portraitVersion
                       ? `/api/staff/${member.id}/portrait/${member.portraitVersion}`

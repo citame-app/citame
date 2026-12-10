@@ -28,7 +28,7 @@ import { membershipDiscounts } from "../passes/value";
 import { releaseCheckoutReward } from "../rewards/value";
 import { includedTaxCents, serviceTaxRates } from "../services/tax";
 import { recordCancellationFee } from "./cancellation-fees";
-import { getBookingPolicy } from "./policy";
+import { getBookingPolicy, isTrustedClient } from "./policy";
 
 const TRUSTED_WAIVER = "Trusted customer exemption";
 
@@ -163,7 +163,7 @@ export async function createProtection(
           .from(staffProfile)
           .where(and(eq(staffProfile.userId, caller.id), isNull(staffProfile.deletedAt)))
       : [];
-  const trusted = policy.trustedExempt && client?.bookingAccess === "trusted";
+  const trusted = policy.trustedExempt && (await isTrustedClient(tx, policy, client));
   const explicitWaiver = Boolean(
     request.protectionWaiverReason &&
       caller &&

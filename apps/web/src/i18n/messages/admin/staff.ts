@@ -39,6 +39,20 @@ export const staffEn = {
   "staff.activated": "Team member activated",
   "staff.open": "Open schedule",
   "staff.back": "All team members",
+  "staff.profile.title": "Profile",
+  "staff.profile.jobTitle": "Job title",
+  "staff.profile.jobTitleHint": "Shown in the team list and on the booking page.",
+  "staff.profile.bio": "Public description",
+  "staff.profile.bioHint": "Clients see it when they choose a professional online.",
+  "staff.profile.calendarVisible": "Visible in the calendar",
+  "staff.profile.calendarVisibleHint":
+    "When off, this calendar starts hidden in the agenda. Anyone can still show it from the filter.",
+  "staff.profile.onlineBookable": "Bookable online",
+  "staff.profile.onlineBookableHint":
+    "When off, clients cannot choose this professional online. The team can still book them.",
+  "staff.profile.save": "Save profile",
+  "staff.profile.saved": "Profile saved.",
+  "staff.profile.error": "The profile could not be saved. Check the fields and try again.",
   "staff.portrait.file": "Profile photo",
   "staff.portrait.help": "A new photo is visible only to authorized staff. JPEG, PNG or WebP.",
   "staff.portrait.save": "Save photo",
@@ -163,6 +177,21 @@ export const staffEsES: Record<keyof typeof staffEn, string> = {
   "staff.activated": "Integrante activado",
   "staff.open": "Abrir horario",
   "staff.back": "Todo el equipo",
+  "staff.profile.title": "Perfil",
+  "staff.profile.jobTitle": "Puesto",
+  "staff.profile.jobTitleHint": "Aparece en la lista del equipo y en la página de reservas.",
+  "staff.profile.bio": "Descripción pública",
+  "staff.profile.bioHint": "La clientela la ve al elegir profesional en la reserva online.",
+  "staff.profile.calendarVisible": "Visible en la agenda",
+  "staff.profile.calendarVisibleHint":
+    "Si está desactivado, esta columna empieza oculta en la agenda. Se puede mostrar desde el filtro.",
+  "staff.profile.onlineBookable": "Reservable online",
+  "staff.profile.onlineBookableHint":
+    "Si está desactivado, la clientela no puede elegir a esta persona online. El equipo sí puede reservarle citas.",
+  "staff.profile.save": "Guardar perfil",
+  "staff.profile.saved": "Perfil guardado.",
+  "staff.profile.error":
+    "No se ha podido guardar el perfil. Revisa los campos e inténtalo de nuevo.",
   "staff.portrait.file": "Foto de perfil",
   "staff.portrait.help":
     "Una foto nueva solo es visible para el personal autorizado. JPEG, PNG o WebP.",

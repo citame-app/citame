@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto";
 import type {
+  CommissionDefaults,
   CommissionPayoutInput,
   CommissionPolicyInput,
+  CommissionRates,
   SalesReportQuery,
 } from "@sob/contracts";
 import { permissionsFor } from "@sob/contracts";
@@ -10,6 +12,7 @@ import {
   checkout,
   checkoutLine,
   commissionAccrual,
+  commissionDefault,
   commissionPayout,
   commissionPolicy,
   type Database,
@@ -39,6 +42,96 @@ function ownStatement(principal: Principal, staffId: string) {
   )
     throw new DomainError("forbidden", "Only your own commission statement is available");
 }
+const RATE_KEYS = [
+  "serviceBasisPoints",
+  "productBasisPoints",
+  "giftCardBasisPoints",
+  "packageBasisPoints",
+  "membershipBasisPoints",
+] as const;
+type RateKey = (typeof RATE_KEYS)[number];
+/** The rate column that pays each sale line kind; other kinds earn nothing. */
+const LINE_RATE: Partial<Record<string, RateKey>> = {
+  service: "serviceBasisPoints",
+  product: "productBasisPoints",
+  gift_card: "giftCardBasisPoints",
+  package_purchase: "packageBasisPoints",
+  membership_period: "membershipBasisPoints",
+};
+const ZERO_RATES: CommissionRates = {
+  serviceBasisPoints: 0,
+  productBasisPoints: 0,
+  giftCardBasisPoints: 0,
+  packageBasisPoints: 0,
+  membershipBasisPoints: 0,
+};
+async function readDefaults(db: Connection, lock = false) {
+  const query = db.select().from(commissionDefault).where(eq(commissionDefault.id, 1));
+  const [row] = await (lock ? query.for("update") : query);
+  return row ?? null;
+}
+const ratesOf = (row: CommissionRates | null): CommissionRates =>
+  row
+    ? (Object.fromEntries(RATE_KEYS.map((key) => [key, row[key]])) as CommissionRates)
+    : ZERO_RATES;
+function effectiveRates(
+  policy: Partial<Record<RateKey, number | null>> | null,
+  defaults: CommissionRates,
+): CommissionRates {
+  return Object.fromEntries(
+    RATE_KEYS.map((key) => [key, policy?.[key] ?? defaults[key]]),
+  ) as CommissionRates;
+}
+export async function getCommissionDefaults(
+  db: Database,
+  principal: Principal,
+): Promise<CommissionDefaults> {
+  requirePermission(principal, "commerce");
+  const row = await readDefaults(db);
+  return { ...ratesOf(row), version: row?.version ?? null };
+}
+export async function setCommissionDefaults(
+  db: Database,
+  input: CommissionDefaults,
+  principal: Principal,
+): Promise<CommissionDefaults> {
+  requirePermission(principal, "manageCommissions");
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended('commission-defaults', 0))`);
+    const row = await readDefaults(tx, true);
+    if ((row?.version ?? null) !== input.version)
+      throw new DomainError("version_conflict", "Team commissions changed; reload before editing");
+    const values = { ...ratesOf(input), version: (row?.version ?? 0) + 1 };
+    await tx
+      .insert(commissionDefault)
+      .values({ id: 1, ...values })
+      .onConflictDoUpdate({ target: commissionDefault.id, set: values });
+    await recordAudit(tx, {
+      actorUserId: principal.userId,
+      action: "commission.defaults_updated",
+      entity: "commission_default",
+      entityId: "1",
+      metadata: values,
+    });
+    return values;
+  });
+}
+function policyView(
+  staffId: string,
+  row: typeof commissionPolicy.$inferSelect | undefined,
+  defaults: CommissionRates,
+) {
+  return {
+    staffId,
+    serviceBasisPoints: row?.serviceBasisPoints ?? null,
+    productBasisPoints: row?.productBasisPoints ?? null,
+    giftCardBasisPoints: row?.giftCardBasisPoints ?? null,
+    packageBasisPoints: row?.packageBasisPoints ?? null,
+    membershipBasisPoints: row?.membershipBasisPoints ?? null,
+    effective: effectiveRates(row ?? null, defaults),
+    version: row?.version ?? null,
+  };
+}
 export async function getPolicy(db: Database, staffId: string, principal: Principal) {
   ownStatement(principal, staffId);
   await requireStaff(db, staffId);
@@ -46,14 +139,7 @@ export async function getPolicy(db: Database, staffId: string, principal: Princi
     .select()
     .from(commissionPolicy)
     .where(eq(commissionPolicy.staffId, staffId));
-  return row
-    ? {
-        staffId,
-        serviceBasisPoints: row.serviceBasisPoints,
-        productBasisPoints: row.productBasisPoints,
-        version: row.version,
-      }
-    : { staffId, serviceBasisPoints: 0, productBasisPoints: 0, version: null };
+  return policyView(staffId, row, ratesOf(await readDefaults(db)));
 }
 export async function setPolicy(
   db: Database,
@@ -74,9 +160,22 @@ export async function setPolicy(
       .for("update");
     if ((row?.version ?? null) !== input.version)
       throw new DomainError("version_conflict", "Commission policy changed; reload before editing");
+    // Older clients send only service and product; the other kinds keep their saved override.
     const values = {
       serviceBasisPoints: input.serviceBasisPoints,
       productBasisPoints: input.productBasisPoints,
+      giftCardBasisPoints:
+        input.giftCardBasisPoints === undefined
+          ? (row?.giftCardBasisPoints ?? null)
+          : input.giftCardBasisPoints,
+      packageBasisPoints:
+        input.packageBasisPoints === undefined
+          ? (row?.packageBasisPoints ?? null)
+          : input.packageBasisPoints,
+      membershipBasisPoints:
+        input.membershipBasisPoints === undefined
+          ? (row?.membershipBasisPoints ?? null)
+          : input.membershipBasisPoints,
       version: (row?.version ?? 0) + 1,
     };
     const [saved] = row
@@ -97,7 +196,7 @@ export async function setPolicy(
       entityId: staffId,
       metadata: values,
     });
-    return { staffId, ...values };
+    return policyView(staffId, saved, ratesOf(await readDefaults(tx)));
   });
 }
 /** Called once under the checkout row lock, in the settlement transaction. */
@@ -108,15 +207,21 @@ export async function accrueCommissions(tx: Tx, checkoutId: string) {
   await accrueLines(tx, sale, lines);
 }
 
-/** Each line earns for its own professional, or for the receipt's seller when it names none. */
+/**
+ * Each line earns for its own professional, or for the receipt's seller when it names none.
+ * A professional's own rate wins; a missing one follows the team default. Without either a
+ * policy or team defaults nobody earns, as before team defaults existed.
+ */
 export async function accrueLines(
   tx: Tx,
   sale: typeof checkout.$inferSelect,
   lines: (typeof checkoutLine.$inferSelect)[],
 ) {
   const policies = new Map<string, typeof commissionPolicy.$inferSelect | null>();
+  let defaults: typeof commissionDefault.$inferSelect | null | undefined;
   for (const line of lines) {
-    if (line.kind !== "service" && line.kind !== "product") continue;
+    const rateKey = LINE_RATE[line.kind];
+    if (!rateKey) continue;
     const staffId = line.staffId ?? sale.staffId;
     if (!staffId) continue;
     if (!policies.has(staffId)) {
@@ -127,8 +232,17 @@ export async function accrueLines(
         .for("share");
       policies.set(staffId, found ?? null);
     }
-    const policy = policies.get(staffId);
-    if (!policy) continue;
+    if (defaults === undefined) {
+      const [row] = await tx
+        .select()
+        .from(commissionDefault)
+        .where(eq(commissionDefault.id, 1))
+        .for("share");
+      defaults = row ?? null;
+    }
+    const policy = policies.get(staffId) ?? null;
+    if (!policy && !defaults) continue;
+    const rateBasisPoints = effectiveRates(policy, ratesOf(defaults))[rateKey];
     const [redemption] = await tx
       .select()
       .from(passRedemption)
@@ -138,8 +252,6 @@ export async function accrueLines(
     const basisCents = redemption
       ? redemption.allocatedCents - redemption.taxCents
       : line.quantity * line.unitAmountCents - line.discountCents - line.taxCents;
-    const rateBasisPoints =
-      line.kind === "service" ? policy.serviceBasisPoints : policy.productBasisPoints;
     const earnedCents = multiplyDivide(basisCents, rateBasisPoints, 10000);
     await tx.insert(commissionAccrual).values({
       staffId,

@@ -1,4 +1,9 @@
-import type { SalesReportQuery, UserRole } from "@sob/contracts";
+import type {
+  CommissionDefaults,
+  CommissionPolicy,
+  SalesReportQuery,
+  UserRole,
+} from "@sob/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -23,6 +28,15 @@ import { centsInput, inputCents } from "./money";
 import { paymentMethodName } from "./payment-method";
 
 type MarginPaging = { page: number; setPage: (page: number) => void };
+const FAMILIES = [
+  "service",
+  "product",
+  "gift_card",
+  "package_purchase",
+  "membership_period",
+] as const;
+const familyOf = (kind: string) =>
+  (FAMILIES as readonly string[]).includes(kind) ? (kind as (typeof FAMILIES)[number]) : "other";
 
 export function AccountingView({
   role,
@@ -61,6 +75,7 @@ export function AccountingView({
           marginPaging={marginPaging}
         />
       )}
+      {role === "owner" && section !== "reports" && <TeamRatesEditor />}
       {role === "owner" &&
         section !== "reports" &&
         (staff.isPending ? (
@@ -200,7 +215,7 @@ export function CommissionPanel({ staffId, role }: { staffId: string; role: User
                   {new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone }).format(
                     new Date(row.createdAt),
                   )}{" "}
-                  · {row.rateBasisPoints / 100}%
+                  · {t(`accounting.families.${familyOf(row.kind)}`)} · {row.rateBasisPoints / 100}%
                 </p>
               </div>
               <div className="text-right text-sm">
@@ -258,36 +273,130 @@ function Pages({
     </div>
   );
 }
-function RateEditor({
-  policy,
+const RATE_KEYS = [
+  ["serviceBasisPoints", "accounting.serviceRate"],
+  ["productBasisPoints", "accounting.productRate"],
+  ["giftCardBasisPoints", "accounting.giftCardRate"],
+  ["packageBasisPoints", "accounting.packageRate"],
+  ["membershipBasisPoints", "accounting.membershipRate"],
+] as const;
+type RateKey = (typeof RATE_KEYS)[number][0];
+/** Parses a percentage field; empty is null (follow the team default). */
+function parseRate(value: string): number | null | undefined {
+  if (!value.trim()) return null;
+  const basisPoints = inputCents(value);
+  return basisPoints === null || basisPoints > 10000 ? undefined : basisPoints;
+}
+/** Team-wide rates; each professional may override any of them. */
+export function TeamRatesEditor() {
+  const { t } = useI18n();
+  const online = useOnline();
+  const queries = useQueryClient();
+  const defaults = useQuery({
+    queryKey: ["accounting", "commission-defaults"],
+    queryFn: () => api().accounting.commissionDefaults(),
+  });
+  if (defaults.isPending) return <Skeleton className="h-32" />;
+  if (defaults.isError)
+    return <ErrorState error={defaults.error} onRetry={() => void defaults.refetch()} />;
+  return (
+    <TeamRatesForm
+      key={defaults.data.version ?? 0}
+      defaults={defaults.data}
+      online={online}
+      label={t("accounting.teamRates")}
+      onSaved={() => void queries.invalidateQueries({ queryKey: ["accounting"] })}
+    />
+  );
+}
+function TeamRatesForm({
+  defaults,
+  online,
+  label,
   onSaved,
 }: {
-  policy: {
-    staffId: string;
-    serviceBasisPoints: number;
-    productBasisPoints: number;
-    version: number | null;
-  };
+  defaults: CommissionDefaults;
+  online: boolean;
+  label: string;
   onSaved: () => void;
 }) {
   const { t } = useI18n();
-  const online = useOnline();
-  const [service, setService] = useState(centsInput(policy.serviceBasisPoints));
-  const [product, setProduct] = useState(centsInput(policy.productBasisPoints));
+  const [values, setValues] = useState<Record<RateKey, string>>(
+    () =>
+      Object.fromEntries(RATE_KEYS.map(([key]) => [key, centsInput(defaults[key])])) as Record<
+        RateKey,
+        string
+      >,
+  );
   const save = useMutation({
     mutationFn: () => {
-      const serviceBasisPoints = inputCents(service);
-      const productBasisPoints = inputCents(product);
-      if (
-        serviceBasisPoints === null ||
-        productBasisPoints === null ||
-        serviceBasisPoints > 10000 ||
-        productBasisPoints > 10000
-      )
+      const rates = Object.fromEntries(
+        RATE_KEYS.map(([key]) => [key, parseRate(values[key]) ?? Number.NaN]),
+      ) as Record<RateKey, number>;
+      if (Object.values(rates).some((rate) => !Number.isInteger(rate)))
         throw new Error("Invalid rates");
+      return api().accounting.setCommissionDefaults({ ...rates, version: defaults.version });
+    },
+    onSuccess: onSaved,
+  });
+  return (
+    <form
+      aria-label={label}
+      className="grid gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        save.mutate();
+      }}
+    >
+      <h4 className="font-semibold sm:col-span-2">{label}</h4>
+      <p className="text-sm text-muted sm:col-span-2">{t("accounting.teamRatesHelp")}</p>
+      {RATE_KEYS.map(([key, text]) => (
+        <TextField
+          key={key}
+          label={t(text)}
+          inputMode="decimal"
+          value={values[key]}
+          onChange={(e) => {
+            setValues({ ...values, [key]: e.target.value });
+            save.reset();
+          }}
+        />
+      ))}
+      {save.isError && (
+        <p role="alert" className="text-danger-fg sm:col-span-2">
+          {t("accounting.error")}
+        </p>
+      )}
+      <Button type="submit" disabled={!online || save.isPending}>
+        {t("accounting.saveRates")}
+      </Button>
+    </form>
+  );
+}
+function RateEditor({ policy, onSaved }: { policy: CommissionPolicy; onSaved: () => void }) {
+  const { t } = useI18n();
+  const online = useOnline();
+  const [values, setValues] = useState<Record<RateKey, string>>(
+    () =>
+      Object.fromEntries(
+        RATE_KEYS.map(([key]) => {
+          const value = policy[key];
+          return [key, value === null ? "" : centsInput(value)];
+        }),
+      ) as Record<RateKey, string>,
+  );
+  const save = useMutation({
+    mutationFn: () => {
+      const rates = Object.fromEntries(
+        RATE_KEYS.map(([key]) => [key, parseRate(values[key])]),
+      ) as Record<RateKey, number | null | undefined>;
+      if (Object.values(rates).some((rate) => rate === undefined)) throw new Error("Invalid rates");
       return api().accounting.setPolicy(policy.staffId, {
-        serviceBasisPoints,
-        productBasisPoints,
+        serviceBasisPoints: rates.serviceBasisPoints ?? null,
+        productBasisPoints: rates.productBasisPoints ?? null,
+        giftCardBasisPoints: rates.giftCardBasisPoints ?? null,
+        packageBasisPoints: rates.packageBasisPoints ?? null,
+        membershipBasisPoints: rates.membershipBasisPoints ?? null,
         version: policy.version,
       });
     },
@@ -302,24 +411,22 @@ function RateEditor({
       }}
     >
       <p className="text-sm text-muted sm:col-span-2">{t("accounting.rateHelp")}</p>
-      <TextField
-        label={t("accounting.serviceRate")}
-        inputMode="decimal"
-        value={service}
-        onChange={(e) => {
-          setService(e.target.value);
-          save.reset();
-        }}
-      />
-      <TextField
-        label={t("accounting.productRate")}
-        inputMode="decimal"
-        value={product}
-        onChange={(e) => {
-          setProduct(e.target.value);
-          save.reset();
-        }}
-      />
+      <p className="text-sm text-muted sm:col-span-2">{t("accounting.overrideHelp")}</p>
+      {RATE_KEYS.map(([key, text]) => (
+        <TextField
+          key={key}
+          label={t(text)}
+          inputMode="decimal"
+          value={values[key]}
+          placeholder={t("accounting.teamDefault", {
+            rate: centsInput(policy.effective?.[key] ?? 0),
+          })}
+          onChange={(e) => {
+            setValues({ ...values, [key]: e.target.value });
+            save.reset();
+          }}
+        />
+      ))}
       {save.isError && (
         <p role="alert" className="text-danger-fg">
           {t("accounting.error")}

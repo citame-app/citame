@@ -71,7 +71,7 @@ export function registerIntegrationTools(server: McpServer, ctx: IntegrationCont
       "Free start times on one day for the given services.",
       integrationAvailabilitySchema,
       false,
-      (input) => findAvailability(ctx.db, input, ctx.now),
+      (input) => findAvailability(ctx.db, input, ctx.now, { onlineOnly: true }),
     );
     add(
       "quote_appointment_price",

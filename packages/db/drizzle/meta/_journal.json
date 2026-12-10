@@ -1128,6 +1128,13 @@
       "when": 1797600000000,
       "tag": "0160_counter_methods_fees_line_staff",
       "breakpoints": true
+    },
+    {
+      "idx": 162,
+      "version": "7",
+      "when": 1797800000000,
+      "tag": "0162_package_lines_commissions_staff_profile",
+      "breakpoints": true
     }
   ]
 }

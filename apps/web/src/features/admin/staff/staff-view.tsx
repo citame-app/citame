@@ -21,6 +21,7 @@ import { DateShiftEditor } from "./date-shifts";
 import { ExternalCalendars } from "./external-calendars";
 import { HoursEditor } from "./hours-editor";
 import { StaffPortrait, StaffPortraitEditor } from "./staff-portrait";
+import { StaffProfilePanel } from "./staff-profile";
 import { StaffServices } from "./staff-services";
 import { TeamList } from "./team-list";
 import { TimeOffPanel } from "./time-off-panel";
@@ -125,11 +126,17 @@ export function StaffView({
         )}
         <div className="flex items-center gap-3">
           <StaffPortrait member={member} size={64} />
-          <h2 className="font-display text-2xl font-semibold">{member.displayName}</h2>
+          <div>
+            <h2 className="font-display text-2xl font-semibold">{member.displayName}</h2>
+            {member.jobTitle && <p className="text-muted">{member.jobTitle}</p>}
+          </div>
         </div>
       </div>
       {permissions.editSchedules && (
         <StaffPortraitEditor key={`portrait-${member.id}`} member={member} />
+      )}
+      {permissions.editSchedules && (
+        <StaffProfilePanel key={`profile-${member.id}`} member={member} />
       )}
       {permissions.manageAccounts && (
         <AccessPanel staffId={member.id} staffName={member.displayName} actorUserId={actorUserId} />
