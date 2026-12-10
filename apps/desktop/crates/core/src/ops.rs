@@ -463,6 +463,9 @@ pub enum Resolution {
     Cancel,
     /// Acknowledge a rejection that needs no action (non-appointment edits).
     Dismiss,
+    /// Send a booking whose time was taken again at the same time, over the occupied slot
+    /// ("Reservar igualmente"). The server checks the `overbook` permission and audits it.
+    BookAnyway,
 }
 
 /// Apply queued assignments before a later booking enters the same ordered outbox.
@@ -1480,6 +1483,46 @@ fn resolve_conflict_in_transaction(
                 return Err(CoreError::AppointmentConflictActionMismatch);
             }
             store.resolve_conflict(mutation_id, "cancelled")
+        }
+        Resolution::BookAnyway => {
+            if c.kind != "appointment.create"
+                || c.reason != "slot_taken"
+                || c.payload.get("peakPriceReview").is_some()
+                || c.payload.get("combination").is_some()
+            {
+                return Err(CoreError::AppointmentConflictActionMismatch);
+            }
+            let mut p = c.payload.clone();
+            p["overbook"] = json!(true);
+            let staff_id = p["staffId"]
+                .as_str()
+                .ok_or_else(|| CoreError::Protocol("Missing appointment calendar".into()))?
+                .to_owned();
+            require_calendar_write(store, &staff_id)?;
+            let starts_at = p["startsAt"]
+                .as_str()
+                .and_then(|value| DateTime::parse_from_rfc3339(value).ok())
+                .map(|value| value.with_timezone(&Utc))
+                .ok_or_else(|| CoreError::Protocol("Missing appointment start".into()))?;
+            if let Some(services) = p.get("_reviewedServices") {
+                let reviewed: Vec<AppointmentService> = serde_json::from_value(services.clone())?;
+                let duration: i64 = reviewed
+                    .iter()
+                    .map(|s| s.duration_minutes + s.buffer_minutes)
+                    .sum();
+                // Time off still applies; only the professional's capacity is waived.
+                ensure_local_slot_with(
+                    store,
+                    &staff_id,
+                    (starts_at, starts_at + Duration::minutes(duration)),
+                    &service_work_windows(&reviewed),
+                    Duration::zero(),
+                    Some(&c.entity_id),
+                    false,
+                )?;
+            }
+            store.enqueue("appointment.create", &c.entity_id, p)?;
+            store.resolve_conflict(mutation_id, "overbooked")
         }
         Resolution::Reschedule {
             starts_at,

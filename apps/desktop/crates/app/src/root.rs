@@ -5434,8 +5434,15 @@ impl Root {
                             }),
                     );
             }
-            let (m1, m2, m3) = (mid.clone(), mid.clone(), c.clone());
+            let (m1, m2, m3, m4) = (mid.clone(), mid.clone(), c.clone(), mid.clone());
             let new_booking = c.kind == "appointment.create";
+            let book_anyway = new_booking
+                && c.reason == "slot_taken"
+                && c.payload.get("peakPriceReview").is_none()
+                && c.payload.get("combination").is_none()
+                && self.calendar_edits_allowed
+                // Only when the server says this account may overbook (older servers do not say).
+                && self.counter_setup.permissions.overbook != Some(false);
             card.child(
                 div()
                     .flex()
@@ -5458,6 +5465,19 @@ impl Root {
                             ))
                         },
                     )
+                    .when(book_anyway, |x| {
+                        x.child(
+                            self.button(
+                                ("c-overbook", i),
+                                self.t(Key::OverbookAnyway),
+                                Kind::Ghost,
+                                cx.listener(move |this, _, _, cx| {
+                                    this.resolve(&m4, Resolution::BookAnyway, cx)
+                                }),
+                            )
+                            .debug_selector(move || format!("conflict-overbook-{i}")),
+                        )
+                    })
                     .when(new_booking, |x| {
                         x.child(self.button(
                             ("c-cancel", i),
@@ -8289,6 +8309,53 @@ mod tests {
             assert_ne!(q[0].mutation_id, c.mutation_id);
         })
         .unwrap();
+    }
+
+    #[gpui::test]
+    async fn a_taken_time_can_be_booked_anyway_from_the_conflict_list(cx: &mut TestAppContext) {
+        let (_dir, config) = desk();
+        let (root, cx) = cx.add_window_view(|window, cx| Root::new(config, window, cx));
+        cx.simulate_resize(gpui::size(px(1100.), px(800.)));
+        root.update_in(cx, |root, window, cx| {
+            root.svc.stop_sync();
+            root.open_new(window, cx);
+            let Overlay::New(f) = &mut root.overlay else {
+                panic!()
+            };
+            f.staff_id = Some(ANA.into());
+            f.services = vec![CUT.into()];
+            f.client_id = Some(LUCIA.into());
+            root.book(cx);
+            let sent = root.svc.store.outbox(1).unwrap();
+            let rejected = MutationResult::Rejected {
+                mutation_id: sent[0].mutation_id.clone(),
+                reason: "slot_taken".into(),
+                message: "taken".into(),
+                replayed: false,
+            };
+            root.svc
+                .store
+                .apply_push_results(&sent, &[rejected])
+                .unwrap();
+            root.reload(cx);
+            root.overlay = Overlay::Conflicts {
+                editing: None,
+                error: None,
+            };
+            cx.notify();
+        });
+        cx.run_until_parked();
+        let button = cx
+            .debug_bounds("conflict-overbook-0")
+            .expect("a taken time offers booking anyway");
+        cx.simulate_click(button.center(), gpui::Modifiers::none());
+        cx.run_until_parked();
+        root.update(cx, |root, _| {
+            assert_eq!(root.summary.conflicts, 0);
+            let queued = root.svc.store.outbox(5).unwrap();
+            assert_eq!(queued.len(), 1);
+            assert_eq!(queued[0].payload["overbook"], json!(true));
+        });
     }
 
     #[gpui::test]

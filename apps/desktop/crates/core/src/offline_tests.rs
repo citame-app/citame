@@ -2110,6 +2110,35 @@ fn resolving_a_rejected_booking_by_rescheduling_queues_a_fresh_create() {
 }
 
 #[test]
+fn a_booking_whose_time_was_taken_can_be_sent_again_over_the_slot() {
+    let mut s = seeded();
+    let id = create_appointment(&mut s, new_appt("2026-03-10T13:00:00Z")).unwrap();
+    let entry = s.outbox(1).unwrap().remove(0);
+    reject(&mut s, &entry, "slot_taken");
+    resolve_conflict(&mut s, &entry.mutation_id, Resolution::BookAnyway).unwrap();
+    assert!(s.conflicts().unwrap().is_empty());
+    let q = s.outbox(10).unwrap();
+    assert_eq!(q.len(), 1);
+    assert_ne!(q[0].mutation_id, entry.mutation_id);
+    assert_eq!(q[0].payload["id"], json!(id));
+    assert_eq!(q[0].payload["overbook"], json!(true));
+    assert_eq!(q[0].payload["startsAt"], entry.payload["startsAt"]);
+    assert!(effective_appointment(&s, &id).unwrap().unwrap().overbooked);
+}
+
+#[test]
+fn only_a_taken_time_can_be_booked_anyway() {
+    let mut s = seeded();
+    create_appointment(&mut s, new_appt("2026-03-10T13:00:00Z")).unwrap();
+    let entry = s.outbox(1).unwrap().remove(0);
+    reject(&mut s, &entry, "forbidden");
+    assert!(matches!(
+        resolve_conflict(&mut s, &entry.mutation_id, Resolution::BookAnyway),
+        Err(crate::error::CoreError::AppointmentConflictActionMismatch)
+    ));
+}
+
+#[test]
 fn cancelling_a_rejected_booking_just_drops_it() {
     let mut s = seeded();
     create_appointment(&mut s, new_appt("2026-03-10T13:00:00Z")).unwrap();
