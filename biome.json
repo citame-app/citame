@@ -13,6 +13,8 @@
       "!bun.lock",
       "!**/routeTree.gen.ts",
       "!apps/web/src/styles/themes.css",
+      "!packages/contracts/src/themes.catalogue.json",
+      "!packages/contracts/themes/theme.schema.json",
       "!apps/web/public/taste",
       "!apps/app/ext/nsh-oauth2",
       "!apps/app/assets/brand/*.svg"

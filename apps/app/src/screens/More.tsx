@@ -1,19 +1,15 @@
 /** The user, this device's preferences, notifications and signing out. */
-import { THEMES } from "@sob/contracts";
 import { Scroll, signal, Text, View } from "nsh";
 import { AlertDialog, NavPage } from "nsh/base";
 import { t } from "nsh/i18n";
 import { account, signOut } from "../auth/session";
-import { api } from "../data/api";
 import {
   type Appearance,
   appearance,
   chooseAppearance,
   chooseLanguage,
-  chooseTheme,
   type Language,
   language,
-  themeId,
 } from "../data/preferences";
 import { me, permissions, salon } from "../data/workspace";
 import { useNav } from "../nav";
@@ -33,6 +29,7 @@ import { CatalogSection } from "./catalog/routes";
 import { MoneySection } from "./money/routes";
 import { SalesSection } from "./sales/routes";
 import { SettingsSection } from "./settings/routes";
+import { ThemePicker } from "./ThemePicker";
 
 export function More() {
   const nav = useNav();
@@ -53,14 +50,6 @@ export function More() {
         return t("roles.professional");
     }
   };
-
-  function pickTheme(id: string) {
-    chooseTheme(id);
-    // The web follows the same choice; a failure leaves it chosen on this device.
-    void api()
-      ?.saveAppearance({ themeId: id })
-      .catch(() => undefined);
-  }
 
   async function confirmSignOut() {
     const { action } = await AlertDialog.show({
@@ -154,29 +143,7 @@ export function More() {
           <NotificationSettings />
 
           <SectionTitle>{t("more.theme")}</SectionTitle>
-          <Card>
-            <Each of={THEMES}>
-              {(theme, index) => (
-                <View>
-                  <If when={index() > 0}>
-                    <Divider />
-                  </If>
-                  <Row
-                    testID={`theme-${theme().id}`}
-                    title={language() === "en" ? theme().name.en : theme().name.es}
-                    leading={
-                      <View
-                        class="h-6 w-6 rounded-full border border-border"
-                        style={{ backgroundColor: (theme().light ?? theme().dark)?.accent }}
-                      />
-                    }
-                    selected={themeId() === theme().id}
-                    onPress={() => pickTheme(theme().id)}
-                  />
-                </View>
-              )}
-            </Each>
-          </Card>
+          <ThemePicker />
 
           <SectionTitle>{t("more.appearance")}</SectionTitle>
           <Segmented<Appearance>

@@ -88,6 +88,7 @@ mod service_assignments;
 mod service_catalog;
 mod settlement;
 mod shell;
+mod theme_picker;
 use settlement::SettlementMode;
 mod messages;
 mod slots;
@@ -447,6 +448,7 @@ enum Overlay {
     Waitlist(Box<waitlist::Desk>),
     Directory(Box<directory::Directory>),
     CommandPalette(Box<command_palette::Palette>),
+    Themes(Box<theme_picker::Picker>),
     Plans(Box<benefit_plans::Desk>),
     Conflicts {
         editing: Option<ConflictDraft>,
@@ -1293,7 +1295,7 @@ impl Root {
         }
     }
 
-    fn set_theme(&mut self, dark: bool, cx: &mut Context<Self>) {
+    pub(super) fn set_theme(&mut self, dark: bool, cx: &mut Context<Self>) {
         self.theme_override = Some(dark);
         theme::set_dark(dark);
         if let Err(error) = self.svc.config.save_theme(dark) {
@@ -3225,6 +3227,11 @@ impl Root {
             }
             Overlay::Plans(_) => {
                 self.dismiss_benefit_plans(cx);
+                return;
+            }
+            Overlay::Themes(_) => {
+                self.overlay = Overlay::None;
+                cx.notify();
                 return;
             }
             Overlay::Block(_) => {
@@ -5620,6 +5627,9 @@ impl Render for Root {
                         Overlay::CommandPalette(palette) => {
                             Some(self.render_command_palette(palette, content_viewport, cx))
                         }
+                        Overlay::Themes(picker) => {
+                            Some(self.render_theme_picker(picker, content_viewport, cx))
+                        }
                         Overlay::Plans(desk) => {
                             Some(self.render_benefit_plans(desk, content_viewport, cx))
                         }
@@ -5871,7 +5881,8 @@ impl Render for Root {
                 if matches!(this.screen, Screen::Main)
                     && !this.login.server_editor
                     && (this.desk_key(&event.keystroke.key, cx)
-                        || this.command_palette_key(event, window, cx))
+                        || this.command_palette_key(event, window, cx)
+                        || this.theme_picker_key(event, cx))
                 {
                     cx.stop_propagation();
                 }

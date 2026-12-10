@@ -1,4 +1,4 @@
-//! The themes shared with the web (`packages/contracts/themes`). The active one is chosen on the
+//! The themes shared with the web and the phone (`packages/contracts/themes`). The active one is chosen on the
 //! UI thread; views and native input read the same roles.
 use gpui::{Pixels, Rgba, SharedString, px, rgb};
 use serde_json::Value;
@@ -20,6 +20,8 @@ impl Palette {
 
 pub struct Theme {
     pub id: String,
+    name_es: String,
+    name_en: String,
     light: Option<Palette>,
     dark: Option<Palette>,
     display_font: &'static str,
@@ -38,13 +40,14 @@ fn family(id: &str) -> &'static str {
     }
 }
 
-fn parse(source: &str) -> Theme {
-    let value: Value = serde_json::from_str(source).expect("a theme file is JSON");
+fn parse(value: &Value) -> Theme {
     let text = |value: &Value| value.as_str().expect("a theme text").to_owned();
     let number = |value: &Value| value.as_f64().expect("a theme number") as f32;
     let palette = |mode: &str| value.get(mode).cloned().map(Palette);
     Theme {
         id: text(&value["id"]),
+        name_es: text(&value["name"]["es"]),
+        name_en: text(&value["name"]["en"]),
         light: palette("light"),
         dark: palette("dark"),
         display_font: family(&text(&value["fonts"]["display"])),
@@ -54,8 +57,75 @@ fn parse(source: &str) -> Theme {
     }
 }
 
-static THEMES: LazyLock<Vec<Theme>> =
-    LazyLock::new(|| THEME_FILES.iter().map(|source| parse(source)).collect());
+static THEMES: LazyLock<Vec<Theme>> = LazyLock::new(|| {
+    let catalogue: Value = serde_json::from_str(THEME_CATALOGUE).expect("the catalogue is JSON");
+    catalogue
+        .as_array()
+        .expect("the catalogue lists themes")
+        .iter()
+        .map(parse)
+        .collect()
+});
+
+/// The colours a theme tile paints its miniature with.
+pub struct Swatch {
+    pub bg: Rgba,
+    pub surface: Rgba,
+    pub border: Rgba,
+    pub fg: Rgba,
+    pub fg_muted: Rgba,
+    pub accent: Rgba,
+    pub accent_soft: Rgba,
+    pub rail: Rgba,
+    pub rail_fg: Rgba,
+    pub rail_active: Rgba,
+}
+
+impl Palette {
+    fn swatch(&self) -> Swatch {
+        Swatch {
+            bg: self.color("bg"),
+            surface: self.color("surface"),
+            border: self.color("border"),
+            fg: self.color("fg"),
+            fg_muted: self.color("fgMuted"),
+            accent: self.color("accent"),
+            accent_soft: self.color("accentSoft"),
+            rail: self.color("rail"),
+            rail_fg: self.color("railFg"),
+            rail_active: self.color("railActive"),
+        }
+    }
+}
+
+/// One theme as the picker shows it.
+pub struct Choice {
+    pub id: &'static str,
+    pub name: &'static str,
+    pub display_font: &'static str,
+    pub swatches: Vec<Swatch>,
+}
+
+/// Every theme in catalogue order, named in `spanish` or English.
+pub fn choices(spanish: bool) -> Vec<Choice> {
+    THEMES
+        .iter()
+        .map(|theme| Choice {
+            id: &theme.id,
+            name: if spanish {
+                &theme.name_es
+            } else {
+                &theme.name_en
+            },
+            display_font: theme.display_font,
+            swatches: [&theme.light, &theme.dark]
+                .into_iter()
+                .flatten()
+                .map(Palette::swatch)
+                .collect(),
+        })
+        .collect()
+}
 
 #[cfg(test)]
 fn all() -> &'static [Theme] {
@@ -340,8 +410,16 @@ mod tests {
     }
 
     #[test]
-    fn five_themes_ship_with_their_own_fonts_and_corners() {
-        assert_eq!(all().len(), 5);
+    fn ten_themes_ship_with_their_own_fonts_and_corners() {
+        assert_eq!(all().len(), 10);
+        assert_eq!(choices(true)[0].id, DEFAULT_ID);
+        assert_eq!(
+            choices(true)
+                .iter()
+                .find(|c| c.id == "oceano")
+                .map(|c| (c.name, c.swatches.len())),
+            Some(("Océano", 2))
+        );
         set_theme("arena");
         assert_eq!(display_font().as_ref(), "Playfair Display");
         assert_eq!(radius_lg(), px(16.));

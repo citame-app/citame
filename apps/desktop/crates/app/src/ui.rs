@@ -59,6 +59,7 @@ icons! {
     Keyboard => "keyboard",
     Sun => "sun",
     Moon => "moon",
+    Palette => "palette",
     Server => "server",
     SignOut => "log-out",
     Plus => "plus",

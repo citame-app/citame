@@ -344,24 +344,14 @@ impl Root {
                     item.tab_index(0)
                 }),
             )
-            .when(theme::can_toggle(), |d| {
-                d.child(self.rail_item(
-                    "toggle-theme",
-                    if theme::is_dark() {
-                        Icon::Sun
-                    } else {
-                        Icon::Moon
-                    },
-                    self.t(if theme::is_dark() {
-                        Key::ThemeLight
-                    } else {
-                        Key::ThemeDark
-                    }),
-                    None,
-                    None,
-                    cx.listener(|this, _, _, cx| this.set_theme(!theme::is_dark(), cx)),
-                ))
-            })
+            .child(self.rail_item(
+                "rail-themes",
+                Icon::Palette,
+                self.t(Key::Themes),
+                None,
+                None,
+                cx.listener(|this, _, _, cx| this.open_theme_picker(cx)),
+            ))
             .when(!self.svc.config.api_url_locked, |d| {
                 d.child(self.rail_item(
                     "change-server",

@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
-import { appearanceSchema, DEFAULT_THEME_ID, THEMES, themeSchema } from "./themes";
+import { buildCatalogue, catalogueText, SCHEMA_FILE, schemaText } from "../scripts/themes";
+import { appearanceSchema, completeTheme, DEFAULT_THEME_ID, THEMES, themeSchema } from "./themes";
 
 function luminance(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((i) => {
@@ -43,17 +44,53 @@ const PAIRS = [
 ] as const;
 
 describe("themes", () => {
-  test("ships the default, two more light themes and two dark ones", () => {
+  test("ships ten themes: the default first, then light ones, then dark-only ones", () => {
+    expect(THEMES).toHaveLength(10);
     expect(THEMES[0]?.id).toBe(DEFAULT_THEME_ID);
     const [first, ...others] = THEMES;
     expect(first?.light && first.dark).toBeTruthy();
-    expect(others.filter((t) => t.light && !t.dark)).toHaveLength(2);
-    expect(others.filter((t) => t.dark && !t.light)).toHaveLength(2);
+    const darkOnly = others.findIndex((t) => !t.light);
+    expect(others.slice(darkOnly).every((t) => !t.light)).toBe(true);
+    expect(others.filter((t) => t.light).length).toBeGreaterThanOrEqual(4);
+    expect(others.filter((t) => !t.light).length).toBeGreaterThanOrEqual(3);
+  });
+
+  test("the catalogue and the editor schema are up to date (run `bun run themes`)", async () => {
+    const folder = join(import.meta.dir, "..");
+    expect(await Bun.file(join(folder, "src/themes.catalogue.json")).text()).toBe(
+      catalogueText(await buildCatalogue()),
+    );
+    expect(await Bun.file(join(folder, "themes", SCHEMA_FILE)).text()).toBe(schemaText());
+  });
+
+  test("a file with three colours becomes a complete, readable theme", () => {
+    const theme = completeTheme({
+      id: "prueba",
+      name: { es: "Prueba", en: "Test" },
+      light: { bg: "#fdfbf7", fg: "#222222", accent: "#e8a33d" },
+      dark: { bg: "#101010", fg: "#eeeeee", accent: "#3355aa" },
+    });
+    expect(theme.fonts.text).toBe("nunito-sans");
+    expect(theme.radius.md).toBe(6);
+    for (const palette of [theme.light, theme.dark]) {
+      if (!palette) throw new Error("Missing palette");
+      for (const [fg, bg, minimum] of PAIRS.filter(([, , m]) => m > 3))
+        expect(contrast(palette[fg], palette[bg]), `${fg} on ${bg}`).toBeGreaterThanOrEqual(
+          minimum,
+        );
+    }
+    expect(
+      completeTheme({
+        id: "propio",
+        name: { es: "Propio", en: "Own" },
+        dark: { bg: "#101010", fg: "#eeeeee", accent: "#3355aa", rail: "#000000" },
+      }).dark?.rail,
+    ).toBe("#000000");
   });
 
   test("every theme file in the folder is registered, under its own name", () => {
     const files = readdirSync(join(import.meta.dir, "../themes"))
-      .filter((file) => file.endsWith(".json"))
+      .filter((file) => file.endsWith(".json") && file !== SCHEMA_FILE)
       .map((file) => file.slice(0, -5))
       .sort();
     expect(THEMES.map((t) => t.id).sort()).toEqual(files);

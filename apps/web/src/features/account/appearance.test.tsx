@@ -17,11 +17,35 @@ test("offers every theme, marks the current one and saves the choice", async () 
   const chosen: string[] = [];
   renderApp(<ThemePicker themeId="citame" onChange={(id) => chosen.push(id)} />);
 
-  expect(screen.getAllByRole("radio")).toHaveLength(5);
+  expect(screen.getAllByRole("radio")).toHaveLength(10);
   expect(screen.getByRole("radio", { name: "Citame" })).toBeChecked();
   fireEvent.click(screen.getByRole("radio", { name: "Midnight" }));
   await waitFor(() => expect(chosen).toEqual(["medianoche"]));
   expect(sent).toEqual([["PUT", "/api/me/appearance", '{"themeId":"medianoche"}']]);
+});
+
+test("arrows move between themes without saving; Enter applies the focused one", async () => {
+  const sent: unknown[] = [];
+  globalThis.fetch = mock(async (_url: string | URL | Request, init?: RequestInit) => {
+    sent.push(init?.body);
+    return Response.json(JSON.parse(String(init?.body)));
+  }) as unknown as typeof fetch;
+  const chosen: string[] = [];
+  renderApp(<ThemePicker themeId="citame" onChange={(id) => chosen.push(id)} />);
+  const current = screen.getByRole("radio", { name: "Citame" });
+  expect(current).toHaveAttribute("tabindex", "0");
+  current.focus();
+  fireEvent.keyDown(current, { key: "ArrowRight" });
+  const next = screen.getAllByRole("radio")[1] as HTMLElement;
+  expect(next).toHaveFocus();
+  expect(next).toHaveAttribute("tabindex", "0");
+  expect(sent).toEqual([]);
+  fireEvent.keyDown(next, { key: "End" });
+  const last = screen.getAllByRole("radio").at(-1) as HTMLElement;
+  expect(last).toHaveFocus();
+  fireEvent.keyDown(last, { key: "Enter" });
+  await waitFor(() => expect(chosen).toHaveLength(1));
+  expect(sent).toHaveLength(1);
 });
 
 test("a failed save keeps the current theme and says so", async () => {

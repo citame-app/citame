@@ -2,10 +2,13 @@
  * The signed-in app: Agenda, Clients, Inbox and More. Phones show the system's tab bar with a navigation
  * stack per tab; the desktops a sidebar beside the selected section's stack.
  */
-import { effect, signal, Text, View } from "nsh";
+import { findTheme } from "@sob/contracts";
+import { effect, signal, Text, untracked, View } from "nsh";
 import { Button, createNavStack, NavStack, type NavStackState } from "nsh/base";
 import { t } from "nsh/i18n";
 import { isAvailable as hasTabBar, Icon, TabBar } from "nsh/mobile";
+import { chooseTheme, themeId } from "./data/preferences";
+import { me } from "./data/workspace";
 import { type Nav, NavContext, type Route } from "./nav";
 import { openFromNotification } from "./push/device";
 import { renderRoute } from "./routes";
@@ -34,6 +37,12 @@ export function Shell() {
     openFromNotification.set(null);
     selected.set("inbox");
     stacks.inbox.setRoutes([{ kind: "inbox" }, { kind: "appointment", id: appointmentId }]);
+  });
+
+  // The theme saved to the account (chosen on the web, the desktop or another phone) wins.
+  effect(() => {
+    const saved = me()?.themeId;
+    if (saved && findTheme(saved) && saved !== untracked(themeId)) chooseTheme(saved);
   });
 
   function render(section: Section) {

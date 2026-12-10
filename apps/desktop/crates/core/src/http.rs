@@ -1483,6 +1483,20 @@ impl HttpTransport {
         Ok(result.status)
     }
 
+    /// Saves the theme to the account, so the web and the phone follow it.
+    pub fn save_appearance(&self, theme_id: &str) -> Result<String, TransportError> {
+        #[derive(serde::Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Appearance {
+            theme_id: String,
+        }
+        let saved: Appearance = self.put_json(
+            "/me/appearance",
+            &serde_json::json!({ "themeId": theme_id }),
+        )?;
+        Ok(saved.theme_id)
+    }
+
     pub fn review_auto_requests(&self) -> Result<reviews::AutoRequests, TransportError> {
         read_response(
             self.get(&self.agent, reviews::AUTO_PATH, Some("application/json"))?,

@@ -90,6 +90,9 @@ const product = {
   updatedAt: "2026-12-01T10:00:00.000Z",
 };
 
+/** The theme the account has saved, as `/me` reports it. */
+let accountTheme: string | undefined;
+
 function network(calls: Call[]) {
   let current = { ...review };
   let automaticHours: number | null = null;
@@ -107,7 +110,12 @@ function network(calls: Call[]) {
         accessPreset: null,
         clientId: null,
         phone: null,
+        ...(accountTheme ? { themeId: accountTheme } : {}),
       },
+    },
+    [`PUT ${api}/me/appearance`]: (request: Request) => {
+      record("PUT", request);
+      return { body: JSON.parse(request.body || "{}") };
     },
     [`GET ${api}/salon`]: {
       body: {
@@ -353,6 +361,32 @@ describe("business", () => {
     await app.waitUntil(() => saves().length === 1);
     await app.waitUntil(() => !app.texts().includes("Pedir reseñas por correo"));
     expect(saves().map((call) => call.body)).toEqual([{ delayHours: 24 }]);
+  });
+
+  test("a theme tile applies the theme and saves it to the account", async () => {
+    const calls: Call[] = [];
+    const app = await openMore(calls);
+    await app.waitFor("id:theme-bosque");
+    expect(app.accessibility("id:theme-citame")?.selected).toBe(true);
+    await app.press("id:theme-bosque");
+    expect(app.accessibility("id:theme-bosque")?.selected).toBe(true);
+    await app.waitUntil(() => calls.some((call) => call.url.endsWith("/me/appearance")));
+    const saved = calls.filter((call) => call.url.endsWith("/me/appearance"));
+    expect(saved.map((call) => call.body)).toEqual([{ themeId: "bosque" }]);
+  });
+
+  test("the theme saved to the account is the one shown", async () => {
+    accountTheme = "ciruela";
+    try {
+      const calls: Call[] = [];
+      const app = await openMore(calls);
+      await app.waitFor("id:theme-ciruela");
+      await app.waitUntil(() => app.accessibility("id:theme-ciruela")?.selected === true);
+      expect(app.accessibility("id:theme-citame")?.selected).toBe(false);
+      expect(calls.some((call) => call.url.endsWith("/me/appearance"))).toBe(false);
+    } finally {
+      accountTheme = undefined;
+    }
   });
 
   test("search finds pages and products and opens what is chosen", async () => {

@@ -40,10 +40,11 @@ pub(super) enum Place {
     Marketing,
     Loyalty,
     Settings,
+    Themes,
 }
 
 impl Place {
-    const ALL: [Self; 25] = [
+    const ALL: [Self; 26] = [
         Self::Agenda,
         Self::NewAppointment,
         Self::Clients,
@@ -69,6 +70,7 @@ impl Place {
         Self::Marketing,
         Self::Loyalty,
         Self::Settings,
+        Self::Themes,
     ];
 
     fn label(self) -> Key {
@@ -98,6 +100,7 @@ impl Place {
             Self::Marketing => Key::CloudMarketing,
             Self::Loyalty => Key::LoyaltyTitle,
             Self::Settings => Key::SalonConfiguration,
+            Self::Themes => Key::Themes,
         }
     }
 }
@@ -603,6 +606,7 @@ impl Root {
             Place::Unpaid => self.open_unpaid(cx),
             Place::GiftCards => self.open_gift_cards(cx),
             Place::Plans => self.open_benefit_plans(cx),
+            Place::Themes => self.open_theme_picker(cx),
             Place::Inventory => self.open_inventory(cx),
             Place::Services => self.open_service_catalog(cx),
             Place::Reports => self.open_reports(cx),
