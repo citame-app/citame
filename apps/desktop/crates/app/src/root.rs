@@ -306,6 +306,8 @@ struct NewForm {
     visit_review: Option<Box<visit_booking::VisitDesk>>,
     intake: Option<booking_intake::BookingReview>,
     error: Option<Key>,
+    /// Staff confirmed "Reservar igualmente" after the slot was found taken.
+    overbook: bool,
 }
 
 enum AppointmentReturn {
@@ -1435,6 +1437,7 @@ impl Root {
             visit_review: None,
             intake: None,
             error: None,
+            overbook: false,
         }));
         cx.notify();
     }
@@ -1568,6 +1571,7 @@ impl Root {
         let inline =
             (!has_client).then_some((name.as_str(), (!phone.is_empty()).then_some(phone.as_str())));
         let booking = NewAppointment {
+            overbook: form.overbook,
             staff_id,
             service_ids: services,
             starts_at,
@@ -1640,6 +1644,7 @@ impl Root {
             self.svc.wake(Wake::Manual);
         }
         if let Overlay::New(form) = &mut self.overlay {
+            form.overbook = false;
             form.error = Some(match error {
                 CoreError::TimeOffOverlap => Key::TimeOffOverlap,
                 CoreError::AppointmentScopeDenied => Key::ConflictForbidden,
@@ -2471,6 +2476,22 @@ impl Root {
         }
     }
 
+    /// "Pendiente de confirmar · Sobrerreserva · Reserva de grupo", or none.
+    fn booking_control_marks(&self, a: &Appointment) -> Option<String> {
+        let marks: Vec<_> = [
+            a.awaiting_approval().then_some(Key::ApprovalPendingMark),
+            a.overbooked.then_some(Key::OverbookedMark),
+            a.group_booking_id
+                .is_some()
+                .then_some(Key::GroupBookingMark),
+        ]
+        .into_iter()
+        .flatten()
+        .map(|key| self.t(key))
+        .collect();
+        (!marks.is_empty()).then(|| marks.join(" · "))
+    }
+
     fn render_block(
         &self,
         item: &CalendarItem,
@@ -2504,6 +2525,15 @@ impl Root {
             .border_l(px(3.))
             .border_color(edge)
             .bg(bg)
+            // Online bookings waiting for the salon's confirmation hold the slot but read as
+            // provisional: outlined, with a mark below the time.
+            .when(a.awaiting_approval(), |card| {
+                card.border_t_1()
+                    .border_r_1()
+                    .border_b_1()
+                    .border_color(theme::pending_fg())
+            })
+            .when(a.overbooked, |card| card.border_color(theme::conflict_fg()))
             .text_xs()
             .line_height(px(16.))
             .cursor_pointer()
@@ -2590,6 +2620,19 @@ impl Root {
                             .child(SharedString::from(services)),
                     ),
             )
+            .when_some(self.booking_control_marks(a), |d, marks| {
+                d.child(
+                    div()
+                        .text_xs()
+                        .truncate()
+                        .text_color(if a.awaiting_approval() {
+                            theme::pending_fg()
+                        } else {
+                            theme::muted()
+                        })
+                        .child(SharedString::from(marks)),
+                )
+            })
             .when(a.services.iter().any(|s| s.processing.is_some()), |d| {
                 let minutes: i64 = a
                     .services
@@ -3492,6 +3535,13 @@ impl Root {
                 ))
             });
         let peak_review = offline_price.and_then(|price| price.review);
+        // Staff may stack a booking on a busy professional after saying so explicitly; the API
+        // checks the overbook permission and audits it.
+        let offer_overbook = f.error == Some(Key::ConflictSlotTaken)
+            && !f.overbook
+            && f.visit_parts.is_empty()
+            && f.recurrence.is_none()
+            && f.combination.is_none();
         let wide = viewport.width >= px(850.);
         let start_label = format!(
             "{} {:02}:{:02}",
@@ -3876,6 +3926,24 @@ impl Root {
                         Kind::Ghost,
                         cx.listener(|this, _, _, cx| this.dismiss_overlay(cx)),
                     ))
+                    .when(can_book && offer_overbook, |actions| {
+                        let peak_review = peak_review.clone();
+                        actions.child(
+                            self.button(
+                                "new-overbook",
+                                self.t(Key::OverbookAnyway),
+                                Kind::Danger,
+                                cx.listener(move |this, _, _, cx| {
+                                    if let Overlay::New(form) = &mut this.overlay {
+                                        form.overbook = true;
+                                        form.error = None;
+                                    }
+                                    this.book_reviewed(peak_review.as_deref(), cx)
+                                }),
+                            )
+                            .tab_index(0),
+                        )
+                    })
                     .when(can_book, |actions| {
                         actions.child(
                             self.button(
@@ -3937,6 +4005,15 @@ impl Root {
                         )
                     },
                 )
+                .when(offer_overbook && can_book, |panel| {
+                    panel.child(
+                        div()
+                            .flex_none()
+                            .text_xs()
+                            .text_color(theme::muted())
+                            .child(self.t(Key::OverbookHelp)),
+                    )
+                })
                 .child(footer),
             (viewport.width - px(24.)).clamp(px(0.), px(if wide { 900. } else { 560. })),
             (viewport.height - px(24.)).clamp(px(0.), px(720.)),
@@ -4193,6 +4270,29 @@ impl Root {
                 div()
                     .font_weight(FontWeight::SEMIBOLD)
                     .child(SharedString::from(client.clone())),
+            )
+            .when_some(
+                current.as_ref().and_then(|a| self.booking_control_marks(a)),
+                |d, marks| {
+                    d.child(
+                        div()
+                            .debug_selector(|| "appointment-booking-controls".into())
+                            .text_sm()
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .child(SharedString::from(marks)),
+                    )
+                },
+            )
+            .when(
+                current.as_ref().is_some_and(Appointment::awaiting_approval),
+                |d| {
+                    d.child(
+                        div()
+                            .text_sm()
+                            .text_color(theme::muted())
+                            .child(self.t(Key::ApprovalPendingHelp)),
+                    )
+                },
             )
             .children(
                 current

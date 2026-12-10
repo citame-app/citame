@@ -10,6 +10,7 @@ import { type Nav, NavContext, type Route } from "./nav";
 import { openFromNotification } from "./push/device";
 import { renderRoute } from "./routes";
 import { openNotices } from "./screens/Inbox";
+import { pendingApprovals } from "./screens/PendingApprovals";
 import { ICONS } from "./ui/icons";
 import { ConnectionBanner, RouteBoundary } from "./ui/Recovery";
 
@@ -69,7 +70,7 @@ export function Shell() {
   );
 
   const badge = () => {
-    const count = openNotices();
+    const count = (openNotices() ?? 0) + (pendingApprovals() ?? 0);
     return count ? (count > 99 ? "99+" : String(count)) : null;
   };
 

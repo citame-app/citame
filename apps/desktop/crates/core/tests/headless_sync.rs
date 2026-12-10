@@ -1274,6 +1274,7 @@ fn native_fixed_combination_books_offline_and_online_with_the_same_review() {
         .unwrap();
     let review = offer.booking_review(&store.services().unwrap()).unwrap();
     let booking = |starts_at| NewAppointment {
+        overbook: false,
         staff_id: catalog.staff.clone(),
         service_ids: services.to_vec(),
         starts_at,
@@ -4469,6 +4470,7 @@ fn free_slot_matching(
 
 fn booking(c: &Catalog, staff: &str, client: &str, at: DateTime<Utc>) -> NewAppointment {
     NewAppointment {
+        overbook: false,
         staff_id: staff.into(),
         service_ids: vec![c.haircut.clone()],
         starts_at: at,
@@ -7807,6 +7809,7 @@ fn native_reviews_a_recurring_series_and_retries_the_same_request_through_the_pr
             let terms = BookingTerms::prepare(
                 &browser.store,
                 NewAppointment {
+                    overbook: false,
                     staff_id: catalog.staff.clone(),
                     service_ids: vec![catalog.haircut.clone()],
                     starts_at: start,
@@ -7921,6 +7924,7 @@ fn native_books_with_current_intake_and_an_inline_client_through_the_proxy() {
     let terms = BookingTerms::prepare(
         &browser.store,
         NewAppointment {
+            overbook: false,
             staff_id: catalog.staff,
             client_id: String::new(),
             service_ids: vec![service_id.into()],

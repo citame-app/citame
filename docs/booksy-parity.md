@@ -46,9 +46,12 @@ Revisión en solo lectura de todas las secciones de Booksy (salvo Boost y la sus
 - [x] Filtros de agenda: pagada/sin pagar, profesional solicitado, varios estados.
 - [x] Aviso de lista de espera en la cabecera de la agenda.
 - [x] Preferencias de la agenda (vista por defecto, densidad).
-- [ ] Reserva de grupo en web, móvil y API (hoy solo escritorio).
+- [x] Reserva de grupo en web, móvil y API: varias personas en la misma franja, cada una con su cita y un `groupBookingId` común (`POST /appointments/group`). El escritorio muestra la marca de grupo; su «visita» sigue siendo el itinerario de una sola persona.
 - [x] Bloquear franja desde la agenda del móvil.
-- [ ] Confirmación manual de reservas online.
+- [x] Confirmación manual de reservas online: ajuste «Confirmar manualmente las reservas online» con caducidad opcional en horas; la reserva queda pendiente de confirmar y ocupa la franja, el equipo la acepta o la rechaza con mensaje desde web, escritorio y móvil, se avisa a quien reservó y el worker rechaza las caducadas.
+- [x] Sobrerreserva confirmada: quien tiene el permiso `overbook` (propiedad, gerencia y recepción) puede crear una cita solapada tras pulsar «Reservar igualmente»; queda marcada y registrada en el historial. Los clientes nunca pueden.
+- [x] «Evitar huecos entre citas»: la reserva online solo ofrece horas pegadas a otras citas, ausencias o al inicio y fin del turno.
+- [x] Límite para que el cliente cambie la cita online: horas mínimas antes del inicio, aplicado en la API y reflejado en la cuenta del cliente.
 - [ ] Cliente de confianza automático tras N citas completadas.
 
 **Clientes y marketing**

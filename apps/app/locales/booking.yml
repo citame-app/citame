@@ -219,3 +219,30 @@ booking.clientMessage:
 booking.clientMessagePlaceholder:
   en: "Included in the confirmation (optional)"
   es: "Se incluye en la confirmación (opcional)"
+booking.group.title:
+  en: "Group booking"
+  es: "Reserva de grupo"
+booking.group.help:
+  en: "More people at the same time with the same services, for example friends who come together. Each one gets their own appointment."
+  es: "Más personas a la misma hora con los mismos servicios, por ejemplo amistades que vienen a la vez. Cada persona tiene su propia cita."
+booking.group.person:
+  en: "Person %{number}"
+  es: "Persona %{number}"
+booking.group.phone:
+  en: "Phone (optional)"
+  es: "Teléfono (opcional)"
+booking.group.add:
+  en: "Add person"
+  es: "Añadir persona"
+booking.group.remove:
+  en: "Remove"
+  es: "Quitar"
+booking.group.incomplete:
+  en: "Give every person a name and a professional."
+  es: "Indica el nombre y el profesional de cada persona."
+booking.overbook.body:
+  en: "Booking conflict: the professional already has an appointment at this time. You can book anyway; both appointments will overlap and the overbooking is recorded."
+  es: "Conflicto de reserva: el profesional ya tiene una cita a esta hora. Puedes reservar igualmente; las dos citas se solaparán y la sobrerreserva quedará registrada."
+booking.overbook.confirm:
+  en: "Book anyway"
+  es: "Reservar igualmente"

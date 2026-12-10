@@ -34,6 +34,7 @@ import {
 } from "../ui/kit";
 import { Chip } from "./booking/parts";
 import { Field, FormSheet, TextField } from "./catalog/shared";
+import { refreshPendingApprovals } from "./PendingApprovals";
 import { statusLabel, statusTone } from "./status";
 
 const REASONS = cancellationReasonSchema.options;
@@ -75,6 +76,35 @@ export function AppointmentDetail(props: { appointmentId: string; onChanged?: ()
       ...(chosen ? { cancellationReason: chosen } : {}),
       ...(note ? { cancellationNote: note } : {}),
     });
+  }
+
+  // Online bookings pending confirmation: the salon accepts or rejects them.
+  const deciding = signal<"accept" | "reject" | null>(null);
+  const approvalMessage = signal("");
+  async function decide(appointment: CalendarAppointment, decision: "accept" | "reject") {
+    if (deciding()) return;
+    deciding.set(decision);
+    failure.set(null);
+    try {
+      const text = approvalMessage().trim();
+      await requireApi().appointments.decideApproval(appointment.id, {
+        version: appointment.version,
+        decision,
+        ...(text ? { message: text } : {}),
+      });
+      Haptics.notification("success");
+      approvalMessage.set("");
+      void refreshPendingApprovals();
+      appointmentsChanged();
+      props.onChanged?.();
+      void entry.refetch();
+    } catch (error) {
+      Haptics.notification("error");
+      failure.set(failureText(error));
+      void entry.refetch();
+    } finally {
+      deciding.set(null);
+    }
   }
 
   async function transition(
@@ -122,12 +152,69 @@ export function AppointmentDetail(props: { appointmentId: string; onChanged?: ()
                   <Text class="text-xl font-semibold text-foreground">
                     {appointment().clientName}
                   </Text>
-                  <Pill
-                    label={statusLabel(appointment().status)}
-                    tone={statusTone(appointment().status)}
-                  />
+                  <View class="flex-row flex-wrap gap-2">
+                    <Pill
+                      label={statusLabel(appointment().status)}
+                      tone={statusTone(appointment().status)}
+                    />
+                    <If
+                      when={
+                        appointment().status === "booked" &&
+                        appointment().approvalState === "pending"
+                      }
+                    >
+                      <Pill label={t("approvals.pending")} tone="warning" />
+                    </If>
+                    <If when={appointment().overbooked}>
+                      <Pill label={t("approvals.overbooked")} tone="danger" />
+                    </If>
+                    <If when={appointment().groupBookingId}>
+                      <Pill label={t("approvals.group")} tone="accent" />
+                    </If>
+                  </View>
                 </View>
               </View>
+
+              <If
+                when={
+                  appointment().status === "booked" &&
+                  appointment().approvalState === "pending" &&
+                  !appointment().sourceCopy
+                }
+              >
+                <SectionTitle>{t("approvals.pending")}</SectionTitle>
+                <Card class="gap-3 p-4">
+                  <Text class="text-sm text-muted-foreground">{t("approvals.lead")}</Text>
+                  <TextField
+                    testID="approval-message"
+                    label={t("approvals.message")}
+                    hint={t("approvals.messageHint")}
+                    value={approvalMessage()}
+                    onChange={(value) => approvalMessage.set(value)}
+                    multiline
+                    maxLength={CLIENT_MESSAGE_MAX}
+                  />
+                  <View class="flex-row gap-3">
+                    <ActionButton
+                      testID="approval-accept"
+                      class="flex-1"
+                      label={t("approvals.accept")}
+                      busy={deciding() === "accept"}
+                      disabled={deciding() !== null}
+                      onPress={() => void decide(appointment(), "accept")}
+                    />
+                    <ActionButton
+                      testID="approval-reject"
+                      class="flex-1"
+                      tone="secondary"
+                      label={t("approvals.reject")}
+                      busy={deciding() === "reject"}
+                      disabled={deciding() !== null}
+                      onPress={() => void decide(appointment(), "reject")}
+                    />
+                  </View>
+                </Card>
+              </If>
 
               <SectionTitle>{t("appointment.when")}</SectionTitle>
               <Card>

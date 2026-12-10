@@ -153,6 +153,42 @@ appointment.readOnlyImport:
   en: Imported from Booksy for reference. It can't be changed here.
   es: Importada de Booksy como consulta. No se puede cambiar aquí.
 
+approvals.tab:
+  en: "To confirm"
+  es: "Por confirmar"
+approvals.pending:
+  en: "Pending confirmation"
+  es: "Pendiente de confirmar"
+approvals.empty:
+  en: "No bookings are waiting for confirmation"
+  es: "No hay reservas pendientes de confirmar"
+approvals.lead:
+  en: "Online bookings wait here until someone accepts or rejects them. The time stays reserved meanwhile."
+  es: "Las reservas online esperan aquí hasta que alguien las acepte o las rechace. Mientras tanto, la hora queda reservada."
+approvals.comment:
+  en: "Client comment: %{comment}"
+  es: "Comentario de la reserva: %{comment}"
+approvals.expires:
+  en: "Rejected automatically on %{when}"
+  es: "Se rechaza automáticamente el %{when}"
+approvals.message:
+  en: "Message to the client (optional)"
+  es: "Mensaje para quien reserva (opcional)"
+approvals.messageHint:
+  en: "Sent with the confirmation or the rejection."
+  es: "Se envía con la confirmación o con el rechazo."
+approvals.accept:
+  en: "Accept"
+  es: "Aceptar"
+approvals.reject:
+  en: "Reject"
+  es: "Rechazar"
+approvals.overbooked:
+  en: "Overbooked"
+  es: "Sobrerreserva"
+approvals.group:
+  en: "Group booking"
+  es: "Reserva de grupo"
 inbox.open:
   en: To review
   es: Pendientes

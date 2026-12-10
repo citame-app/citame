@@ -69,6 +69,7 @@ import {
 import { MiniCalendar } from "./mini-calendar";
 import { type NewAppointmentInitial, NewAppointmentSheet } from "./new-appointment";
 import { CalendarOverview } from "./overview";
+import { PendingApprovals } from "./pending-approvals";
 import { indexCalendar, personInitials, serviceHue } from "./presentation";
 import { ResourceCalendar } from "./resource-calendar";
 import { type CalendarSearch, shiftDate } from "./search";
@@ -521,6 +522,7 @@ export function CalendarView({
           </div>
         </div>
         <div className="calendar-toolbar-actions">
+          {permissions.editCalendar && <PendingApprovals />}
           <CalendarInbox
             userId={userId}
             accessScope={accessScope}

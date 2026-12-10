@@ -8,6 +8,7 @@ import { displayLocale } from "../data/preferences";
 import { timeZone } from "../data/workspace";
 import { formatDateTime } from "../format";
 import { useNav } from "../nav";
+import { PendingApprovalsList, refreshPendingApprovals } from "./PendingApprovals";
 import {
   EmptyState,
   ErrorState,
@@ -19,7 +20,7 @@ import {
   Segmented,
 } from "../ui/kit";
 
-type Filter = "open" | "archived";
+type Filter = "open" | "archived" | "pending";
 
 const KIND: Record<CalendarNotice["kind"], { label: () => string; tone: PillTone }> = {
   new: { label: () => t("inbox.new"), tone: "success" },
@@ -31,6 +32,7 @@ const KIND: Record<CalendarNotice["kind"], { label: () => string; tone: PillTone
 export const openNotices = signal<number | null>(null);
 
 export async function refreshOpenNotices() {
+  void refreshPendingApprovals();
   try {
     const page = await requireApi().calendarInbox.list({ archived: "false" });
     openNotices.set(page.total);
@@ -93,6 +95,7 @@ export function Inbox() {
           <Segmented
             options={[
               { value: "open", label: t("inbox.open") },
+              { value: "pending", label: t("approvals.tab") },
               { value: "archived", label: t("inbox.archived") },
             ]}
             value={filter()}
@@ -105,6 +108,10 @@ export function Inbox() {
             <Text class="pt-2 text-sm text-danger-fg">{failure()}</Text>
           </If>
         </View>
+        <If when={filter() === "pending"}>
+          <PendingApprovalsList onOpen={open} />
+        </If>
+        <If when={filter() !== "pending"}>
         <If
           when={!(inbox.error() && !inbox())}
           else={<ErrorState error={inbox.error()} onRetry={inbox.refetch} />}
@@ -173,6 +180,7 @@ export function Inbox() {
               )}
             </List>
           </If>
+        </If>
         </If>
       </Screen>
     </NavPage>

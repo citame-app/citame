@@ -1006,6 +1006,7 @@ fn seed(s: &mut Store) {
 
 fn new_appt(start: &str) -> NewAppointment {
     NewAppointment {
+        overbook: false,
         staff_id: BEA.into(),
         service_ids: vec![CUT.into(), DRY.into()],
         starts_at: at(start),
@@ -1582,6 +1583,28 @@ fn pending_bookings_use_the_local_capacity_and_cancellation_releases_it() {
     cancel_appointment(&mut s, &first).unwrap();
     create_appointment(&mut s, booking).unwrap();
     create_appointment(&mut s, new_appt("2026-03-10T14:30:00Z")).unwrap();
+}
+
+#[test]
+fn staff_can_overbook_a_busy_professional_after_confirming() {
+    let mut s = seeded();
+    let booking = new_appt("2026-03-10T13:00:00Z");
+    create_appointment(&mut s, booking.clone()).unwrap();
+    assert!(matches!(
+        create_appointment(&mut s, booking.clone()),
+        Err(crate::error::CoreError::StaffCapacityExceeded)
+    ));
+    let id = create_appointment(
+        &mut s,
+        NewAppointment {
+            overbook: true,
+            ..booking
+        },
+    )
+    .unwrap();
+    let queued = effective_appointment(&s, &id).unwrap().unwrap();
+    assert!(queued.overbooked);
+    assert_eq!(s.outbox_len().unwrap(), 2);
 }
 
 #[test]
@@ -2338,6 +2361,7 @@ fn free_text_beyond_the_server_limits_is_rejected_before_it_is_queued() {
     assert!(create_client(&mut s, "Ana", Some(&"1".repeat(33))).is_err());
 
     let booking = |notes: String| NewAppointment {
+        overbook: false,
         staff_id: ANA.into(),
         service_ids: vec![CUT.into()],
         starts_at: at("2026-03-10T13:00:00Z"),
@@ -2488,6 +2512,7 @@ fn offline_peak_quote_matches_the_api_encoding_and_fences_the_pending_booking() 
         )
         .unwrap();
     let new = || NewAppointment {
+        overbook: false,
         service_ids: vec![CUT.into()],
         ..new_appt("2026-03-09T12:00:00Z")
     };
@@ -2773,6 +2798,7 @@ fn a_new_booking_queues_the_trimmed_client_message_and_omits_a_blank_one() {
     let id = create_appointment(
         &mut s,
         NewAppointment {
+            overbook: false,
             client_message: Some("  Ven 5 minutos antes  ".into()),
             ..new_appt("2026-03-10T13:00:00Z")
         },
@@ -2793,6 +2819,7 @@ fn a_new_booking_queues_the_trimmed_client_message_and_omits_a_blank_one() {
     create_appointment(
         &mut s,
         NewAppointment {
+            overbook: false,
             client_message: Some("   ".into()),
             ..new_appt("2026-03-10T13:00:00Z")
         },
@@ -2810,6 +2837,7 @@ fn a_new_booking_queues_the_trimmed_client_message_and_omits_a_blank_one() {
         create_appointment(
             &mut s,
             NewAppointment {
+                overbook: false,
                 client_message: Some("a".repeat(501)),
                 ..new_appt("2026-03-10T13:00:00Z")
             },

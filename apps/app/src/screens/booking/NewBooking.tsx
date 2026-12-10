@@ -13,7 +13,8 @@ import type {
   Service,
   ServiceCombination,
 } from "@sob/contracts";
-import { CLIENT_MESSAGE_MAX, withStaffPrices } from "@sob/contracts";
+import { CLIENT_MESSAGE_MAX, GROUP_BOOKING_MAX, withStaffPrices } from "@sob/contracts";
+import { ApiError } from "@sob/api-client";
 import { computed, resource, Scroll, signal, Text, View } from "nsh";
 import { Button, Input, NavPage } from "nsh/base";
 import { t } from "nsh/i18n";
@@ -58,6 +59,13 @@ import {
 } from "./parts";
 
 type ClientMode = "existing" | "new";
+/** Another person of a group booking: a client found or created by name and phone. */
+interface Guest {
+  key: string;
+  name: string;
+  phone: string;
+  staffId: string | null;
+}
 type PickedClient = Pick<AdminClient, "id" | "name" | "phone">;
 type Cadence = "weekly" | "monthly";
 
@@ -236,7 +244,8 @@ export function NewBooking(props: {
           }
         : null;
     },
-    (params, { signal: abort }) => requireApi().availability(params, abort),
+    // The team sees every free time, also when the salon avoids gaps online.
+    (params, { signal: abort }) => requireApi().availability({ ...params, team: true }, abort),
   );
   const offered = computed(() => {
     const data = slots();
@@ -294,6 +303,20 @@ export function NewBooking(props: {
 
   const failure = signal<string | null>(null);
   const busy = signal(false);
+  /** The time was taken: reception may book anyway ("Reservar igualmente"). */
+  const overbookOffer = signal<{ startsAt: string } | null>(null);
+  const canOverbook = () => permissions()?.overbook === true;
+
+  // Group booking: the other people who come at the same time, with the same services.
+  const guests = signal<Guest[]>([]);
+  const groupKey = signal(crypto.randomUUID());
+  const grouped = () => guests().length > 0 && !repeat() && !comboId();
+  const guestsReady = () =>
+    guests().every((guest) => guest.name.trim().length > 0 && guest.staffId !== null);
+  function updateGuest(key: string, patch: Partial<Guest>) {
+    guests.set(guests().map((guest) => (guest.key === key ? { ...guest, ...patch } : guest)));
+    failure.set(null);
+  }
   const clientReady = () => client() !== null || (mode() === "new" && newName().trim().length > 0);
   function repeating() {
     return repeat() && !comboId();
@@ -348,6 +371,7 @@ export function NewBooking(props: {
 
   const ready = () =>
     clientReady() &&
+    (!grouped() || guestsReady()) &&
     serviceIds().length > 0 &&
     staffId() !== null &&
     slot() !== null &&
@@ -400,7 +424,49 @@ export function NewBooking(props: {
     return first.id;
   }
 
-  async function bookOne(chosen: { startsAt: string }, id: string): Promise<string> {
+  async function bookGroup(
+    chosen: { startsAt: string },
+    id: string,
+    overbook: boolean,
+  ): Promise<string> {
+    const note = notes().trim();
+    const message = clientMessage().trim();
+    const main = clientFields();
+    const result = await requireApi().appointments.createGroup({
+      id: groupKey(),
+      startsAt: chosen.startsAt,
+      guests: [
+        {
+          ...(main.clientId ? { clientId: main.clientId } : { client: main.client }),
+          staffId: id,
+          serviceIds: serviceIds(),
+          ...(note ? { notes: note } : {}),
+        },
+        ...guests().map((guest) => {
+          const phone = guest.phone.trim();
+          return {
+            client: { name: guest.name.trim(), ...(phone ? { phone } : {}) },
+            staffId: guest.staffId ?? id,
+            serviceIds: serviceIds(),
+          };
+        }),
+      ],
+      ...(message ? { clientMessage: message } : {}),
+      ...(otherTime() ? { override: true } : {}),
+      ...(overbook ? { overbook: true } : {}),
+    });
+    const first = result.appointments[0];
+    if (!first) throw new Error("Empty group");
+    groupKey.set(crypto.randomUUID());
+    return first.id;
+  }
+
+  async function bookOne(
+    chosen: { startsAt: string },
+    id: string,
+    overbook = false,
+  ): Promise<string> {
+    if (grouped()) return bookGroup(chosen, id, overbook);
     const note = notes().trim();
     const message = clientMessage().trim();
     const quote = peak()?.startsAt === chosen.startsAt ? peak() : undefined;
@@ -414,18 +480,22 @@ export function NewBooking(props: {
       ...(quote?.review ? { peakPriceReview: quote.review } : {}),
       ...(comboId() && quote?.combination ? { combination: quote.combination } : {}),
       ...(otherTime() ? { override: true } : {}),
+      ...(overbook ? { overbook: true } : {}),
     };
     return (await requireApi().appointments.create(request)).id;
   }
 
-  async function book() {
-    const chosen = slot();
+  async function book(overbookAt?: { startsAt: string }) {
+    const chosen = overbookAt ?? slot();
     const id = staffId();
-    if (!ready() || !chosen || !id || busy()) return;
+    if ((!overbookAt && !ready()) || !chosen || !id || busy()) return;
     busy.set(true);
     failure.set(null);
+    overbookOffer.set(null);
     try {
-      const created = repeating() ? await bookSeries() : await bookOne(chosen, id);
+      const created = repeating()
+        ? await bookSeries()
+        : await bookOne(chosen, id, overbookAt !== undefined);
       Haptics.notification("success");
       appointmentsChanged();
       nav.replace({ kind: "appointment", id: created });
@@ -433,6 +503,14 @@ export function NewBooking(props: {
       Haptics.notification("error");
       const problem = bookingProblem(error);
       failure.set(problem.message);
+      if (
+        error instanceof ApiError &&
+        error.code === "slot_taken" &&
+        canOverbook() &&
+        !repeating() &&
+        !overbookAt
+      )
+        overbookOffer.set(chosen);
       if (problem.kind === "slot") {
         slotStart.set(null);
         void slots.refetch();
@@ -1021,10 +1099,90 @@ export function NewBooking(props: {
           {staffSection}
           {timeSection}
           {repeatSection}
+          <If when={!repeat() && !comboId() && slot()}>
+            <View>
+              <SectionTitle>{t("booking.group.title")}</SectionTitle>
+              <Card class="gap-3 p-4">
+                <Text class="text-sm text-muted-foreground">{t("booking.group.help")}</Text>
+                <Each of={guests()}>
+                  {(guest, index) => (
+                    <View class="gap-2 rounded-(--radius-lg) border border-border p-3">
+                      <Text class="text-sm font-semibold text-foreground">
+                        {t("booking.group.person", { number: index() + 2 })}
+                      </Text>
+                      <Input
+                        testID={`guest-name-${index()}`}
+                        class={INPUT}
+                        value={guest().name}
+                        onChange={(e) => updateGuest(guest().key, { name: e.value })}
+                        placeholder={t("booking.clientName")}
+                        autoCapitalize="words"
+                        autoCorrect={false}
+                      />
+                      <Input
+                        testID={`guest-phone-${index()}`}
+                        class={INPUT}
+                        value={guest().phone}
+                        onChange={(e) => updateGuest(guest().key, { phone: e.value })}
+                        placeholder={t("booking.group.phone")}
+                        keyboardType="phone-pad"
+                      />
+                      <StaffChips
+                        staff={eligibleStaff()}
+                        value={guest().staffId}
+                        onChange={(staff) => updateGuest(guest().key, { staffId: staff })}
+                      />
+                      <Button
+                        testID={`guest-remove-${index()}`}
+                        onPress={() =>
+                          guests.set(guests().filter((other) => other.key !== guest().key))
+                        }
+                        class="items-center py-2 active:bg-muted"
+                      >
+                        <Text class="text-sm font-semibold text-danger-fg">
+                          {t("booking.group.remove")}
+                        </Text>
+                      </Button>
+                    </View>
+                  )}
+                </Each>
+                <If when={guests().length + 1 < GROUP_BOOKING_MAX}>
+                  <ActionButton
+                    testID="guest-add"
+                    tone="secondary"
+                    label={t("booking.group.add")}
+                    onPress={() =>
+                      guests.set([
+                        ...guests(),
+                        { key: crypto.randomUUID(), name: "", phone: "", staffId: null },
+                      ])
+                    }
+                  />
+                </If>
+                <If when={grouped() && !guestsReady()}>
+                  <Text class="text-sm text-warning-fg">{t("booking.group.incomplete")}</Text>
+                </If>
+              </Card>
+            </View>
+          </If>
           {summary}
           <View class="gap-3 pt-6">
             <If when={failure()}>
               <Notice text={failure() ?? ""} />
+            </If>
+            <If when={overbookOffer()}>
+              {(at) => (
+                <View class="gap-2">
+                  <Notice tone="warning" text={t("booking.overbook.body")} />
+                  <ActionButton
+                    testID="book-anyway"
+                    tone="danger"
+                    label={t("booking.overbook.confirm")}
+                    busy={busy()}
+                    onPress={() => void book(at())}
+                  />
+                </View>
+              )}
             </If>
             <ActionButton
               testID="book"

@@ -36,6 +36,10 @@ interface RulesForm {
   granularity: number;
   notice: string;
   daysAhead: string;
+  approval: boolean;
+  approvalExpiry: string;
+  avoidGaps: boolean;
+  reschedule: string;
 }
 
 const rulesForm = (s: Salon): RulesForm => ({
@@ -43,7 +47,18 @@ const rulesForm = (s: Salon): RulesForm => ({
   granularity: s.slotGranularityMinutes,
   notice: String(s.minNoticeMinutes),
   daysAhead: String(s.maxDaysAhead),
+  approval: s.onlineApprovalRequired ?? false,
+  approvalExpiry: s.onlineApprovalExpiryHours?.toString() ?? "",
+  avoidGaps: s.avoidBookingGaps ?? false,
+  reschedule: s.clientRescheduleMinHours?.toString() ?? "",
 });
+
+/** Empty means "no limit"; otherwise whole hours from 1 to `max`. Undefined when invalid. */
+export function optionalHours(text: string, max: number): number | null | undefined {
+  if (!text.trim()) return null;
+  const value = parseWhole(text);
+  return value !== null && value >= 1 && value <= max ? value : undefined;
+}
 
 interface PolicyForm {
   enabled: boolean;
@@ -132,7 +147,17 @@ export function Booking() {
     const days = parseWhole(form.daysAhead);
     if (days === null || days < 1 || days > 365)
       errors.daysAhead = t("settings.booking.daysInvalid");
-    if (Object.keys(errors).length || notice === null || days === null) {
+    const expiry = optionalHours(form.approvalExpiry, 168);
+    if (expiry === undefined) errors.approvalExpiry = t("settings.booking.expiryInvalid");
+    const reschedule = optionalHours(form.reschedule, 720);
+    if (reschedule === undefined) errors.reschedule = t("settings.booking.rescheduleInvalid");
+    if (
+      Object.keys(errors).length ||
+      notice === null ||
+      days === null ||
+      expiry === undefined ||
+      reschedule === undefined
+    ) {
       rulesErrors.set(errors);
       rulesMessage.set({ text: t("settings.checkFields"), tone: "danger" });
       Haptics.notification("error");
@@ -146,6 +171,14 @@ export function Booking() {
         : {}),
       ...(notice !== base.minNoticeMinutes ? { minNoticeMinutes: notice } : {}),
       ...(days !== base.maxDaysAhead ? { maxDaysAhead: days } : {}),
+      ...(form.approval !== initial.approval ? { onlineApprovalRequired: form.approval } : {}),
+      ...(expiry !== (base.onlineApprovalExpiryHours ?? null)
+        ? { onlineApprovalExpiryHours: expiry }
+        : {}),
+      ...(form.avoidGaps !== initial.avoidGaps ? { avoidBookingGaps: form.avoidGaps } : {}),
+      ...(reschedule !== (base.clientRescheduleMinHours ?? null)
+        ? { clientRescheduleMinHours: reschedule }
+        : {}),
     };
     if (!Object.keys(changes).length) {
       rulesEdits.set({});
@@ -305,6 +338,47 @@ export function Booking() {
                     onChange={(value) => setRule("daysAhead", value)}
                     error={rulesErrors().daysAhead}
                     hint={t("settings.booking.daysHint")}
+                    keyboardType="number-pad"
+                    maxLength={3}
+                  />
+                </Card>
+                <Card>
+                  <Toggle
+                    testID="booking-approval"
+                    label={t("settings.booking.approval")}
+                    hint={t("settings.booking.approvalHint")}
+                    checked={rules()?.approval ?? false}
+                    onChange={(checked) => setRule("approval", checked)}
+                  />
+                  <Divider />
+                  <Toggle
+                    testID="booking-gaps"
+                    label={t("settings.booking.gaps")}
+                    hint={t("settings.booking.gapsHint")}
+                    checked={rules()?.avoidGaps ?? false}
+                    onChange={(checked) => setRule("avoidGaps", checked)}
+                  />
+                </Card>
+                <Card class="gap-4 p-4">
+                  <If when={rules()?.approval}>
+                    <Field
+                      testID="booking-approval-expiry"
+                      label={t("settings.booking.expiry")}
+                      value={rules()?.approvalExpiry ?? ""}
+                      onChange={(value) => setRule("approvalExpiry", value)}
+                      error={rulesErrors().approvalExpiry}
+                      hint={t("settings.booking.expiryHint")}
+                      keyboardType="number-pad"
+                      maxLength={3}
+                    />
+                  </If>
+                  <Field
+                    testID="booking-reschedule"
+                    label={t("settings.booking.reschedule")}
+                    value={rules()?.reschedule ?? ""}
+                    onChange={(value) => setRule("reschedule", value)}
+                    error={rulesErrors().reschedule}
+                    hint={t("settings.booking.rescheduleHint")}
                     keyboardType="number-pad"
                     maxLength={3}
                   />

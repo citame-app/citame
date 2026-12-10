@@ -459,7 +459,8 @@ export async function syncProtectionPayment(tx: Tx, checkoutId: string, now = ne
       .set({ version: sql`${appointment.version} + 1` })
       .where(and(eq(appointment.id, p.appointmentId), eq(appointment.status, "booked")))
       .returning();
-    if (a) await scheduleNewAppointment(tx, a, now);
+    // A booking still waiting for the salon is confirmed to the client when it is accepted.
+    if (a && a.approvalState !== "pending") await scheduleNewAppointment(tx, a, now);
     await recordAudit(tx, {
       actorUserId: null,
       action: "booking.deposit_confirmed",

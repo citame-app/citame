@@ -46,6 +46,7 @@ export async function getRescheduleAvailability(
       staffIds: ownership.combinationStaffIds ?? undefined,
       excludeAppointmentId: id,
       travelMinutes: await appointmentTravel(db, id),
+      online: principal.role === "client",
       services: snapshots.map((line) => ({
         id: line.serviceId ?? line.id,
         durationMinutes: line.durationMinutes,

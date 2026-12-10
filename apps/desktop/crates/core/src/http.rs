@@ -1292,6 +1292,37 @@ impl HttpTransport {
         read_response(response, false)
     }
 
+    /// Online bookings waiting for the salon to confirm them by hand, soonest first.
+    pub fn pending_approvals(&self) -> Result<crate::model::PendingApprovals, TransportError> {
+        let response = self.get(
+            &self.agent,
+            "/appointments/pending-approvals",
+            Some("application/json"),
+        )?;
+        read_response(response, false)
+    }
+
+    /// Accepts or rejects a pending online booking. A rejection cancels it and the client is
+    /// told, with `message` when staff wrote one.
+    pub fn decide_approval(
+        &self,
+        id: &str,
+        version: i64,
+        accept: bool,
+        message: Option<&str>,
+    ) -> Result<(), TransportError> {
+        let mut body = serde_json::json!({
+            "version": version,
+            "decision": if accept { "accept" } else { "reject" },
+        });
+        if let Some(message) = message.map(str::trim).filter(|m| !m.is_empty()) {
+            body["message"] = serde_json::json!(message);
+        }
+        let _: serde_json::Value =
+            self.post_json(&format!("/appointments/{id}/approval"), &body)?;
+        Ok(())
+    }
+
     pub fn resource_day(
         &self,
         date: chrono::NaiveDate,

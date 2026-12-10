@@ -37,6 +37,7 @@ import {
   startCalendarWrite,
   usePendingCalendarWrites,
 } from "./appointment-writes";
+import { AppointmentBookingControls } from "./booking-controls";
 import { invalidateCalendarData, mergeAppointment, mergeCalendarAppointment } from "./cache";
 import { cancellationReasonKey } from "./filters";
 import { availableActions } from "./logic";
@@ -236,6 +237,11 @@ function DrawerBody({
           </Button>
         )}
       </div>
+      <AppointmentBookingControls
+        appointment={appointment}
+        readOnly={readOnly}
+        onDecided={onClose}
+      />
       {(appointment.cancellation || appointment.clientMessage) && (
         <section className="space-y-1 rounded-lg border border-line p-3 text-sm">
           {appointment.cancellation && (

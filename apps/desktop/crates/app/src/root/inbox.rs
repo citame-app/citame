@@ -3,6 +3,7 @@ use sob_core::store::CalendarCacheScope;
 use sob_core::sync::TransportError;
 use std::sync::Arc;
 
+mod approvals;
 mod reward_inbox;
 pub(super) use reward_inbox::RewardBadge;
 
@@ -19,6 +20,7 @@ pub(super) struct CalendarBadge {
 
 pub(super) struct Inbox {
     rewards: Option<reward_inbox::RewardInbox>,
+    approvals: approvals::Approvals,
     archived: bool,
     kind: Option<CalendarNoticeKind>,
     requested_page: u32,
@@ -156,6 +158,7 @@ impl Root {
                 || Instant::now() >= inbox.next_poll)
         {
             self.refresh_inbox(None, cx);
+            self.refresh_approvals(cx);
         }
     }
 
@@ -188,8 +191,16 @@ impl Root {
                     .flatten()
             })
             .flatten();
+        let approvals = match &mut self.overlay {
+            Overlay::Inbox(previous) => std::mem::replace(
+                &mut previous.approvals,
+                approvals::Approvals::new(self.locale, cx),
+            ),
+            _ => approvals::Approvals::new(self.locale, cx),
+        };
         self.overlay = Overlay::Inbox(Box::new(Inbox {
             rewards: None,
+            approvals,
             archived,
             kind,
             requested_page,
@@ -204,6 +215,7 @@ impl Root {
             error: None,
         }));
         self.refresh_inbox(None, cx);
+        self.refresh_approvals(cx);
     }
 
     fn refresh_inbox(&mut self, action: Option<Vec<String>>, cx: &mut Context<Self>) {
@@ -425,7 +437,10 @@ impl Root {
                                 "inbox-refresh",
                                 self.t(Key::InboxRefresh),
                                 Kind::Ghost,
-                                cx.listener(|this, _, _, cx| this.refresh_inbox(None, cx)),
+                                cx.listener(|this, _, _, cx| {
+                                    this.refresh_inbox(None, cx);
+                                    this.refresh_approvals(cx);
+                                }),
                             ))
                         }),
                 )
@@ -450,6 +465,7 @@ impl Root {
                         }),
                     ),
                 )
+                .child(self.render_approvals(&inbox.approvals, cx))
                 .when(inbox.cached, |d| {
                     d.child(
                         div()

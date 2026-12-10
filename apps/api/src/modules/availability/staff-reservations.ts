@@ -1,4 +1,4 @@
-import { type Database, staffProfile, staffReservation, waitlistOffer } from "@sob/db";
+import { appointment, type Database, staffProfile, staffReservation, waitlistOffer } from "@sob/db";
 import { and, asc, eq, gt, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { DomainError } from "../../errors";
 import type { Tx } from "../../tx";
@@ -34,10 +34,19 @@ export async function staffOccupied(
     .select({ row: staffReservation })
     .from(staffReservation)
     .leftJoin(waitlistOffer, eq(waitlistOffer.id, staffReservation.offerId))
+    .leftJoin(appointment, eq(appointment.id, staffReservation.appointmentId))
     .where(
       and(
         inArray(staffReservation.staffId, ids),
-        eq(staffReservation.active, true),
+        // An overbooked appointment holds no capacity unit, but its time is still taken.
+        or(
+          eq(staffReservation.active, true),
+          and(
+            eq(appointment.overbooked, true),
+            ne(appointment.status, "cancelled"),
+            isNull(appointment.deletedAt),
+          ),
+        ),
         lt(staffReservation.startsAt, to),
         gt(staffReservation.endsAt, from),
         or(isNull(staffReservation.offerId), gt(waitlistOffer.expiresAt, now)),

@@ -62,10 +62,21 @@ export function canReviewVisitCheckouts(principal: Principal, staffIds: Readonly
  * `client` payload is dropped, so they cannot mint or impersonate profiles); staff are pinned
  * to their own calendar.
  */
+/**
+ * Booking over an occupied slot ("Reservar igualmente") is reception work: clients never may,
+ * staff need the `overbook` permission. The use is audited by the booking itself.
+ */
+export function authorizeOverbook(principal: Principal, overbook: boolean | undefined): void {
+  if (!overbook) return;
+  if (principal.role === "client") throw forbidden("Only the salon can book over an occupied slot");
+  requirePermission(principal, "overbook");
+}
+
 export function authorizeAppointmentCreate(
   principal: Principal,
   request: CreateAppointmentRequest,
 ): CreateAppointmentRequest {
+  authorizeOverbook(principal, request.overbook);
   switch (principal.role) {
     case "owner":
       return request;
@@ -102,6 +113,7 @@ export function authorizeAppointmentChange(
   now: Date = new Date(),
 ): void {
   const marking = request.status === "completed" || request.status === "no_show";
+  authorizeOverbook(principal, request.overbook);
   switch (principal.role) {
     case "owner":
       return;
