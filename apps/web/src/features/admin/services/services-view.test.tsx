@@ -317,7 +317,7 @@ describe("ServicesView", () => {
     });
     fireEvent.change(within(dialog).getByLabelText("Price"), { target: { value: "12000" } });
     expect(within(preview).getByText("Gel manicure")).toBeInTheDocument();
-    expect(within(preview).getByText(/1h 15m/)).toBeInTheDocument();
+    expect(within(preview).getByText(/1 hr 15 min/)).toBeInTheDocument();
     expect(within(preview).getByText(/12,000|12\.000/)).toBeInTheDocument();
   });
 

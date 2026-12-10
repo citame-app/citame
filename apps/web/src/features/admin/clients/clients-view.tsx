@@ -190,6 +190,7 @@ export function ClientsView({
           id: "phone",
           header: t("clients.col.phone"),
           enableSorting: false,
+          meta: { cardSkipEmpty: true },
           cell: (c) => {
             const phone = c.getValue();
             return phone ? formatPhone(phone) : "-";
@@ -248,9 +249,9 @@ export function ClientsView({
         type="search"
         value={text}
         onChange={(e) => setText(e.target.value)}
-        hint={t("clients.search.hint")}
+        placeholder={t("clients.search.hint")}
         autoComplete="off"
-        className="max-w-sm"
+        className="min-w-0 flex-1 basis-44 sm:max-w-sm"
       />
       <Button
         variant="secondary"

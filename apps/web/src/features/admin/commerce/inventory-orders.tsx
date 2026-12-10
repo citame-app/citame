@@ -493,7 +493,7 @@ function OrderEditor({
   onClose: () => void;
   onSave: (command: PurchaseOrderCommand) => void;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const heading = useId();
   const initial = editor.order;
   const [supplier, setSupplier] = useState(
@@ -505,14 +505,14 @@ function OrderEditor({
       name: line.name,
       sku: line.sku,
       quantity: String(line.quantity),
-      unitCost: line.unitCostCents == null ? "" : centsInput(line.unitCostCents),
+      unitCost: line.unitCostCents == null ? "" : centsInput(line.unitCostCents, locale),
     })) ??
       editor.prefill?.map((item) => ({
         productId: item.id,
         name: item.name,
         sku: item.sku,
         quantity: String(Math.max(1, reorderQuantity(item))),
-        unitCost: prefillUnitCost(null, item),
+        unitCost: prefillUnitCost(null, item, locale),
       })) ??
       [],
   );
@@ -551,7 +551,7 @@ function OrderEditor({
           name: item.name,
           sku: item.sku,
           quantity: String(reorderQuantity(item)),
-          unitCost: prefillUnitCost(null, item),
+          unitCost: prefillUnitCost(null, item, locale),
         }));
       if (added.length) {
         setLines((current) => [...current, ...added]);
@@ -704,7 +704,7 @@ function OrderEditor({
                         name: product.name,
                         sku: product.sku,
                         quantity: "1",
-                        unitCost: prefillUnitCost(null, product),
+                        unitCost: prefillUnitCost(null, product, locale),
                       },
                     ]);
                     setProductSearch("");

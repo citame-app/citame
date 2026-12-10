@@ -324,13 +324,12 @@ function TeamRatesForm({
   label: string;
   onSaved: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [values, setValues] = useState<Record<RateKey, string>>(
     () =>
-      Object.fromEntries(RATE_KEYS.map(([key]) => [key, centsInput(defaults[key])])) as Record<
-        RateKey,
-        string
-      >,
+      Object.fromEntries(
+        RATE_KEYS.map(([key]) => [key, centsInput(defaults[key], locale)]),
+      ) as Record<RateKey, string>,
   );
   const save = useMutation({
     mutationFn: () => {
@@ -378,14 +377,14 @@ function TeamRatesForm({
   );
 }
 function RateEditor({ policy, onSaved }: { policy: CommissionPolicy; onSaved: () => void }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const online = useOnline();
   const [values, setValues] = useState<Record<RateKey, string>>(
     () =>
       Object.fromEntries(
         RATE_KEYS.map(([key]) => {
           const value = policy[key];
-          return [key, value === null ? "" : centsInput(value)];
+          return [key, value === null ? "" : centsInput(value, locale)];
         }),
       ) as Record<RateKey, string>,
   );
@@ -423,7 +422,7 @@ function RateEditor({ policy, onSaved }: { policy: CommissionPolicy; onSaved: ()
           inputMode="decimal"
           value={values[key]}
           placeholder={t("accounting.teamDefault", {
-            rate: centsInput(policy.effective?.[key] ?? 0),
+            rate: centsInput(policy.effective?.[key] ?? 0, locale),
           })}
           onChange={(e) => {
             setValues({ ...values, [key]: e.target.value });

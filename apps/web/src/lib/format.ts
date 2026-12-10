@@ -36,7 +36,7 @@ function unit(locale: string, unitName: "hour" | "minute", value: number): strin
   return new Intl.NumberFormat(locale, {
     style: "unit",
     unit: unitName,
-    unitDisplay: "narrow",
+    unitDisplay: "short",
   }).format(value);
 }
 

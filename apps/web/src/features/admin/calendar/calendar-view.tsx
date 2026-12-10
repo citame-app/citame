@@ -62,6 +62,7 @@ import { useCalendarLive } from "./live-provider";
 import {
   availableActions,
   calendarViews,
+  firstFreeStart,
   rangeFor,
   statusAppearance,
   type CalendarView as ViewName,
@@ -338,23 +339,40 @@ export function CalendarView({
   const setView = (view: ViewName) => go({ view });
   // A booking for today starts at the next quarter hour, not at a 9:00 that has already passed.
   const defaultStartMinutes = useCallback(
-    (date: string) => {
+    (date: string, staffId?: string) => {
+      // The professional's first free time in their working hours, when the calendar shows it.
+      if (calendar && staffId && date >= today) {
+        const free = firstFreeStart({
+          date,
+          staffId,
+          timeZone,
+          workingWindows: calendar.workingWindows,
+          appointments: calendar.appointments,
+          timeOff: calendar.timeOff,
+          notBefore: date === today ? now.getTime() : undefined,
+          granularity,
+        });
+        if (free !== undefined) return free;
+      }
       if (date !== today) return undefined;
       const next = Math.ceil((minutesIntoLocalDay(now.toISOString(), timeZone) + 1) / 15) * 15;
       return next <= 23 * 60 + 45 ? next : undefined;
     },
-    [today, now, timeZone],
+    [today, now, timeZone, calendar, granularity],
   );
   const openNew = useCallback(
     (slot?: Partial<NewAppointmentInitial>) => {
-      if (!readOnly && calendar)
+      if (!readOnly && calendar) {
+        const staffId =
+          slot?.staffId ??
+          (role === "staff" ? (ownStaffId ?? undefined) : (selectedIds[0] ?? staff[0]?.id));
+        const date = slot?.date ?? search.date;
         setCreating({
-          staffId:
-            slot?.staffId ??
-            (role === "staff" ? (ownStaffId ?? undefined) : (selectedIds[0] ?? staff[0]?.id)),
-          date: slot?.date ?? search.date,
-          minutesOfDay: slot?.minutesOfDay ?? defaultStartMinutes(slot?.date ?? search.date),
+          staffId,
+          date,
+          minutesOfDay: slot?.minutesOfDay ?? defaultStartMinutes(date, staffId),
         });
+      }
     },
     [readOnly, calendar, role, ownStaffId, selectedIds, staff, search.date, defaultStartMinutes],
   );
@@ -375,10 +393,11 @@ export function CalendarView({
   useEffect(() => {
     if (!search.client || !newForClient.data || !calendar) return;
     const { client } = newForClient.data;
+    const staffId = role === "staff" ? (ownStaffId ?? undefined) : (selectedIds[0] ?? staff[0]?.id);
     setCreating({
-      staffId: role === "staff" ? (ownStaffId ?? undefined) : (selectedIds[0] ?? staff[0]?.id),
+      staffId,
       date: search.date,
-      minutesOfDay: defaultStartMinutes(search.date),
+      minutesOfDay: defaultStartMinutes(search.date, staffId),
       clientId: client.id,
       clientName: client.name,
     });

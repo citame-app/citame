@@ -6,6 +6,7 @@ import { TextField } from "~/components/ui/field";
 import { ErrorState, Skeleton } from "~/components/ui/states";
 import { useI18n } from "~/i18n/react";
 import { api } from "~/lib/api/instance";
+import { formatPhone } from "~/lib/format";
 import { personInitials } from "../calendar/presentation";
 import { useDebounced } from "../use-debounced";
 
@@ -51,7 +52,7 @@ export function ClientDirectory({ selected }: { selected: string }) {
                   <span className="min-w-0">
                     <strong>{client.name}</strong>
                     <span className="block truncate text-xs text-muted">
-                      {client.phone ?? client.email}
+                      {client.phone ? formatPhone(client.phone) : client.email}
                     </span>
                   </span>
                 </Link>

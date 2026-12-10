@@ -17,7 +17,7 @@ export function inputCents(value: string): number | null {
 }
 
 /** Cents as an editable amount; Spanish uses a decimal comma (`45,50`). */
-export const centsInput = (cents: number, locale?: string) =>
+export const centsInput = (cents: number, locale: string) =>
   `${Math.floor(cents / 100)}${locale?.startsWith("es") ? "," : "."}${String(cents % 100).padStart(2, "0")}`;
 
 /** Exact EUR amount from a string of cents that may exceed the safe integer range. */
@@ -40,7 +40,7 @@ export function stockValue(cents: string, locale: string) {
 export function prefillUnitCost(
   orderLineCents: number | null | undefined,
   product: { costing?: { lastCostCents: number | null } },
-  locale?: string,
+  locale: string,
 ) {
   const cents = orderLineCents ?? product.costing?.lastCostCents ?? null;
   return cents === null ? "" : centsInput(cents, locale);

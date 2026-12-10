@@ -41,6 +41,7 @@ import { desktopResource } from "../oauth/desktop";
 import { bindMcpCodeToGrant, invalidMcpGrant } from "../oauth/grant-binding";
 import { type Logger, rootLogger } from "../observability/logger";
 import { desktopBrowserSession } from "./desktop-browser-session";
+import { logDevSignInCode, shouldLogDevSignInCode } from "./dev-sign-in-code";
 import { type AuthMailer, createAuthMailer } from "./mailer";
 import { valkeySecondaryStorage, withStaffInvitations } from "./secondary-storage";
 
@@ -215,6 +216,7 @@ export function createAuth({
             .from(user)
             .where(eq(user.email, email.toLowerCase()));
           if (existing && existing.role !== "client") return;
+          if (shouldLogDevSignInCode(emailProvider)) logDevSignInCode(log, otp);
           await mailer.send({
             kind: "sign_in_code",
             to: email,

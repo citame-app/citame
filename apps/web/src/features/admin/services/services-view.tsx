@@ -54,12 +54,12 @@ const emptyForm = (currency: string): ServiceFormValues => ({
   currency,
 });
 
-const toForm = (service: AdminService): ServiceFormValues => ({
+const toForm = (service: AdminService, locale: string): ServiceFormValues => ({
   name: service.name,
   description: service.description ?? "",
   durationMinutes: String(service.durationMinutes),
   bufferMinutes: String(service.bufferMinutes),
-  price: centsToInput(service.priceCents),
+  price: centsToInput(service.priceCents, locale),
   currency: service.currency,
 });
 
@@ -390,10 +390,10 @@ export function ServiceSheet({
   const initial = useMemo(
     () =>
       service
-        ? toForm(service)
+        ? toForm(service, locale)
         : draft
           ? {
-              ...toForm(draft.parent),
+              ...toForm(draft.parent, locale),
               name: draft.kind === "variant" ? `${draft.parent.name} · ` : "",
               description: "",
               ...(draft.kind === "addon"
@@ -401,7 +401,7 @@ export function ServiceSheet({
                 : {}),
             }
           : emptyForm(catalog[0]?.currency ?? "EUR"),
-    [service, draft, catalog],
+    [service, draft, catalog, locale],
   );
   const initialStaff = useMemo(
     () => [...(service?.staffIds ?? draft?.parent.staffIds ?? [])].sort(),
@@ -411,7 +411,7 @@ export function ServiceSheet({
   const [staffIds, setStaffIds] = useState<string[]>(initialStaff);
   // Typed text per professional; empty means the normal price.
   const initialPrices: Record<string, string> = Object.fromEntries(
-    (service?.staffPrices ?? []).map((p) => [p.staffId, centsToInput(p.priceCents)]),
+    (service?.staffPrices ?? []).map((p) => [p.staffId, centsToInput(p.priceCents, locale)]),
   );
   const [ownPrices, setOwnPrices] = useState(initialPrices);
   const [ownPriceError, setOwnPriceError] = useState(false);
@@ -879,7 +879,7 @@ export function ServiceSheet({
                       const parent = catalog.find((s) => s.id === e.target.value);
                       if (parent) {
                         setValues({
-                          ...toForm(parent),
+                          ...toForm(parent, locale),
                           name: optionLabel ? `${parent.name} · ${optionLabel}` : parent.name,
                         });
                         setStaffIds(parent.staffIds);

@@ -518,7 +518,7 @@ export const CalendarGrid = memo(function CalendarGrid(props: CalendarGridProps)
                   );
                   const px = Math.max(block.durationMinutes * pxPerMinute, MIN_BLOCK_PX);
                   const compact = px < 42;
-                  // Four lines (time, client, service, price) need about 76px; shorter cards drop the amount.
+                  // Four lines (time, client, service, price) need about 76px; shorter cards use two lines.
                   const short = !compact && px < 76;
                   const bill = props.billing ? cardBilling(appointment, now) : null;
                   const who = appointment.attendee?.name ?? appointment.clientName;
@@ -605,11 +605,11 @@ export const CalendarGrid = memo(function CalendarGrid(props: CalendarGridProps)
                             )}
                           />
                         </span>{" "}
-                        <span className="min-w-0 shrink-0 truncate font-semibold">
+                        <span className="calendar-card-client min-w-0 shrink-0 truncate font-semibold">
                           {compact ? shortName(who) : who}
                         </span>{" "}
                         <span className="calendar-card-services line-clamp-2">
-                          {compact && <span aria-hidden="true">· </span>}
+                          {(compact || short) && <span aria-hidden="true">· </span>}
                           {entry.services.join(", ")}
                         </span>{" "}
                         {bill && !bill.unpriced && bill.totalCents > 0 && (

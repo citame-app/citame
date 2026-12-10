@@ -649,12 +649,45 @@
   flex-shrink: 0;
   margin-left: auto;
 }
-.calendar-card:is([data-compact], [data-short]) .calendar-card-billing > .tabular-nums {
-  display: none;
+/* Short cards (about 30-60 minutes) use two lines: time and price, then
+   "Client · Service" with an ellipsis, so neither the service nor the amount is cut off. */
+.calendar-card[data-short] {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
+  grid-auto-rows: min-content;
+  align-content: start;
+  column-gap: 0.3rem;
+  row-gap: 0;
 }
-.calendar-card[data-short] .calendar-card-services {
-  flex-shrink: 0;
-  -webkit-line-clamp: 1;
+.calendar-card[data-short] > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.calendar-card[data-short] > .calendar-card-time {
+  grid-column: 1 / 3;
+  grid-row: 1;
+}
+.calendar-card[data-short] > .calendar-card-billing {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+  flex-wrap: nowrap;
+}
+.calendar-card[data-short] > .calendar-card-client {
+  grid-column: 1;
+  grid-row: 2;
+}
+.calendar-card[data-short] > .calendar-card-services {
+  display: block;
+  grid-column: 2 / -1;
+  grid-row: 2;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--fg-muted);
+}
+.calendar-card[data-short]:has(> .calendar-card-status) {
+  padding-right: 1rem;
 }
 .calendar-card-due {
   border-radius: 999px;
@@ -688,6 +721,12 @@
 .calendar-month-table {
   display: grid;
   min-width: 55rem;
+}
+/* On desktop the seven days share the width so Sunday is never cut off. */
+@media (min-width: 1100px) {
+  .calendar-week-table {
+    min-width: 0;
+  }
 }
 .calendar-month-table {
   grid-template-columns: repeat(7, minmax(8rem, 1fr));

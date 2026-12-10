@@ -153,7 +153,7 @@ export function CalendarOverview({
       <section className="calendar-overview" aria-label={t("calendar.view.week")} tabIndex={0}>
         <div
           className="calendar-week-table"
-          style={{ gridTemplateColumns: "6.5rem repeat(7, minmax(7.5rem, 1fr))" }}
+          style={{ gridTemplateColumns: "6.5rem repeat(7, minmax(0, 1fr))" }}
         >
           <div className="calendar-overview-corner" />
           {dates.map((day) => (

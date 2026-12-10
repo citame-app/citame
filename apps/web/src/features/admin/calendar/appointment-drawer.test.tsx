@@ -464,7 +464,8 @@ describe("AppointmentDrawer", () => {
     };
     open();
     const reschedule = await screen.findByRole("button", { name: "Reschedule" });
-    expect(reschedule.closest("section")).not.toHaveAttribute("aria-labelledby");
+    // The action lives in the footer pinned below the scroll area, not inside the move region.
+    expect(reschedule.closest('[data-slot="drawer-footer"]')).toBeTruthy();
     fireEvent.click(reschedule);
     const region = screen.getByRole("region", { name: "Move appointment" });
     const heading = within(region).getByRole("heading", { name: "Move appointment" });

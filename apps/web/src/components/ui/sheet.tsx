@@ -1,5 +1,6 @@
 import { Dialog } from "@base-ui/react/dialog";
-import { type ReactNode, useState } from "react";
+import { createContext, type ReactNode, useContext, useState } from "react";
+import { createPortal } from "react-dom";
 import { useI18n } from "~/i18n/react";
 import { cn } from "~/lib/cn";
 import { CloseIcon } from "./icons";
@@ -35,6 +36,7 @@ export function Sheet({
 }: SheetProps) {
   const { t } = useI18n();
   const [footerNode, setFooterNode] = useState<HTMLElement | null>(null);
+  const [footerSlot, setFooterSlot] = useState<HTMLElement | null>(null);
   useSheetFooterInset(open, footerNode);
   return (
     <Dialog.Root data-slot="sheet" open={open} onOpenChange={(next) => onOpenChange(next)}>
@@ -93,8 +95,11 @@ export function Sheet({
               tabIndex={0}
               className="min-h-0 flex-1 overflow-y-auto px-5 py-5"
             >
-              {children}
+              <SheetFooterSlotContext.Provider value={footerSlot}>
+                {children}
+              </SheetFooterSlotContext.Provider>
             </section>
+            <div ref={setFooterSlot} data-slot="sheet-footer-slot" className="contents" />
             {footer && (
               <footer
                 ref={setFooterNode}
@@ -109,4 +114,33 @@ export function Sheet({
       </Dialog.Portal>
     </Dialog.Root>
   );
+}
+
+const SheetFooterSlotContext = createContext<HTMLElement | null>(null);
+
+/**
+ * Actions owned by the sheet's body but pinned below its scroll area, so scrolled content
+ * never shows underneath them. Renders inline when used outside a sheet.
+ */
+export function SheetFooter({
+  children,
+  className,
+  ...rest
+}: { children: ReactNode; className?: string } & { [key: `data-${string}`]: string }) {
+  const slot = useContext(SheetFooterSlotContext);
+  const [node, setNode] = useState<HTMLElement | null>(null);
+  useSheetFooterInset(Boolean(slot), node);
+  const footer = (
+    <footer
+      ref={setNode}
+      {...rest}
+      className={cn(
+        "border-t border-line bg-surface px-5 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]",
+        className,
+      )}
+    >
+      {children}
+    </footer>
+  );
+  return slot ? createPortal(footer, slot) : footer;
 }

@@ -529,17 +529,15 @@ function AppointmentDraft({
       description={t("walkin.description")}
       footer={
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
-          {chosen.length > 0 && (
-            <p className="text-sm sm:mr-auto" aria-live="polite">
-              <span className="text-muted">{t("walkin.footerTotal")} </span>
-              <span className="font-semibold tabular-nums">
-                {t("walkin.total", {
-                  duration: formatDuration(totalMinutes, locale),
-                  price: formatMoney(totalCents, chosen[0]?.currency ?? "EUR", locale),
-                })}
-              </span>
-            </p>
-          )}
+          <p className="text-sm sm:mr-auto" aria-live="polite">
+            <span className="text-muted">{t("walkin.footerTotal")} </span>
+            <span className="font-semibold tabular-nums">
+              {t("walkin.total", {
+                duration: formatDuration(totalMinutes, locale),
+                price: formatMoney(totalCents, chosen[0]?.currency ?? "EUR", locale),
+              })}
+            </span>
+          </p>
           <Button
             variant="secondary"
             onClick={close}
@@ -716,10 +714,7 @@ function AppointmentDraft({
             step={granularity * 60}
             value={time}
             onChange={(e) => setTime(e.target.value)}
-            hint={t("walkin.timeHint", {
-              timezone: timeZone.replaceAll("_", " "),
-              minutes: granularity,
-            })}
+            hint={t("walkin.timeHint", { minutes: granularity })}
           />
         </div>
 

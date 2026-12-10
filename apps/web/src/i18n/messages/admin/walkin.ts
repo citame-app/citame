@@ -15,7 +15,7 @@ export const walkinEn = {
   "walkin.staff": "Team member",
   "walkin.date": "Date",
   "walkin.time": "Start time",
-  "walkin.timeHint": "Salon time ({timezone}). Times snap to {minutes}-minute steps.",
+  "walkin.timeHint": "Times snap to {minutes}-minute steps.",
   "walkin.notes": "Notes (optional)",
   "walkin.override": "Allow booking inside the minimum notice window",
   "walkin.override.hint":
@@ -53,8 +53,7 @@ export const walkinEsES: Record<keyof typeof walkinEn, string> = {
   "walkin.staff": "Integrante del equipo",
   "walkin.date": "Fecha",
   "walkin.time": "Hora de inicio",
-  "walkin.timeHint":
-    "Hora del salón ({timezone}). Los horarios se ajustan a intervalos de {minutes} minutos.",
+  "walkin.timeHint": "Los horarios se ajustan a intervalos de {minutes} minutos.",
   "walkin.notes": "Notas (opcional)",
   "walkin.override": "Permitir reservar dentro del tiempo mínimo de antelación",
   "walkin.override.hint":

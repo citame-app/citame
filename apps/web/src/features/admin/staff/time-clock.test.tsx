@@ -69,7 +69,7 @@ test("a professional clocks in from the web and sees the hours worked", async ()
   const requests = serve(false);
   renderApp(<TimeClock />, { locale: "es-ES" });
   expect(await screen.findByText("No has fichado la entrada.")).toBeTruthy();
-  expect((await screen.findAllByText("6h 30min")).length).toBeGreaterThan(0);
+  expect((await screen.findAllByText("6 h 30 min")).length).toBeGreaterThan(0);
   expect(screen.queryByText("Corregir")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Fichar entrada" }));
   await waitFor(() =>

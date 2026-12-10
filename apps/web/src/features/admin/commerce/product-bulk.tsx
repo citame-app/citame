@@ -96,9 +96,6 @@ export function ProductTable({
               {t("inventory.bulk.column.price")}
             </th>
             <th scope="col" className="p-3 text-right">
-              {t("inventory.tax")}
-            </th>
-            <th scope="col" className="p-3 text-right">
               {t("inventory.bulk.column.available")}
             </th>
             <th scope="col" className="p-3">
@@ -153,9 +150,6 @@ export function ProductTable({
               <td className="p-3 text-right tabular-nums">
                 {formatMoney(p.priceCents, "EUR", locale)}
               </td>
-              <td className="p-3 text-right tabular-nums">
-                {(p.taxBasisPoints / 100).toLocaleString(locale)} %
-              </td>
               <td
                 className={`p-3 text-right tabular-nums ${p.lowStock ? "font-medium text-danger-fg" : ""}`}
               >
@@ -166,7 +160,7 @@ export function ProductTable({
               </td>
               <td className="p-3">{p.storageLocation ?? "—"}</td>
               <td className="p-3 text-right">
-                <div className="flex flex-wrap items-center justify-end gap-2">
+                <div className="flex flex-nowrap items-center justify-end gap-2 whitespace-nowrap">
                   {onAdjusted && (
                     <QuickStockAdjust product={p} userId={userId} onSaved={onAdjusted} />
                   )}
@@ -189,7 +183,13 @@ export function ProductTable({
 }
 
 /** Generated SKUs are long ids: show a readable prefix, keeping the full value as a tooltip elsewhere. */
+/** Generated SKUs embed a UUID ("SKU-ae978bf8-…"): show its first block only. */
 export function shortSku(sku: string) {
+  const generated =
+    /^([a-z]{1,6}[-_])?([0-9a-f]{8})-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i.exec(
+      sku,
+    );
+  if (generated) return `${generated[1] ?? ""}${generated[2]}…`;
   return /^[0-9a-f-]{20,}$/i.test(sku) ? `${sku.slice(0, 8)}…` : sku;
 }
 

@@ -29,10 +29,11 @@ describe("formatMoney", () => {
 
 describe("formatDuration", () => {
   test("renders hours and minutes for the locale", () => {
-    expect(formatDuration(45, "en")).toBe("45m");
-    expect(formatDuration(75, "en")).toBe("1h 15m");
-    expect(formatDuration(120, "es-ES")).toBe("2h");
-    expect(formatDuration(45, "es-ES")).toBe("45min");
+    expect(formatDuration(45, "en")).toBe("45 min");
+    expect(formatDuration(75, "en")).toBe("1 hr 15 min");
+    expect(formatDuration(120, "es-ES")).toBe("2 h");
+    expect(formatDuration(45, "es-ES")).toBe("45 min");
+    expect(formatDuration(90, "es-ES")).toBe("1 h 30 min");
   });
 });
 

@@ -272,8 +272,8 @@ type ReceiptLine = {
   /** Net purchase price as typed; empty keeps the product's reference cost. */
   unitCost?: string;
 };
-const savedCost = (cents: number | null | undefined) =>
-  cents === undefined ? undefined : cents === null ? "" : centsInput(cents);
+const savedCost = (cents: number | null | undefined, locale: string) =>
+  cents === undefined ? undefined : cents === null ? "" : centsInput(cents, locale);
 const lotFields = (lot?: { code: string | null; expiresOn: string | null }) =>
   lot ? { lotCode: lot.code ?? "", expiresOn: lot.expiresOn ?? "" } : {};
 export function orderReceiptKey(userId: string, orderId: string) {
@@ -291,11 +291,18 @@ export function OrderReceiptEditor({
   onClose: () => void;
   onSaved: (id: string) => void;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const online = useOnline();
   const review = useQuery({
-    queryKey: ["inventory", "order-receipt-products", order.id, order.generation, order.version],
-    queryFn: () => loadOrderProducts(order),
+    queryKey: [
+      "inventory",
+      "order-receipt-products",
+      order.id,
+      order.generation,
+      order.version,
+      locale,
+    ],
+    queryFn: () => loadOrderProducts(order, locale),
     enabled: online,
   });
   if (review.isError && !review.data)
@@ -325,6 +332,7 @@ export function OrderReceiptEditor({
 
 async function loadOrderProducts(
   order: PurchaseOrder,
+  locale: string,
   input?: StockReceiptInput,
 ): Promise<ReceiptLine[]> {
   return Promise.all(
@@ -342,8 +350,8 @@ async function loadOrderProducts(
           quantity: String(reviewed?.quantity ?? 0),
           ...lotFields(reviewed?.lot),
           unitCost: input
-            ? (savedCost(reviewed?.unitCostCents) ?? "")
-            : prefillUnitCost(line.unitCostCents, product),
+            ? (savedCost(reviewed?.unitCostCents, locale) ?? "")
+            : prefillUnitCost(line.unitCostCents, product, locale),
         };
       }),
   );
@@ -423,7 +431,10 @@ function ReceiptEditor({
         current.length >= MAX_STOCK_RECEIPT_LINES ||
         current.some((line) => line.product.id === product.id)
           ? current
-          : [...current, { product, quantity: "1", unitCost: prefillUnitCost(null, product) }],
+          : [
+              ...current,
+              { product, quantity: "1", unitCost: prefillUnitCost(null, product, locale) },
+            ],
       );
       setSearch("");
     },
@@ -447,7 +458,7 @@ function ReceiptEditor({
         const latest = await api().inventory.order(input.purchaseOrder.id);
         if (latest.status !== "ordered" && latest.status !== "partially_received")
           throw new ApiError("version_conflict", 409, "This purchase order is closed");
-        const products = await loadOrderProducts(latest, input);
+        const products = await loadOrderProducts(latest, locale, input);
         if (products.some(({ product }) => product.inventoryGeneration !== latest.generation))
           throw new ApiError("sync_generation_changed", 409, "The inventory generation changed");
         return { products, supplier: null, input, latest };
@@ -458,7 +469,7 @@ function ReceiptEditor({
             product: await api().inventory.get(line.productId),
             quantity: String(line.quantity),
             ...lotFields(line.lot),
-            unitCost: savedCost(line.unitCostCents) ?? "",
+            unitCost: savedCost(line.unitCostCents, locale) ?? "",
           })),
         ),
         input.supplierId ? api().inventory.supplier(input.supplierId) : null,

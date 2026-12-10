@@ -24,7 +24,7 @@ describe("ServiceChoice", () => {
     renderApp(<ServiceChoice service={haircut} selected={false} onToggle={onChange} />);
     const box = screen.getByRole("checkbox", { name: /Haircut/ });
     expect(box).not.toBeChecked();
-    expect(screen.getByText("45m")).toBeInTheDocument();
+    expect(screen.getByText("45 min")).toBeInTheDocument();
     expect(screen.getByText(/15,000/)).toBeInTheDocument();
     fireEvent.click(box);
     expect(onChange).toHaveBeenCalledWith(haircut.id);
