@@ -34,6 +34,7 @@ import { portfolioEsES } from "./portfolio";
 import { posEs } from "./pos";
 import { reputationEsES } from "./reputation";
 import { schedulingEsES } from "./scheduling";
+import { segmentsEs } from "./segments";
 import { serviceOptionsEsES } from "./service-options";
 import { socialEsES } from "./social";
 import { stampsEsES } from "./stamps";
@@ -62,6 +63,7 @@ export const esES: Record<MessageKey, string> = {
     "Conéctate a un servidor de Citame actualizado para guardar las automatizaciones.",
   ...posEs,
   ...marketingEs,
+  ...segmentsEs,
   ...combinationsEs,
   ...bookingPromotionsEs,
   ...timedPromotionsEs,

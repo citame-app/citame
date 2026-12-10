@@ -40,6 +40,11 @@ function ClientsPage() {
           session && permissionsFor(session.user.role, session.accessPreset).editClients,
         )}
         onSearchChange={(next) => void navigate({ search: next, replace: true })}
+        onComposeCampaign={
+          session && permissionsFor(session.user.role, session.accessPreset).editCatalog
+            ? (campaign) => void navigate({ to: "/admin/marketing", search: { campaign } })
+            : undefined
+        }
         onOpenClient={(id) => void navigate({ to: "/admin/clients/$id", params: { id } })}
       />
     </div>

@@ -57,6 +57,8 @@ const triggerLabel = (campaign: Campaign) => {
       return t("business.campaigns.trigger.inactive");
     case "birthday":
       return t("business.campaigns.trigger.birthday");
+    case "annual":
+      return t("business.campaigns.trigger.annual");
   }
 };
 

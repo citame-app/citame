@@ -29,7 +29,8 @@ import type { NotificationConfig } from "../../config";
 import { DomainError } from "../../errors";
 import type { Tx } from "../../tx";
 import { normalizeClientPhoto } from "../clients/photo-image";
-import { campaignAudience, marketingCapabilities } from "./audience";
+import { getSalonSettings } from "../settings/service";
+import { alignToSendWindow, campaignAudience, marketingCapabilities } from "./audience";
 
 type Connection = Database | Tx;
 export type CampaignRow = typeof marketingCampaign.$inferSelect;
@@ -477,6 +478,9 @@ export async function queueCampaign(
         "No clients have permission and a configured delivery channel",
       );
     if (row.trigger === "manual") {
+      const deliverAt = row.sendWindow
+        ? alignToSendWindow(scheduled, row.sendWindow, (await getSalonSettings(tx)).timezone)
+        : scheduled;
       for (let offset = 0; offset < audience.recipients.length; offset += 500)
         await tx
           .insert(marketingDelivery)
@@ -486,7 +490,7 @@ export async function queueCampaign(
               clientId: recipient.clientId,
               channel: recipient.channel,
               occurrence: recipient.occurrence,
-              scheduledFor: scheduled,
+              scheduledFor: deliverAt,
             })),
           )
           .onConflictDoNothing();

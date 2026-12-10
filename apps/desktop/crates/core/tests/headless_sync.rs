@@ -505,6 +505,7 @@ fn native_manages_timed_promotions_through_the_proxy() {
                 start_minute: 16 * 60,
                 end_minute: 1440,
                 last_minute_hours: Some(24),
+                windows: None,
             }),
         },
     };
@@ -7523,7 +7524,11 @@ fn native_reviews_future_campaign_delivery_and_cancels_through_the_proxy() {
                 inactive_days: None,
                 no_future_appointments: false,
                 selected_client_ids: None,
+                filter: None,
+                client_ids: None,
             },
+            annual_rule: None,
+            send_window: None,
         },
     };
     assert!(matches!(

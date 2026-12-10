@@ -5,15 +5,18 @@ import {
   type CampaignSmsTestReview,
   type CampaignTestRequest,
   type CampaignUpdate,
+  campaignAttributionSchema,
   campaignCapabilitySchema,
   campaignComparisonSchema,
   campaignDeliveriesSchema,
   campaignListSchema,
   campaignPreviewSchema,
   campaignSchema,
+  campaignTemplatesSchema,
   campaignTestReceiptSchema,
   type MarketingConsentInput,
   marketingConsentSchema,
+  marketingOverviewSchema,
 } from "@sob/contracts";
 import { z } from "zod";
 import type { ApiClient } from "./client";
@@ -35,6 +38,15 @@ export function marketingEndpoints(client: ApiClient) {
     update: (id: string, input: CampaignUpdate) =>
       client.patch(`${base}/${id}`, input, campaignSchema),
     preview: (id: string) => client.get(`${base}/${id}/preview`, campaignPreviewSchema),
+    attribution: (id: string, days?: number) =>
+      client.get(`${base}/${id}/attribution`, campaignAttributionSchema, {
+        query: days ? { days: String(days) } : {},
+      }),
+    overview: (days?: number) =>
+      client.get("/admin/marketing/overview", marketingOverviewSchema, {
+        query: days ? { days: String(days) } : {},
+      }),
+    templates: () => client.get("/admin/marketing/templates", campaignTemplatesSchema),
     testDelivery: (
       id: string,
       input: CampaignTestRequest & { replacesRequestId?: string },

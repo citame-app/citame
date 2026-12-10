@@ -74,6 +74,7 @@ mod booking_links;
 pub mod chain;
 mod checkout_rewards;
 pub mod client_controls;
+pub mod client_segments;
 pub mod email_delivery;
 pub mod fiscal;
 pub mod gift_cards;

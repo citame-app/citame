@@ -1,4 +1,6 @@
 import {
+  CAMPAIGN_TEMPLATES,
+  campaignAttributionQuerySchema,
   campaignCancelSchema,
   campaignComparisonQuerySchema,
   campaignCreateSchema,
@@ -21,6 +23,7 @@ import type { AppEnv } from "../../auth/principal";
 import { clientRoot } from "../../client-identity";
 import { DomainError } from "../../errors";
 import { errorBody, parseOrThrow, readJson } from "../../http";
+import { campaignAttribution, marketingOverview } from "./attribution";
 import { marketingCapabilities } from "./audience";
 import { consentFor, setMarketingConsent, unsubscribeMarketing } from "./consent";
 import {
@@ -83,6 +86,19 @@ export function marketingAdminRoutes(deps: AppDeps, { deliveryTests = false } = 
         201,
       ),
     )
+    .get("/templates", (c) => c.json({ templates: CAMPAIGN_TEMPLATES }))
+    .get("/overview", async (c) => {
+      const { days } = parseOrThrow(campaignAttributionQuerySchema, c.req.query());
+      c.header("cache-control", "private, no-store");
+      return c.json(await marketingOverview(deps.db, days, c.get("principal")));
+    })
+    .get("/campaigns/:id/attribution", async (c) => {
+      const { days } = parseOrThrow(campaignAttributionQuerySchema, c.req.query());
+      c.header("cache-control", "private, no-store");
+      return c.json(
+        await campaignAttribution(deps.db, id(c.req.param("id")), days, c.get("principal")),
+      );
+    })
     .get("/campaigns/comparison", async (c) => {
       const { ids } = parseOrThrow(campaignComparisonQuerySchema, c.req.query());
       return c.json(await compareCampaigns(deps.db, ids, c.get("principal")));

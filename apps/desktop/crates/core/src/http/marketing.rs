@@ -44,6 +44,20 @@ pub enum Trigger {
     FirstVisit,
     Inactive,
     Birthday,
+    Annual,
+}
+
+/// Preferred local delivery slot for automated and manual sends.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SendWindow {
+    Morning,
+    Afternoon,
+    Evening,
+}
+
+impl SendWindow {
+    pub const ALL: [Self; 3] = [Self::Morning, Self::Afternoon, Self::Evening];
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
@@ -227,6 +241,11 @@ pub struct Campaign {
     pub counts: Counts,
     #[serde(default)]
     pub selected_contacts: Vec<InvitationContact>,
+    /// Yearly date rule; kept verbatim so edits never drop it.
+    #[serde(default)]
+    pub annual_rule: Option<serde_json::Value>,
+    #[serde(default)]
+    pub send_window: Option<SendWindow>,
 }
 
 #[derive(Clone, Deserialize)]
@@ -246,6 +265,12 @@ pub struct Audience {
     pub inactive_days: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub selected_client_ids: Option<Vec<String>>,
+    /// Saved client-list filter (segment, tag, booking search); passed through unchanged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub filter: Option<serde_json::Value>,
+    /// Explicit selection from the client list (no 100-contact cap).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub client_ids: Option<Vec<String>>,
 }
 
 #[derive(Clone, Serialize)]
@@ -263,6 +288,10 @@ pub struct Draft {
     pub delay_minutes: u32,
     pub birthday_lead_days: u32,
     pub audience: Audience,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub annual_rule: Option<serde_json::Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub send_window: Option<SendWindow>,
 }
 
 impl Draft {
@@ -287,7 +316,11 @@ impl Draft {
                 inactive_days: inactive.then_some(60),
                 no_future_appointments: inactive,
                 selected_client_ids: None,
+                filter: None,
+                client_ids: None,
             },
+            annual_rule: None,
+            send_window: None,
         }
     }
 
@@ -327,6 +360,8 @@ impl From<&Campaign> for Draft {
             delay_minutes: campaign.delay_minutes,
             birthday_lead_days: campaign.birthday_lead_days,
             audience: campaign.audience.clone(),
+            annual_rule: campaign.annual_rule.clone(),
+            send_window: campaign.send_window,
         }
     }
 }
@@ -363,6 +398,88 @@ pub struct Counts {
     pub failed: u32,
     pub unknown: u32,
     pub cancelled: u32,
+}
+
+/// Appointments booked by recipients after a delivery (last touch) and what they paid.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Attribution {
+    pub days: u32,
+    pub sent: u32,
+    pub clients: u32,
+    pub appointments: u32,
+    pub net_cents: i64,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OverviewTotals {
+    pub campaigns: u32,
+    pub active: u32,
+    pub sent: u32,
+    pub appointments: u32,
+    pub net_cents: i64,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Overview {
+    pub days: u32,
+    pub totals: OverviewTotals,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TemplateCopy {
+    pub name: String,
+    pub subject: String,
+    pub email_body: String,
+    pub sms_body: String,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct TemplateCopies {
+    pub es: TemplateCopy,
+    pub en: TemplateCopy,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Template {
+    pub id: String,
+    pub trigger: Trigger,
+    pub delay_minutes: u32,
+    pub birthday_lead_days: u32,
+    pub annual_rule: Option<serde_json::Value>,
+    pub send_window: Option<SendWindow>,
+    pub inactive_days: Option<u32>,
+    pub no_future_appointments: bool,
+    pub copy: TemplateCopies,
+}
+
+#[derive(Deserialize)]
+struct Templates {
+    templates: Vec<Template>,
+}
+
+impl Template {
+    pub fn draft(&self, spanish: bool) -> Draft {
+        let copy = if spanish {
+            &self.copy.es
+        } else {
+            &self.copy.en
+        };
+        let mut draft =
+            Draft::from_template(self.trigger, &copy.name, &copy.subject, &copy.email_body);
+        draft.sms_body.clone_from(&copy.sms_body);
+        draft.delay_minutes = self.delay_minutes;
+        draft.birthday_lead_days = self.birthday_lead_days;
+        draft.annual_rule.clone_from(&self.annual_rule);
+        draft.send_window = self.send_window;
+        draft.audience.inactive_days = self.inactive_days;
+        draft.audience.no_future_appointments = self.no_future_appointments;
+        draft
+    }
 }
 
 #[derive(Deserialize)]
@@ -620,6 +737,32 @@ impl HttpTransport {
         )
     }
 
+    pub fn marketing_attribution(&self, id: &str) -> Result<Attribution, TransportError> {
+        read_response(
+            self.get(
+                &self.agent,
+                &format!("{PATH}/{}/attribution", parse_id(id)?),
+                None,
+            )?,
+            false,
+        )
+    }
+
+    pub fn marketing_overview(&self) -> Result<Overview, TransportError> {
+        read_response(
+            self.get(&self.agent, "/admin/marketing/overview", None)?,
+            false,
+        )
+    }
+
+    pub fn marketing_templates(&self) -> Result<Vec<Template>, TransportError> {
+        read_response::<Templates>(
+            self.get(&self.agent, "/admin/marketing/templates", None)?,
+            false,
+        )
+        .map(|page| page.templates)
+    }
+
     pub fn marketing_campaign(&self, id: &str) -> Result<Campaign, TransportError> {
         read_response(
             self.get(
@@ -754,5 +897,43 @@ impl HttpTransport {
                 _ => review_transport_error(status, retry_after, body).into(),
             }
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn edits_keep_yearly_rules_send_slots_and_client_list_audiences() {
+        let campaign: Campaign = serde_json::from_value(serde_json::json!({
+            "id": "019b0000-0000-7000-8000-000000000001", "name": "Navidad", "channel": "email",
+            "trigger": "annual", "status": "draft", "version": 2, "subject": "Hola",
+            "emailBody": "Texto", "emailLayout": null, "smsBody": "Texto", "delayMinutes": 0,
+            "birthdayLeadDays": 0, "scheduledFor": null,
+            "audience": {
+                "tags": [], "noFutureAppointments": false, "inactiveDays": null,
+                "filter": {"segment": "loyal"}, "clientIds": ["a", "b"]
+            },
+            "counts": {"pending": 0, "processing": 0, "sent": 0, "skipped": 0, "failed": 0,
+                "unknown": 0, "cancelled": 0},
+            "annualRule": {"kind": "date", "month": 12, "day": 1},
+            "sendWindow": "evening"
+        }))
+        .unwrap();
+        let body = serde_json::to_value(Draft::from(&campaign)).unwrap();
+        assert_eq!(body["trigger"], "annual");
+        assert_eq!(body["annualRule"]["month"], 12);
+        assert_eq!(body["sendWindow"], "evening");
+        assert_eq!(body["audience"]["filter"]["segment"], "loyal");
+        assert_eq!(body["audience"]["clientIds"][1], "b");
+        assert!(body["audience"].get("selectedClientIds").is_none());
+
+        let attribution: Attribution = serde_json::from_value(serde_json::json!({
+            "campaignId": campaign.id, "days": 7, "sent": 3, "clients": 1,
+            "appointments": 2, "netCents": 4000
+        }))
+        .unwrap();
+        assert_eq!((attribution.appointments, attribution.net_cents), (2, 4000));
     }
 }

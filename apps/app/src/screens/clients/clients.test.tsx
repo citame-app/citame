@@ -181,6 +181,15 @@ function network(recorded: Recorded, preset = "professional", patchStatus = 200)
       const clients = search ? [current].filter((c) => c.name.includes(search)) : [current, marta];
       return { body: { page: 1, pageSize: 30, total: clients.length, clients } };
     },
+    [`GET ${server}/api/admin/clients/segments`]: {
+      body: {
+        lapsedDays: 60,
+        segments: [
+          { segment: "loyal", count: 1 },
+          { segment: "lapsed", count: 0 },
+        ],
+      },
+    },
     [`GET ${server}/api/admin/clients/${lucia.id}`]: () => ({
       body: { client: current, appointments: [upcoming, past] },
     }),
@@ -344,6 +353,32 @@ describe("clients", () => {
     await app.press(`id:client-appointment-${past.id}`);
     await app.waitFor("text:Cita");
     await app.waitFor("text:Manicura semipermanente");
+  });
+
+  test("filters the directory by an automatic group with its count", async () => {
+    const recorded: Recorded = { patches: [], posts: [] };
+    const app = await openClients(recorded);
+    await app.waitFor("text:Marta Gil");
+    await app.waitFor("text:Clientela fiel · 1");
+    expect(app.texts()).toContain("Sin visitas en 60 días · 0");
+
+    await app.press("id:client-segment-loyal");
+    await settle(app);
+    const listed = app
+      .requests()
+      .map((r) => r.url)
+      .filter((url) => url.includes("/admin/clients?"));
+    expect(listed.at(-1)).toContain("segment=loyal");
+
+    await app.press("id:client-segment-all");
+    await settle(app);
+    expect(
+      app
+        .requests()
+        .map((r) => r.url)
+        .filter((url) => url.includes("/admin/clients?"))
+        .at(-1),
+    ).not.toContain("segment=");
   });
 
   test("calls and writes from the client's page", async () => {

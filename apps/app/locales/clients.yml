@@ -33,6 +33,39 @@ clients.noAccessMessage:
 clients.loadingMore:
   en: Loading more…
   es: Cargando más…
+clients.segments.all:
+  en: Everyone
+  es: Toda la clientela
+clients.segments.new:
+  en: Recent first visit
+  es: Primera visita reciente
+clients.segments.loyal:
+  en: Loyal clients
+  es: Clientela fiel
+clients.segments.birthday:
+  en: Upcoming birthdays
+  es: Cumpleaños próximos
+clients.segments.lapsed:
+  en: "No visits in %{days} days"
+  es: "Sin visitas en %{days} días"
+clients.segments.never_booked:
+  en: Never booked
+  es: Sin ninguna reserva
+clients.segments.today:
+  en: Appointment today
+  es: Con cita hoy
+clients.segments.gift_card:
+  en: Active gift card
+  es: Con tarjeta regalo activa
+clients.segments.pass:
+  en: Active package or membership
+  es: Con bono o suscripción activos
+clients.segments.blocked:
+  en: Online booking blocked
+  es: Con reservas en línea bloqueadas
+clients.segments.empty:
+  en: Nobody is in this group right now.
+  es: Ahora mismo no hay nadie en este grupo.
 
 clients.title:
   en: Client

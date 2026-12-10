@@ -52,12 +52,12 @@ Revisión en solo lectura de todas las secciones de Booksy (salvo Boost y la sus
 - [ ] Cliente de confianza automático tras N citas completadas.
 
 **Clientes y marketing**
-- [ ] Grupos automáticos (nuevos, leales, cumpleaños, inactivos, sin reservas, cita hoy…) y búsqueda por reservas.
-- [ ] Selección múltiple y «Enviar mensaje a N».
-- [ ] Acciones rápidas en la ficha (nueva cita, llamar/WhatsApp) e ingresos totales en la cabecera.
-- [ ] Citas e ingresos atribuidos a cada campaña.
-- [ ] Biblioteca de plantillas y campañas en fechas fijas.
-- [ ] Happy Hours semanal en una sola promoción.
+- [x] Grupos automáticos (nuevos, leales, cumpleaños, inactivos, sin reservas, cita hoy…) y búsqueda por reservas.
+- [x] Selección múltiple y «Enviar mensaje a N».
+- [x] Acciones rápidas en la ficha (nueva cita, llamar/WhatsApp) e ingresos totales en la cabecera.
+- [x] Citas e ingresos atribuidos a cada campaña.
+- [x] Biblioteca de plantillas y campañas en fechas fijas.
+- [x] Happy Hours semanal en una sola promoción.
 
 **Inventario**
 - [x] Precio de compra por línea de entrega, último coste y coste medio.

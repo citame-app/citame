@@ -1,7 +1,10 @@
 import { ApiError, NetworkError } from "@sob/api-client";
 import {
+  CAMPAIGN_ATTRIBUTION_DAYS_DEFAULT,
   CAMPAIGN_COMPARISON_MAX,
+  CAMPAIGN_TEMPLATES,
   type Campaign,
+  type CampaignAnnualRule,
   type CampaignDraft,
   type CampaignQueue,
   type CampaignSmsTestReview,
@@ -11,9 +14,10 @@ import {
   campaignEmailLayoutSchema,
   campaignEmailLayoutText,
   campaignStatusSchema,
+  campaignTemplateDraft,
 } from "@sob/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
 import { ConfirmDialog } from "~/components/ui/dialog";
@@ -27,7 +31,7 @@ import { useDebounced } from "~/features/admin/use-debounced";
 import type { Translator } from "~/i18n";
 import { useI18n } from "~/i18n/react";
 import { api } from "~/lib/api/instance";
-import { localDateOf } from "~/lib/format";
+import { formatMoney, localDateOf } from "~/lib/format";
 import { zonedInstant } from "~/lib/zoned";
 import {
   CampaignEmailEditor,
@@ -60,6 +64,8 @@ export const campaignFields = (c: CampaignDraft): CampaignDraft => ({
   trigger: c.trigger,
   delayMinutes: c.delayMinutes,
   birthdayLeadDays: c.birthdayLeadDays,
+  annualRule: c.annualRule ?? null,
+  sendWindow: c.sendWindow ?? null,
 });
 function template(t: Translator, trigger: CampaignDraft["trigger"]): CampaignDraft {
   const subject = t(
@@ -94,9 +100,45 @@ function template(t: Translator, trigger: CampaignDraft["trigger"]): CampaignDra
     trigger,
     delayMinutes: trigger === "first_visit" ? 120 : 0,
     birthdayLeadDays: 0,
+    annualRule: null,
+    sendWindow: null,
   };
 }
-export function CampaignsView({ viewerId, isOwner }: { viewerId: string; isOwner: boolean }) {
+const TRIGGERS = ["manual", "first_visit", "inactive", "birthday", "annual"] as const;
+const SEND_WINDOWS = ["morning", "afternoon", "evening"] as const;
+const DEFAULT_ANNUAL_RULE: CampaignAnnualRule = { kind: "date", month: 12, day: 1 };
+
+/** Group, tag, search and booking filters a draft received from the client list. */
+function audienceFilterSummary(
+  t: Translator,
+  filter: NonNullable<CampaignDraft["audience"]["filter"]>,
+) {
+  const parts = [
+    filter.segment &&
+      (filter.segment === "lapsed"
+        ? t("segments.lapsed", { days: filter.lapsedDays ?? 60 })
+        : t(`segments.${filter.segment}`)),
+    filter.tag,
+    filter.search && `“${filter.search}”`,
+    (filter.bookedFrom ||
+      filter.bookedTo ||
+      filter.serviceId ||
+      filter.staffId ||
+      filter.appointmentStatus) &&
+      t("marketing.bookingSearch"),
+  ].filter(Boolean);
+  return parts.length ? parts.join(" · ") : t("segments.clear");
+}
+export function CampaignsView({
+  viewerId,
+  isOwner,
+  openCampaignId,
+}: {
+  viewerId: string;
+  isOwner: boolean;
+  /** A draft created elsewhere (the client list) to open on arrival. */
+  openCampaignId?: string;
+}) {
   const { t } = useI18n();
   const [search, setSearch] = useState("");
   const term = useDebounced(search, 250);
@@ -122,6 +164,12 @@ export function CampaignsView({ viewerId, isOwner }: { viewerId: string; isOwner
       else setDetail(campaign);
     },
   });
+  const opened = useRef(false);
+  useEffect(() => {
+    if (!openCampaignId || opened.current) return;
+    opened.current = true;
+    openDraft.mutate(openCampaignId);
+  }, [openCampaignId, openDraft]);
   const query = useQuery({
     queryKey: ["marketing", "campaigns", viewerId, term, status, page],
     queryFn: () =>
@@ -488,7 +536,7 @@ function CampaignEditor({
   onClose: () => void;
   onSaved: (c: Campaign, review: boolean) => void;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const online = useOnline();
   const baseline = useRef(
     initial ? campaignFields(initial) : (copy ?? template(t, "manual")),
@@ -629,6 +677,40 @@ function CampaignEditor({
           }}
         >
           <fieldset disabled={disabled || imagePreparing} className="space-y-5">
+            {!selected && (
+              <SelectField
+                label={t("marketing.library")}
+                value=""
+                options={[
+                  { value: "", label: t("marketing.library.choose") },
+                  ...CAMPAIGN_TEMPLATES.map((item) => ({
+                    value: item.id,
+                    label: `${t(`marketing.library.${item.category}`)} · ${item.copy[locale === "en" ? "en" : "es"].name}`,
+                  })),
+                ]}
+                onChange={(value) => {
+                  const chosen = CAMPAIGN_TEMPLATES.find((item) => item.id === value);
+                  if (!chosen) return;
+                  const next = campaignTemplateDraft(chosen, locale === "en" ? "en" : "es");
+                  // A draft from the client list keeps its selected audience.
+                  const { filter, clientIds } = draft.audience;
+                  setDraft({
+                    ...draft,
+                    ...next,
+                    emailLayout: draft.emailLayout === undefined ? undefined : null,
+                    audience: {
+                      ...next.audience,
+                      ...(filter ? { filter } : {}),
+                      ...(clientIds ? { clientIds } : {}),
+                    },
+                  });
+                  setTags("");
+                  setInactive(next.audience.inactiveDays?.toString() ?? "");
+                  changed();
+                  setInvalid(false);
+                }}
+              />
+            )}
             {!initial && !copy && (
               <fieldset>
                 <legend className="mb-2 text-sm font-medium">{t("marketing.templates")}</legend>
@@ -677,12 +759,17 @@ function CampaignEditor({
                 <SelectField
                   label={t("marketing.trigger")}
                   value={draft.trigger}
-                  options={(["manual", "first_visit", "inactive", "birthday"] as const).map(
-                    (value) => ({ value, label: t(`marketing.${value}`) }),
-                  )}
+                  options={TRIGGERS.map((value) => ({ value, label: t(`marketing.${value}`) }))}
                   onChange={(v) => {
                     const trigger = v as CampaignDraft["trigger"];
-                    set("trigger", trigger);
+                    setDraft({
+                      ...draft,
+                      trigger,
+                      annualRule:
+                        trigger === "annual" ? (draft.annualRule ?? DEFAULT_ANNUAL_RULE) : null,
+                    });
+                    changed();
+                    setInvalid(false);
                     if (trigger === "inactive" && !inactive) setInactive("60");
                   }}
                 />
@@ -697,6 +784,28 @@ function CampaignEditor({
                 value={draft.delayMinutes}
                 onChange={(e) => set("delayMinutes", Number(e.target.value))}
                 error={error("delayMinutes")}
+              />
+            )}
+            {draft.trigger === "annual" && draft.annualRule && (
+              <AnnualRuleFields
+                rule={draft.annualRule}
+                onChange={(annualRule) => set("annualRule", annualRule)}
+              />
+            )}
+            {!selected && (
+              <SelectField
+                label={t("marketing.sendWindow")}
+                value={draft.sendWindow ?? ""}
+                options={[
+                  { value: "", label: t("marketing.sendWindow.any") },
+                  ...SEND_WINDOWS.map((value) => ({
+                    value,
+                    label: t(`marketing.sendWindow.${value}`),
+                  })),
+                ]}
+                onChange={(v) =>
+                  set("sendWindow", v ? (v as NonNullable<CampaignDraft["sendWindow"]>) : null)
+                }
               />
             )}
             {draft.trigger === "birthday" && (
@@ -770,6 +879,28 @@ function CampaignEditor({
             ) : (
               <fieldset className="space-y-4 rounded-xl border border-line p-4">
                 <legend className="px-1 font-semibold">{t("marketing.audience")}</legend>
+                {(draft.audience.filter || draft.audience.clientIds) && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-sunken p-3">
+                    <p className="text-sm">
+                      {draft.audience.clientIds
+                        ? t("marketing.audienceSelection", {
+                            count: draft.audience.clientIds.length,
+                          })
+                        : t("marketing.audienceFilter", {
+                            summary: audienceFilterSummary(t, draft.audience.filter ?? {}),
+                          })}
+                    </p>
+                    <Button
+                      variant="ghost"
+                      onClick={() => {
+                        const { filter: _f, clientIds: _c, ...rest } = draft.audience;
+                        set("audience", rest);
+                      }}
+                    >
+                      {t("marketing.audienceRemove")}
+                    </Button>
+                  </div>
+                )}
                 <TextField
                   label={t("marketing.tags")}
                   value={tags}
@@ -1284,6 +1415,7 @@ function CampaignHistory({
               {t("marketing.unknownHelp")}
             </p>
           )}
+          <CampaignAttributionPanel campaignId={c.id} viewerId={viewerId} />
           <h3 className="font-semibold">{t("marketing.deliveries")}</h3>
           {deliveries.isPending ? (
             <Skeleton className="h-32" />
@@ -1345,5 +1477,233 @@ function CampaignHistory({
         {cancel.isError && <ErrorState error={cancel.error} />}
       </ConfirmDialog>
     </>
+  );
+}
+
+const MONTHS = Array.from({ length: 12 }, (_, index) => index + 1);
+const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7];
+const NTHS = [1, 2, 3, 4, 5, -1] as const;
+
+/** A fixed yearly date, or the nth (or last) weekday of a month. */
+function AnnualRuleFields({
+  rule,
+  onChange,
+}: {
+  rule: CampaignAnnualRule;
+  onChange: (rule: CampaignAnnualRule) => void;
+}) {
+  const { t, locale } = useI18n();
+  const monthName = (month: number) =>
+    new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" }).format(
+      new Date(Date.UTC(2026, month - 1, 1)),
+    );
+  const weekdayName = (weekday: number) =>
+    new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: "UTC" }).format(
+      // 2026-06-01 is a Monday.
+      new Date(Date.UTC(2026, 5, weekday)),
+    );
+  return (
+    <fieldset className="grid gap-4 rounded-xl border border-line p-4 sm:grid-cols-2">
+      <legend className="px-1 font-semibold">{t("marketing.annualRule")}</legend>
+      <SelectField
+        label={t("marketing.annualKind")}
+        value={rule.kind}
+        options={(["date", "weekday"] as const).map((value) => ({
+          value,
+          label: t(`marketing.annualKind.${value}`),
+        }))}
+        onChange={(kind) =>
+          onChange(
+            kind === "date"
+              ? { kind: "date", month: rule.month, day: 1 }
+              : { kind: "weekday", month: rule.month, weekday: 1, nth: 1 },
+          )
+        }
+      />
+      <SelectField
+        label={t("marketing.annualMonth")}
+        value={String(rule.month)}
+        options={MONTHS.map((month) => ({ value: String(month), label: monthName(month) }))}
+        onChange={(value) => onChange({ ...rule, month: Number(value) })}
+      />
+      {rule.kind === "date" ? (
+        <TextField
+          label={t("marketing.annualDay")}
+          type="number"
+          min={1}
+          max={31}
+          value={rule.day}
+          onChange={(e) =>
+            onChange({ ...rule, day: Math.min(31, Math.max(1, Number(e.target.value) || 1)) })
+          }
+        />
+      ) : (
+        <>
+          <SelectField
+            label={t("marketing.annualNth")}
+            value={String(rule.nth)}
+            options={NTHS.map((nth) => ({ value: String(nth), label: t(`marketing.nth.${nth}`) }))}
+            onChange={(value) => onChange({ ...rule, nth: Number(value) as typeof rule.nth })}
+          />
+          <SelectField
+            label={t("marketing.annualWeekday")}
+            value={String(rule.weekday)}
+            options={WEEKDAYS.map((weekday) => ({
+              value: String(weekday),
+              label: weekdayName(weekday),
+            }))}
+            onChange={(value) => onChange({ ...rule, weekday: Number(value) })}
+          />
+        </>
+      )}
+    </fieldset>
+  );
+}
+
+/** Appointments and net collection from recipients after each delivery (last touch). */
+function CampaignAttributionPanel({
+  campaignId,
+  viewerId,
+}: {
+  campaignId: string;
+  viewerId: string;
+}) {
+  const { t, locale } = useI18n();
+  const [days, setDays] = useState(String(CAMPAIGN_ATTRIBUTION_DAYS_DEFAULT));
+  const window = Number(days) >= 1 && Number(days) <= 90 ? Number(days) : undefined;
+  const query = useQuery({
+    queryKey: ["marketing", "attribution", viewerId, campaignId, window],
+    queryFn: () => api().marketing.attribution(campaignId, window),
+    enabled: window !== undefined,
+  });
+  return (
+    <section aria-label={t("marketing.attribution")} className="space-y-3">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h3 className="font-semibold">{t("marketing.attribution")}</h3>
+          <p className="text-sm text-muted">
+            {t("marketing.attribution.window", {
+              days: window ?? CAMPAIGN_ATTRIBUTION_DAYS_DEFAULT,
+            })}
+          </p>
+        </div>
+        <TextField
+          label={t("marketing.attribution.days")}
+          type="number"
+          min={1}
+          max={90}
+          value={days}
+          onChange={(e) => setDays(e.target.value)}
+          className="w-44"
+        />
+      </div>
+      {query.isError ? (
+        <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+      ) : !query.data ? (
+        <Skeleton className="h-20" />
+      ) : (
+        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {(
+            [
+              ["marketing.attribution.sent", String(query.data.sent)],
+              ["marketing.attribution.appointments", String(query.data.appointments)],
+              ["marketing.attribution.clients", String(query.data.clients)],
+              ["marketing.attribution.net", formatMoney(query.data.netCents, "EUR", locale)],
+            ] as const
+          ).map(([key, value]) => (
+            <div key={key} className="rounded-xl border border-line p-4">
+              <dt className="text-sm text-muted">{t(key)}</dt>
+              <dd className="mt-2 text-xl font-semibold">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </section>
+  );
+}
+
+/** Marketing overview: campaign KPIs with bookings and revenue attributed to them. */
+export function MarketingResults({ viewerId }: { viewerId: string }) {
+  const { t, locale, timeZone } = useI18n();
+  const query = useQuery({
+    queryKey: ["marketing", "overview", viewerId],
+    queryFn: () => api().marketing.overview(),
+  });
+  if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
+  if (!query.data) return <Skeleton className="h-32" />;
+  const { totals, campaigns, days } = query.data;
+  return (
+    <section aria-label={t("marketing.overview.title")} className="mb-6 space-y-4">
+      <div>
+        <h2 className="text-heading">{t("marketing.overview.title")}</h2>
+        <p className="mt-1 text-sm text-muted">{t("marketing.overview.help", { days })}</p>
+      </div>
+      <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {(
+          [
+            ["marketing.overview.active", String(totals.active)],
+            ["marketing.attribution.sent", String(totals.sent)],
+            ["marketing.attribution.appointments", String(totals.appointments)],
+            ["marketing.attribution.net", formatMoney(totals.netCents, "EUR", locale)],
+          ] as const
+        ).map(([key, value]) => (
+          <div key={key} className="rounded-xl border border-line bg-surface p-4">
+            <dt className="text-sm text-muted">{t(key)}</dt>
+            <dd className="mt-2 text-xl font-semibold">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {campaigns.length ? (
+        <div className="overflow-x-auto rounded-xl border border-line bg-surface">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-sunken text-muted">
+              <tr>
+                <th scope="col" className="px-4 py-3 font-medium">
+                  {t("marketing.overview.campaign")}
+                </th>
+                <th scope="col" className="px-4 py-3 font-medium">
+                  {t("marketing.overview.lastSent")}
+                </th>
+                <th scope="col" className="px-4 py-3 text-right font-medium">
+                  {t("marketing.attribution.sent")}
+                </th>
+                <th scope="col" className="px-4 py-3 text-right font-medium">
+                  {t("marketing.attribution.appointments")}
+                </th>
+                <th scope="col" className="px-4 py-3 text-right font-medium">
+                  {t("marketing.attribution.net")}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {campaigns.map((row) => (
+                <tr key={row.campaignId} className="border-t border-line">
+                  <td className="px-4 py-2.5">
+                    <strong className="block break-words">{row.name}</strong>
+                    <span className="text-muted">
+                      {t(`marketing.${row.status}`)} · {t(`marketing.${row.trigger}`)}
+                    </span>
+                  </td>
+                  <td className="px-4 py-2.5">
+                    {row.lastSentAt
+                      ? new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone }).format(
+                          new Date(row.lastSentAt),
+                        )
+                      : "—"}
+                  </td>
+                  <td className="px-4 py-2.5 text-right tabular-nums">{row.sent}</td>
+                  <td className="px-4 py-2.5 text-right tabular-nums">{row.appointments}</td>
+                  <td className="px-4 py-2.5 text-right tabular-nums">
+                    {formatMoney(row.netCents, "EUR", locale)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className="text-sm text-muted">{t("marketing.overview.empty")}</p>
+      )}
+    </section>
   );
 }

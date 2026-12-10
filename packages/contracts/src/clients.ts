@@ -2,6 +2,7 @@ import { z } from "zod";
 import { appointmentSchema } from "./appointments";
 import { clientTagsSchema } from "./client-controls";
 import { clientContactDetailsSchema } from "./client-details";
+import { clientFilterFields } from "./client-segments";
 import {
   idSchema,
   instantSchema,
@@ -21,11 +22,11 @@ export type ClientSort = z.infer<typeof clientSortSchema>;
 export const clientListQuerySchema = z.object({
   page: pageSchema.default(1),
   pageSize: pageSizeSchema(CLIENT_PAGE_SIZE_MAX).default(CLIENT_PAGE_SIZE_DEFAULT),
-  search: z.string().trim().max(100).optional(),
-  tag: clientTagsSchema.element.optional(),
+  ...clientFilterFields,
   sort: clientSortSchema.default("name"),
   order: z.enum(["asc", "desc"]).default("asc"),
 });
+// Kept as a plain object so tools can extend it; a reversed booking range simply matches nobody.
 export type ClientListQuery = z.infer<typeof clientListQuerySchema>;
 
 export const adminClientSchema = z.object({

@@ -94,7 +94,7 @@ export function PromotionsView() {
                 </p>
                 {p.showOnline && <p className="text-sm">{t("promotions.onlineConfigured")}</p>}
                 {p.timing &&
-                  promotionTimingConditions(p.timing, timeZone, locale).map((text) => (
+                  promotionTimingConditions(p.timing, timeZone, locale, p.kind).map((text) => (
                     <p key={text} className="text-sm text-muted">
                       {text}
                     </p>
@@ -149,6 +149,7 @@ function localInput(instant: string | null, timeZone: string) {
   }).format(new Date(instant));
   return `${localDateOf(instant, timeZone)}T${time}`;
 }
+type WindowForm = { weekdays: number[]; fromTime: string; beforeTime: string; value: string };
 function PromotionEditor({
   initial: initialProp,
   onClose,
@@ -181,9 +182,17 @@ function PromotionEditor({
       (["service", "product", "custom"] as ("service" | "product" | "custom")[]),
     services: initial?.serviceIds ?? [],
     timed: Boolean(initial?.timing),
-    weekdays: initial?.timing?.weekdays ?? ([] as number[]),
-    fromTime: initial?.timing ? minuteInput(initial.timing.startMinute) : "",
-    beforeTime: initial?.timing ? minuteInput(initial.timing.endMinute) : "",
+    windows: (
+      initial?.timing?.windows ??
+      (initial?.timing ? [{ ...initial.timing, value: initial.value }] : [])
+    ).map(
+      (window): WindowForm => ({
+        weekdays: window.weekdays,
+        fromTime: minuteInput(window.startMinute),
+        beforeTime: minuteInput(window.endMinute),
+        value: centsInput(window.value),
+      }),
+    ),
     leadHours: initial?.timing?.lastMinuteHours?.toString() ?? "",
   };
   const [form, setForm] = useState(initialForm);
@@ -221,14 +230,24 @@ function PromotionEditor({
       ...(form.showOnline || initial?.showOnline ? { showOnline: form.showOnline } : {}),
       version: initial?.version ?? null,
       ...(form.timed
-        ? {
-            timing: {
-              weekdays: [...form.weekdays].sort((a, b) => a - b),
-              startMinute: parseMinute(form.fromTime),
-              endMinute: form.beforeTime === "24:00" ? 1440 : parseMinute(form.beforeTime),
-              lastMinuteHours: optionalCount(form.leadHours),
-            },
-          }
+        ? (() => {
+            const windows = form.windows.map((window) => ({
+              weekdays: [...window.weekdays].sort((a, b) => a - b),
+              startMinute: parseMinute(window.fromTime),
+              endMinute: window.beforeTime === "24:00" ? 1440 : parseMinute(window.beforeTime),
+              value: inputCents(window.value),
+            }));
+            const first = windows[0];
+            return {
+              timing: {
+                weekdays: first?.weekdays ?? [],
+                startMinute: first?.startMinute ?? Number.NaN,
+                endMinute: first?.endMinute ?? Number.NaN,
+                lastMinuteHours: optionalCount(form.leadHours),
+                windows,
+              },
+            };
+          })()
         : {}),
     });
   } catch {
@@ -342,7 +361,14 @@ function PromotionEditor({
                 setForm({
                   ...form,
                   timed: e.target.checked,
-                  ...(e.target.checked ? { kinds: ["service"] } : {}),
+                  ...(e.target.checked
+                    ? {
+                        kinds: ["service"],
+                        windows: form.windows.length
+                          ? form.windows
+                          : [{ weekdays: [], fromTime: "", beforeTime: "", value: form.value }],
+                      }
+                    : {}),
                 })
               }
             />
@@ -353,62 +379,133 @@ function PromotionEditor({
           </p>
           {form.timed && (
             <>
-              <fieldset>
-                <legend className="font-medium">{t("timedPromotions.days")}</legend>
-                <div className="flex flex-wrap gap-x-4">
-                  {[1, 2, 3, 4, 5, 6, 7].map((day) => (
-                    <label key={day} className="flex min-h-11 items-center gap-2">
-                      <Checkbox
-                        className="size-6 shrink-0 accent-accent"
-                        checked={form.weekdays.includes(day)}
-                        onChange={(e) =>
+              <h3 className="font-medium">{t("promotions.happyHours")}</h3>
+              <p className="text-sm text-muted">{t("promotions.happyHours.help")}</p>
+              {form.windows.map((window, index) => {
+                const update = (next: Partial<WindowForm>) =>
+                  setForm({
+                    ...form,
+                    windows: form.windows.map((row, at) =>
+                      at === index ? { ...row, ...next } : row,
+                    ),
+                  });
+                return (
+                  <fieldset
+                    // biome-ignore lint/suspicious/noArrayIndexKey: windows are edited in place.
+                    key={index}
+                    className="space-y-3 rounded-lg border border-line p-3"
+                  >
+                    <legend className="px-1 font-medium">
+                      {t("promotions.window", { number: index + 1 })}
+                    </legend>
+                    <div className="flex flex-wrap gap-x-4">
+                      {[1, 2, 3, 4, 5, 6, 7].map((day) => (
+                        <label key={day} className="flex min-h-11 items-center gap-2">
+                          <Checkbox
+                            className="size-6 shrink-0 accent-accent"
+                            checked={window.weekdays.includes(day)}
+                            onChange={(e) =>
+                              update({
+                                weekdays: e.target.checked
+                                  ? [...window.weekdays, day]
+                                  : window.weekdays.filter((value) => value !== day),
+                              })
+                            }
+                          />
+                          {promotionWeekday(day, locale)}
+                        </label>
+                      ))}
+                    </div>
+                    <div className="grid gap-4 sm:grid-cols-3">
+                      <TextField
+                        label={t("timedPromotions.from")}
+                        type="time"
+                        value={window.fromTime}
+                        onChange={(e) => update({ fromTime: e.target.value })}
+                      />
+                      <TextField
+                        label={t("timedPromotions.before")}
+                        type="time"
+                        disabled={window.beforeTime === "24:00"}
+                        value={window.beforeTime === "24:00" ? "" : window.beforeTime}
+                        onChange={(e) => update({ beforeTime: e.target.value })}
+                      />
+                      <TextField
+                        label={`${t("promotions.windowDiscount")} (${form.kind === "percent" ? "%" : "€"})`}
+                        inputMode="decimal"
+                        value={window.value}
+                        onChange={(e) => update({ value: e.target.value })}
+                      />
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <label className="flex min-h-11 items-center gap-3">
+                        <Checkbox
+                          className="size-6 shrink-0 accent-accent"
+                          checked={window.beforeTime === "24:00"}
+                          onChange={(e) => update({ beforeTime: e.target.checked ? "24:00" : "" })}
+                        />
+                        {t("timedPromotions.endOfDay")}
+                      </label>
+                      <Button
+                        variant="ghost"
+                        onClick={() =>
                           setForm({
                             ...form,
-                            weekdays: e.target.checked
-                              ? [...form.weekdays, day]
-                              : form.weekdays.filter((value) => value !== day),
+                            windows: [
+                              ...form.windows,
+                              ...[1, 2, 3, 4, 5, 6, 7]
+                                .filter(
+                                  (day) => !form.windows.some((w) => w.weekdays.includes(day)),
+                                )
+                                .map((day) => ({ ...window, weekdays: [day] })),
+                            ].slice(0, 21),
                           })
                         }
-                      />
-                      {promotionWeekday(day, locale)}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <TextField
-                  label={t("timedPromotions.from")}
-                  type="time"
-                  value={form.fromTime}
-                  onChange={(e) => setForm({ ...form, fromTime: e.target.value })}
-                />
-                <TextField
-                  label={t("timedPromotions.before")}
-                  type="time"
-                  disabled={form.beforeTime === "24:00"}
-                  value={form.beforeTime === "24:00" ? "" : form.beforeTime}
-                  onChange={(e) => setForm({ ...form, beforeTime: e.target.value })}
-                />
-                <TextField
-                  label={t("timedPromotions.hours")}
-                  type="number"
-                  min={1}
-                  max={168}
-                  step={1}
-                  value={form.leadHours}
-                  onChange={(e) => setForm({ ...form, leadHours: e.target.value })}
-                />
-              </div>
-              <label className="flex min-h-11 items-center gap-3">
-                <Checkbox
-                  className="size-6 shrink-0 accent-accent"
-                  checked={form.beforeTime === "24:00"}
-                  onChange={(e) =>
-                    setForm({ ...form, beforeTime: e.target.checked ? "24:00" : "" })
+                      >
+                        {t("promotions.windowCopy")}
+                      </Button>
+                      {form.windows.length > 1 && (
+                        <Button
+                          variant="ghost"
+                          onClick={() =>
+                            setForm({
+                              ...form,
+                              windows: form.windows.filter((_, at) => at !== index),
+                            })
+                          }
+                        >
+                          {t("promotions.windowRemove", { number: index + 1 })}
+                        </Button>
+                      )}
+                    </div>
+                  </fieldset>
+                );
+              })}
+              {form.windows.length < 21 && (
+                <Button
+                  variant="secondary"
+                  onClick={() =>
+                    setForm({
+                      ...form,
+                      windows: [
+                        ...form.windows,
+                        { weekdays: [], fromTime: "", beforeTime: "", value: form.value },
+                      ],
+                    })
                   }
-                />
-                {t("timedPromotions.endOfDay")}
-              </label>
+                >
+                  {t("promotions.windowAdd")}
+                </Button>
+              )}
+              <TextField
+                label={t("timedPromotions.hours")}
+                type="number"
+                min={1}
+                max={168}
+                step={1}
+                value={form.leadHours}
+                onChange={(e) => setForm({ ...form, leadHours: e.target.value })}
+              />
               <p className="text-sm text-muted">{t("timedPromotions.hoursHelp")}</p>
             </>
           )}

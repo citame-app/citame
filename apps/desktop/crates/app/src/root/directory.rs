@@ -1,6 +1,7 @@
 use super::*;
 
 mod controls;
+mod segments;
 
 const PAGE_SIZE: usize = 20;
 
@@ -19,6 +20,7 @@ pub(super) struct Directory {
     pub(super) intake: Option<intake_record::Desk>,
     pub(super) care: Option<client_care::Desk>,
     controls: Option<controls::Desk>,
+    segments: segments::Segments,
     error: Option<String>,
 }
 
@@ -83,6 +85,7 @@ impl Root {
             intake: None,
             care: None,
             controls: None,
+            segments: segments::Segments::default(),
             error: None,
         }));
         self.reload_directory();
@@ -199,6 +202,9 @@ impl Root {
         desk.history = id
             .and_then(|id| self.svc.store.client_history(id).ok())
             .unwrap_or_default();
+        if let Some(id) = id.filter(|id| self.svc.store.client_is_synced(id).unwrap_or(false)) {
+            self.load_client_lifetime(id.to_owned(), cx);
+        }
         cx.notify();
     }
 
@@ -364,6 +370,9 @@ impl Root {
                             },
                         )
                         .child(self.directory_field(Key::DirectoryNotes, form.notes.clone()))
+                        .when_some(form.previous.as_ref(), |body, client| {
+                            body.child(self.client_quick_actions(client, cx))
+                        })
                         .when_some(form.previous.as_ref(), |body, client| {
                             let subject = (client.id.clone(), client.name.clone());
                             let care_subject = subject.clone();
@@ -552,31 +561,106 @@ impl Root {
         if desk.choosing_group {
             return self.render_directory_groups(desk, cx);
         }
-        let filtered = calendar::search_directory(
+        let mut filtered = calendar::search_directory(
             &desk.contacts,
             desk.search.read(cx).text(),
             desk.group_filter.as_deref(),
         );
+        filtered.retain(|client| desk.segments.keeps(&client.id));
+        let can_message = self.status.connectivity == Connectivity::Online
+            && self.svc.store.cached_catalogue_access();
+        let selecting = desk.segments.selecting && can_message;
+        let selected = desk.segments.selected.len();
         let pages = filtered.len().div_ceil(PAGE_SIZE).max(1);
         let page = desk.page.min(pages - 1);
         self.modal(
             div()
                 .child(title(Key::ClientDirectory))
                 .child(desk.search.clone())
-                .child(self.directory_button(
-                    "directory-groups",
-                    desk.group_filter.as_ref().map_or_else(
-                        || self.t(Key::DirectoryGroups).to_owned(),
-                        |group| format!("{} · {group}", self.t(Key::DirectoryGroups)),
-                    ),
-                    Kind::Ghost,
-                    cx.listener(|root, _, _, cx| {
-                        if let Overlay::Directory(desk) = &mut root.overlay {
-                            desk.choosing_group = true;
-                            cx.notify();
-                        }
-                    }),
-                ))
+                .child(
+                    div()
+                        .flex()
+                        .flex_wrap()
+                        .gap_2()
+                        .child(
+                            self.directory_button(
+                                "directory-groups",
+                                desk.group_filter
+                                    .clone()
+                                    .or_else(|| {
+                                        desk.segments.active.as_ref().map(|(segment, _)| {
+                                            self.segment_label(
+                                                *segment,
+                                                desk.segments.counts.as_ref(),
+                                            )
+                                        })
+                                    })
+                                    .map_or_else(
+                                        || self.t(Key::DirectoryGroups).to_owned(),
+                                        |group| {
+                                            format!("{} · {group}", self.t(Key::DirectoryGroups))
+                                        },
+                                    ),
+                                Kind::Ghost,
+                                cx.listener(|root, _, _, cx| {
+                                    if let Overlay::Directory(desk) = &mut root.overlay {
+                                        desk.choosing_group = true;
+                                    }
+                                    root.load_segment_counts(cx);
+                                    cx.notify();
+                                }),
+                            ),
+                        )
+                        .when(can_message, |row| {
+                            row.child(
+                                self.directory_button(
+                                    "directory-select",
+                                    self.t(if selecting {
+                                        Key::DirectorySelectDone
+                                    } else {
+                                        Key::DirectorySelect
+                                    }),
+                                    Kind::Ghost,
+                                    cx.listener(|root, _, _, cx| {
+                                        root.toggle_directory_selection(None, cx)
+                                    }),
+                                )
+                                .debug_selector(|| "directory-select".to_owned()),
+                            )
+                        })
+                        .when(selecting, |row| {
+                            let page_ids: Vec<String> = filtered
+                                .iter()
+                                .skip(page * PAGE_SIZE)
+                                .take(PAGE_SIZE)
+                                .map(|client| client.id.clone())
+                                .collect();
+                            row.child(self.directory_button(
+                                "directory-select-page",
+                                self.t(Key::DirectorySelectPage),
+                                Kind::Ghost,
+                                cx.listener(move |root, _, _, cx| {
+                                    root.select_directory_page(page_ids.clone(), cx)
+                                }),
+                            ))
+                        })
+                        .when(selecting && selected > 0, |row| {
+                            row.child(
+                                self.directory_button(
+                                    "directory-message",
+                                    i18n::fill(
+                                        self.t(Key::DirectoryMessage),
+                                        &[("count", &selected.to_string())],
+                                    ),
+                                    Kind::Primary,
+                                    cx.listener(|root, _, _, cx| {
+                                        root.message_directory_selection(cx)
+                                    }),
+                                )
+                                .debug_selector(|| "directory-message".to_owned()),
+                            )
+                        }),
+                )
                 .when(filtered.is_empty(), |d| {
                     d.child(
                         div()
@@ -600,6 +684,8 @@ impl Root {
                                 .take(PAGE_SIZE)
                                 .map(|client| {
                                     let id = client.id.clone();
+                                    let toggle = id.clone();
+                                    let checked = desk.segments.selected.contains(&id);
                                     let contact = client
                                         .phone
                                         .iter()
@@ -611,6 +697,21 @@ impl Root {
                                         .items_center()
                                         .justify_between()
                                         .gap_2()
+                                        .when(selecting, |row| {
+                                            row.child(self.chip(
+                                                SharedString::from(format!(
+                                                    "directory-pick-{toggle}"
+                                                )),
+                                                if checked { "✓" } else { " " },
+                                                checked,
+                                                cx.listener(move |root, _, _, cx| {
+                                                    root.toggle_directory_selection(
+                                                        Some(toggle.clone()),
+                                                        cx,
+                                                    )
+                                                }),
+                                            ))
+                                        })
                                         .child(
                                             div()
                                                 .min_w_0()
@@ -703,6 +804,7 @@ impl Root {
     fn select_directory_group(&mut self, group: Option<String>, cx: &mut Context<Self>) {
         if let Overlay::Directory(desk) = &mut self.overlay {
             desk.group_filter = group;
+            desk.segments.active = None;
             desk.search.update(cx, |field, cx| field.set_text("", cx));
             desk.page = 0;
             desk.close_group_picker();
@@ -727,13 +829,14 @@ impl Root {
             .child(self.directory_button(
                 "directory-all-groups",
                 self.t(Key::DirectoryAllGroups),
-                if desk.group_filter.is_none() {
+                if desk.group_filter.is_none() && desk.segments.active.is_none() {
                     Kind::Primary
                 } else {
                     Kind::Ghost
                 },
                 cx.listener(|root, _, _, cx| root.select_directory_group(None, cx)),
             ))
+            .child(self.render_segment_choices(desk, cx))
             .children(groups.into_iter().flatten().map(|(name, count)| {
                 let group = name.to_owned();
                 self.directory_button(
