@@ -3,7 +3,7 @@ use sob_core::billing::{UnpaidAppointments, UnpaidRow};
 use sob_core::sync::TransportError;
 use uuid::Uuid;
 
-mod fees;
+pub(super) mod fees;
 
 pub(super) struct Desk {
     date: NaiveDate,
@@ -308,7 +308,7 @@ impl Root {
                 body.child(self.t(Key::DueLoading))
             })
             .when(online, |body| {
-                body.child(self.render_cancellation_fees(desk, cx))
+                body.child(self.render_cancellation_fees(&desk.fees, cx))
             })
             .when_some(
                 desk.rows

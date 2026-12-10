@@ -62,7 +62,7 @@ Revisión en solo lectura de todas las secciones de Booksy (salvo Boost y la sus
 **Inventario**
 - [x] Precio de compra por línea de entrega, último coste y coste medio.
 - [x] Ajuste rápido ± en la lista con motivos tipificados; cliente y profesional en los consumos.
-- [ ] Vista de tabla y acciones en bloque en Productos.
+- [x] Vista de tabla y acciones en bloque en Productos.
 - [x] Historial de cambios del producto con valores anteriores y nuevos.
 - [x] Botón «Vender» en la ficha de producto.
 

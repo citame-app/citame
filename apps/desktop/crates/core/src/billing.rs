@@ -596,17 +596,24 @@ pub enum SaleItem {
         quantity: u32,
         #[serde(skip_serializing_if = "Option::is_none")]
         catalog_price_review: Option<CatalogPriceReview>,
+        /// Professional credited with the line; none credits the sale's seller.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        staff_id: Option<Uuid>,
     },
     Product {
         product_id: Uuid,
         quantity: u32,
         #[serde(skip_serializing_if = "Option::is_none")]
         catalog_price_review: Option<CatalogPriceReview>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        staff_id: Option<Uuid>,
     },
     Custom {
         description: String,
         unit_amount_cents: u32,
         quantity: u32,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        staff_id: Option<Uuid>,
     },
 }
 

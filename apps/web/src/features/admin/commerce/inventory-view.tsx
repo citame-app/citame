@@ -47,6 +47,7 @@ import { InventoryShipments, useChainShipments } from "./inventory-shipments";
 import { InventorySuppliers } from "./inventory-suppliers";
 import { InventoryUsage } from "./inventory-usage";
 import { centsInput, inputCents, stockValue } from "./money";
+import { ProductBulkActions, ProductTable } from "./product-bulk";
 import {
   MovementReason,
   ProductChangeHistory,
@@ -129,6 +130,24 @@ export function InventoryView({
     anchor: undefined,
     revision: 0,
   });
+  const [layout, setLayout] = useState<"grid" | "table">("grid");
+  const [picked, setPicked] = useState<ReadonlyMap<string, Product>>(new Map());
+  const [orderPrefill, setOrderPrefill] = useState<Product[] | null>(null);
+  const togglePicked = (product: Product) =>
+    setPicked((current) => {
+      const next = new Map(current);
+      if (!next.delete(product.id)) next.set(product.id, product);
+      return next;
+    });
+  const togglePage = (page: Product[], select: boolean) =>
+    setPicked((current) => {
+      const next = new Map(current);
+      for (const product of page) {
+        if (select) next.set(product.id, product);
+        else next.delete(product.id);
+      }
+      return next;
+    });
   const [selected, setSelected] = useState<Product | "new" | null>(null);
   const selectedProduct = selected === "new" ? null : selected;
   const selectedId = selectedProduct?.id;
@@ -326,6 +345,8 @@ export function InventoryView({
           navigation={activeNavigation}
           onNavigation={go}
           onEditingChange={setInventoryEditor}
+          prefill={orderPrefill}
+          onPrefillUsed={() => setOrderPrefill(null)}
         />
       ) : currentSection === "warehouses" ? (
         <Suspense fallback={<Skeleton className="h-40" />}>
@@ -536,7 +557,36 @@ export function InventoryView({
                 setPage(1);
               }}
             />
+            <fieldset className="flex items-end gap-1">
+              <legend className="sr-only">{t("inventory.view.label")}</legend>
+              {(["grid", "table"] as const).map((value) => (
+                <Button
+                  key={value}
+                  variant={layout === value ? "primary" : "secondary"}
+                  size="sm"
+                  aria-pressed={layout === value}
+                  onClick={() => setLayout(value)}
+                >
+                  {t(value === "grid" ? "inventory.view.grid" : "inventory.view.table")}
+                </Button>
+              ))}
+            </fieldset>
           </div>
+          {writeInventory && layout === "table" && (
+            <ProductBulkActions
+              selected={picked}
+              categories={roots
+                .filter((entry) => entry.kind === "category" && entry.active)
+                .map((entry) => ({ id: entry.id, name: entry.name }))}
+              onClear={() => setPicked(new Map())}
+              onOrder={(products) => {
+                setOrderPrefill(products);
+                setPicked(new Map());
+                go({ inventoryTab: "orders" });
+                setPage(1);
+              }}
+            />
+          )}
           <p role="status" className="sr-only">
             {pagination &&
               !products.isPlaceholderData &&
@@ -552,6 +602,17 @@ export function InventoryView({
               <ErrorState error={products.error} onRetry={() => void products.refetch()} />
             ) : products.data.products.length === 0 ? (
               <EmptyState title={t("inventory.empty")} description={t("inventory.emptyHelp")} />
+            ) : layout === "table" ? (
+              <ProductTable
+                products={products.data.products}
+                selected={picked}
+                onToggle={togglePicked}
+                onToggleAll={togglePage}
+                canSelect={writeInventory}
+                opening={open.isPending}
+                manageLabel={t(writeInventory ? "inventory.manage" : "inventory.view")}
+                onOpen={openProduct}
+              />
             ) : (
               <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {products.data.products.map((p) => (

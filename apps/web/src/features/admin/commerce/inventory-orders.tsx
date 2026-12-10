@@ -1,6 +1,7 @@
 import { ApiError } from "@sob/api-client";
 import {
   MAX_PURCHASE_ORDER_LINES,
+  type Product,
   type PurchaseOrder,
   type PurchaseOrderCommand,
   type PurchaseOrderSummary,
@@ -28,7 +29,13 @@ import { orderRequests, type PendingOrder, receiptRequests } from "./inventory-r
 import { centsInput, inputCents, prefillUnitCost } from "./money";
 import { reorderQuantity } from "./reorder";
 
-type Editor = { id: string; generation: string; order?: PurchaseOrder };
+type Editor = {
+  id: string;
+  generation: string;
+  order?: PurchaseOrder;
+  /** Products chosen in the product table ("Crear pedido a proveedor"). */
+  prefill?: Product[];
+};
 const statuses = purchaseOrderStatusSchema.options;
 
 function pendingReceipt(userId: string, orderId: string) {
@@ -45,12 +52,17 @@ export function InventoryOrders({
   navigation,
   onNavigation,
   onEditingChange,
+  prefill,
+  onPrefillUsed,
 }: {
   canWrite: boolean;
   userId?: string;
   navigation: InventoryNavigation;
   onNavigation: (navigation: InventoryNavigation, replace?: boolean) => void;
   onEditingChange: (editing: boolean) => void;
+  /** Opens a new order with these products, once the list (and its generation) is loaded. */
+  prefill?: Product[] | null;
+  onPrefillUsed?: () => void;
 }) {
   const { t, locale } = useI18n();
   const cache = useQueryClient();
@@ -149,6 +161,16 @@ export function InventoryOrders({
   const writable =
     canWrite && Boolean(userId) && online && storageReady && !request.failed && !send.isPending;
   const reviewReady = writable && !detail.isPlaceholderData;
+  const generation = list.isError ? undefined : list.data?.generation;
+  useEffect(() => {
+    if (!prefill?.length || !canWrite || !generation || editor) return;
+    setEditor({
+      id: crypto.randomUUID(),
+      generation,
+      prefill: prefill.slice(0, MAX_PURCHASE_ORDER_LINES),
+    });
+    onPrefillUsed?.();
+  }, [prefill, canWrite, generation, editor, onPrefillUsed]);
   if (receive && canWrite && userId)
     return (
       <OrderReceiptEditor
@@ -484,7 +506,15 @@ function OrderEditor({
       sku: line.sku,
       quantity: String(line.quantity),
       unitCost: line.unitCostCents == null ? "" : centsInput(line.unitCostCents),
-    })) ?? [],
+    })) ??
+      editor.prefill?.map((item) => ({
+        productId: item.id,
+        name: item.name,
+        sku: item.sku,
+        quantity: String(Math.max(1, reorderQuantity(item))),
+        unitCost: prefillUnitCost(null, item),
+      })) ??
+      [],
   );
   const [reference, setReference] = useState(initial?.supplierReference ?? "");
   const [expected, setExpected] = useState(initial?.expectedOn ?? "");
@@ -540,6 +570,9 @@ function OrderEditor({
       <h3 id={heading} className="text-heading">
         {t(initial ? "inventory.orders.edit" : "inventory.orders.new")}
       </h3>
+      {!initial && editor.prefill?.length ? (
+        <p className="text-sm text-muted">{t("inventory.orders.prefilled")}</p>
+      ) : null}
       <form
         aria-labelledby={heading}
         className="space-y-4"

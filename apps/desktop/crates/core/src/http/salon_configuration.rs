@@ -14,6 +14,13 @@ pub const VAT_RATES: [u32; 4] = [2100, 1000, 400, 0];
 fn general_vat() -> u32 {
     2100
 }
+
+fn tips_on() -> bool {
+    true
+}
+
+/// Longest receipt footer the server keeps, in characters.
+pub const RECEIPT_FOOTER_MAX: usize = 500;
 pub const OPENING_EXCEPTION_LIMIT: usize = 366;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -147,6 +154,12 @@ pub struct SalonConfiguration {
     /// VAT for new products created without a rate, in basis points.
     #[serde(default = "general_vat")]
     pub default_product_tax_basis_points: u32,
+    /// Whether the counter offers a tip field. Older servers omit it: tips stay on.
+    #[serde(default = "tips_on")]
+    pub tips_enabled: bool,
+    /// Free text printed at the end of receipts and invoices.
+    #[serde(default)]
+    pub receipt_footer: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub business_profile: Option<BusinessProfile>,
 }
@@ -197,6 +210,8 @@ pub struct SalonConfigurationDraft<'a> {
     pub second_reminder: &'a str,
     pub service_tax: u32,
     pub product_tax: u32,
+    pub tips_enabled: bool,
+    pub receipt_footer: &'a str,
 }
 
 impl SalonConfigurationDraft<'_> {
@@ -216,7 +231,9 @@ impl SalonConfigurationDraft<'_> {
                 bounded(text, 5, 20_160).map(Some)
             }
         };
+        let footer = self.receipt_footer.trim();
         if name.is_empty()
+            || footer.chars().count() > RECEIPT_FOOTER_MAX
             || name.encode_utf16().count() > 120
             || self.service_tax > 10_000
             || self.product_tax > 10_000
@@ -234,6 +251,8 @@ impl SalonConfigurationDraft<'_> {
             reminder_second_lead_minutes: reminder(self.second_reminder)?,
             default_service_tax_basis_points: self.service_tax,
             default_product_tax_basis_points: self.product_tax,
+            tips_enabled: self.tips_enabled,
+            receipt_footer: (!footer.is_empty()).then(|| footer.to_owned()),
             business_profile: None,
         })
     }
@@ -438,6 +457,8 @@ mod tests {
             reminder_second_lead_minutes: None,
             default_service_tax_basis_points: 2100,
             default_product_tax_basis_points: 2100,
+            tips_enabled: true,
+            receipt_footer: None,
             business_profile: None,
         };
 
@@ -483,6 +504,8 @@ mod tests {
             second_reminder: "",
             service_tax: 1000,
             product_tax: 2100,
+            tips_enabled: true,
+            receipt_footer: "  ",
         };
         let draft = draft.validated().unwrap();
         let write = SalonConfigurationWrite::new(&reviewed, &draft).unwrap();
@@ -501,7 +524,46 @@ mod tests {
             second_reminder: "",
             service_tax: 10_001,
             product_tax: 2100,
+            tips_enabled: true,
+            receipt_footer: "",
         };
         assert!(invalid.validated().is_none());
+    }
+
+    #[test]
+    fn tips_and_the_receipt_footer_are_sent_only_when_changed() {
+        let reviewed: ReviewedSalonConfiguration = serde_json::from_value(serde_json::json!({
+            "name": "Studio", "timezone": "Europe/Madrid", "slotGranularityMinutes": 15,
+            "minNoticeMinutes": 30, "maxDaysAhead": 60, "onlineBookingEnabled": true,
+            "reminderFirstLeadMinutes": null, "reminderSecondLeadMinutes": null,
+            "revision": "2026-11-21T00:00:00Z", "generation": "initial",
+        }))
+        .unwrap();
+        assert!(reviewed.settings.tips_enabled);
+        assert_eq!(reviewed.settings.receipt_footer, None);
+        let draft = |tips_enabled, receipt_footer| SalonConfigurationDraft {
+            name: "Studio",
+            timezone: "Europe/Madrid",
+            slot_step: 15,
+            notice: "30",
+            horizon: "60",
+            online_booking: true,
+            first_reminder: "",
+            second_reminder: "",
+            service_tax: 2100,
+            product_tax: 2100,
+            tips_enabled,
+            receipt_footer,
+        };
+        let unchanged = draft(true, "   ").validated().unwrap();
+        assert!(SalonConfigurationWrite::new(&reviewed, &unchanged).is_none());
+        let changed = draft(false, " Gracias por su visita ").validated().unwrap();
+        let write = SalonConfigurationWrite::new(&reviewed, &changed).unwrap();
+        assert_eq!(
+            serde_json::to_value(write).unwrap()["changes"],
+            serde_json::json!({ "tipsEnabled": false, "receiptFooter": "Gracias por su visita" })
+        );
+        let long = "x".repeat(RECEIPT_FOOTER_MAX + 1);
+        assert!(draft(true, &long).validated().is_none());
     }
 }

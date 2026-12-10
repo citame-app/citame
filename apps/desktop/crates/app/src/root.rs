@@ -359,6 +359,8 @@ struct Details {
     annotations_commerce_revision: i64,
     /// A payment being taken while Cloud is unreachable.
     offline_charge: Option<offline_payments::Charge>,
+    /// The cancellation or no-show fee of a cancelled or missed appointment.
+    fees: unpaid::fees::FeeDesk,
 }
 
 impl Details {
@@ -1672,6 +1674,14 @@ impl Root {
         cx: &mut Context<Self>,
     ) {
         let synced = a.version > 0;
+        let fee_due = synced
+            && matches!(
+                a.status,
+                AppointmentStatus::Cancelled | AppointmentStatus::NoShow
+            );
+        let fees = uuid::Uuid::parse_str(&a.id)
+            .map(unpaid::fees::FeeDesk::for_appointment)
+            .unwrap_or_default();
         self.overlay = Overlay::Details(Box::new(Details {
             return_to,
             id: a.id.clone(),
@@ -1693,7 +1703,13 @@ impl Root {
             annotations_requested_version: None,
             annotations_commerce_revision: 0,
             offline_charge: None,
+            fees,
         }));
+        if fee_due {
+            // "Omitir tasa" depends on the refunds permission the counter setup carries.
+            self.refresh_counter_setup(cx);
+            self.load_cancellation_fees(cx);
+        }
         if synced {
             self.open_annotations(cx);
         } else {
@@ -3189,6 +3205,7 @@ impl Root {
             Overlay::Directory(desk) if desk.care.is_some() => self.close_client_care(cx),
             Overlay::Directory(desk) if desk.intake.is_some() => self.back_record(cx),
             Overlay::Directory(desk) if desk.has_controls() => self.back_client_controls(cx),
+            Overlay::Directory(desk) if desk.has_files_view() => self.close_client_files(cx),
             Overlay::ReviewModeration(desk) => {
                 if !desk.dismiss_editor(cx) {
                     self.overlay = Overlay::None;
@@ -4438,6 +4455,9 @@ impl Root {
                     )
                 })
                 .child(self.render_annotations(appointment, d, !projection.stale_edits, cx))
+                .when(online && !editing_note, |panel| {
+                    panel.child(self.render_cancellation_fees(&d.fees, cx))
+                })
                 .when(!editing_note, |panel| {
                     panel
                         .children(self.render_related_visit(appointment, d, cx))

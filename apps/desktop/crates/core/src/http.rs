@@ -74,6 +74,7 @@ mod booking_links;
 pub mod chain;
 mod checkout_rewards;
 pub mod client_controls;
+pub mod client_files;
 pub mod client_segments;
 mod counter;
 pub mod email_delivery;
@@ -88,6 +89,7 @@ pub use inventory_numbering::{
 mod loyalty;
 pub mod marketing;
 mod portfolio;
+pub mod product_bulk;
 mod promotions;
 mod service_catalog;
 mod service_catalog_form;
@@ -2671,6 +2673,36 @@ impl HttpTransport {
         input: &impl serde::Serialize,
     ) -> Result<T, TransportError> {
         read_response(self.send_json(path, input)?, false)
+    }
+
+    fn patch_json<T: serde::de::DeserializeOwned>(
+        &self,
+        path: &str,
+        input: &impl serde::Serialize,
+    ) -> Result<T, TransportError> {
+        let body =
+            serde_json::to_string(input).map_err(|e| TransportError::BadRequest(e.to_string()))?;
+        let mut request = self.agent.patch(&format!("{}{path}", self.base_url));
+        for (key, value) in self.headers()? {
+            request = request.header(key, value);
+        }
+        let response = request
+            .content_type("application/json")
+            .send(body)
+            .map_err(|e| TransportError::Offline(e.to_string()))?;
+        read_response(response, false)
+    }
+
+    /// Sends a DELETE and reads the JSON acknowledgement.
+    fn delete_json<T: serde::de::DeserializeOwned>(&self, path: &str) -> Result<T, TransportError> {
+        let mut request = self.agent.delete(&format!("{}{path}", self.base_url));
+        for (key, value) in self.headers()? {
+            request = request.header(key, value);
+        }
+        let response = request
+            .call()
+            .map_err(|e| TransportError::Offline(e.to_string()))?;
+        read_response(response, false)
     }
 
     fn send_json(

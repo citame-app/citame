@@ -11,10 +11,12 @@ import {
   inventoryReportSchema,
   type LowStockAlertSettings,
   lowStockAlertStateSchema,
+  type ProductBulkInput,
   type ProductPhotoInput,
   type ProductQuery,
   type PurchaseOrderCommand,
   type PurchaseOrderQuery,
+  productBulkResultSchema,
   productHistorySchema,
   productListSchema,
   productPhotoVersionSchema,
@@ -172,6 +174,9 @@ export function inventoryEndpoints(client: ApiClient) {
       client.post("/admin/inventory/products", body, reviewedInventoryProductSchema),
     update: (id: string, body: UpdateProductInput) =>
       client.patch(`/admin/inventory/products/${id}`, body, reviewedInventoryProductSchema),
+    /** One change ("acciones en bloque") applied to up to 100 products, all or nothing. */
+    bulk: (body: ProductBulkInput) =>
+      client.post("/admin/inventory/products/bulk", body, productBulkResultSchema),
     move: (id: string, body: StockMovementInput) =>
       client.post(
         `/admin/inventory/products/${id}/movements`,

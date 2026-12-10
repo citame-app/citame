@@ -173,6 +173,14 @@ impl CancellationFeeList {
     }
 }
 
+/// A counter method name as the server accepts it: 1 to 60 characters once trimmed.
+pub fn counter_method_name(value: &str) -> Option<String> {
+    let name = value.trim();
+    (1..=60)
+        .contains(&name.chars().count())
+        .then(|| name.to_owned())
+}
+
 /// The reason staff give to waive a fee, as the server accepts it.
 pub fn waiver_reason(value: &str) -> Option<String> {
     let reason = value.trim();
@@ -262,6 +270,17 @@ mod tests {
         let bad: CancellationFeeList =
             serde_json::from_value(serde_json::json!({"fees": [fee(0, 1000)]})).unwrap();
         assert!(!bad.valid());
+    }
+
+    #[test]
+    fn counter_method_names_are_trimmed_and_bounded() {
+        assert_eq!(counter_method_name("  Bizum ").as_deref(), Some("Bizum"));
+        assert_eq!(counter_method_name("   "), None);
+        assert_eq!(counter_method_name(&"x".repeat(61)), None);
+        assert_eq!(
+            serde_json::to_value(CounterKind::Other).unwrap(),
+            serde_json::json!("other")
+        );
     }
 
     #[test]

@@ -1,11 +1,16 @@
 //! "Tasas de cancelación" in Por cobrar: late-cancellation and no-show fees the deposit did not
 //! cover. Staff charge them at the counter or waive them with a reason; cards are never charged
-//! automatically.
+//! automatically. The appointment detail shows the fee of that one appointment with the same
+//! actions, plus the outcome once it is paid or waived.
 use super::*;
-use sob_core::billing::counter::{CancellationFee, CancellationFeeKind, waiver_reason};
+use sob_core::billing::counter::{
+    CancellationFee, CancellationFeeKind, CancellationFeeStatus, waiver_reason,
+};
 
 #[derive(Default)]
 pub(in crate::root) struct FeeDesk {
+    /// Set in an appointment detail: every fee of that appointment, whatever its status.
+    appointment: Option<Uuid>,
     fees: Vec<CancellationFee>,
     request: Option<Arc<()>>,
     waiving: Option<Waiver>,
@@ -17,6 +22,16 @@ struct Waiver {
     fee: Uuid,
     reason: Entity<TextField>,
     _changed: Subscription,
+}
+
+impl FeeDesk {
+    /// The fee section of one appointment's detail.
+    pub(in crate::root) fn for_appointment(id: Uuid) -> Self {
+        Self {
+            appointment: Some(id),
+            ..Self::default()
+        }
+    }
 }
 
 #[cfg(test)]
@@ -34,42 +49,51 @@ impl FeeDesk {
 }
 
 impl Root {
-    pub(super) fn load_cancellation_fees(&mut self, cx: &mut Context<Self>) {
+    /// The fee section of the open view: "Por cobrar" or an appointment detail.
+    fn fee_desk_mut(&mut self) -> Option<&mut FeeDesk> {
+        match &mut self.overlay {
+            Overlay::Unpaid(desk) => Some(&mut desk.fees),
+            Overlay::Details(details) => Some(&mut details.fees),
+            _ => None,
+        }
+    }
+
+    pub(in crate::root) fn load_cancellation_fees(&mut self, cx: &mut Context<Self>) {
         let transport = self
             .svc
             .transport()
             .filter(|_| self.status.connectivity == Connectivity::Online);
-        let Overlay::Unpaid(desk) = &mut self.overlay else {
+        let Some(desk) = self.fee_desk_mut() else {
             return;
         };
         let Some(transport) = transport else {
             return;
         };
         let request = Arc::new(());
-        desk.fees.request = Some(request.clone());
+        desk.request = Some(request.clone());
+        let appointment = desk.appointment;
         cx.spawn(async move |root, cx| {
             let result = cx
                 .background_executor()
-                .spawn(async move { transport.cancellation_fees(None) })
+                .spawn(async move { transport.cancellation_fees(appointment) })
                 .await;
             let _ = root.update(cx, |root, cx| {
-                let Overlay::Unpaid(desk) = &mut root.overlay else {
+                let Some(desk) = root.fee_desk_mut() else {
                     return;
                 };
                 if !desk
-                    .fees
                     .request
                     .as_ref()
                     .is_some_and(|actual| Arc::ptr_eq(actual, &request))
                 {
                     return;
                 }
-                desk.fees.request = None;
+                desk.request = None;
                 match result {
-                    Ok(fees) => desk.fees.fees = fees,
+                    Ok(fees) => desk.fees = fees,
                     // Staff without sales access simply do not see the section.
-                    Err(TransportError::Forbidden(_)) => desk.fees.fees.clear(),
-                    Err(_) => desk.fees.error = Some(Key::CancellationFeeFailed),
+                    Err(TransportError::Forbidden(_)) => desk.fees.clear(),
+                    Err(_) => desk.error = Some(Key::CancellationFeeFailed),
                 }
                 cx.notify();
             });
@@ -87,17 +111,22 @@ impl Root {
             .store
             .live_view_revision("commerce")
             .unwrap_or_default();
-        let Overlay::Unpaid(desk) = &mut self.overlay else {
+        let Some(desk) = self.fee_desk_mut() else {
             return;
         };
-        let (Some(transport), None) = (transport, desk.fees.busy) else {
+        let (Some(transport), None) = (transport, desk.busy) else {
             return;
         };
-        let Some(fee) = desk.fees.fees.iter().find(|fee| fee.id == id).cloned() else {
+        let Some(fee) = desk
+            .fees
+            .iter()
+            .find(|fee| fee.id == id && fee.status == CancellationFeeStatus::Pending)
+            .cloned()
+        else {
             return;
         };
-        desk.fees.busy = Some(id);
-        desk.fees.error = None;
+        desk.busy = Some(id);
+        desk.error = None;
         cx.notify();
         cx.spawn(async move |root, cx| {
             let result = cx
@@ -105,13 +134,13 @@ impl Root {
                 .spawn(async move { transport.charge_cancellation_fee(&fee) })
                 .await;
             let _ = root.update(cx, |root, cx| {
-                let Overlay::Unpaid(desk) = &mut root.overlay else {
+                let Some(desk) = root.fee_desk_mut() else {
                     return;
                 };
-                if desk.fees.busy != Some(id) {
+                if desk.busy != Some(id) {
                     return;
                 }
-                desk.fees.busy = None;
+                desk.busy = None;
                 match result {
                     Ok(receipt) => {
                         root.overlay = Overlay::WalkInReceipt(
@@ -119,7 +148,7 @@ impl Root {
                         );
                         root.svc.wake(Wake::Manual);
                     }
-                    Err(_) => desk.fees.error = Some(Key::CancellationFeeFailed),
+                    Err(_) => desk.error = Some(Key::CancellationFeeFailed),
                 }
                 cx.notify();
             });
@@ -129,20 +158,20 @@ impl Root {
 
     fn start_fee_waiver(&mut self, id: Uuid, cx: &mut Context<Self>) {
         let placeholder = self.t(Key::CancellationFeeReason);
-        let Overlay::Unpaid(desk) = &mut self.overlay else {
-            return;
-        };
-        if desk.fees.busy.is_some() {
-            return;
-        }
         let reason = cx.new(|cx| TextField::new(placeholder, false, cx));
         let changed = cx.observe(&reason, |_, _, cx| cx.notify());
-        desk.fees.waiving = Some(Waiver {
+        let Some(desk) = self.fee_desk_mut() else {
+            return;
+        };
+        if desk.busy.is_some() {
+            return;
+        }
+        desk.waiving = Some(Waiver {
             fee: id,
             reason,
             _changed: changed,
         });
-        desk.fees.error = None;
+        desk.error = None;
         cx.notify();
     }
 
@@ -151,20 +180,20 @@ impl Root {
             .svc
             .transport()
             .filter(|_| self.status.connectivity == Connectivity::Online);
-        let Overlay::Unpaid(desk) = &mut self.overlay else {
+        let Some(desk) = self.fee_desk_mut() else {
             return;
         };
-        let (Some(transport), None) = (transport, desk.fees.busy) else {
+        let (Some(transport), None) = (transport, desk.busy) else {
             return;
         };
-        let Some(waiver) = &desk.fees.waiving else {
+        let Some(waiver) = &desk.waiving else {
             return;
         };
         let Some(reason) = waiver_reason(waiver.reason.read(cx).text()) else {
             return;
         };
         let id = waiver.fee;
-        desk.fees.busy = Some(id);
+        desk.busy = Some(id);
         cx.notify();
         cx.spawn(async move |root, cx| {
             let result = cx
@@ -172,19 +201,26 @@ impl Root {
                 .spawn(async move { transport.waive_cancellation_fee(id, &reason) })
                 .await;
             let _ = root.update(cx, |root, cx| {
-                let Overlay::Unpaid(desk) = &mut root.overlay else {
+                let Some(desk) = root.fee_desk_mut() else {
                     return;
                 };
-                if desk.fees.busy != Some(id) {
+                if desk.busy != Some(id) {
                     return;
                 }
-                desk.fees.busy = None;
+                desk.busy = None;
                 match result {
-                    Ok(_) => {
-                        desk.fees.waiving = None;
-                        desk.fees.fees.retain(|fee| fee.id != id);
+                    Ok(waived) => {
+                        desk.waiving = None;
+                        if desk.appointment.is_some() {
+                            // The detail keeps the fee and shows that it was waived.
+                            for fee in desk.fees.iter_mut().filter(|fee| fee.id == id) {
+                                *fee = waived.clone();
+                            }
+                        } else {
+                            desk.fees.retain(|fee| fee.id != id);
+                        }
                     }
-                    Err(_) => desk.fees.error = Some(Key::CancellationFeeFailed),
+                    Err(_) => desk.error = Some(Key::CancellationFeeFailed),
                 }
                 cx.notify();
             });
@@ -192,12 +228,11 @@ impl Root {
         .detach();
     }
 
-    pub(super) fn render_cancellation_fees(
+    pub(in crate::root) fn render_cancellation_fees(
         &self,
-        desk: &Desk,
+        fees: &FeeDesk,
         cx: &mut Context<Self>,
     ) -> gpui::Div {
-        let fees = &desk.fees;
         if fees.fees.is_empty() && fees.error.is_none() {
             return div();
         }
@@ -262,7 +297,11 @@ impl Root {
                         )
                     })
                     .child(div().child(amount(Key::CancellationFeeDue, fee.amount_cents)))
-                    .child(if busy {
+                    .child(if fee.status == CancellationFeeStatus::Paid {
+                        div().text_sm().child(self.t(Key::CancellationFeePaid))
+                    } else if fee.status == CancellationFeeStatus::Waived {
+                        div().text_sm().child(self.t(Key::CancellationFeeWaived))
+                    } else if busy {
                         div().child(self.t(Key::CheckoutLoading))
                     } else if let Some(waiver) = waiving {
                         let valid = waiver_reason(waiver.reason.read(cx).text()).is_some();
@@ -298,8 +337,8 @@ impl Root {
                                         self.t(Key::Back),
                                         Kind::Ghost,
                                         cx.listener(|root, _, _, cx| {
-                                            if let Overlay::Unpaid(desk) = &mut root.overlay {
-                                                desk.fees.waiving = None;
+                                            if let Some(desk) = root.fee_desk_mut() {
+                                                desk.waiving = None;
                                                 cx.notify();
                                             }
                                         }),

@@ -66,6 +66,53 @@ impl SegmentCounts {
     }
 }
 
+/// Explicit client lists and "select all results" are capped like a campaign audience.
+pub const CLIENT_SELECTION_MAX: usize = 10_000;
+
+/// "Buscar por reservas": clients with an appointment in the date range (salon days, inclusive),
+/// optionally of one service, with one professional and in one status.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct BookingFilter {
+    pub from: Option<chrono::NaiveDate>,
+    pub to: Option<chrono::NaiveDate>,
+    pub service_id: Option<uuid::Uuid>,
+    pub staff_id: Option<uuid::Uuid>,
+    pub status: Option<crate::model::AppointmentStatus>,
+}
+
+impl BookingFilter {
+    /// At least one field narrows the search and the range is not reversed.
+    pub fn valid(&self) -> bool {
+        let narrows = self.from.is_some()
+            || self.to.is_some()
+            || self.service_id.is_some()
+            || self.staff_id.is_some()
+            || self.status.is_some();
+        narrows && !matches!((self.from, self.to), (Some(from), Some(to)) if from > to)
+    }
+
+    /// The `/admin/clients/ids` query string.
+    pub fn query(&self) -> String {
+        let mut parts = Vec::new();
+        if let Some(from) = self.from {
+            parts.push(format!("bookedFrom={}", from.format("%Y-%m-%d")));
+        }
+        if let Some(to) = self.to {
+            parts.push(format!("bookedTo={}", to.format("%Y-%m-%d")));
+        }
+        if let Some(id) = self.service_id {
+            parts.push(format!("serviceId={id}"));
+        }
+        if let Some(id) = self.staff_id {
+            parts.push(format!("staffId={id}"));
+        }
+        if let Some(status) = self.status {
+            parts.push(format!("appointmentStatus={}", status.as_str()));
+        }
+        parts.join("&")
+    }
+}
+
 #[derive(Clone, Debug, Deserialize)]
 pub struct ClientIds {
     pub ids: Vec<String>,
@@ -99,6 +146,21 @@ impl HttpTransport {
         )
     }
 
+    /// Clients matching "Buscar por reservas", at most 10,000 of them.
+    pub fn client_booking_ids(&self, filter: &BookingFilter) -> Result<ClientIds, TransportError> {
+        if !filter.valid() {
+            return Err(TransportError::BadRequest("Choose a booking filter".into()));
+        }
+        read_response(
+            self.get(
+                &self.agent,
+                &format!("/admin/clients/ids?{}", filter.query()),
+                None,
+            )?,
+            false,
+        )
+    }
+
     pub fn client_lifetime(&self, id: &str) -> Result<Lifetime, TransportError> {
         read_response(
             self.get(
@@ -114,6 +176,33 @@ impl HttpTransport {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn booking_filters_build_the_ids_query() {
+        assert!(!BookingFilter::default().valid());
+        let day = |d| chrono::NaiveDate::from_ymd_opt(2026, 12, d).unwrap();
+        let staff = uuid::Uuid::now_v7();
+        let filter = BookingFilter {
+            from: Some(day(1)),
+            to: Some(day(31)),
+            staff_id: Some(staff),
+            status: Some(crate::model::AppointmentStatus::NoShow),
+            ..BookingFilter::default()
+        };
+        assert!(filter.valid());
+        assert_eq!(
+            filter.query(),
+            format!(
+                "bookedFrom=2026-12-01&bookedTo=2026-12-31&staffId={staff}&appointmentStatus=no_show"
+            )
+        );
+        let reversed = BookingFilter {
+            from: Some(day(31)),
+            to: Some(day(1)),
+            ..BookingFilter::default()
+        };
+        assert!(!reversed.valid());
+    }
 
     #[test]
     fn segment_payloads_parse() {
