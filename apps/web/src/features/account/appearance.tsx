@@ -84,11 +84,15 @@ export function ThemePicker({
   onChange: (themeId: string) => void;
 }) {
   const { t, locale } = useI18n();
+  // The tile picked is selected at once, and stays selected while the page's session catches up
+  // (it reloads after onChange). A failed save goes back to the account's theme.
+  const [picked, setPicked] = useState<{ id: string; over: string } | null>(null);
   const save = useMutation({
     mutationFn: (next: string) => api().saveAppearance({ themeId: next }),
-    onSuccess: ({ themeId: saved }) => onChange(saved),
+    onSuccess: ({ themeId: id }) => onChange(id),
+    onError: () => setPicked(null),
   });
-  const shown = save.isPending ? save.variables : themeId;
+  const shown = picked && picked.over === themeId ? picked.id : themeId;
   const language = locale === "en" ? "en" : "es";
   const grid = useRef<HTMLDivElement>(null);
   const [cursor, setCursor] = useState(() =>
@@ -100,6 +104,7 @@ export function ThemePicker({
 
   function apply(theme: ThemeDefinition) {
     if (save.isPending || theme.id === shown) return;
+    setPicked({ id: theme.id, over: themeId });
     save.mutate(theme.id);
   }
 

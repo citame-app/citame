@@ -20,8 +20,13 @@ test("offers every theme, marks the current one and saves the choice", async () 
   expect(screen.getAllByRole("radio")).toHaveLength(10);
   expect(screen.getByRole("radio", { name: "Citame" })).toBeChecked();
   fireEvent.click(screen.getByRole("radio", { name: "Midnight" }));
+  // Selected at once, before the save answers.
+  expect(screen.getByRole("radio", { name: "Midnight" })).toBeChecked();
   await waitFor(() => expect(chosen).toEqual(["medianoche"]));
   expect(sent).toEqual([["PUT", "/api/me/appearance", '{"themeId":"medianoche"}']]);
+  // The page has not reloaded its session yet: the saved choice must stay selected meanwhile.
+  expect(screen.getByRole("radio", { name: "Midnight" })).toBeChecked();
+  expect(screen.getByRole("radio", { name: "Citame" })).not.toBeChecked();
 });
 
 test("arrows move between themes without saving; Enter applies the focused one", async () => {
