@@ -25,12 +25,14 @@ import { Fiscal } from "./Fiscal";
 import { HomeVisits, HomeVisitZone } from "./HomeVisits";
 import { Notifications } from "./Notifications";
 import { Profile } from "./Profile";
+import { Tax } from "./Tax";
 import { WhatsApp } from "./WhatsApp";
 
 export type SettingsRoute =
   | { kind: "settings.profile" }
   | { kind: "settings.booking" }
   | { kind: "settings.counter" }
+  | { kind: "settings.tax" }
   | { kind: "settings.notifications" }
   | { kind: "settings.email" }
   | { kind: "settings.whatsapp" }
@@ -51,6 +53,8 @@ export function renderSettings(route: Route): ReturnType<Component> | undefined 
       return <Booking />;
     case "settings.counter":
       return <Counter />;
+    case "settings.tax":
+      return <Tax />;
     case "settings.notifications":
       return <Notifications />;
     case "settings.email":
@@ -108,6 +112,13 @@ export function SettingsSection() {
             title={t("settings.counter.title")}
             subtitle={t("settings.counter.row")}
             onPress={() => nav.push({ kind: "settings.counter" })}
+          />
+          <Divider />
+          <Row
+            testID="open-settings-tax"
+            title={t("settings.tax.title")}
+            subtitle={t("settings.tax.row")}
+            onPress={() => nav.push({ kind: "settings.tax" })}
           />
           <Divider />
           <Row

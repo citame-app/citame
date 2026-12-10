@@ -377,3 +377,32 @@ appointment.reason.duplicate:
 appointment.reason.other:
   en: Other
   es: Otro
+
+tax.notSubject:
+  en: Not subject (N1)
+  es: No sujeta (N1)
+tax.exemption.E1:
+  en: Exempt (E1 · art. 20, health, education…)
+  es: Exenta (E1 · art. 20, sanidad, educación…)
+tax.exemption.E2:
+  en: Exempt (E2 · art. 21, exports)
+  es: Exenta (E2 · art. 21, exportaciones)
+tax.exemption.E3:
+  en: Exempt (E3 · art. 22)
+  es: Exenta (E3 · art. 22)
+tax.exemption.E4:
+  en: Exempt (E4 · arts. 23 and 24)
+  es: Exenta (E4 · arts. 23 y 24)
+tax.exemption.E5:
+  en: Exempt (E5 · art. 25, intra-EU)
+  es: Exenta (E5 · art. 25, intracomunitaria)
+tax.exemption.E6:
+  en: Exempt (E6 · other)
+  es: Exenta (E6 · otras)
+
+tax.line:
+  en: "base %{base} · tax %{tax}"
+  es: "base %{base} · cuota %{tax}"
+tax.lineZero:
+  en: "base %{base} · %{cause}"
+  es: "base %{base} · %{cause}"

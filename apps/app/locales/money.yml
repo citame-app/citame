@@ -841,3 +841,180 @@ money.uncertain.check:
 money.uncertain.notThrough:
   en: It didn't go through. You can change it or try again.
   es: No llegó a registrarse. Puedes cambiarlo o volver a intentarlo.
+
+money.drawers.open:
+  en: Open drawers
+  es: Cajones abiertos
+money.drawers.expected:
+  en: "Expected %{amount}"
+  es: "Debería haber %{amount}"
+money.drawers.reopenedShort:
+  en: "Reopened %{count} times"
+  es: "Reabierto %{count} veces"
+money.drawers.reopened:
+  en: "Reopened %{count} times: count it again before closing."
+  es: "Reabierto %{count} veces: vuelve a contarlo antes de cerrar."
+money.drawers.owner:
+  en: "Drawer of %{name}"
+  es: "Cajón de %{name}"
+money.drawers.limit:
+  en: "All %{count} drawers allowed are open."
+  es: "Están abiertos los %{count} cajones permitidos."
+money.drawers.openAnother:
+  en: Open another drawer
+  es: Abrir otro cajón
+money.drawers.name:
+  en: Drawer name
+  es: Nombre del cajón
+money.drawers.nameHint:
+  en: For example, Reception or Drawer 2.
+  es: Por ejemplo, Recepción o Caja 2.
+money.drawers.staff:
+  en: Professional
+  es: Profesional
+money.drawers.staffSelf:
+  en: Mine (or shared)
+  es: El mío (o compartido)
+money.drawers.closed:
+  en: Closed drawers
+  es: Cajones cerrados
+money.drawers.closedSummary:
+  en: "Counted %{counted} · Difference %{difference}"
+  es: "Contado %{counted} · Descuadre %{difference}"
+money.drawers.closedTitle:
+  en: This drawer is closed
+  es: Este cajón está cerrado
+money.drawers.closedMessage:
+  en: Go back to the register to open or reopen a drawer.
+  es: Vuelve a la caja para abrir o reabrir un cajón.
+money.drawers.reopen:
+  en: Reopen
+  es: Reabrir
+money.drawers.reopenTitle:
+  en: Reopen the drawer
+  es: Reabrir el cajón
+money.drawers.reopenReason:
+  en: Reason for reopening
+  es: Motivo de la reapertura
+money.drawers.reopenHint:
+  en: It is kept in the activity log with the previous count.
+  es: Queda en el registro de actividad con el recuento anterior.
+money.drawers.reopenConfirm:
+  en: Reopen the drawer
+  es: Reabrir el cajón
+
+money.internalUse.action:
+  en: Internal use
+  es: Consumo interno
+money.internalUse.title:
+  en: Record internal use
+  es: Registrar consumo interno
+money.internalUse.lead:
+  en: The basket's products are taken from stock as used by the salon. No receipt or payment is created.
+  es: Los productos de la cesta salen del stock como usados por el centro. No se crea ticket ni cobro.
+money.internalUse.staff:
+  en: Used by
+  es: Lo usa
+money.internalUse.noStaff:
+  en: Nobody in particular
+  es: Nadie en concreto
+money.internalUse.reason:
+  en: Note
+  es: Nota
+money.internalUse.reasonHint:
+  en: Optional. For example, the service or treatment it was used in.
+  es: Opcional. Por ejemplo, el servicio o el tratamiento en que se usó.
+money.internalUse.submit:
+  en: Record internal use
+  es: Registrar consumo
+money.internalUse.saved:
+  en: Internal use recorded. The products left the basket.
+  es: Consumo interno registrado. Los productos han salido de la cesta.
+
+money.payouts.title:
+  en: Payouts
+  es: Liquidaciones
+money.payouts.row:
+  en: Transfers from the online payment provider
+  es: Transferencias del proveedor de pagos online
+money.payouts.forbidden:
+  en: You don't have access to the payouts.
+  es: No tienes acceso a las liquidaciones.
+money.payouts.lead:
+  en: What the online payment provider transfers to your bank and the payments each transfer settles.
+  es: Lo que el proveedor de pagos online transfiere a tu banco y los cobros que liquida cada transferencia.
+money.payouts.none:
+  en: Online payments are not set up.
+  es: Los pagos online no están configurados.
+money.payouts.manual:
+  en: "%{provider} settles through your bank and doesn't list its transfers in Citame. Reconcile by hand: import the settlement file from the bank or the provider's portal on the web, and Citame matches each operation with its payment."
+  es: "%{provider} liquida a través de tu banco y no ofrece la lista de transferencias en Citame. Concilia a mano: importa en la web el fichero de liquidación del banco o del portal del proveedor y Citame relaciona cada operación con su cobro."
+money.payouts.available:
+  en: Available
+  es: Disponible
+money.payouts.pending:
+  en: On the way
+  es: En camino
+money.payouts.list:
+  en: Transfers to the bank
+  es: Transferencias al banco
+money.payouts.empty:
+  en: There are no transfers yet.
+  es: Todavía no hay transferencias.
+money.payouts.first:
+  en: Latest
+  es: Más recientes
+money.payouts.more:
+  en: Older
+  es: Anteriores
+money.payouts.arrival:
+  en: "Arrives on %{date}"
+  es: "Llega el %{date}"
+money.payouts.noMovements:
+  en: No movements in this transfer.
+  es: Esta transferencia no tiene movimientos.
+money.payouts.movementDetail:
+  en: "Amount %{amount} · Fee %{fee}"
+  es: "Importe %{amount} · Comisión %{fee}"
+money.payouts.unmatched:
+  en: not found in Citame
+  es: no está en Citame
+money.payouts.status.paid:
+  en: Paid
+  es: Pagada
+money.payouts.status.pending:
+  en: Pending
+  es: Pendiente
+money.payouts.status.in_transit:
+  en: On the way
+  es: En camino
+money.payouts.status.canceled:
+  en: Cancelled
+  es: Cancelada
+money.payouts.status.failed:
+  en: Failed
+  es: Fallida
+money.payouts.type.charge:
+  en: Payment
+  es: Cobro
+money.payouts.type.payment:
+  en: Payment
+  es: Cobro
+money.payouts.type.refund:
+  en: Refund
+  es: Devolución
+money.payouts.type.payment_refund:
+  en: Refund
+  es: Devolución
+money.payouts.type.payout:
+  en: Transfer
+  es: Transferencia
+money.payouts.type.stripe_fee:
+  en: Provider fee
+  es: Comisión del proveedor
+money.payouts.type.adjustment:
+  en: Adjustment
+  es: Ajuste
+money.receipt.taxNamed:
+  en: "%{tax} included"
+  es: "%{tax} incluido"

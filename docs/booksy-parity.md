@@ -42,6 +42,7 @@ Revisión en solo lectura de todas las secciones de Booksy (salvo Boost y la sus
 - [x] Tasa de cancelación o inasistencia pendiente de cobro aunque no haya depósito, con «Omitir tasa».
 - [x] Profesional por línea en el TPV y reasignación tras el cobro.
 - [x] Propinas activables y pie del recibo.
+- [x] Paridad móvil: varios cajones, cajón por profesional y reapertura con motivo; consumo interno desde la venta; régimen fiscal y tipos por defecto; causa de exención en el editor de servicios; impuesto y causa en las facturas del ticket; liquidaciones de solo lectura; informes financieros y clientes en riesgo con «Copiar CSV»; reparto de estrellas, orden y «Compartir reseña» (copiar el texto); contador de mensajes del mes; servicios distintos por persona en la reserva de grupo.
 
 **Agenda**
 - [x] Motivo de cancelación y nota para el cliente; mensaje para el cliente al crear la cita.

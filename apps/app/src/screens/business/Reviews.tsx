@@ -1,15 +1,17 @@
 /**
- * Clients' reviews: read them, reply in the centre's name, publish them on the booking site or hide
- * them with a reason. Every change sends the version shown; a review changed meanwhile reloads.
+ * Clients' reviews: how they rate the centre (1 to 5 stars), read them newest, best or worst
+ * first, reply in the centre's name, publish them on the booking site or hide them with a reason,
+ * and copy a published one the client allowed for social use to share it. Every change sends the
+ * version shown; a review changed meanwhile reloads.
  */
-import type { ReviewPrivate } from "@sob/contracts";
-import { computed, List, resource, signal, Text, View } from "nsh";
+import type { ReviewPrivate, ReviewSort } from "@sob/contracts";
+import { Clipboard, computed, List, resource, signal, Text, View } from "nsh";
 import { Button } from "nsh/base";
 import { t } from "nsh/i18n";
 import { Haptics } from "nsh/mobile";
 import { failureKind, requireApi } from "../../data/api";
 import { displayLocale } from "../../data/preferences";
-import { permissions, timeZone } from "../../data/workspace";
+import { permissions, salon, timeZone } from "../../data/workspace";
 import { formatDateTime } from "../../format";
 import {
   ActionButton,
@@ -26,11 +28,14 @@ import {
   Field,
   FormMessage,
   FormSheet,
+  formatCount,
+  HBars,
   Notice,
   Page,
   SheetActions,
   useSave,
 } from "./parts";
+import { distributionRows, formatAverage, nextPage, reviewShareText } from "./review-insights";
 
 type Filter = "pending" | "published" | "hidden" | "all";
 type Status = ReviewPrivate["status"];
@@ -47,28 +52,60 @@ type Editing = { review: ReviewPrivate; kind: "reply" | "hide" } | null;
 export function Reviews() {
   const canSee = () => permissions()?.editCatalog === true;
   const filter = signal<Filter>("pending");
-  const before = signal<string | undefined>(undefined);
+  const sort = signal<ReviewSort>("recent");
+  /** The page to read: the first, or after the last one shown. */
+  const page = signal<{ before: string } | { offset: number } | null>(null);
   const editing = signal<Editing>(null);
   const pending = signal<string | null>(null);
   const notice = signal<{ id: string; text: string } | null>(null);
 
   let collected: ReviewPrivate[] = [];
   const list = resource(
-    () => (canSee() ? { filter: filter(), before: before() } : null),
+    () => (canSee() ? { filter: filter(), sort: sort(), page: page() } : null),
     async (query) => {
       const result = await requireApi().reviews.admin({
         ...(query.filter === "all" ? {} : { status: query.filter }),
-        ...(query.before ? { before: query.before } : {}),
+        ...(query.sort === "recent" ? {} : { sort: query.sort }),
+        ...(query.page ?? {}),
       });
-      collected = query.before ? [...collected, ...result.reviews] : result.reviews;
+      collected = query.page ? [...collected, ...result.reviews] : result.reviews;
       return { ...result, reviews: collected };
     },
   );
   const reviews = computed(() => list()?.reviews ?? []);
+  // The distribution is best-effort: the list works without it (older servers).
+  const summary = resource(
+    () => (canSee() ? 1 : null),
+    () =>
+      requireApi()
+        .reviews.summary()
+        .catch(() => null),
+  );
 
   function reload() {
-    if (before() === undefined) void list.refetch();
-    else before.set(undefined);
+    if (page() === null) void list.refetch();
+    else page.set(null);
+    void summary.refetch();
+  }
+
+  async function share(review: ReviewPrivate) {
+    pending.set(review.id);
+    notice.set(null);
+    try {
+      // The API checks the client's permission (and its version) before handing the review out.
+      const social = await requireApi().reviews.social(review.id);
+      const result = await Clipboard.writeText(
+        reviewShareText({ ...social, salonName: salon()?.name ?? null }),
+      );
+      if (result === "failed") throw new Error("Clipboard");
+      Haptics.notification("success");
+      notice.set({ id: review.id, text: t("business.reviews.shareCopied") });
+    } catch (error) {
+      Haptics.notification("error");
+      notice.set({ id: review.id, text: failureText(error) });
+    } finally {
+      pending.set(null);
+    }
   }
 
   async function moderate(review: ReviewPrivate, status: "published" | "hidden", reason?: string) {
@@ -113,7 +150,49 @@ export function Reviews() {
           </If>
         }
       >
-        <View class="px-4 pt-3">
+        <View class="gap-3 px-4 pt-3">
+          <If when={summary()}>
+            {(current) => (
+              <View
+                testID="reviews-summary"
+                class="flex-row items-center gap-4 rounded-(--radius-xl) border border-border bg-card"
+              >
+                <View class="items-center gap-0.5 pl-4">
+                  <Text class="text-3xl font-semibold text-foreground">
+                    {formatAverage(current().average, displayLocale())}
+                  </Text>
+                  <Text class="text-xs text-muted-foreground">
+                    {t("business.reviews.totalPublished", {
+                      count: formatCount(current().total, displayLocale()),
+                    })}
+                  </Text>
+                </View>
+                <View class="flex-1">
+                  <HBars
+                    testID="reviews-distribution"
+                    rows={distributionRows(current()).map((row) => ({
+                      key: String(row.rating),
+                      label: t("business.reviews.starsShort", { count: String(row.rating) }),
+                      value: row.count,
+                      display: formatCount(row.count, displayLocale()),
+                    }))}
+                  />
+                </View>
+              </View>
+            )}
+          </If>
+          <Segmented<ReviewSort>
+            options={[
+              { value: "recent", label: t("business.reviews.sortRecent") },
+              { value: "best", label: t("business.reviews.sortBest") },
+              { value: "worst", label: t("business.reviews.sortWorst") },
+            ]}
+            value={sort()}
+            onChange={(value) => {
+              page.set(null);
+              sort.set(value);
+            }}
+          />
           <Segmented<Filter>
             options={[
               { value: "pending", label: t("business.reviews.pendingTab") },
@@ -123,7 +202,7 @@ export function Reviews() {
             ]}
             value={filter()}
             onChange={(value) => {
-              before.set(undefined);
+              page.set(null);
               filter.set(value);
             }}
           />
@@ -141,8 +220,9 @@ export function Reviews() {
               refreshing={list.loading() && list() !== undefined}
               onRefresh={reload}
               onLoadMore={() => {
-                const next = list()?.nextBefore;
-                if (next && !list.loading()) before.set(next);
+                const current = list();
+                const next = current ? nextPage(sort(), current) : null;
+                if (next && !list.loading()) page.set(next);
               }}
               style={{ flex: 1 }}
               contentClass="p-4 gap-3"
@@ -232,6 +312,23 @@ export function Reviews() {
                           busy={pending() === review().id}
                           disabled={pending() !== null || !review().sourceEligible}
                           onPress={() => void publish(review())}
+                        />
+                      </If>
+                      <If
+                        when={
+                          review().status === "published" &&
+                          review().allowSocialUse &&
+                          review().rating !== null
+                        }
+                      >
+                        <ActionButton
+                          testID={`share-${review().id}`}
+                          class="flex-1"
+                          tone="secondary"
+                          label={t("business.reviews.share")}
+                          busy={pending() === review().id}
+                          disabled={pending() !== null}
+                          onPress={() => void share(review())}
                         />
                       </If>
                       <If when={review().status !== "hidden"}>

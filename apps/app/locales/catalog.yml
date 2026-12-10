@@ -190,8 +190,11 @@ catalog.service.priceSection:
   en: "Price"
   es: "Precio"
 catalog.service.tax:
-  en: "VAT included"
-  es: "IVA incluido"
+  en: "%{tax} included"
+  es: "%{tax} incluido"
+catalog.service.exemption:
+  en: "Reason for the 0 % rate"
+  es: "Motivo del tipo 0 %"
 catalog.service.taxRate:
   en: "%{rate}%"
   es: "%{rate} %"

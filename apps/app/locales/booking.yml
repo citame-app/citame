@@ -223,8 +223,8 @@ booking.group.title:
   en: "Group booking"
   es: "Reserva de grupo"
 booking.group.help:
-  en: "More people at the same time with the same services, for example friends who come together. Each one gets their own appointment."
-  es: "Más personas a la misma hora con los mismos servicios, por ejemplo amistades que vienen a la vez. Cada persona tiene su propia cita."
+  en: "More people at the same time, for example friends who come together. Each one gets their own appointment, with the same services or others."
+  es: "Más personas a la misma hora, por ejemplo amistades que vienen a la vez. Cada persona tiene su propia cita, con los mismos servicios u otros."
 booking.group.person:
   en: "Person %{number}"
   es: "Persona %{number}"
@@ -238,8 +238,14 @@ booking.group.remove:
   en: "Remove"
   es: "Quitar"
 booking.group.incomplete:
-  en: "Give every person a name and a professional."
-  es: "Indica el nombre y el profesional de cada persona."
+  en: "Give every person a name, a professional and at least one service."
+  es: "Indica el nombre, el profesional y al menos un servicio de cada persona."
+booking.group.services:
+  en: "Services"
+  es: "Servicios"
+booking.group.sameServices:
+  en: "Same as person 1"
+  es: "Los mismos que la persona 1"
 booking.overbook.body:
   en: "Booking conflict: the professional already has an appointment at this time. You can book anyway; both appointments will overlap and the overbooking is recorded."
   es: "Conflicto de reserva: el profesional ya tiene una cita a esta hora. Puedes reservar igualmente; las dos citas se solaparán y la sobrerreserva quedará registrada."

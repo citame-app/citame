@@ -38,6 +38,7 @@ import { Toggle } from "../../ui/Toggle";
 import { CareAlert } from "../clients/CareAlert";
 import { activeStaff, StaffChoice } from "../staff-choice";
 import { isAmbiguous, moneyFailure } from "./errors";
+import { InternalUseForm, internalUseItems } from "./InternalUse";
 import { euros, MAX_CENTS, moneyChanged, newKey, parseCents } from "./money";
 import { AmountInput, Banner, FIELD, Field, MoneyPage } from "./parts";
 import { ReceiptBody } from "./Receipt";
@@ -207,6 +208,10 @@ function SaleDraft(props: { appointment?: CalendarAppointment; onCreated: (id: s
   const client = signal<{ id: string; name: string } | null>(null);
   const picking = signal(false);
   const pickingClient = signal(false);
+  const usingInternally = signal(false);
+  const usedProducts = computed(() => internalUseItems(items()));
+  const canInternalUse = () => permissions()?.writeInventory === true;
+  const notice = signal<string | null>(null);
   const busy = signal(false);
   const failure = signal<string | null>(null);
   /** The last create's answer was lost: the same draft retries with the same key, unchanged. */
@@ -524,7 +529,47 @@ function SaleDraft(props: { appointment?: CalendarAppointment; onCreated: (id: s
           busy={busy()}
           onPress={() => void create()}
         />
+        <If when={canInternalUse()}>
+          <ActionButton
+            testID="money-sale-internal-use"
+            tone="ghost"
+            label={t("money.internalUse.action")}
+            disabled={usedProducts().length === 0 || uncertain() || busy()}
+            onPress={() => {
+              notice.set(null);
+              usingInternally.set(true);
+            }}
+          />
+        </If>
+        <If when={notice()}>
+          <Banner tone="success" text={notice() ?? ""} />
+        </If>
       </View>
+
+      <Sheet
+        open={usingInternally()}
+        onOpenChange={(event) => {
+          if (!event.open) usingInternally.set(false);
+        }}
+        closeOnSwipe
+        accessibilityLabel={t("money.internalUse.title")}
+        popupClass="max-h-[90%] rounded-t-(--radius-xl) bg-card"
+        backdropClass="bg-black/40"
+      >
+        <If when={usingInternally()}>
+          <InternalUseForm
+            items={usedProducts()}
+            clientId={clientId()}
+            onClose={() => usingInternally.set(false)}
+            onDone={() => {
+              usingInternally.set(false);
+              items.set(items().filter((item) => item.kind !== "product"));
+              edited();
+              notice.set(t("money.internalUse.saved"));
+            }}
+          />
+        </If>
+      </Sheet>
 
       <Sheet
         open={picking()}

@@ -15,9 +15,10 @@ import type { Route } from "../../nav";
 import { useNav } from "../../nav";
 import { Card, Divider, Row, SectionTitle } from "../../ui/kit";
 import { AppointmentCheckout, NewSale } from "./Checkout";
+import { Payouts } from "./Payouts";
 import { ReceiptPage } from "./Receipt";
 import { Receipts, Unpaid } from "./Receipts";
-import { Register } from "./Register";
+import { DrawerPage, Register } from "./Register";
 
 export type MoneyRoute =
   | { kind: "money.checkout"; appointmentId: string }
@@ -25,7 +26,11 @@ export type MoneyRoute =
   | { kind: "money.receipt"; id: string }
   | { kind: "money.receipts" }
   | { kind: "money.unpaid" }
-  | { kind: "money.register" };
+  | { kind: "money.register" }
+  /** One open cash drawer when the salon has several. */
+  | { kind: "money.drawer"; id: string }
+  /** What the online payment provider pays out to the bank. */
+  | { kind: "money.payouts" };
 
 export function renderMoney(route: Route): ReturnType<Component> | undefined {
   switch (route.kind) {
@@ -41,6 +46,10 @@ export function renderMoney(route: Route): ReturnType<Component> | undefined {
       return <Unpaid />;
     case "money.register":
       return <Register />;
+    case "money.drawer":
+      return <DrawerPage id={route.id} />;
+    case "money.payouts":
+      return <Payouts />;
     default:
       return undefined;
   }
@@ -77,6 +86,15 @@ export function MoneySection() {
             testID="open-register"
             title={t("money.register.title")}
             onPress={() => nav.push({ kind: "money.register" })}
+          />
+        </If>
+        <If when={permissions()?.financialReports}>
+          <Divider />
+          <Row
+            testID="open-payouts"
+            title={t("money.payouts.title")}
+            subtitle={t("money.payouts.row")}
+            onPress={() => nav.push({ kind: "money.payouts" })}
           />
         </If>
       </Card>

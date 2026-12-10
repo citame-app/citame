@@ -6,6 +6,7 @@
  * so the receptionist never loses sight of the earlier choices.
  */
 
+import { ApiError } from "@sob/api-client";
 import type {
   AdminClient,
   AppointmentSeriesInput,
@@ -14,7 +15,6 @@ import type {
   ServiceCombination,
 } from "@sob/contracts";
 import { CLIENT_MESSAGE_MAX, GROUP_BOOKING_MAX, withStaffPrices } from "@sob/contracts";
-import { ApiError } from "@sob/api-client";
 import { computed, resource, Scroll, signal, Text, View } from "nsh";
 import { Button, Input, NavPage } from "nsh/base";
 import { t } from "nsh/i18n";
@@ -60,11 +60,13 @@ import {
 
 type ClientMode = "existing" | "new";
 /** Another person of a group booking: a client found or created by name and phone. */
-interface Guest {
+export interface Guest {
   key: string;
   name: string;
   phone: string;
   staffId: string | null;
+  /** Services of this person; null books the same ones as the first person. */
+  serviceIds: string[] | null;
 }
 type PickedClient = Pick<AdminClient, "id" | "name" | "phone">;
 type Cadence = "weekly" | "monthly";
@@ -72,6 +74,30 @@ type Cadence = "weekly" | "monthly";
 /** How many visits a repeated booking can make, as the API allows. */
 const COUNTS = [2, 3, 4, 6, 8, 10, 12];
 const INTERVALS = [1, 2, 3, 4];
+
+/** The services a guest is booked for: their own, or the first person's. */
+export function guestServiceIds(guest: Pick<Guest, "serviceIds">, main: readonly string[]) {
+  return guest.serviceIds === null ? [...main] : guest.serviceIds;
+}
+
+/** A guest can be booked with a name, a professional and at least one service. */
+export function guestReady(guest: Guest): boolean {
+  return (
+    guest.name.trim().length > 0 &&
+    guest.staffId !== null &&
+    (guest.serviceIds === null || guest.serviceIds.length > 0)
+  );
+}
+
+/** A guest's own services after tapping one; the first tap starts from the first person's. */
+export function toggledGuestService(
+  own: readonly string[] | null,
+  main: readonly string[],
+  id: string,
+): string[] {
+  const current = own ?? main;
+  return current.includes(id) ? current.filter((s) => s !== id) : [...current, id];
+}
 
 function everyLabel(cadence: Cadence, every: number): string {
   if (cadence === "weekly")
@@ -307,12 +333,14 @@ export function NewBooking(props: {
   const overbookOffer = signal<{ startsAt: string } | null>(null);
   const canOverbook = () => permissions()?.overbook === true;
 
-  // Group booking: the other people who come at the same time, with the same services.
+  // Group booking: the other people who come at the same time, each with their services.
   const guests = signal<Guest[]>([]);
   const groupKey = signal(crypto.randomUUID());
   const grouped = () => guests().length > 0 && !repeat() && !comboId();
-  const guestsReady = () =>
-    guests().every((guest) => guest.name.trim().length > 0 && guest.staffId !== null);
+  const guestsReady = () => guests().every(guestReady);
+  function toggleGuestService(guest: Guest, id: string) {
+    updateGuest(guest.key, { serviceIds: toggledGuestService(guest.serviceIds, serviceIds(), id) });
+  }
   function updateGuest(key: string, patch: Partial<Guest>) {
     guests.set(guests().map((guest) => (guest.key === key ? { ...guest, ...patch } : guest)));
     failure.set(null);
@@ -447,7 +475,7 @@ export function NewBooking(props: {
           return {
             client: { name: guest.name.trim(), ...(phone ? { phone } : {}) },
             staffId: guest.staffId ?? id,
-            serviceIds: serviceIds(),
+            serviceIds: guestServiceIds(guest, serviceIds()),
           };
         }),
       ],
@@ -1132,6 +1160,45 @@ export function NewBooking(props: {
                         value={guest().staffId}
                         onChange={(staff) => updateGuest(guest().key, { staffId: staff })}
                       />
+                      <Text class="text-sm font-semibold text-foreground">
+                        {t("booking.group.services")}
+                      </Text>
+                      <View class="flex-row flex-wrap gap-2">
+                        <Chip
+                          testID={`guest-same-${index()}`}
+                          selected={guest().serviceIds === null}
+                          onPress={() =>
+                            updateGuest(guest().key, {
+                              serviceIds: guest().serviceIds === null ? [...serviceIds()] : null,
+                            })
+                          }
+                        >
+                          <Text
+                            class={`text-sm ${guest().serviceIds === null ? "font-semibold text-primary-foreground" : "text-foreground"}`}
+                          >
+                            {t("booking.group.sameServices")}
+                          </Text>
+                        </Chip>
+                      </View>
+                      <If when={guest().serviceIds !== null}>
+                        <View class="flex-row flex-wrap gap-2">
+                          <Each of={shownServices()}>
+                            {(service) => (
+                              <Chip
+                                testID={`guest-service-${index()}-${service().id}`}
+                                selected={guest().serviceIds?.includes(service().id) ?? false}
+                                onPress={() => toggleGuestService(guest(), service().id)}
+                              >
+                                <Text
+                                  class={`text-sm ${guest().serviceIds?.includes(service().id) ? "font-semibold text-primary-foreground" : "text-foreground"}`}
+                                >
+                                  {service().name}
+                                </Text>
+                              </Chip>
+                            )}
+                          </Each>
+                        </View>
+                      </If>
                       <Button
                         testID={`guest-remove-${index()}`}
                         onPress={() =>
@@ -1154,7 +1221,13 @@ export function NewBooking(props: {
                     onPress={() =>
                       guests.set([
                         ...guests(),
-                        { key: crypto.randomUUID(), name: "", phone: "", staffId: null },
+                        {
+                          key: crypto.randomUUID(),
+                          name: "",
+                          phone: "",
+                          staffId: null,
+                          serviceIds: null,
+                        },
                       ])
                     }
                   />

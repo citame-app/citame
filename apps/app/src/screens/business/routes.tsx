@@ -8,6 +8,8 @@
  * - `{ kind: "business.inventory", lowStock: true }`: the products running low.
  * - `{ kind: "business.product", id }`: one product's stock, to adjust or receive it.
  * - `{ kind: "business.stockTakes" }`: the stock counts; `{ kind: "business.stockTake", id }` one.
+ * - `{ kind: "business.finance", tab }`: tax by rate, tips, discounts and receivables.
+ * - `{ kind: "business.atRisk" }`: clients overdue for their usual visit.
  */
 import type { Component } from "nsh";
 import { t } from "nsh/i18n";
@@ -15,9 +17,12 @@ import { permissions } from "../../data/workspace";
 import type { Route } from "../../nav";
 import { useNav } from "../../nav";
 import { Card, Divider, Row, SectionTitle } from "../../ui/kit";
+import { AtRisk } from "./AtRisk";
 import { CampaignDetail, Campaigns } from "./Campaigns";
 import { CommissionStatement, Commissions } from "./Commissions";
+import { Finance, type FinanceTab } from "./Finance";
 import { Inventory, Ledger, ProductDetail } from "./Inventory";
+import { MessageUsage } from "./MessageUsage";
 import { Portfolio } from "./Portfolio";
 import { Profitability } from "./Profitability";
 import { Reports } from "./Reports";
@@ -29,6 +34,9 @@ export type BusinessRoute =
   | { kind: "business.commissions" }
   | { kind: "business.commission"; staffId: string; name: string }
   | { kind: "business.profitability" }
+  | { kind: "business.finance"; tab?: FinanceTab }
+  | { kind: "business.atRisk" }
+  | { kind: "business.messageUsage" }
   | { kind: "business.reviews" }
   | { kind: "business.campaigns" }
   | { kind: "business.campaign"; id: string }
@@ -49,6 +57,12 @@ export function renderBusiness(route: Route): ReturnType<Component> | undefined 
       return <CommissionStatement staffId={route.staffId} name={route.name} />;
     case "business.profitability":
       return <Profitability />;
+    case "business.finance":
+      return <Finance tab={route.tab} />;
+    case "business.atRisk":
+      return <AtRisk />;
+    case "business.messageUsage":
+      return <MessageUsage />;
     case "business.reviews":
       return <Reviews />;
     case "business.campaigns":
@@ -91,6 +105,21 @@ export function BusinessSection() {
             subtitle={t("business.reports.subtitle")}
             onPress={() => nav.push({ kind: "business.reports" })}
           />
+          <Divider />
+          <Row
+            testID="open-finance"
+            title={t("business.finance.title")}
+            subtitle={t("business.finance.row")}
+            onPress={() => nav.push({ kind: "business.finance" })}
+          />
+          <If when={access()?.clients}>
+            <Divider />
+            <Row
+              testID="open-at-risk"
+              title={t("business.atRisk.title")}
+              onPress={() => nav.push({ kind: "business.atRisk" })}
+            />
+          </If>
         </If>
         <If when={money()}>
           <Divider />
@@ -126,6 +155,13 @@ export function BusinessSection() {
             testID="open-portfolio"
             title={t("business.portfolio.title")}
             onPress={() => nav.push({ kind: "business.portfolio" })}
+          />
+          <Divider />
+          <Row
+            testID="open-message-usage"
+            title={t("business.usage.title")}
+            subtitle={t("business.usage.row")}
+            onPress={() => nav.push({ kind: "business.messageUsage" })}
           />
         </If>
         <If when={inventory()}>

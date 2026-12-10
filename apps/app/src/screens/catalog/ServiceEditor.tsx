@@ -4,13 +4,13 @@
  * it allows. Saving an existing one sends the version it showed: someone else's change meanwhile
  * reloads it and says so. Archiving hides it from new bookings; restoring brings it back.
  */
-import {
-  type AdminService,
-  type AdminStaff,
-  type CreateServiceRequest,
-  type ServicePriceType,
-  type UpdateServiceRequest,
-  taxRatesFor,
+import type {
+  AdminService,
+  AdminStaff,
+  CreateServiceRequest,
+  ServicePriceType,
+  TaxExemption,
+  UpdateServiceRequest,
 } from "@sob/contracts";
 import { computed, resource, Scroll, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
@@ -18,6 +18,14 @@ import { Haptics } from "nsh/mobile";
 import { requireApi } from "../../data/api";
 import { permissions } from "../../data/workspace";
 import { useNav } from "../../nav";
+import {
+  editorRates,
+  exemptionLabel,
+  exemptionToSend,
+  isZeroRate,
+  TAX_EXEMPTIONS,
+  taxName,
+} from "../../tax";
 import {
   ActionButton,
   Card,
@@ -59,6 +67,8 @@ interface Draft {
   homeVisit: boolean;
   /** VAT in basis points; null follows the salon default. */
   tax: number | null;
+  /** Exemption cause of a 0 % rate; null reports it as not subject (N1). */
+  exemption: TaxExemption | null;
   staffIds: string[];
   parentId: string;
   optionLabel: string;
@@ -105,6 +115,7 @@ function draftOf(service: AdminService): Draft {
     onlineBooking: service.onlineBooking ?? true,
     homeVisit: service.homeVisit ?? false,
     tax: service.taxBasisPoints ?? null,
+    exemption: service.taxExemption ?? null,
     staffIds: [...service.staffIds],
     parentId: service.catalog?.kind === "variant" ? service.catalog.parentServiceId : "",
     optionLabel: service.catalog?.kind === "variant" ? service.catalog.optionLabel : "",
@@ -125,6 +136,7 @@ function newDraft(parent: AdminService | undefined, kind: Kind | undefined): Dra
     onlineBooking: true,
     homeVisit: false,
     tax: null,
+    exemption: null,
     staffIds: [],
     parentId: "",
     optionLabel: "",
@@ -168,8 +180,8 @@ export function validateService(draft: Draft): string | null {
   return null;
 }
 
-/** The service's fields as the API takes them. */
-function fields(draft: Draft, currency: string) {
+/** The service's fields as the API takes them; `defaultTax` decides whether a cause applies. */
+function fields(draft: Draft, currency: string, defaultTax: number | null) {
   return {
     name: draft.name.trim(),
     category: draft.category.trim() || null,
@@ -182,6 +194,7 @@ function fields(draft: Draft, currency: string) {
     onlineBooking: draft.onlineBooking,
     homeVisit: draft.homeVisit,
     taxBasisPoints: draft.tax,
+    taxExemption: exemptionToSend(draft.tax, defaultTax, draft.exemption),
   } satisfies UpdateServiceRequest;
 }
 
@@ -214,7 +227,7 @@ export function ServiceEditor(props: {
         staff: staff.staff,
         defaultTax: settings?.defaultServiceTaxBasisPoints ?? null,
         // IGIC in the Canary Islands, IPSI in Ceuta and Melilla.
-        taxRates: taxRatesFor(settings?.taxRegime ?? "iva"),
+        taxRegime: settings?.taxRegime ?? "iva",
       };
       if (resetOnLoad) {
         resetOnLoad = false;
@@ -278,7 +291,7 @@ export function ServiceEditor(props: {
     try {
       const client = requireApi();
       const existing = service();
-      const values = fields(current, currency());
+      const values = fields(current, currency(), data()?.defaultTax ?? null);
       if (!existing) {
         const request: CreateServiceRequest = {
           ...values,
@@ -559,9 +572,9 @@ export function ServiceEditor(props: {
                         maxLength={12}
                       />
                     </If>
-                    <Field label={t("catalog.service.tax")}>
+                    <Field label={t("catalog.service.tax", { tax: taxName(data()?.taxRegime) })}>
                       <View class="flex-row flex-wrap gap-2">
-                        <Each of={[...(data()?.taxRates ?? taxRatesFor("iva"))]}>
+                        <Each of={editorRates(data()?.taxRegime, d().tax)}>
                           {(rate) => (
                             <Chip
                               testID={`service-tax-${rate()}`}
@@ -585,6 +598,28 @@ export function ServiceEditor(props: {
                         />
                       </View>
                     </Field>
+                    <If when={isZeroRate(d().tax, data()?.defaultTax ?? null)}>
+                      <Field label={t("catalog.service.exemption")}>
+                        <View class="flex-row flex-wrap gap-2">
+                          <Chip
+                            testID="service-exemption-none"
+                            label={exemptionLabel(null)}
+                            selected={d().exemption === null}
+                            onPress={() => patch({ exemption: null })}
+                          />
+                          <Each of={[...TAX_EXEMPTIONS]}>
+                            {(cause) => (
+                              <Chip
+                                testID={`service-exemption-${cause()}`}
+                                label={exemptionLabel(cause())}
+                                selected={d().exemption === cause()}
+                                onPress={() => patch({ exemption: cause() })}
+                              />
+                            )}
+                          </Each>
+                        </View>
+                      </Field>
+                    </If>
                   </Card>
 
                   <SectionTitle>{t("catalog.service.bookingSection")}</SectionTitle>

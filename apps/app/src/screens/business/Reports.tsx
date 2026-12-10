@@ -368,6 +368,21 @@ export function Reports(props: { view?: ReportView }) {
           subtitle={t("business.reports.teamHint")}
           onPress={() => view.set("team")}
         />
+        <Divider />
+        <Row
+          testID="open-finance-reports"
+          title={t("business.finance.title")}
+          subtitle={t("business.finance.row")}
+          onPress={() => nav.push({ kind: "business.finance" })}
+        />
+        <If when={access()?.clients}>
+          <Divider />
+          <Row
+            testID="open-at-risk-report"
+            title={t("business.atRisk.title")}
+            onPress={() => nav.push({ kind: "business.atRisk" })}
+          />
+        </If>
         <If when={access()?.commerce}>
           <Divider />
           <Row

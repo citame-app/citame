@@ -997,3 +997,65 @@ settings.counter.add:
 settings.counter.rename:
   en: "Save name"
   es: "Guardar el nombre"
+
+settings.counter.drawers:
+  en: "Cash drawers"
+  es: "Cajones de caja"
+settings.counter.maxDrawers:
+  en: "Drawers open at the same time"
+  es: "Cajones abiertos a la vez"
+settings.counter.maxDrawersHelp:
+  en: "With 1 the salon keeps a single register. With more, each drawer has its name and its own count."
+  es: "Con 1, el centro tiene una sola caja. Con más, cada cajón tiene su nombre y su propio recuento."
+settings.counter.drawerPerStaff:
+  en: "A drawer per professional"
+  es: "Un cajón por profesional"
+settings.counter.drawerPerStaffHelp:
+  en: "Each professional opens, counts and closes their own drawer."
+  es: "Cada profesional abre, cuenta y cierra su propio cajón."
+
+settings.tax.title:
+  en: "Taxes"
+  es: "Impuestos"
+settings.tax.row:
+  en: "IVA, IGIC or IPSI and default rates"
+  es: "IVA, IGIC o IPSI y tipos por defecto"
+settings.tax.ownerOnly:
+  en: "Only the owner changes the salon's taxes."
+  es: "Solo la propiedad cambia los impuestos del centro."
+settings.tax.help:
+  en: "Prices always include the tax. The tax and its rates appear on receipts, invoices and VeriFactu records."
+  es: "Los precios siempre incluyen el impuesto. El impuesto y sus tipos aparecen en los tickets, las facturas y los registros de VeriFactu."
+settings.tax.regime:
+  en: "Tax of the territory"
+  es: "Impuesto del territorio"
+settings.tax.regime.iva:
+  en: "IVA"
+  es: "IVA"
+settings.tax.regime.igic:
+  en: "IGIC"
+  es: "IGIC"
+settings.tax.regime.ipsi:
+  en: "IPSI"
+  es: "IPSI"
+settings.tax.regimeHint.iva:
+  en: "Peninsula and Balearic Islands."
+  es: "Península e Islas Baleares."
+settings.tax.regimeHint.igic:
+  en: "Canary Islands."
+  es: "Canarias."
+settings.tax.regimeHint.ipsi:
+  en: "Ceuta and Melilla."
+  es: "Ceuta y Melilla."
+settings.tax.serviceDefault:
+  en: "Default rate for services"
+  es: "Tipo por defecto de los servicios"
+settings.tax.productDefault:
+  en: "Default rate for products"
+  es: "Tipo por defecto de los productos"
+settings.tax.defaultsHelp:
+  en: "Services and products without their own rate use these. Changing the tax moves them to its general rate."
+  es: "Los servicios y productos sin tipo propio usan estos. Al cambiar el impuesto pasan a su tipo general."
+settings.tax.rate:
+  en: "%{rate} %"
+  es: "%{rate} %"

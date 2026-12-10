@@ -6,7 +6,7 @@
  * idempotency key, so a retry after a lost answer neither opens twice nor moves cash twice.
  */
 import { ApiError } from "@sob/api-client";
-import type { CashSession } from "@sob/contracts";
+import type { CashDrawers, CashSession } from "@sob/contracts";
 import { computed, resource, Scroll, signal, Text, View } from "nsh";
 import { AlertDialog, Input, Sheet } from "nsh/base";
 import { t } from "nsh/i18n";
@@ -15,6 +15,7 @@ import { requireApi } from "../../data/api";
 import { displayLocale } from "../../data/preferences";
 import { permissions, timeZone } from "../../data/workspace";
 import { formatDateTime, formatTime } from "../../format";
+import { useNav } from "../../nav";
 import {
   ActionButton,
   Card,
@@ -28,6 +29,15 @@ import {
   SectionTitle,
   Segmented,
 } from "../../ui/kit";
+import { activeStaff, StaffChoice } from "../staff-choice";
+import {
+  canOpenAnother,
+  drawerTitle,
+  freeStaff,
+  singleRegister,
+  validReopenReason,
+  withSession,
+} from "./drawers";
 import { isAmbiguous, moneyFailure } from "./errors";
 import {
   euros,
@@ -70,40 +80,47 @@ function movementLabel(movement: Movement): string {
 const signed = (cents: number) => `${cents < 0 ? "−" : "+"}${euros(Math.abs(cents))}`;
 
 export function Register() {
-  const current = resource(() => requireApi().commerce.cash());
-  onMoneyChanged(() => current.refetch());
+  const drawers = resource(() => requireApi().commerce.cashDrawers());
+  onMoneyChanged(() => drawers.refetch());
   const allowed = () => permissions()?.manageCash === true;
+  const update = (session: CashSession) => {
+    const current = drawers();
+    if (current) drawers.mutate(withSession(current, session));
+  };
 
   return (
     <MoneyPage testID="money-register" title={t("money.register.title")}>
       <Screen>
         <If when={allowed()} else={<EmptyState title={t("money.register.forbidden")} />}>
           <If
-            when={current()}
+            when={drawers()}
             else={
-              <If when={current.error()} else={<Loading />}>
-                <ErrorState error={current.error()} onRetry={current.refetch} />
+              <If when={drawers.error()} else={<Loading />}>
+                <ErrorState error={drawers.error()} onRetry={drawers.refetch} />
               </If>
             }
           >
             {(result) => (
-              <If
-                when={result().session && !result().session?.closedAt ? result().session : null}
-                else={
-                  <ClosedRegister
-                    last={result().session}
-                    onOpened={(session) => current.mutate({ session })}
-                  />
-                }
-              >
-                {(session) => (
-                  <OpenRegister
-                    session={session()}
-                    onChanged={(next) => current.mutate({ session: next })}
-                    onStale={() => void current.refetch()}
-                  />
-                )}
-              </If>
+              <Scroll class="flex-1" contentClass="p-4 pb-12" keyboardShouldPersistTaps="handled">
+                <If
+                  when={singleRegister(result()) ? result().sessions[0] : null}
+                  else={
+                    <DrawerOverview
+                      drawers={result()}
+                      onChanged={update}
+                      onStale={() => void drawers.refetch()}
+                    />
+                  }
+                >
+                  {(session) => (
+                    <OpenRegister
+                      session={session()}
+                      onChanged={update}
+                      onStale={() => void drawers.refetch()}
+                    />
+                  )}
+                </If>
+              </Scroll>
             )}
           </If>
         </If>
@@ -112,52 +129,115 @@ export function Register() {
   );
 }
 
-/** No register open: the last close's summary, and opening with the float. */
-function ClosedRegister(props: {
-  last: CashSession | null;
-  onOpened: (session: CashSession) => void;
-}) {
-  const float = signal("");
-  const busy = signal(false);
-  const failure = signal<string | null>(null);
-  // The opening's id is its idempotency key: kept for a retry, new once the amount changes.
-  let sessionId = newKey();
-
-  async function open() {
-    const cents = float().trim() ? parseCents(float()) : 0;
-    if (cents === null) {
-      failure.set(t("money.register.amountInvalid"));
-      Haptics.notification("error");
-      return;
-    }
-    if (busy()) return;
-    busy.set(true);
-    failure.set(null);
-    try {
-      const session = await requireApi().commerce.openCash(cents, sessionId);
-      Haptics.notification("success");
-      sessionId = newKey();
-      float.set("");
-      moneyChanged();
-      props.onOpened(session);
-    } catch (error) {
-      Haptics.notification("error");
-      // A lost answer retries with the same id; a refusal is a new opening next time.
-      if (!isAmbiguous(error)) sessionId = newKey();
-      failure.set(moneyFailure(error));
-    } finally {
-      busy.set(false);
-    }
-  }
+/** One open drawer of several, opened from the register's list. */
+export function DrawerPage(props: { id: string }) {
+  const drawers = resource(() => requireApi().commerce.cashDrawers());
+  onMoneyChanged(() => drawers.refetch());
+  const allowed = () => permissions()?.manageCash === true;
+  const open = () => drawers()?.sessions.find((s) => s.id === props.id) ?? null;
+  const update = (session: CashSession) => {
+    const current = drawers();
+    if (current) drawers.mutate(withSession(current, session));
+  };
+  const title = () => {
+    const session = open();
+    return session ? drawerTitle(session, t("money.register.title")) : t("money.register.title");
+  };
 
   return (
-    <Scroll class="flex-1" contentClass="p-4 pb-12" keyboardShouldPersistTaps="handled">
-      <View class="gap-2 pb-2">
-        <Pill label={t("money.register.closed")} tone="neutral" />
-        <Text class="text-sm text-muted-foreground">{t("money.register.closedHint")}</Text>
-      </View>
+    <MoneyPage testID="money-drawer" title={title()}>
+      <Screen>
+        <If when={allowed()} else={<EmptyState title={t("money.register.forbidden")} />}>
+          <If
+            when={drawers()}
+            else={
+              <If when={drawers.error()} else={<Loading />}>
+                <ErrorState error={drawers.error()} onRetry={drawers.refetch} />
+              </If>
+            }
+          >
+            <If
+              when={open()}
+              else={
+                <EmptyState
+                  title={t("money.drawers.closedTitle")}
+                  message={t("money.drawers.closedMessage")}
+                />
+              }
+            >
+              {(session) => (
+                <Scroll class="flex-1" contentClass="p-4 pb-12" keyboardShouldPersistTaps="handled">
+                  <OpenRegister
+                    session={session()}
+                    onChanged={update}
+                    onStale={() => void drawers.refetch()}
+                  />
+                </Scroll>
+              )}
+            </If>
+          </If>
+        </If>
+      </Screen>
+    </MoneyPage>
+  );
+}
 
-      <If when={props.last}>
+/**
+ * The drawers at a glance: the open ones (each opens its page), opening another while the
+ * salon's maximum allows it, and the recently closed ones, which a manager can reopen.
+ */
+function DrawerOverview(props: {
+  drawers: CashDrawers;
+  onChanged: (session: CashSession) => void;
+  onStale: () => void;
+}) {
+  const nav = useNav();
+  const single = () => singleRegister(props.drawers);
+  const reopening = signal<CashSession | null>(null);
+  const lastClose = () => (single() ? (props.drawers.closed[0] ?? null) : null);
+
+  return (
+    <View>
+      <If
+        when={props.drawers.sessions.length > 0}
+        else={
+          <View class="gap-2 pb-2">
+            <Pill label={t("money.register.closed")} tone="neutral" />
+            <Text class="text-sm text-muted-foreground">{t("money.register.closedHint")}</Text>
+          </View>
+        }
+      >
+        <SectionTitle>{t("money.drawers.open")}</SectionTitle>
+        <Card>
+          <Each of={props.drawers.sessions}>
+            {(session, index) => (
+              <View>
+                <If when={index() > 0}>
+                  <Divider />
+                </If>
+                <Row
+                  testID={`money-drawer-${session().id}`}
+                  title={drawerTitle(session(), t("money.register.title"))}
+                  subtitle={[
+                    t("money.drawers.expected", { amount: euros(session().expectedCents) }),
+                    t("money.register.openSince", {
+                      time: formatDateTime(session().openedAt, displayLocale(), timeZone()),
+                    }),
+                    session().reopenCount > 0
+                      ? t("money.drawers.reopenedShort", { count: String(session().reopenCount) })
+                      : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                  onPress={() => nav.push({ kind: "money.drawer", id: session().id })}
+                />
+              </View>
+            )}
+          </Each>
+        </Card>
+      </If>
+
+      <If when={lastClose()}>
         {(last) => (
           <View>
             <SectionTitle>{t("money.register.lastClose")}</SectionTitle>
@@ -186,7 +266,139 @@ function ClosedRegister(props: {
         )}
       </If>
 
-      <SectionTitle>{t("money.register.openTitle")}</SectionTitle>
+      <If
+        when={canOpenAnother(props.drawers)}
+        else={
+          <Text class="px-1 pt-3 text-sm text-muted-foreground">
+            {t("money.drawers.limit", { count: String(props.drawers.maxOpen) })}
+          </Text>
+        }
+      >
+        <OpenDrawerForm drawers={props.drawers} onOpened={props.onChanged} />
+      </If>
+
+      <If when={props.drawers.closed.length > 0 && (!single() || props.drawers.canReopen)}>
+        <SectionTitle>{t("money.drawers.closed")}</SectionTitle>
+        <Card>
+          <Each of={props.drawers.closed}>
+            {(session, index) => (
+              <View>
+                <If when={index() > 0}>
+                  <Divider />
+                </If>
+                <Row
+                  testID={`money-closed-drawer-${session().id}`}
+                  title={`${drawerTitle(session(), t("money.register.title"))} · ${formatDateTime(
+                    session().closedAt ?? session().openedAt,
+                    displayLocale(),
+                    timeZone(),
+                  )}`}
+                  subtitle={t("money.drawers.closedSummary", {
+                    counted: euros(session().countedCents ?? 0),
+                    difference: signed(session().differenceCents ?? 0),
+                  })}
+                  trailing={
+                    props.drawers.canReopen ? (
+                      <ActionButton
+                        testID={`money-reopen-${session().id}`}
+                        tone="ghost"
+                        label={t("money.drawers.reopen")}
+                        onPress={() => reopening.set(session())}
+                      />
+                    ) : undefined
+                  }
+                />
+              </View>
+            )}
+          </Each>
+        </Card>
+      </If>
+
+      <Sheet
+        open={reopening() !== null}
+        onOpenChange={(event) => {
+          if (!event.open) reopening.set(null);
+        }}
+        closeOnSwipe
+        accessibilityLabel={t("money.drawers.reopenTitle")}
+        popupClass="max-h-[90%] rounded-t-(--radius-xl) bg-card"
+        backdropClass="bg-black/40"
+      >
+        <If when={reopening()}>
+          {(session) => (
+            <ReopenForm
+              session={session()}
+              onClose={() => reopening.set(null)}
+              onDone={(reopened) => {
+                reopening.set(null);
+                props.onChanged(reopened);
+              }}
+              onStale={props.onStale}
+            />
+          )}
+        </If>
+      </Sheet>
+    </View>
+  );
+}
+
+/** Opening a drawer with its float; its name and professional when the salon has several. */
+function OpenDrawerForm(props: { drawers: CashDrawers; onOpened: (session: CashSession) => void }) {
+  const float = signal("");
+  const name = signal("");
+  const staffId = signal<string | null>(null);
+  const busy = signal(false);
+  const failure = signal<string | null>(null);
+  const staff = activeStaff(() => props.drawers.perStaff);
+  const several = () => !singleRegister(props.drawers);
+  // The opening's id is its idempotency key: kept for a retry, new once the form changes.
+  let sessionId = newKey();
+  const edited = () => {
+    sessionId = newKey();
+    failure.set(null);
+  };
+
+  async function open() {
+    const cents = float().trim() ? parseCents(float()) : 0;
+    if (cents === null) {
+      failure.set(t("money.register.amountInvalid"));
+      Haptics.notification("error");
+      return;
+    }
+    if (busy()) return;
+    busy.set(true);
+    failure.set(null);
+    const label = name().trim();
+    const owner = staffId();
+    try {
+      const session = await requireApi().commerce.openCash(cents, sessionId, {
+        ...(several() && label ? { name: label } : {}),
+        ...(props.drawers.perStaff && owner ? { staffId: owner } : {}),
+      });
+      Haptics.notification("success");
+      sessionId = newKey();
+      float.set("");
+      name.set("");
+      staffId.set(null);
+      moneyChanged();
+      props.onOpened(session);
+    } catch (error) {
+      Haptics.notification("error");
+      // A lost answer retries with the same id; a refusal is a new opening next time.
+      if (!isAmbiguous(error)) sessionId = newKey();
+      failure.set(moneyFailure(error));
+    } finally {
+      busy.set(false);
+    }
+  }
+
+  return (
+    <View>
+      <SectionTitle>
+        {props.drawers.sessions.length > 0
+          ? t("money.drawers.openAnother")
+          : t("money.register.openTitle")}
+      </SectionTitle>
       <Card class="gap-4 p-4">
         <Field label={t("money.register.float")} hint={t("money.register.floatHint")}>
           <AmountInput
@@ -195,21 +407,126 @@ function ClosedRegister(props: {
             value={float()}
             onChange={(value) => {
               float.set(value);
-              sessionId = newKey();
-              failure.set(null);
+              edited();
             }}
           />
         </Field>
+        <If when={several()}>
+          <Field label={t("money.drawers.name")} hint={t("money.drawers.nameHint")}>
+            <Input
+              testID="money-drawer-name"
+              accessibilityLabel={t("money.drawers.name")}
+              value={name()}
+              onChange={(event) => {
+                name.set(event.value);
+                edited();
+              }}
+              maxLength={60}
+              class={FIELD}
+            />
+          </Field>
+        </If>
+        <If when={props.drawers.perStaff ? staff() : null}>
+          {(members) => (
+            <StaffChoice
+              testID="money-drawer-staff"
+              label={t("money.drawers.staff")}
+              noneLabel={t("money.drawers.staffSelf")}
+              staff={freeStaff(members(), props.drawers)}
+              value={staffId()}
+              onChange={(id) => {
+                staffId.set(id);
+                edited();
+              }}
+            />
+          )}
+        </If>
         <If when={failure()}>
           <Banner tone="danger" text={failure() ?? ""} />
         </If>
         <ActionButton
           testID="money-register-open"
-          label={t("money.register.open")}
+          label={
+            props.drawers.sessions.length > 0
+              ? t("money.drawers.openAnother")
+              : t("money.register.open")
+          }
           busy={busy()}
           onPress={() => void open()}
         />
       </Card>
+    </View>
+  );
+}
+
+/** Reopening a counted drawer: the reason stays in the activity log with the previous count. */
+function ReopenForm(props: {
+  session: CashSession;
+  onClose: () => void;
+  onDone: (session: CashSession) => void;
+  onStale: () => void;
+}) {
+  const reason = signal("");
+  const busy = signal(false);
+  const failure = signal<string | null>(null);
+
+  async function reopen() {
+    if (busy()) return;
+    if (!validReopenReason(reason())) {
+      failure.set(t("money.register.reasonRequired"));
+      Haptics.notification("error");
+      return;
+    }
+    busy.set(true);
+    failure.set(null);
+    try {
+      const session = await requireApi().commerce.reopenCash(props.session.id, reason().trim());
+      Haptics.notification("success");
+      moneyChanged();
+      props.onDone(session);
+    } catch (error) {
+      Haptics.notification("error");
+      failure.set(moneyFailure(error));
+      if (failureIsStale(error)) props.onStale();
+    } finally {
+      busy.set(false);
+    }
+  }
+
+  return (
+    <Scroll contentClass="gap-4 p-5 pb-8" keyboardShouldPersistTaps="handled">
+      <View class="mx-auto h-1.5 w-10 rounded-full bg-muted" />
+      <Text class="text-xl font-semibold text-foreground">{t("money.drawers.reopenTitle")}</Text>
+      <Text class="text-sm text-muted-foreground">
+        {t("money.drawers.closedSummary", {
+          counted: euros(props.session.countedCents ?? 0),
+          difference: signed(props.session.differenceCents ?? 0),
+        })}
+      </Text>
+      <Field label={t("money.drawers.reopenReason")} hint={t("money.drawers.reopenHint")}>
+        <Input
+          testID="money-reopen-reason"
+          accessibilityLabel={t("money.drawers.reopenReason")}
+          value={reason()}
+          onChange={(event) => {
+            reason.set(event.value);
+            failure.set(null);
+          }}
+          maxLength={300}
+          class={FIELD}
+        />
+      </Field>
+      <If when={failure()}>
+        <Banner tone="danger" text={failure() ?? ""} />
+      </If>
+      <ActionButton
+        testID="money-reopen-confirm"
+        label={t("money.drawers.reopenConfirm")}
+        busy={busy()}
+        disabled={!validReopenReason(reason())}
+        onPress={() => void reopen()}
+      />
+      <ActionButton tone="ghost" label={t("common.cancel")} onPress={props.onClose} />
     </Scroll>
   );
 }
@@ -281,9 +598,19 @@ function OpenRegister(props: {
   }
 
   return (
-    <Scroll class="flex-1" contentClass="p-4 pb-12" keyboardShouldPersistTaps="handled">
+    <View>
       <View class="gap-2 pb-2">
         <Pill label={t("money.register.isOpen")} tone="success" />
+        <If when={props.session.staffName && props.session.name}>
+          <Text class="text-sm text-muted-foreground">
+            {t("money.drawers.owner", { name: props.session.staffName ?? "" })}
+          </Text>
+        </If>
+        <If when={props.session.reopenCount > 0}>
+          <Text class="text-sm text-warning-fg">
+            {t("money.drawers.reopened", { count: String(props.session.reopenCount) })}
+          </Text>
+        </If>
         <Text class="text-sm text-muted-foreground">
           {t("money.register.openSince", {
             time: formatDateTime(props.session.openedAt, displayLocale(), timeZone()),
@@ -409,7 +736,7 @@ function OpenRegister(props: {
           />
         </If>
       </Sheet>
-    </Scroll>
+    </View>
   );
 }
 
@@ -512,7 +839,8 @@ function MovementForm(props: {
     if (busy() || !attempt) return;
     busy.set("check");
     try {
-      const { session } = await requireApi().commerce.cash();
+      const { sessions, closed } = await requireApi().commerce.cashDrawers();
+      const session = [...sessions, ...closed].find((s) => s.id === props.session.id) ?? null;
       unresolvedAttempts.settle(scope);
       uncertain.set(false);
       key = newKey();

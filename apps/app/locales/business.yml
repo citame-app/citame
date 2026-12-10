@@ -1033,3 +1033,238 @@ business.stockTakes.deleteTitle:
 business.stockTakes.deleteMessage:
   en: What was counted is lost. The stock does not change.
   es: Se pierde lo contado. Las existencias no cambian.
+
+business.reviews.totalPublished:
+  en: "%{count} published"
+  es: "%{count} publicadas"
+business.reviews.starsShort:
+  en: "%{count} ★"
+  es: "%{count} ★"
+business.reviews.sortRecent:
+  en: Newest
+  es: Recientes
+business.reviews.sortBest:
+  en: Best
+  es: Mejores
+business.reviews.sortWorst:
+  en: Worst
+  es: Peores
+business.reviews.share:
+  en: Share review
+  es: Compartir reseña
+business.reviews.shareCopied:
+  en: Review copied. Paste it in a post or a message.
+  es: Reseña copiada. Pégala en una publicación o un mensaje.
+
+business.finance.title:
+  en: Financial reports
+  es: Informes financieros
+business.finance.row:
+  en: Tax by rate, tips, discounts and pending payments
+  es: Impuestos por tipo, propinas, descuentos y pendientes de cobro
+business.finance.copyCsv:
+  en: Copy CSV
+  es: Copiar CSV
+business.finance.copied:
+  en: CSV copied. Paste it in a spreadsheet.
+  es: CSV copiado. Pégalo en una hoja de cálculo.
+business.finance.tips:
+  en: Tips
+  es: Propinas
+business.finance.discounts:
+  en: Discounts
+  es: Descuentos
+business.finance.receivables:
+  en: Pending
+  es: Por cobrar
+business.finance.empty:
+  en: Nothing in this period.
+  es: No hay nada en este periodo.
+business.finance.base:
+  en: Taxable base
+  es: Base imponible
+business.finance.taxAmount:
+  en: "%{tax} charged"
+  es: "Cuota de %{tax}"
+business.finance.byRate:
+  en: "%{tax} by rate"
+  es: "%{tax} por tipo"
+business.finance.rate:
+  en: "%{tax} %{rate} %"
+  es: "%{tax} %{rate} %"
+business.finance.rateDetail:
+  en: "Base %{base} · Tax %{tax} · %{count} documents"
+  es: "Base %{base} · Cuota %{tax} · %{count} documentos"
+business.finance.total:
+  en: Total
+  es: Total
+business.finance.documents:
+  en: "%{count} documents"
+  es: "%{count} documentos"
+business.finance.sourceNote.invoices:
+  en: From the invoices issued in the period.
+  es: Según las facturas emitidas en el periodo.
+business.finance.sourceNote.receipts:
+  en: From the settled receipts of the period; invoicing is off.
+  es: Según los tickets cobrados del periodo; la facturación está desactivada.
+business.finance.sourceNote.mixed:
+  en: From the invoices issued and the settled receipts that were never invoiced.
+  es: Según las facturas emitidas y los tickets cobrados que no se facturaron.
+business.finance.sourceNote.none:
+  en: There are no invoices or receipts in the period.
+  es: No hay facturas ni tickets en el periodo.
+business.finance.replacements:
+  en: "%{count} full invoices replace simplified ones and count once."
+  es: "%{count} facturas completas sustituyen a simplificadas y cuentan una sola vez."
+business.finance.byStaff:
+  en: By professional
+  es: Por profesional
+business.finance.noStaff:
+  en: No professional
+  es: Sin profesional
+business.finance.tipReceipts:
+  en: Receipts with a tip
+  es: Tickets con propina
+business.finance.tipDetail:
+  en: "%{count} receipts · average %{average}"
+  es: "%{count} tickets · media %{average}"
+business.finance.discountReceipts:
+  en: Receipts with a discount
+  es: Tickets con descuento
+business.finance.bySource:
+  en: By type
+  es: Por tipo
+business.finance.byPromotion:
+  en: By promotion
+  es: Por promoción
+business.finance.times:
+  en: "%{count} times"
+  es: "%{count} veces"
+business.finance.source.manual:
+  en: Manual or client discount
+  es: Descuento manual o de cliente
+business.finance.source.promotion:
+  en: Promotion
+  es: Promoción
+business.finance.source.code:
+  en: Discount code
+  es: Código de descuento
+business.finance.source.points:
+  en: Points
+  es: Puntos
+business.finance.source.membership:
+  en: Membership
+  es: Suscripción
+business.finance.byAge:
+  en: By age
+  es: Por antigüedad
+business.finance.bucket.0_30:
+  en: Up to 30 days
+  es: Hasta 30 días
+business.finance.bucket.31_60:
+  en: 31 to 60 days
+  es: De 31 a 60 días
+business.finance.bucket.61_90:
+  en: 61 to 90 days
+  es: De 61 a 90 días
+business.finance.bucket.over_90:
+  en: Over 90 days
+  es: Más de 90 días
+business.finance.items:
+  en: "%{count} pending"
+  es: "%{count} pendientes"
+business.finance.unknownAmounts:
+  en: "%{count} without a final price yet"
+  es: "%{count} aún sin precio final"
+business.finance.nothingPending:
+  en: Nothing pending in this period.
+  es: No hay nada pendiente en este periodo.
+business.finance.pendingList:
+  en: Pending payments
+  es: Pendientes de cobro
+business.finance.cancellationFee:
+  en: Cancellation fee
+  es: Tasa de cancelación
+business.finance.age:
+  en: "%{count} days"
+  es: "%{count} días"
+business.finance.priceUnknown:
+  en: To be priced
+  es: Sin precio
+
+business.atRisk.title:
+  en: Clients at risk
+  es: Clientes en riesgo
+business.atRisk.lead:
+  en: "Clients with at least %{visits} visits whose time since the last one is over %{factor} times their usual interval."
+  es: "Clientes con al menos %{visits} visitas que llevan más de %{factor} veces su intervalo habitual sin volver."
+business.atRisk.clients:
+  en: "Overdue (%{count})"
+  es: "Con retraso (%{count})"
+business.atRisk.empty:
+  en: No client is overdue for their usual visit.
+  es: Nadie va con retraso respecto a su visita habitual.
+business.atRisk.detail:
+  en: "Last visit %{date} · every %{interval} days · %{overdue} days late"
+  es: "Última visita %{date} · cada %{interval} días · %{overdue} días de retraso"
+business.atRisk.waitlist:
+  en: "On the waiting list without an appointment (%{count})"
+  es: "En lista de espera sin cita (%{count})"
+business.atRisk.waitlistDates:
+  en: "%{from} – %{to}"
+  es: "%{from} – %{to}"
+
+business.usage.title:
+  en: Messages sent
+  es: Mensajes enviados
+business.usage.row:
+  en: This month's emails, SMS and WhatsApp
+  es: Correos, SMS y WhatsApp de este mes
+business.usage.lead:
+  en: "Messages accepted by the provider in %{month}, by channel and by source."
+  es: "Mensajes aceptados por el proveedor en %{month}, por canal y por origen."
+business.usage.channel.email:
+  en: Email
+  es: Correo
+business.usage.channel.sms:
+  en: SMS
+  es: SMS
+business.usage.channel.whatsapp:
+  en: WhatsApp
+  es: WhatsApp
+business.usage.previous:
+  en: "%{count} in %{month}"
+  es: "%{count} en %{month}"
+business.usage.bySource:
+  en: By source
+  es: Por origen
+business.usage.empty:
+  en: No messages this month.
+  es: No hay mensajes este mes.
+business.usage.source.account:
+  en: Account and receipt emails
+  es: Correos de cuenta y tickets
+business.usage.source.appointment:
+  en: Appointment notices
+  es: Avisos de citas
+business.usage.source.campaign:
+  en: Campaign
+  es: Campaña
+business.usage.source.automation:
+  en: Automation
+  es: Automatización
+business.usage.kind.confirmation:
+  en: Booking confirmations
+  es: Confirmaciones de reserva
+business.usage.kind.reminder_24h:
+  en: Reminders the day before
+  es: Recordatorios del día anterior
+business.usage.kind.reminder_2h:
+  en: Reminders on the day
+  es: Recordatorios del mismo día
+business.usage.kind.cancellation:
+  en: Cancellation notices
+  es: Avisos de cancelación
+business.usage.kind.rescheduled:
+  en: Change notices
+  es: Avisos de cambio

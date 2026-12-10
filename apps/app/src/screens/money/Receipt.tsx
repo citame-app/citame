@@ -24,6 +24,7 @@ import { displayLocale } from "../../data/preferences";
 import { permissions, timeZone } from "../../data/workspace";
 import { formatDateTime } from "../../format";
 import { useNav } from "../../nav";
+import { breakdownLines, taxName } from "../../tax";
 import {
   ActionButton,
   Card,
@@ -297,7 +298,16 @@ export function ReceiptBody(props: { id: string }) {
               <TotalRow label={t("money.receipt.tip")} value={euros(current().tipCents)} />
             </If>
             <If when={current().taxCents > 0}>
-              <TotalRow label={t("money.receipt.tax")} value={euros(current().taxCents)} />
+              <TotalRow
+                label={
+                  invoices()?.invoices[0]
+                    ? t("money.receipt.taxNamed", {
+                        tax: taxName(invoices()?.invoices[0]?.taxRegime),
+                      })
+                    : t("money.receipt.tax")
+                }
+                value={euros(current().taxCents)}
+              />
             </If>
             <TotalRow strong label={t("money.receipt.total")} value={euros(current().totalCents)} />
             <If when={current().paidCents > 0}>
@@ -529,6 +539,18 @@ export function ReceiptBody(props: { id: string }) {
                               </Text>
                             }
                           />
+                          <View class="gap-0.5 px-4 pb-3">
+                            <Each of={breakdownLines(invoice(), displayLocale())}>
+                              {(line) => (
+                                <Text
+                                  testID={`money-invoice-tax-${invoice().id}-${line().key}`}
+                                  class="text-sm text-muted-foreground"
+                                >
+                                  {line().text}
+                                </Text>
+                              )}
+                            </Each>
+                          </View>
                         </View>
                       )}
                     </Each>
