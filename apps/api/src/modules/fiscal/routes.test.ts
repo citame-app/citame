@@ -331,10 +331,14 @@ test("issued invoices cannot be changed or deleted", async () => {
   const receipt = await sale([{ amount: 1000 }]);
   const [invoice] = (await invoices(receipt.id)).invoices;
   const id = invoice?.id as string;
-  expect(
-    t.db.update(fiscalInvoice).set({ totalCents: 1 }).where(eq(fiscalInvoice.id, id)),
+  // Drizzle queries are thenables, not promises: run them so `rejects` sees a real promise.
+  await expect(
+    (async () =>
+      await t.db.update(fiscalInvoice).set({ totalCents: 1 }).where(eq(fiscalInvoice.id, id)))(),
   ).rejects.toThrow();
-  expect(t.db.delete(fiscalInvoice).where(eq(fiscalInvoice.id, id))).rejects.toThrow();
+  await expect(
+    (async () => await t.db.delete(fiscalInvoice).where(eq(fiscalInvoice.id, id)))(),
+  ).rejects.toThrow();
   await t.db.update(fiscalInvoice).set({ aeatStatus: "accepted" }).where(eq(fiscalInvoice.id, id));
   const [count] = await t.db.select({ n: sql<number>`count(*)::int` }).from(fiscalInvoice);
   expect(count?.n).toBe(1);

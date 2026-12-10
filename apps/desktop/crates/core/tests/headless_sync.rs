@@ -4392,8 +4392,8 @@ fn catalog(d: &Device) -> Catalog {
         .services()
         .unwrap()
         .into_iter()
-        .find(|s| s.name == "Haircut")
-        .expect("seeded Haircut");
+        .find(|s| s.name == "Corte de pelo")
+        .expect("seeded Corte de pelo");
     Catalog {
         staff: staff[0].id.clone(),
         other_staff: staff[1].id.clone(),

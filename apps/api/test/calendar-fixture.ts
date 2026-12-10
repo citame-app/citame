@@ -23,7 +23,7 @@ export async function seedCalendarFixture(db: Database) {
     slotGranularityMinutes: 5,
   });
   await db.update(service).set({ bufferMinutes: 0, priceCents: 2500 });
-  const [haircut] = await db.select().from(service).where(eq(service.name, "Haircut"));
+  const [haircut] = await db.select().from(service).where(eq(service.name, "Corte de pelo"));
   if (!haircut) throw new Error("Missing calendar fixture service");
   await db
     .update(staffProfile)

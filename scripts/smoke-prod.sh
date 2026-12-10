@@ -627,7 +627,7 @@ INSERT INTO waitlist_source_entry (
 SELECT uuidv7(), customer.id, (now() AT TIME ZONE settings.timezone)::date + 21,
   service.duration_minutes + service.buffer_minutes, false, 0, 'synthetic-smoke', now()
 FROM customer CROSS JOIN salon_settings settings CROSS JOIN service
-WHERE settings.id = 1 AND service.name = 'Haircut' AND service.deleted_at IS NULL
+WHERE settings.id = 1 AND service.name = 'Corte de pelo' AND service.deleted_at IS NULL
 RETURNING waitlist_source_entry.id;
 SQL
   )" || fail "could not create the synthetic imported waitlist request"
