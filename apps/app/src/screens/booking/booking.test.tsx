@@ -281,6 +281,51 @@ describe("new booking", () => {
     });
   });
 
+  test("a group only offers the times free for every person", async () => {
+    // Marta is free only at 14:00; Ana also at 15:00.
+    const net = network("receptionist", {
+      slots: (staff) =>
+        staff === otherStaffId
+          ? [slot("2026-12-09T13:00:00.000Z", "2026-12-09T14:00:00.000Z", staff)]
+          : [
+              slot("2026-12-09T13:00:00.000Z", "2026-12-09T14:00:00.000Z", staff),
+              slot("2026-12-09T14:00:00.000Z", "2026-12-09T15:00:00.000Z", staff),
+            ],
+    });
+    const app = await open("../../../App.tsx", options(net));
+    await app.waitFor("id:new-booking");
+    await app.press("id:new-booking");
+    await app.waitFor("id:client-search");
+    await app.type("id:client-search", "luc");
+    await app.waitFor(`id:client-${clientId}`);
+    await app.press(`id:client-${clientId}`);
+    await app.waitFor(`id:service-${serviceId}`);
+    await app.press(`id:service-${serviceId}`);
+    await app.waitFor("id:slot-15:00");
+    await app.press("id:slot-15:00");
+
+    await app.waitFor("id:guest-add");
+    await app.press("id:guest-add");
+    await app.waitFor("id:guest-name-0");
+    await app.type("id:guest-name-0", "Carmen Ruiz");
+    // The same professional and services as the first person: the same times.
+    expect(app.shows("id:slot-15:00")).toBe(true);
+    await app.press(`id:staff-${otherStaffId} >> nth=1`);
+    await app.waitUntil(() => !app.shows("id:slot-15:00"));
+    expect(app.shows("id:slot-14:00")).toBe(true);
+    // The time chosen before is no longer free for everyone.
+    expect(app.enabled("id:book")).toBe(false);
+    expect(
+      app
+        .requests()
+        .some(
+          (request) =>
+            request.url.includes("/api/appointments/team-availability") &&
+            request.url.includes(`staffId=${otherStaffId}`),
+        ),
+    ).toBe(true);
+  });
+
   test("books a new client with her phone and notes", async () => {
     const posts: string[] = [];
     const app = await open("../../../App.tsx", options(network("receptionist", { posts })));

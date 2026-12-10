@@ -15,7 +15,7 @@ import type {
   ServiceCombination,
 } from "@sob/contracts";
 import { CLIENT_MESSAGE_MAX, GROUP_BOOKING_MAX, withStaffPrices } from "@sob/contracts";
-import { computed, resource, Scroll, signal, Text, View } from "nsh";
+import { computed, effect, resource, Scroll, signal, Text, View } from "nsh";
 import { Button, Input, NavPage } from "nsh/base";
 import { t } from "nsh/i18n";
 import { Haptics } from "nsh/mobile";
@@ -257,6 +257,13 @@ export function NewBooking(props: {
   /** Another time than the free ones: booked with the minimum-notice override. */
   const otherTime = signal(false);
   const otherText = signal("");
+  // Group booking: the other people who come at the same time, each with their services.
+  const guests = signal<Guest[]>([]);
+  /**
+   * The free start times of the other people of a group, one set per professional and services
+   * that differ from the first person's; "loading" while they are asked for.
+   */
+  const guestTimes = signal<Set<string>[] | "loading" | null>(null);
   const slots = resource(
     () => {
       const id = staffId();
@@ -275,7 +282,11 @@ export function NewBooking(props: {
   );
   const offered = computed(() => {
     const data = slots();
-    return data ? uniqueSlots(data.slots, staffId()) : undefined;
+    const others = guestTimes();
+    if (!data || others === "loading") return undefined;
+    const free = uniqueSlots(data.slots, staffId());
+    // A group starts together: only the times free for every person.
+    return others ? free.filter((s) => others.every((times) => times.has(s.startsAt))) : free;
   });
   const otherStart = computed(() =>
     otherTime() ? zonedStart(date(), otherText(), timeZone()) : null,
@@ -333,11 +344,55 @@ export function NewBooking(props: {
   const overbookOffer = signal<{ startsAt: string } | null>(null);
   const canOverbook = () => permissions()?.overbook === true;
 
-  // Group booking: the other people who come at the same time, each with their services.
-  const guests = signal<Guest[]>([]);
   const groupKey = signal(crypto.randomUUID());
   const grouped = () => guests().length > 0 && !repeat() && !comboId();
   const guestsReady = () => guests().every(guestReady);
+  /** The availability each other person needs, as a key that ignores names and phones. */
+  const guestQueries = computed(() => {
+    const id = staffId();
+    if (!grouped() || otherTime() || !id) return "[]";
+    const main = serviceIds();
+    const wanted = new Map<string, { staffId: string; serviceIds: string[] }>();
+    for (const guest of guests()) {
+      const need: { staffId: string; serviceIds: string[] } = {
+        staffId: guest.staffId ?? id,
+        serviceIds: [...guestServiceIds(guest, main)].sort(),
+      };
+      const same = need.staffId === id && need.serviceIds.join() === [...main].sort().join();
+      if (!need.serviceIds.length || same) continue;
+      wanted.set(JSON.stringify(need), need);
+    }
+    return JSON.stringify([...wanted.values()]);
+  });
+  effect(() => {
+    const wanted = JSON.parse(guestQueries()) as { staffId: string; serviceIds: string[] }[];
+    const day = date();
+    if (!wanted.length) {
+      guestTimes.set(null);
+      return;
+    }
+    guestTimes.set("loading");
+    const abort = new AbortController();
+    Promise.all(
+      wanted.map((need) =>
+        requireApi().availability({ ...need, date: day, team: true }, abort.signal),
+      ),
+    )
+      .then((results) => {
+        if (abort.signal.aborted) return;
+        guestTimes.set(
+          results.map(
+            (result, index) =>
+              new Set(uniqueSlots(result.slots, wanted[index]?.staffId).map((s) => s.startsAt)),
+          ),
+        );
+      })
+      // Without their times the first person's still show; the server checks everyone.
+      .catch(() => {
+        if (!abort.signal.aborted) guestTimes.set(null);
+      });
+    return () => abort.abort();
+  });
   function toggleGuestService(guest: Guest, id: string) {
     updateGuest(guest.key, { serviceIds: toggledGuestService(guest.serviceIds, serviceIds(), id) });
   }
@@ -862,7 +917,7 @@ export function NewBooking(props: {
           else={
             <SlotGrid
               slots={offered()}
-              loading={slots.loading()}
+              loading={slots.loading() || guestTimes() === "loading"}
               error={slots.error()}
               selected={slotStart()}
               onSelect={(chosen) => {
