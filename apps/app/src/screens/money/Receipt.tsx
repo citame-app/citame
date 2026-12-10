@@ -37,6 +37,8 @@ import {
   SectionTitle,
   Segmented,
 } from "../../ui/kit";
+import { CareAlert } from "../clients/CareAlert";
+import { activeStaff, StaffChoice } from "../staff-choice";
 import { isAmbiguous, moneyFailure } from "./errors";
 import {
   centsText,
@@ -223,6 +225,10 @@ export function ReceiptBody(props: { id: string }) {
               {current().id.slice(-8)}
             </Text>
           </View>
+
+          <If when={current().status === "open"}>
+            <CareAlert clientId={current().clientId} class="mt-3" />
+          </If>
 
           <If when={change() !== null && change() !== 0}>
             <View class="pt-3">
@@ -543,6 +549,16 @@ export function ReceiptBody(props: { id: string }) {
             )}
           </If>
 
+          <If
+            when={
+              current().status !== "void" &&
+              (capabilities()?.permissions?.manageCommissions ??
+                permissions()?.manageCommissions) === true
+            }
+          >
+            <AssignSale receipt={current()} onSaved={(updated) => changed(updated)} />
+          </If>
+
           <If when={current().status !== "void"}>
             <ReceiptEmail id={current().id} />
           </If>
@@ -594,6 +610,97 @@ export function ReceiptBody(props: { id: string }) {
             </If>
           </Sheet>
         </Scroll>
+      )}
+    </If>
+  );
+}
+
+type Line = Checkout["lines"][number];
+
+/** The lines "Asignar venta" may credit to a professional: services, products and free lines. */
+export function assignableLines(receipt: Checkout): Line[] {
+  return receipt.lines.filter((line) => ["service", "product", "custom"].includes(line.kind));
+}
+
+/** The lines whose professional the draft changes, as the API takes them. */
+export function reassignedLines(
+  receipt: Checkout,
+  draft: Record<string, string>,
+): { id: string; staffId: string }[] {
+  const current = (line: Line) => line.staffId ?? receipt.staffId ?? "";
+  return assignableLines(receipt)
+    .filter((line) => draft[line.id] && draft[line.id] !== current(line))
+    .map((line) => ({ id: line.id, staffId: draft[line.id] ?? "" }));
+}
+
+/**
+ * "Asignar venta": credits each line to a professional after the sale, for commissions and the
+ * team's reports. Amounts and the invoice stay as they are.
+ */
+function AssignSale(props: { receipt: Checkout; onSaved: (updated: Checkout) => void }) {
+  const staff = activeStaff();
+  const draft = signal<Record<string, string>>({});
+  const busy = signal(false);
+  const result = signal<{ tone: "success" | "danger"; text: string } | null>(null);
+  const lines = () => assignableLines(props.receipt);
+  const current = (line: Line) => draft()[line.id] ?? line.staffId ?? props.receipt.staffId ?? null;
+  const changes = () => reassignedLines(props.receipt, draft());
+
+  async function save() {
+    if (busy() || changes().length === 0) return;
+    busy.set(true);
+    result.set(null);
+    try {
+      const updated = await requireApi().commerce.reassignLines(props.receipt.id, {
+        lines: changes(),
+      });
+      draft.set({});
+      Haptics.notification("success");
+      result.set({ tone: "success", text: t("money.assign.saved") });
+      props.onSaved(updated);
+    } catch (error) {
+      Haptics.notification("error");
+      result.set({ tone: "danger", text: moneyFailure(error) });
+    } finally {
+      busy.set(false);
+    }
+  }
+
+  return (
+    <If when={lines().length > 0 && staff()}>
+      {(members) => (
+        <View testID="money-assign" class="gap-3 pt-4">
+          <SectionTitle>{t("money.assign.title")}</SectionTitle>
+          <Text class="px-1 text-sm text-muted-foreground">{t("money.assign.help")}</Text>
+          <Each of={lines()}>
+            {(line) => (
+              <StaffChoice
+                testID={`money-assign-${line().id}`}
+                label={`${line().description} × ${line().quantity}`}
+                noneLabel={t("money.assign.unassigned")}
+                staff={members() || []}
+                value={current(line())}
+                disabled={busy()}
+                onChange={(id) => {
+                  if (!id) return;
+                  draft.set({ ...draft(), [line().id]: id });
+                  result.set(null);
+                }}
+              />
+            )}
+          </Each>
+          <If when={result()}>
+            {(message) => <Banner tone={message().tone} text={message().text} />}
+          </If>
+          <ActionButton
+            testID="money-assign-save"
+            tone="secondary"
+            label={t("money.assign.save")}
+            busy={busy()}
+            disabled={changes().length === 0}
+            onPress={() => void save()}
+          />
+        </View>
       )}
     </If>
   );

@@ -50,6 +50,8 @@ export const giftCardQuerySchema = z.object({
   search: z.string().trim().max(100).default(""),
   status: giftCardStatusSchema.optional(),
   pendingOffer: z.literal("1").optional(),
+  /** Cards a client bought, received by email or spent on their receipts (the client profile). */
+  clientId: idSchema.optional(),
 });
 export const giftCardSchema = z.object({
   id: idSchema,

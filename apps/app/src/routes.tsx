@@ -9,6 +9,7 @@ import { renderBusiness } from "./screens/business/routes";
 import { renderCatalog } from "./screens/catalog/routes";
 import { ClientDetail } from "./screens/clients/ClientDetail";
 import { Clients } from "./screens/clients/Clients";
+import { ContactsImport } from "./screens/clients/ContactsImport";
 import { Inbox } from "./screens/Inbox";
 import { More } from "./screens/More";
 import { Conversation } from "./screens/messages/Conversation";
@@ -53,6 +54,8 @@ export function renderRoute(route: Route) {
       return <Clients />;
     case "client":
       return <ClientDetail id={route.id} />;
+    case "clientImport":
+      return <ContactsImport />;
     case "waitlist":
       return <Waitlist />;
     case "timeClock":

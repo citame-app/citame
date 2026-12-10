@@ -1230,6 +1230,51 @@ impl Root {
             .bg(rgb(color))
     }
 
+    /// Allergies and precautions shown prominently before treating or charging a client.
+    pub(super) fn render_care_warning(
+        &self,
+        client_id: &str,
+        selector: &'static str,
+    ) -> Option<gpui::Div> {
+        if client_id.is_empty() {
+            return None;
+        }
+        let record = self.svc.store.client_care(client_id).ok().flatten()?;
+        let warnings = record.warnings();
+        if warnings.is_empty() {
+            return None;
+        }
+        Some(
+            div()
+                .debug_selector(move || selector.to_owned())
+                .flex()
+                .flex_col()
+                .gap_1()
+                .p_3()
+                .rounded(crate::theme::radius_lg())
+                .border_1()
+                .border_l_4()
+                .border_color(theme::conflict_fg())
+                .bg(theme::conflict_bg())
+                .text_color(theme::conflict_fg())
+                .child(
+                    div()
+                        .text_sm()
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .child(self.t(Key::CareWarningTitle)),
+                )
+                .when(!warnings.alerts.is_empty(), |d| {
+                    d.child(div().text_sm().child(warnings.alerts.clone()))
+                })
+                .children(
+                    warnings
+                        .precautions
+                        .into_iter()
+                        .map(|text| div().text_sm().child(format!("• {text}"))),
+                ),
+        )
+    }
+
     fn render_care_precautions(&self, record: &CareRecord, cx: &mut Context<Self>) -> gpui::Div {
         let avoid: Vec<_> = record.avoid_marks().collect();
         let alerts = record.profile.alerts.trim();

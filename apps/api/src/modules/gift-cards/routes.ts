@@ -62,6 +62,7 @@ export function giftCardRoutes(deps: AppDeps) {
           query.search,
           query.status,
           query.pendingOffer === "1",
+          query.clientId,
         ),
       );
     })

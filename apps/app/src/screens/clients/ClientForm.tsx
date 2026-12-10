@@ -6,7 +6,8 @@ import { Scroll, signal, Text, View } from "nsh";
 import { Input, Sheet } from "nsh/base";
 import { t } from "nsh/i18n";
 import { Haptics } from "nsh/mobile";
-import { ActionButton, failureText } from "../../ui/kit";
+import { ActionButton, failureText, Segmented } from "../../ui/kit";
+import { Toggle } from "../../ui/Toggle";
 
 export interface ClientFormValues {
   name: string;
@@ -64,6 +65,27 @@ export function birthdayText(birthday: Birthday | null | undefined): string {
   return birthday.year ? `${base}/${birthday.year}` : base;
 }
 
+/** "Añadir e invitar": send the booking link after adding, and whether the client agreed now. */
+export interface InviteChoice {
+  channel: "email" | "sms" | "optimized";
+  /** The client agreed at the counter to commercial messages on the chosen channels. */
+  consent: boolean;
+}
+
+/** The channels an invitation asks consent for: the chosen one, or every reachable one. */
+export function inviteConsentChannels(
+  choice: InviteChoice,
+  values: Pick<ClientFormValues, "email" | "phone">,
+): ("email" | "sms")[] {
+  if (!choice.consent) return [];
+  const reachable: ("email" | "sms")[] = [];
+  if (values.email.trim()) reachable.push("email");
+  if (values.phone.trim()) reachable.push("sms");
+  return choice.channel === "optimized"
+    ? reachable
+    : reachable.filter((channel) => channel === choice.channel);
+}
+
 /** What is wrong with the values, as the form says it; null when they can be saved. */
 export function validateClient(values: ClientFormValues): string | null {
   if (!values.name.trim()) return t("clients.form.nameRequired");
@@ -84,9 +106,14 @@ export function ClientFormSheet(props: {
   emailEditable?: boolean;
   /** Shows the extra contact details (address, tax id, birthday). */
   details?: boolean;
+  /**
+   * Offers "Añadir e invitar" (a new client): `consent` lets the person record the client's
+   * agreement to commercial messages, which the invitation needs.
+   */
+  invite?: { consent: boolean; label: string };
   onClose: () => void;
   /** Saves the values; a throw keeps the sheet open and shows why. */
-  onSave: (values: ClientFormValues) => Promise<void>;
+  onSave: (values: ClientFormValues, invite: InviteChoice | null) => Promise<void>;
 }) {
   return (
     <Sheet
@@ -110,10 +137,14 @@ function ClientFormBody(props: {
   initial: ClientFormValues;
   emailEditable?: boolean;
   details?: boolean;
+  invite?: { consent: boolean; label: string };
   onClose: () => void;
-  onSave: (values: ClientFormValues) => Promise<void>;
+  onSave: (values: ClientFormValues, invite: InviteChoice | null) => Promise<void>;
 }) {
   // Made on each opening of the sheet: it starts from what the caller shows now.
+  const inviting = signal(false);
+  const channel = signal<InviteChoice["channel"]>("optimized");
+  const consent = signal(false);
   const name = signal(props.initial.name);
   const phone = signal(props.initial.phone);
   const email = signal(props.initial.email);
@@ -141,10 +172,16 @@ function ClientFormBody(props: {
       Haptics.notification("error");
       return;
     }
+    const invite = props.invite && inviting() ? { channel: channel(), consent: consent() } : null;
+    if (invite && !values.email.trim() && !values.phone.trim()) {
+      failure.set(t("clients.invite.needsContact"));
+      Haptics.notification("error");
+      return;
+    }
     busy.set(true);
     failure.set(null);
     try {
-      await props.onSave(values);
+      await props.onSave(values, invite);
     } catch (error) {
       Haptics.notification("error");
       failure.set(error instanceof FormMessage ? error.message : failureText(error));
@@ -271,6 +308,51 @@ function ClientFormBody(props: {
         </View>
       </If>
 
+      <If when={props.invite}>
+        {(invite) => (
+          <View class="gap-3 rounded-(--radius-lg) border border-border">
+            <Toggle
+              testID="client-form-invite"
+              label={t("clients.invite.toggle")}
+              hint={t("clients.invite.hint")}
+              checked={inviting()}
+              onChange={inviting.set}
+            />
+            <If when={inviting()}>
+              <View class="gap-3 px-4 pb-4">
+                <Segmented<InviteChoice["channel"]>
+                  options={[
+                    { value: "optimized", label: t("clients.invite.best") },
+                    { value: "email", label: t("clients.invite.email") },
+                    { value: "sms", label: t("clients.invite.sms") },
+                  ]}
+                  value={channel()}
+                  onChange={channel.set}
+                />
+                <If
+                  when={invite().consent}
+                  else={
+                    <Text class="text-xs text-muted-foreground">
+                      {t("clients.invite.consentElsewhere")}
+                    </Text>
+                  }
+                >
+                  <View class="-mx-4">
+                    <Toggle
+                      testID="client-form-invite-consent"
+                      label={t("clients.invite.consent")}
+                      hint={t("clients.invite.consentHint")}
+                      checked={consent()}
+                      onChange={consent.set}
+                    />
+                  </View>
+                </If>
+              </View>
+            </If>
+          </View>
+        )}
+      </If>
+
       <If when={failure()}>
         <View class="rounded-(--radius-lg) bg-danger-soft p-3" accessibilityLiveRegion="assertive">
           <Text class="text-sm text-danger-fg">{failure()}</Text>
@@ -280,7 +362,7 @@ function ClientFormBody(props: {
       <View class="gap-3 pt-1">
         <ActionButton
           testID="client-form-save"
-          label={props.submitLabel}
+          label={props.invite && inviting() ? props.invite.label : props.submitLabel}
           busy={busy()}
           onPress={() => void save()}
         />

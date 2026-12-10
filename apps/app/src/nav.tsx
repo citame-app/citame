@@ -28,6 +28,8 @@ export type Route =
   | { kind: "reschedule"; appointmentId: string }
   | { kind: "clients" }
   | { kind: "client"; id: string }
+  /** Contacts from the phone (a vCard file) into the directory. */
+  | { kind: "clientImport" }
   | { kind: "waitlist" }
   | { kind: "timeClock" }
   | { kind: "messages" }

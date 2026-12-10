@@ -21,6 +21,7 @@ import { api } from "~/lib/api/instance";
 import { formatDateLong, formatDuration, formatMoney, formatTime, localDateOf } from "~/lib/format";
 import { processingRanges } from "~/lib/processing";
 import { salonQuery } from "~/lib/queries";
+import { CareAlert } from "../clients/care/care-alert";
 import { AppointmentCheckout } from "../commerce/appointment-checkout";
 import { BillingReviewReasons } from "../commerce/billing-review-reasons";
 import { AppointmentCancellationFee } from "../commerce/cancellation-fees";
@@ -227,6 +228,7 @@ function DrawerBody({
         clientName={appointment.clientName}
         className="font-medium"
       />
+      <CareAlert clientId={appointment.clientId} enabled={!readOnly} />
       <HomeVisitLine visit={appointment.homeVisit} showTravel className="font-medium" />
       <div className="flex flex-wrap items-center gap-2">
         <StatusBadge status={appointment.status} />

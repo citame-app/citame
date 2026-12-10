@@ -4195,6 +4195,11 @@ impl Root {
                     .child(SharedString::from(client.clone())),
             )
             .children(
+                current.as_ref().and_then(|a| {
+                    self.render_care_warning(&a.client_id, "appointment-care-warning")
+                }),
+            )
+            .children(
                 current
                     .as_ref()
                     .map(|a| self.appointment_messages(a))

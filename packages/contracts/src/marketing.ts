@@ -409,3 +409,61 @@ export const marketingOverviewSchema = z.object({
   ),
 });
 export type MarketingOverview = z.infer<typeof marketingOverviewSchema>;
+
+/**
+ * "Añadir e invitar": sends the booking link to one client right after adding them. It is a
+ * commercial message, so it only goes on a channel the client agreed to (`consent` records an
+ * agreement given now at the counter; it needs the same permission as editing the consent).
+ */
+export const clientBookingInviteSchema = z
+  .strictObject({
+    /** Also the id of the one-person booking invitation; a retry with it returns the same result. */
+    requestId: idSchema,
+    channel: marketingChannelSchema,
+    name: z.string().trim().min(1).max(160),
+    subject: z
+      .string()
+      .trim()
+      .min(1)
+      .max(200)
+      .regex(/^[^\r\n]*$/),
+    body: z.string().trim().min(1).max(304),
+    consent: z
+      .array(z.enum(["email", "sms"]))
+      .max(2)
+      .default([]),
+  })
+  .refine((input) => input.body.includes("{{booking_url}}"), {
+    path: ["body"],
+    message: "The message must include the booking link",
+  });
+export type ClientBookingInvite = z.input<typeof clientBookingInviteSchema>;
+export const clientBookingInviteResultSchema = z.object({
+  status: z.enum(["queued", "skipped"]),
+  /** Why nothing was sent: no agreement, no address or number, or delivery not configured. */
+  reason: z.enum(["no_consent", "no_contact", "not_configured"]).nullable(),
+  campaignId: idSchema.nullable(),
+  channel: z.enum(["email", "sms"]).nullable(),
+});
+export type ClientBookingInviteResult = z.infer<typeof clientBookingInviteResultSchema>;
+
+/** The channels a one-person invitation may use, best first, or why there is none. */
+export function bookingInviteChannels(input: {
+  channel: z.infer<typeof marketingChannelSchema>;
+  email: string | null;
+  phone: string | null;
+  consent: { email: boolean; sms: boolean };
+  configured: { email: boolean; sms: boolean };
+}): { channels: ("email" | "sms")[]; reason: ClientBookingInviteResult["reason"] } {
+  const wanted: ("email" | "sms")[] =
+    input.channel === "optimized" ? ["email", "sms"] : [input.channel];
+  const reachable = wanted.filter((channel) =>
+    channel === "email" ? Boolean(input.email?.trim()) : Boolean(input.phone?.trim()),
+  );
+  if (!reachable.length) return { channels: [], reason: "no_contact" };
+  const configured = reachable.filter((channel) => input.configured[channel]);
+  if (!configured.length) return { channels: [], reason: "not_configured" };
+  const allowed = configured.filter((channel) => input.consent[channel]);
+  if (!allowed.length) return { channels: [], reason: "no_consent" };
+  return { channels: allowed, reason: null };
+}

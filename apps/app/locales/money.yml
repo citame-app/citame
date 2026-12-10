@@ -98,6 +98,12 @@ money.sale.discount:
 money.sale.tip:
   en: Tip
   es: Propina
+money.sale.lineStaff:
+  en: Professional
+  es: Profesional
+money.sale.lineStaffDefault:
+  en: Default
+  es: Por defecto
 money.sale.estimated:
   en: Estimated total
   es: Total aproximado
@@ -218,6 +224,21 @@ money.method.chain:
 money.method.other:
   en: Other method
   es: Otro método
+money.assign.title:
+  en: Assign sale
+  es: Asignar venta
+money.assign.help:
+  en: Credit each line to a professional for commissions and team reports. Amounts and the invoice do not change.
+  es: Atribuye cada línea a una persona del equipo para comisiones e informes del equipo. Los importes y la factura no cambian.
+money.assign.unassigned:
+  en: Unassigned
+  es: Sin asignar
+money.assign.save:
+  en: Save assignment
+  es: Guardar asignación
+money.assign.saved:
+  en: Sale assigned.
+  es: Venta asignada.
 money.email.title:
   en: Email receipt
   es: Enviar por correo

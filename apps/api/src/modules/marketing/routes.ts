@@ -11,6 +11,7 @@ import {
   campaignTestRequestSchema,
   campaignTestSmsSchema,
   campaignUpdateSchema,
+  clientBookingInviteSchema,
   idSchema,
   marketingConsentInputSchema,
   optOutRequestSchema,
@@ -25,6 +26,7 @@ import { DomainError } from "../../errors";
 import { errorBody, parseOrThrow, readJson } from "../../http";
 import { campaignAttribution, marketingOverview } from "./attribution";
 import { marketingCapabilities } from "./audience";
+import { inviteClientToBook } from "./client-invite";
 import { consentFor, setMarketingConsent, unsubscribeMarketing } from "./consent";
 import {
   campaignDeliveries,
@@ -218,6 +220,17 @@ export function clientMarketingRoutes(deps: AppDeps) {
           id(c.req.param("id")),
           parseOrThrow(marketingConsentInputSchema, await readJson(c)),
           c.get("principal"),
+        ),
+      ),
+    )
+    .post("/:id/booking-invitation", async (c) =>
+      c.json(
+        await inviteClientToBook(
+          deps,
+          id(c.req.param("id")),
+          parseOrThrow(clientBookingInviteSchema, await readJson(c)),
+          c.get("principal"),
+          (deps.now ?? (() => new Date()))(),
         ),
       ),
     );

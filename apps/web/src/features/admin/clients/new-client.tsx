@@ -1,20 +1,58 @@
-import { type AdminClient, createClientRequestSchema } from "@sob/contracts";
+import {
+  type AdminClient,
+  type ClientBookingInvite,
+  type ClientBookingInviteResult,
+  createClientRequestSchema,
+} from "@sob/contracts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Button } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
 import { ConfirmDialog } from "~/components/ui/dialog";
 import { TextField } from "~/components/ui/field";
 import { PlusIcon } from "~/components/ui/icons";
-import { TextAreaField } from "~/components/ui/select-field";
+import { SelectField, TextAreaField } from "~/components/ui/select-field";
 import { Sheet } from "~/components/ui/sheet";
 import { ErrorState, useOnline } from "~/components/ui/states";
+import { useToast } from "~/components/ui/toast";
 import { useI18n } from "~/i18n/react";
 import { api } from "~/lib/api/instance";
 import { UnsavedGuard } from "../unsaved-guard";
 import { ContactDetailFields, contactDetailsInput, contactDraft } from "./contact-details";
 
-export function NewClient({ onCreated }: { onCreated: (client: AdminClient) => void }) {
+type MarketingChannel = ClientBookingInvite["channel"];
+
+/** Channels the client agreed to, given the chosen delivery channel and the contact typed in. */
+export function inviteConsent(
+  channel: MarketingChannel,
+  contact: { email: string; phone: string },
+): ("email" | "sms")[] {
+  const wanted: ("email" | "sms")[] = channel === "optimized" ? ["email", "sms"] : [channel];
+  return wanted.filter((item) =>
+    item === "email" ? Boolean(contact.email.trim()) : Boolean(contact.phone.trim()),
+  );
+}
+
+export function inviteOutcomeKey(result: ClientBookingInviteResult) {
+  if (result.status === "queued") return "clientInvite.queued" as const;
+  if (result.reason === "no_contact") return "clientInvite.noContact" as const;
+  if (result.reason === "not_configured") return "clientInvite.notConfigured" as const;
+  return "clientInvite.noConsent" as const;
+}
+
+export function NewClient({
+  onCreated,
+  invite,
+}: {
+  onCreated: (client: AdminClient) => void;
+  /** "Añadir e invitar": shown to people who can send campaigns; `consent` when they may also record marketing consent. */
+  invite?: { consent: boolean };
+}) {
   const { t } = useI18n();
+  const toast = useToast();
+  const [inviting, setInviting] = useState(false);
+  const [channel, setChannel] = useState<MarketingChannel>("optimized");
+  const [consented, setConsented] = useState(false);
   const online = useOnline();
   const queries = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -45,7 +83,27 @@ export function NewClient({ onCreated }: { onCreated: (client: AdminClient) => v
     setErrors({});
     setDetails(contactDraft());
     setId(crypto.randomUUID());
+    setInviting(false);
+    setChannel("optimized");
+    setConsented(false);
     save.reset();
+  };
+  const sendInvite = async (client: AdminClient, consent: ("email" | "sms")[]) => {
+    try {
+      const result = await api().marketing.inviteClient(client.id, {
+        requestId: crypto.randomUUID(),
+        channel,
+        name: t("clientInvite.campaignName", { name: client.name }),
+        subject: t("marketing.invitationSubject"),
+        body: t("marketing.invitationBody"),
+        consent,
+      });
+      const key = inviteOutcomeKey(result);
+      if (result.status === "queued") toast.success(t(key));
+      else toast.info(t(key));
+    } catch {
+      toast.error(t("clientInvite.failed"));
+    }
   };
   const request = () => ({
     id,
@@ -71,6 +129,8 @@ export function NewClient({ onCreated }: { onCreated: (client: AdminClient) => v
     mutationFn: () => api().admin.clients.create(createClientRequestSchema.parse(request())),
     onSuccess: async (client) => {
       await queries.invalidateQueries({ queryKey: ["admin", "clients"] });
+      if (invite && inviting)
+        void sendInvite(client, invite.consent && consented ? inviteConsent(channel, form) : []);
       close();
       setCreated(client);
     },
@@ -82,8 +142,10 @@ export function NewClient({ onCreated }: { onCreated: (client: AdminClient) => v
       for (const issue of parsed.error.issues)
         found[String(issue.path[0] === "contactDetails" ? issue.path[1] : issue.path[0])] =
           t("pos.invalidField");
+    if (invite && inviting && inviteConsent(channel, form).length === 0)
+      found.invite = t("clientInvite.needsContact");
     setErrors(found);
-    if (parsed.success) save.mutate();
+    if (parsed.success && !found.invite) save.mutate();
   };
   const set = (key: keyof typeof form, value: string) => {
     setForm({ ...form, [key]: value });
@@ -115,7 +177,7 @@ export function NewClient({ onCreated }: { onCreated: (client: AdminClient) => v
               {t("admin.cancel")}
             </Button>
             <Button loading={save.isPending} disabled={!online} onClick={submit}>
-              {t("admin.create")}
+              {invite && inviting ? t("clientInvite.submit") : t("admin.create")}
             </Button>
           </div>
         }
@@ -191,6 +253,54 @@ export function NewClient({ onCreated }: { onCreated: (client: AdminClient) => v
                 />
               </div>
             </details>
+            {invite && (
+              <fieldset className="space-y-3 rounded-xl border border-line p-4">
+                <legend className="px-1 font-semibold">{t("clientInvite.title")}</legend>
+                <label className="flex min-h-11 items-center gap-3">
+                  <Checkbox
+                    checked={inviting}
+                    onChange={(e) => {
+                      setInviting(e.target.checked);
+                      setErrors({ ...errors, invite: "" });
+                    }}
+                  />
+                  <span>{t("clientInvite.toggle")}</span>
+                </label>
+                {inviting && (
+                  <>
+                    <SelectField
+                      label={t("clientInvite.channel")}
+                      value={channel}
+                      onChange={(value) => {
+                        setChannel(value as MarketingChannel);
+                        setErrors({ ...errors, invite: "" });
+                      }}
+                      options={[
+                        { value: "optimized", label: t("clientInvite.channel.optimized") },
+                        { value: "email", label: t("clientInvite.channel.email") },
+                        { value: "sms", label: t("clientInvite.channel.sms") },
+                      ]}
+                    />
+                    {invite.consent ? (
+                      <label className="flex min-h-11 items-start gap-3">
+                        <Checkbox
+                          className="mt-1"
+                          checked={consented}
+                          onChange={(e) => setConsented(e.target.checked)}
+                        />
+                        <span className="text-sm">{t("clientInvite.consent")}</span>
+                      </label>
+                    ) : null}
+                    <p className="text-sm text-muted">{t("clientInvite.help")}</p>
+                    {errors.invite && (
+                      <p className="text-sm text-danger-fg" role="alert">
+                        {errors.invite}
+                      </p>
+                    )}
+                  </>
+                )}
+              </fieldset>
+            )}
             {save.isError && <ErrorState error={save.error} />}
           </fieldset>
         </form>

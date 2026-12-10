@@ -3,8 +3,11 @@
  * memberships with sessions left, their points and stamp card, and a way to sell them a pass.
  * Renders nothing without the commerce permission.
  *
- * Gift cards are not listed: the API cannot list them by buyer (only by label or code).
+ * Two parts mirror the web profile's tabs: "Tarjetas regalo" (cards the client bought or
+ * received, with what is left on them) and "Bonos y productos" (passes and memberships with the
+ * sessions left, and the products on their paid receipts).
  */
+import { giftCardRelation, productPurchases, sortClientGiftCards } from "@sob/contracts";
 import { resource, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 import { requireApi } from "../../data/api";
@@ -12,7 +15,7 @@ import { permissions } from "../../data/workspace";
 import { useNav } from "../../nav";
 import { ActionButton, Card, Divider, ErrorState, Loading, Row, SectionTitle } from "../../ui/kit";
 import { PassRow, PassSaleForm } from "./Passes";
-import { FormSheet } from "./shared";
+import { euros, FormSheet, shortDate } from "./shared";
 
 export function ClientSalesSummary(props: { clientId: string; name?: string }) {
   return (
@@ -37,6 +40,19 @@ function Summary(props: { clientId: string; name?: string }) {
     () => (permissions()?.clients ? props.clientId : null),
     (id) => requireApi().rewards.stampCards(id),
   );
+  const gifts = resource(
+    () => props.clientId,
+    async (id, { signal: abort }) =>
+      sortClientGiftCards((await requireApi().giftCards.forClient(id, 1, abort)).cards),
+  );
+  const products = resource(
+    () => props.clientId,
+    async (id, { signal: abort }) =>
+      productPurchases(
+        (await requireApi().commerce.list({ clientId: id, page: 1, pageSize: 100 }, abort))
+          .checkouts,
+      ),
+  );
   const openCard = () =>
     stamps()?.cards.find((c) => ["active", "queued", "completed", "issued"].includes(c.state));
   const rewardsLine = () => {
@@ -55,6 +71,50 @@ function Summary(props: { clientId: string; name?: string }) {
 
   return (
     <View testID="client-sales-summary">
+      <SectionTitle>{t("sales.summary.giftCards")}</SectionTitle>
+      <If when={!gifts.error()} else={<ErrorState error={gifts.error()} onRetry={gifts.refetch} />}>
+        <If when={gifts()} else={<Loading />}>
+          {(cards) => (
+            <Card>
+              <If when={cards().length > 0} else={<Row title={t("sales.summary.noGiftCards")} />}>
+                <Each of={cards()}>
+                  {(card, index) => (
+                    <View>
+                      <If when={index() > 0}>
+                        <Divider />
+                      </If>
+                      <Row
+                        testID={`summary-gift-${card().id}`}
+                        title={`${card().label || t("sales.summary.giftCard")} ·${card().codeLast4}`}
+                        subtitle={[
+                          giftCardRelation(card(), props.clientId) === "bought"
+                            ? t("sales.summary.giftBought")
+                            : t("sales.summary.giftReceived"),
+                          t("sales.summary.giftOf", { amount: euros(card().amountCents) }),
+                          card().expiresAt
+                            ? t("sales.summary.giftUntil", {
+                                date: shortDate(card().expiresAt ?? ""),
+                              })
+                            : "",
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                        trailing={
+                          <Text class="text-base font-semibold text-foreground">
+                            {euros(card().availableCents)}
+                          </Text>
+                        }
+                        onPress={() => nav.push({ kind: "sales.giftCard", id: card().id })}
+                      />
+                    </View>
+                  )}
+                </Each>
+              </If>
+            </Card>
+          )}
+        </If>
+      </If>
+
       <SectionTitle>{t("sales.summary.passes")}</SectionTitle>
       <If
         when={!passes.error()}
@@ -85,6 +145,34 @@ function Summary(props: { clientId: string; name?: string }) {
             </Card>
           )}
         </If>
+      </If>
+      <If when={products()}>
+        {(list) => (
+          <Card class="mt-3">
+            <If when={list().length > 0} else={<Row title={t("sales.summary.noProducts")} />}>
+              <Each of={list()}>
+                {(product, index) => (
+                  <View>
+                    <If when={index() > 0}>
+                      <Divider />
+                    </If>
+                    <Row
+                      testID={`summary-product-${product().key}`}
+                      title={product().name}
+                      subtitle={t("sales.summary.productLine", {
+                        count: product().quantity,
+                        date: shortDate(product().lastBoughtAt),
+                      })}
+                      trailing={
+                        <Text class="text-base text-foreground">{euros(product().totalCents)}</Text>
+                      }
+                    />
+                  </View>
+                )}
+              </Each>
+            </If>
+          </Card>
+        )}
       </If>
       <If when={props.name}>
         <ActionButton

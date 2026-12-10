@@ -229,6 +229,11 @@ impl AppointmentCheckout {
         .flatten()
     }
 
+    /// The client the sale belongs to, when there is one.
+    pub fn client(&self) -> Option<Uuid> {
+        self.client_id
+    }
+
     pub fn can_return_points(&self) -> bool {
         self.can_refund && self.points_returnable
     }

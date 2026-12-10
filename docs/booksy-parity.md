@@ -58,6 +58,10 @@ Revisión en solo lectura de todas las secciones de Booksy (salvo Boost y la sus
 - [x] Citas e ingresos atribuidos a cada campaña.
 - [x] Biblioteca de plantillas y campañas en fechas fijas.
 - [x] Happy Hours semanal en una sola promoción.
+- [x] Pestañas «Tarjetas regalo» y «Bonos y productos» en la ficha del cliente (web, escritorio y móvil).
+- [x] Aviso destacado de alergias y precauciones en la cita y en el cobro.
+- [x] «Añadir e invitar» al crear un cliente, solo con consentimiento comercial.
+- [x] Paridad móvil: búsqueda por reservas, selección múltiple, ingresos totales e importación de contactos desde un archivo vCard.
 
 **Inventario**
 - [x] Precio de compra por línea de entrega, último coste y coste medio.

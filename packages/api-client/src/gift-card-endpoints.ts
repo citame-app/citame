@@ -39,6 +39,9 @@ export function giftCardEndpoints(client: ApiClient) {
       client.get(base(mode), giftCardListSchema, {
         query: { page, search, status, pendingOffer: pendingOffer ? "1" : undefined },
       }),
+    /** A client's cards: bought, received by email or spent on their receipts. */
+    forClient: (clientId: string, page = 1, signal?: AbortSignal) =>
+      client.get(base("admin"), giftCardListSchema, { query: { page, clientId }, signal }),
     get: (id: string, mode: CommerceMode) => client.get(`${base(mode)}/${id}`, giftCardSchema),
     purchase: (input: GiftCardPurchaseInput, mode: CommerceMode) =>
       client.post(base(mode), input, giftCardPurchaseResponseSchema),

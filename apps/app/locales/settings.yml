@@ -873,3 +873,55 @@ settings.chain.cannotOpen:
 settings.chain.onWeb:
   en: "Linking and unlinking centres, and entering one with your account, is done in Citame on the web."
   es: "Vincular y desvincular centros, y entrar en uno con tu cuenta, se hace en Citame web."
+
+settings.counter.title:
+  en: "Counter and receipts"
+  es: "Mostrador y recibos"
+settings.counter.row:
+  en: "Tips, receipt footer and payment methods"
+  es: "Propinas, pie del recibo y métodos de pago"
+settings.counter.tips:
+  en: "Offer tips at the counter"
+  es: "Ofrecer propina en el mostrador"
+settings.counter.tipsHelp:
+  en: "When off, the tip field is hidden in every app."
+  es: "Si se desactiva, el campo de propina se oculta en todas las aplicaciones."
+settings.counter.footer:
+  en: "Receipt footer"
+  es: "Pie del recibo"
+settings.counter.footerHelp:
+  en: "Printed at the end of receipts, invoices and receipt emails. Up to 500 characters."
+  es: "Se imprime al final de los recibos, las facturas y los correos de recibo. Hasta 500 caracteres."
+settings.counter.methods:
+  en: "Counter payment methods"
+  es: "Métodos de pago en mostrador"
+settings.counter.methodsHelp:
+  en: "Turn methods on or off, rename them or add new ones. The type decides how the cash register and the reports count them."
+  es: "Activa o desactiva métodos, cámbiales el nombre o añade otros. El tipo decide cómo los cuentan la caja y los informes."
+settings.counter.kind:
+  en: "Type"
+  es: "Tipo"
+settings.counter.kind.cash:
+  en: "Cash (goes into the register)"
+  es: "Efectivo (entra en la caja)"
+settings.counter.kind.card:
+  en: "Card"
+  es: "Tarjeta"
+settings.counter.kind.other:
+  en: "Other (transfer, Bizum, PayPal…)"
+  es: "Otro (transferencia, Bizum, PayPal…)"
+settings.counter.cash:
+  en: "Cash"
+  es: "Efectivo"
+settings.counter.card:
+  en: "Card"
+  es: "Tarjeta"
+settings.counter.name:
+  en: "Name"
+  es: "Nombre"
+settings.counter.add:
+  en: "Add method"
+  es: "Añadir método"
+settings.counter.rename:
+  en: "Save name"
+  es: "Guardar el nombre"
