@@ -1,3 +1,4 @@
+import { ApiError } from "@sob/api-client";
 import { type GiftOfferOrder, giftOfferOrderSchema } from "@sob/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useState } from "react";
@@ -5,7 +6,6 @@ import { Button } from "~/components/ui/button";
 import { ErrorState, Skeleton, useOnline } from "~/components/ui/states";
 import { GiftOfferCard } from "~/features/booking/gift-storefront";
 import { useI18n } from "~/i18n/react";
-import { ApiError } from "~/lib/api/client";
 import { api } from "~/lib/api/instance";
 import { emptyDedication, GiftDedicationFields, readDedication } from "./gift-dedication";
 import { invalidateCommerce } from "./invalidate";

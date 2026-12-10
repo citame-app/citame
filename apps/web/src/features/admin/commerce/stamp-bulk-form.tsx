@@ -1,3 +1,4 @@
+import { ApiError } from "@sob/api-client";
 import {
   type StampBulkInput,
   type StampBulkReview,
@@ -11,7 +12,6 @@ import { SelectField } from "~/components/ui/select-field";
 import { ErrorState, useOnline } from "~/components/ui/states";
 import { Textarea } from "~/components/ui/textarea";
 import { useI18n } from "~/i18n/react";
-import { ApiError } from "~/lib/api/client";
 import { api } from "~/lib/api/instance";
 import { UnsavedGuard } from "../unsaved-guard";
 

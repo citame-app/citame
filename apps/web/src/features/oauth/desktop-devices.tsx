@@ -50,10 +50,11 @@ export function DesktopDevices({ userId }: { userId: string }) {
       {!!query.data?.devices.length && (
         // biome-ignore lint/a11y/noRedundantRoles: preserves list semantics in Safari when CSS hides markers.
         <ul role="list" className="space-y-3">
-          {query.data.devices.map(({ id, label, linkedAt, lastSeenAt }) => (
+          {query.data.devices.map(({ id, kind, label, linkedAt, lastSeenAt }) => (
             <li key={id} className="space-y-3 rounded-lg border border-line bg-surface p-4">
               <div className="space-y-1">
                 <strong className="break-words">{label}</strong>
+                <p className="text-sm text-muted">{t(`desktop.devices.kind.${kind}`)}</p>
                 <p className="text-sm text-muted">
                   {t("desktop.devices.linked")}{" "}
                   <time dateTime={linkedAt}>{date.format(new Date(linkedAt))}</time>

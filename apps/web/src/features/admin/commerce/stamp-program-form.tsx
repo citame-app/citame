@@ -1,3 +1,4 @@
+import { ApiError, stampCardsQueryKey, stampProgramQueryKey } from "@sob/api-client";
 import {
   type StampProgramInput,
   type StampProgramTerms,
@@ -12,9 +13,7 @@ import { SelectField } from "~/components/ui/select-field";
 import { ErrorState, Skeleton, useOnline } from "~/components/ui/states";
 import { Textarea } from "~/components/ui/textarea";
 import { useI18n } from "~/i18n/react";
-import { ApiError } from "~/lib/api/client";
 import { api } from "~/lib/api/instance";
-import { stampCardsQueryKey, stampProgramQueryKey } from "~/lib/api/reward-endpoints";
 import { UnsavedGuard } from "../unsaved-guard";
 import { useDebounced } from "../use-debounced";
 import { centsInput, inputCents } from "./money";

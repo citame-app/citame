@@ -1,3 +1,4 @@
+import { ApiError, inventoryExportHref, stockLedgerExportHref } from "@sob/api-client";
 import {
   type InventoryClassificationAssignment,
   type PackageContent,
@@ -26,9 +27,7 @@ import { TextField } from "~/components/ui/field";
 import { SelectField, TextAreaField } from "~/components/ui/select-field";
 import { EmptyState, ErrorState, Skeleton, useOnline } from "~/components/ui/states";
 import { useI18n } from "~/i18n/react";
-import { ApiError } from "~/lib/api/client";
 import { api } from "~/lib/api/instance";
-import { inventoryExportHref, stockLedgerExportHref } from "~/lib/api/inventory-endpoints";
 import { formatMoney } from "~/lib/format";
 import { useInventoryLiveRevision } from "../calendar/live-provider";
 import { UnsavedGuard } from "../unsaved-guard";

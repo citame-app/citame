@@ -344,7 +344,7 @@ export function clientAdminRoutes({ db, now = () => new Date(), booksyConsultati
       authorizeClientAccess(principal);
       const id = parseOrThrow(idSchema, c.req.param("id"));
       const body = parseOrThrow(updateClientRequestSchema, await readJson(c));
-      return c.json(await updateClient(db, id, body, principal));
+      return c.json(await updateClient(db, id, body, principal, body.expectedUpdatedAt));
     })
     .delete("/:id", async (c) => {
       const principal = c.get("principal");

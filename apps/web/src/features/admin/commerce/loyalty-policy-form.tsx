@@ -1,3 +1,4 @@
+import { ApiError, loyaltyPolicyQueryKey } from "@sob/api-client";
 import {
   type LoyaltyPolicy,
   loyaltyPolicyInputSchema,
@@ -10,9 +11,7 @@ import { Checkbox } from "~/components/ui/checkbox";
 import { TextField } from "~/components/ui/field";
 import { ErrorState, Skeleton, useOnline } from "~/components/ui/states";
 import { useI18n } from "~/i18n/react";
-import { ApiError } from "~/lib/api/client";
 import { api } from "~/lib/api/instance";
-import { loyaltyPolicyQueryKey } from "~/lib/api/reward-endpoints";
 import { UnsavedGuard } from "../unsaved-guard";
 import { centsInput, inputCents } from "./money";
 

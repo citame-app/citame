@@ -1,6 +1,5 @@
+import { createApiClient, createEndpoints, type Endpoints } from "@sob/api-client";
 import { deskHeaders } from "../desk-operator";
-import { createApiClient } from "./client";
-import { createEndpoints, type Endpoints } from "./endpoints";
 import { currentRequestContext } from "./request-context";
 
 const DEFAULT_RETRY_AFTER_SECONDS = 30;

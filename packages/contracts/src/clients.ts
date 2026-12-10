@@ -91,11 +91,18 @@ export const updateClientRequestSchema = z
     name: z.string().trim().min(1).max(LIMITS.name),
     phone: z.string().trim().min(3).max(LIMITS.phone).nullable(),
     notes: z.string().max(LIMITS.notes).nullable(),
+    /**
+     * The `updatedAt` the editor showed. When given, the save is refused with
+     * `version_conflict` if the client changed since (name, phone, notes or anything else).
+     */
+    expectedUpdatedAt: instantSchema,
   })
   .partial()
   .refine(
     (value) =>
-      Object.entries(value).some(([key, v]) => key !== "detailsVersion" && v !== undefined),
+      Object.entries(value).some(
+        ([key, v]) => key !== "detailsVersion" && key !== "expectedUpdatedAt" && v !== undefined,
+      ),
     {
       message: "Provide at least one change",
       path: ["name"],

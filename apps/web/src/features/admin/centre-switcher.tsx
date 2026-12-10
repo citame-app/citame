@@ -1,11 +1,7 @@
-import {
-  PopoverContent,
-  Popover as PopoverRoot,
-  PopoverTrigger,
-} from "~/components/ui/popover";
+import { chainCentresKey } from "@sob/api-client";
 import { useQuery } from "@tanstack/react-query";
+import { PopoverContent, Popover as PopoverRoot, PopoverTrigger } from "~/components/ui/popover";
 import { useI18n } from "~/i18n/react";
-import { chainCentresKey } from "~/lib/api/chain-endpoints";
 import { api } from "~/lib/api/instance";
 import { OpenCentre } from "./reports/chain-report";
 
@@ -30,17 +26,10 @@ export function CentreSwitcher({ inline = false }: { inline?: boolean }) {
           <span className="min-w-0">
             <span className="block truncate font-medium">{centre.name}</span>
             {centre.address && (
-              <span className="block truncate text-xs text-muted">
-                {centre.address}
-              </span>
+              <span className="block truncate text-xs text-muted">{centre.address}</span>
             )}
           </span>
-          <OpenCentre
-            id={centre.id}
-            url={centre.url}
-            name={centre.name}
-            path="/admin"
-          />
+          <OpenCentre id={centre.id} url={centre.url} name={centre.name} path="/admin" />
         </li>
       ))}
     </ul>
@@ -51,9 +40,7 @@ export function CentreSwitcher({ inline = false }: { inline?: boolean }) {
         aria-label={t("chain.switchTitle")}
         className="mt-4 space-y-2 border-t border-line pt-4"
       >
-        <h2 className="px-3 text-sm font-semibold text-muted">
-          {t("chain.switchTitle")}
-        </h2>
+        <h2 className="px-3 text-sm font-semibold text-muted">{t("chain.switchTitle")}</h2>
         <div className="px-3">{body}</div>
       </section>
     );

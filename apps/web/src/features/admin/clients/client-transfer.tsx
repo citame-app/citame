@@ -1,3 +1,4 @@
+import { ApiError } from "@sob/api-client";
 import {
   CLIENT_CSV_MAX_BYTES,
   type ClientImportPreview,
@@ -13,7 +14,6 @@ import { TextAreaField } from "~/components/ui/select-field";
 import { Sheet } from "~/components/ui/sheet";
 import { useOnline } from "~/components/ui/states";
 import { useI18n } from "~/i18n/react";
-import { ApiError } from "~/lib/api/client";
 import { api } from "~/lib/api/instance";
 import { describeProblem } from "../problems";
 import { UnsavedGuard } from "../unsaved-guard";

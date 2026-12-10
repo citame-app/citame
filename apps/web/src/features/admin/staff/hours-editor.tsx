@@ -1,4 +1,5 @@
 import { Popover } from "@base-ui/react/popover";
+import { ApiError } from "@sob/api-client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Button } from "~/components/ui/button";
@@ -9,7 +10,6 @@ import { ErrorState, Skeleton } from "~/components/ui/states";
 import { useToast } from "~/components/ui/toast";
 import { useI18n } from "~/i18n/react";
 import { teamShiftWeekKey, workingHoursQuery } from "~/lib/admin-queries";
-import { ApiError } from "~/lib/api/client";
 import { api } from "~/lib/api/instance";
 import { cn } from "~/lib/cn";
 import { describeProblem } from "../problems";

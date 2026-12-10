@@ -1,3 +1,4 @@
+import { checkoutInvoicesKey } from "@sob/api-client";
 import { type FiscalInvoice, isSpanishTaxId } from "@sob/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -6,7 +7,6 @@ import { TextField } from "~/components/ui/field";
 import { ErrorState, Skeleton, useOnline } from "~/components/ui/states";
 import { useToast } from "~/components/ui/toast";
 import { useI18n } from "~/i18n/react";
-import { checkoutInvoicesKey } from "~/lib/api/fiscal-endpoints";
 import { api } from "~/lib/api/instance";
 import { formatMoney } from "~/lib/format";
 import { invoiceQr, printInvoice } from "./invoice-print";

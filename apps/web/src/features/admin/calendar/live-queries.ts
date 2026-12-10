@@ -1,3 +1,12 @@
+import {
+  intakeAdminQueryKey,
+  intakeHistoryQueryKey,
+  loyaltyPolicyQueryKey,
+  reviewRequestQueryKey,
+  stampCardsQueryKey,
+  stampNoticesQueryKey,
+  stampProgramQueryKey,
+} from "@sob/api-client";
 import type { SyncEntity, SyncLiveView } from "@sob/contracts";
 import {
   calendarEntryQueryKey,
@@ -6,14 +15,6 @@ import {
   inventoryNumberingQueryKey,
   teamShiftWeekKey,
 } from "~/lib/admin-queries";
-import { intakeAdminQueryKey, intakeHistoryQueryKey } from "~/lib/api/intake-endpoints";
-import { reviewRequestQueryKey } from "~/lib/api/review-endpoints";
-import {
-  loyaltyPolicyQueryKey,
-  stampCardsQueryKey,
-  stampNoticesQueryKey,
-  stampProgramQueryKey,
-} from "~/lib/api/reward-endpoints";
 import { waitlistQueryKey } from "~/lib/waitlist-queries";
 
 const calendar = [["admin", "calendar"], calendarEntryQueryKey(), ["availability"]] as const;

@@ -1,4 +1,7 @@
 import {
+  APP_CLIENT_ID,
+  APP_DEVICE_TOKEN_PREFIX,
+  APP_SIGN_IN_SCOPE,
   DESK_OPERATOR_HEADER,
   DESKTOP_CLIENT_ID,
   DESKTOP_PROXY_ROUTE,
@@ -43,18 +46,17 @@ export interface Principal {
   clientId: string | null;
   clientIds?: string[];
 }
-export const ownsClient = (
-  principal: Pick<Principal, "clientId" | "clientIds">,
-  id: string,
-) => principal.clientId === id || Boolean(principal.clientIds?.includes(id));
-export const ownedClientIds = (
-  principal: Pick<Principal, "clientId" | "clientIds">,
-) => principal.clientIds ?? (principal.clientId ? [principal.clientId] : []);
+export const ownsClient = (principal: Pick<Principal, "clientId" | "clientIds">, id: string) =>
+  principal.clientId === id || Boolean(principal.clientIds?.includes(id));
+export const ownedClientIds = (principal: Pick<Principal, "clientId" | "clientIds">) =>
+  principal.clientIds ?? (principal.clientId ? [principal.clientId] : []);
 
 export type AppEnv = {
   Variables: {
     principal: Principal;
     desktopRequest?: boolean;
+    /** Authenticated with a Citame app device token (ADR 0033). */
+    appRequest?: boolean;
     mcpAuditSource?: McpAuditSource;
   };
 };
@@ -64,25 +66,18 @@ export type AppEnv = {
  * trusting the cached session payload, so a role change takes effect immediately even though
  * sessions live in Valkey for days.
  */
-export async function loadPrincipal(
-  db: Database | Tx,
-  userId: string,
-): Promise<Principal | null> {
+export async function loadPrincipal(db: Database | Tx, userId: string): Promise<Principal | null> {
   const [row] = await db.select().from(user).where(eq(user.id, userId));
   if (!row) return null;
 
   const [staff] = await db
     .select({ id: staffProfile.id, accessPreset: staffProfile.accessPreset })
     .from(staffProfile)
-    .where(
-      and(eq(staffProfile.userId, userId), isNull(staffProfile.deletedAt)),
-    );
+    .where(and(eq(staffProfile.userId, userId), isNull(staffProfile.deletedAt)));
   let [client] = await db
     .select({ id: clientProfile.id })
     .from(clientProfile)
-    .where(
-      and(eq(clientProfile.userId, userId), isNull(clientProfile.deletedAt)),
-    );
+    .where(and(eq(clientProfile.userId, userId), isNull(clientProfile.deletedAt)));
 
   // Self-heal: the profile is created right after sign-up in a separate statement, so a crash
   // in between must not leave a client who can never book.
@@ -103,9 +98,7 @@ export async function loadPrincipal(
     [client] = await db
       .select({ id: clientProfile.id })
       .from(clientProfile)
-      .where(
-        and(eq(clientProfile.userId, userId), isNull(clientProfile.deletedAt)),
-      );
+      .where(and(eq(clientProfile.userId, userId), isNull(clientProfile.deletedAt)));
   }
 
   const identities = client ? await clientIdentityIds(db, client.id) : [];
@@ -121,31 +114,58 @@ export async function loadPrincipal(
   };
 }
 
+const appBearer = new RegExp(`^Bearer\\s+${APP_DEVICE_TOKEN_PREFIX.replace(".", "\\.")}`, "i");
+
 /**
  * Front-desk mode: the professional who unlocked the app or the page acts, within the rights of
  * the signed-in account.
  */
-async function actingPrincipal(
-  db: Database,
-  c: Context<AppEnv>,
-  signedIn: Principal,
-) {
+async function actingPrincipal(db: Database, c: Context<AppEnv>, signedIn: Principal) {
   const operatorId = c.req.header(DESK_OPERATOR_HEADER);
   if (!operatorId || DESK_DEVICE_PATHS.has(c.req.path)) return signedIn;
   const operator = await resolveOperator(db, signedIn, operatorId);
-  if (!operator)
-    throw new DomainError("forbidden", "Unlock the front desk again");
+  if (!operator) throw new DomainError("forbidden", "Unlock the front desk again");
   return operator;
 }
 
-/** Requires a valid session cookie and exposes the principal as `c.get("principal")`. */
+/**
+ * Requires a valid session cookie and exposes the principal as `c.get("principal")`.
+ *
+ * Bearer tokens: a Citame app device token (`ca1.`) is accepted for owner and staff accounts on
+ * every route a session is accepted on except `/sync`, because the routes enforce role and
+ * permissions themselves. Any other bearer goes through the Citame Desktop rules: an allowlist
+ * of routes and methods.
+ */
 export function requireAuth(
   auth: Auth,
   db: Database,
   desktop?: TokenVerifier,
+  app?: TokenVerifier,
 ): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
     const authorization = c.req.header("authorization");
+    if (app && authorization && appBearer.test(authorization)) {
+      const { path } = c.req;
+      // The app works online; offline replicas and their sync protocol are Citame Desktop's.
+      if (path === "/sync" || path.startsWith("/sync/"))
+        throw new DomainError("forbidden", "This route is outside app access");
+      try {
+        const identity = await app.verify(authorization);
+        if (
+          identity.clientId !== APP_CLIENT_ID ||
+          !identity.scopes.includes(APP_SIGN_IN_SCOPE) ||
+          identity.principal.role === "client"
+        )
+          throw new DomainError("forbidden", "A centre account is required");
+        c.set("principal", identity.principal);
+        c.set("appRequest", true);
+      } catch (error) {
+        if (!(error instanceof BearerError)) throw error;
+        throw new DomainError("unauthorized", "Invalid app authorization");
+      }
+      await next();
+      return;
+    }
     if (desktop && authorization) {
       const { path, method } = c.req;
       const inventoryAllowed =
@@ -184,27 +204,22 @@ export function requireAuth(
           ? method === "POST"
           : method === "GET" ||
             (method === "PUT" &&
-              /^\/admin\/accounting\/appointment-profitability\/[\da-f-]+\/costs$/.test(
-                path,
-              ));
+              /^\/admin\/accounting\/appointment-profitability\/[\da-f-]+\/costs$/.test(path));
       const campaignMutation =
         (method === "POST" &&
           /^\/admin\/marketing\/campaigns(?:\/[\da-f-]+\/(?:queue|cancel|test-(?:email|sms)))?$/.test(
             path,
           )) ||
-        (method === "PATCH" &&
-          /^\/admin\/marketing\/campaigns\/[\da-f-]+$/.test(path));
+        (method === "PATCH" && /^\/admin\/marketing\/campaigns\/[\da-f-]+$/.test(path));
       const giftCardMethod = /\/(?:code|check|reissue)$/.test(path)
         ? method === "POST"
         : path.endsWith("/expiry")
           ? method === "PATCH"
           : method === "GET" ||
             (path === "/admin/gift-cards" && method === "POST") ||
-            (method === "PUT" &&
-              /^\/admin\/gift-cards\/offers\/[\da-f-]+$/.test(path));
+            (method === "PUT" && /^\/admin\/gift-cards\/offers\/[\da-f-]+$/.test(path));
       const rewardsAllowed =
-        path === "/admin/rewards/stamps/program" ||
-        path === "/admin/rewards/policy/reviewed"
+        path === "/admin/rewards/stamps/program" || path === "/admin/rewards/policy/reviewed"
           ? method === "GET" || method === "PUT"
           : /^\/admin\/rewards\/stamps\/cards(?:\/[\da-f-]+)?$/.test(path) ||
               path === "/admin/rewards/stamps/notices/read" ||
@@ -217,27 +232,21 @@ export function requireAuth(
                 ? method === "PUT"
                 : method === "GET";
       if (
-        ((path === "/admin/portfolio" ||
-          path.startsWith("/admin/portfolio/")) &&
+        ((path === "/admin/portfolio" || path.startsWith("/admin/portfolio/")) &&
           !portfolioAllowed) ||
         (path.startsWith("/admin/clients/") && !clientDetailAllowed) ||
         (path.startsWith("/admin/accounting/") && !accountingAllowed) ||
         (path.startsWith("/admin/intake-forms") && !intakeAllowed) ||
-        (path === "/admin/intake-forms" &&
-          method === "GET" &&
-          c.req.query("view") !== "summary") ||
+        (path === "/admin/intake-forms" && method === "GET" && c.req.query("view") !== "summary") ||
         !DESKTOP_PROXY_ROUTE.test(path) ||
         (path.startsWith("/admin/rewards/") && !rewardsAllowed) ||
-        (/^\/admin\/commerce\/checkouts\/[\da-f-]+\/reward(?:\/|$)/.test(
-          path,
-        ) &&
+        (/^\/admin\/commerce\/checkouts\/[\da-f-]+\/reward(?:\/|$)/.test(path) &&
           method !== "POST") ||
         (path.startsWith("/admin/marketing/") &&
           (method === "GET"
             ? /\/(?:queue|cancel|test-(?:email|sms))$/.test(path)
             : !campaignMutation)) ||
-        ((path === "/admin/gift-cards" ||
-          path.startsWith("/admin/gift-cards/")) &&
+        ((path === "/admin/gift-cards" || path.startsWith("/admin/gift-cards/")) &&
           !giftCardMethod) ||
         (method !== "POST" &&
           [
@@ -253,22 +262,15 @@ export function requireAuth(
         (path.endsWith("/account-role/reviewed") && method !== "PUT") ||
         (path.startsWith("/admin/services/") &&
           method !==
-            (path === "/admin/services/reviewed" ||
-            path.endsWith("/resources/reviewed")
+            (path === "/admin/services/reviewed" || path.endsWith("/resources/reviewed")
               ? "GET"
               : "PUT")) ||
         (path === "/admin/whatsapp/rules/reviewed" && method !== "PATCH") ||
         (path === "/admin/whatsapp/disconnect/reviewed" && method !== "POST") ||
-        (path === "/admin/peak-prices" &&
-          method !== "GET" &&
-          method !== "PUT") ||
-        (path === "/admin/email-delivery" &&
-          method !== "GET" &&
-          method !== "PUT") ||
+        (path === "/admin/peak-prices" && method !== "GET" && method !== "PUT") ||
+        (path === "/admin/email-delivery" && method !== "GET" && method !== "PUT") ||
         (path === "/admin/email-delivery/test-reviewed" && method !== "POST") ||
-        (path === "/admin/settings/desktop" &&
-          method !== "GET" &&
-          method !== "PUT") ||
+        (path === "/admin/settings/desktop" && method !== "GET" && method !== "PUT") ||
         (path === "/admin/settings/booking-policy/reviewed" &&
           method !== "GET" &&
           method !== "PUT") ||
@@ -296,22 +298,15 @@ export function requireAuth(
           method !== "PUT") ||
         ((path.startsWith("/admin/commerce/payments/") ||
           path.startsWith("/admin/commerce/refunds/") ||
-          (path.startsWith("/admin/commerce/checkouts/") &&
-            path.endsWith("/void"))) &&
+          (path.startsWith("/admin/commerce/checkouts/") && path.endsWith("/void"))) &&
           method !== "POST") ||
+        (path.startsWith("/admin/staff/") && path.includes("/date-shifts") && !dateShiftAllowed) ||
         (path.startsWith("/admin/staff/") &&
-          path.includes("/date-shifts") &&
-          !dateShiftAllowed) ||
-        (path.startsWith("/admin/staff/") &&
-          (path.endsWith("/working-hours") ||
-            path.endsWith("/access/reviewed")) &&
+          (path.endsWith("/working-hours") || path.endsWith("/access/reviewed")) &&
           method !== "GET" &&
           method !== "PUT")
       )
-        throw new DomainError(
-          "forbidden",
-          "This route is outside desktop access",
-        );
+        throw new DomainError("forbidden", "This route is outside desktop access");
       try {
         const identity = await desktop.verify(authorization);
         if (
@@ -331,8 +326,7 @@ export function requireAuth(
     }
     const session = await auth.api.getSession({ headers: c.req.raw.headers });
     const principal = session ? await loadPrincipal(db, session.user.id) : null;
-    if (!principal)
-      throw new DomainError("unauthorized", "Authentication required");
+    if (!principal) throw new DomainError("unauthorized", "Authentication required");
     c.set("principal", await actingPrincipal(db, c, principal));
     await next();
   };

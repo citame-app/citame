@@ -1,3 +1,4 @@
+import { ApiError } from "@sob/api-client";
 import type { StaffCapacity } from "@sob/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
@@ -7,7 +8,6 @@ import { ConfirmDialog } from "~/components/ui/dialog";
 import { SelectField } from "~/components/ui/select-field";
 import { ErrorState, Skeleton, useOnline } from "~/components/ui/states";
 import { useI18n } from "~/i18n/react";
-import { ApiError } from "~/lib/api/client";
 import { api } from "~/lib/api/instance";
 import { usePolicySubmission } from "../policy-submission";
 import { UnsavedGuard } from "../unsaved-guard";

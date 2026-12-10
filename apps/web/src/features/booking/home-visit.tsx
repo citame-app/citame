@@ -1,10 +1,10 @@
+import { homeVisitOfferKey, homeVisitQuoteKey } from "@sob/api-client";
 import { type AppointmentHomeVisit, postcodeSchema, type Service } from "@sob/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useId, useState } from "react";
 import { Radio } from "~/components/ui/checkbox";
 import { TextField } from "~/components/ui/field";
 import { useI18n } from "~/i18n/react";
-import { homeVisitOfferKey, homeVisitQuoteKey } from "~/lib/api/home-visit-endpoints";
 import { api } from "~/lib/api/instance";
 import { formatMoney } from "~/lib/format";
 

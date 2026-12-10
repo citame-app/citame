@@ -1,6 +1,6 @@
+import { ApiError, NetworkError } from "@sob/api-client";
 import { type HTMLAttributes, type ReactNode, useEffect, useState } from "react";
 import { useI18n } from "~/i18n/react";
-import { ApiError, NetworkError } from "~/lib/api/client";
 import { cn } from "~/lib/cn";
 import { Button } from "./button";
 import { AlertIcon, SparkleIcon, WifiOffIcon } from "./icons";

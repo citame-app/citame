@@ -1,3 +1,4 @@
+import { ApiError } from "@sob/api-client";
 import {
   type WhatsAppRule,
   type WhatsAppSettingsResponse,
@@ -12,7 +13,6 @@ import { Input } from "~/components/ui/input";
 import { SelectField } from "~/components/ui/select-field";
 import { ErrorState, Skeleton } from "~/components/ui/states";
 import { useI18n } from "~/i18n/react";
-import { ApiError } from "~/lib/api/client";
 import { api } from "~/lib/api/instance";
 import { UnsavedGuard } from "../unsaved-guard";
 import { loadFacebookSdk, startMetaSignup } from "./meta-signup";

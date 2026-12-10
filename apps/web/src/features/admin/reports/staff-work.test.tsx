@@ -1,7 +1,7 @@
 import { afterEach, expect, mock, test } from "bun:test";
 import { setTimeout as nextTask } from "node:timers/promises";
+import { ApiError } from "@sob/api-client";
 import { act, fireEvent, screen } from "@testing-library/react";
-import { ApiError } from "~/lib/api/client";
 import { renderApp } from "../../../../test/render";
 import { StaffWorkReport } from "./staff-work";
 

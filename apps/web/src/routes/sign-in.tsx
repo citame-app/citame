@@ -49,13 +49,16 @@ function SignInPage() {
   // The desktop app only accepts owner and team accounts, which the salon creates: a customer
   // sign-up link would lead nowhere useful, so it gives way to a note on where accounts come from.
   const desktop = oauth?.scopes.includes("desktop:sign-in") ?? false;
+  // The Citame app has the same rule (ADR 0033).
+  const app = oauth?.scopes.includes("app:sign-in") ?? false;
+  const centre = desktop || app;
   const form = (
     <div className="rounded-xl border border-line bg-surface p-6 shadow-sm">
       <AuthForm
         mode="sign-in"
         onSubmit={(values) => auth.signIn(values, { redirectTo, oauthQuery: oauth?.query })}
         footer={
-          desktop ? (
+          centre ? (
             <p className="connect-note">{t("oauth.signIn.desktopAccounts")}</p>
           ) : (
             <p className="text-center text-muted">
@@ -86,9 +89,15 @@ function SignInPage() {
     return (
       <ConnectFrame salonName={salon.name} desktop={desktop}>
         <PageHeading
-          title={desktop ? t("oauth.signIn.desktopTitle") : t("oauth.signIn.title")}
+          title={
+            app
+              ? t("oauth.signIn.appTitle")
+              : desktop
+                ? t("oauth.signIn.desktopTitle")
+                : t("oauth.signIn.title")
+          }
           lead={
-            desktop ? t("oauth.signIn.desktopLead", { salon: salon.name }) : t("oauth.signIn.lead")
+            centre ? t("oauth.signIn.desktopLead", { salon: salon.name }) : t("oauth.signIn.lead")
           }
         />
         {form}

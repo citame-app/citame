@@ -1,3 +1,4 @@
+import { ApiError, NetworkError, ResponseShapeError } from "@sob/api-client";
 import type { BookingPolicy, Service, VisitCreate } from "@sob/contracts";
 import { LIMITS, needsFinalPrice, withStaffPrices } from "@sob/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -9,7 +10,6 @@ import { TextAreaField } from "~/components/ui/select-field";
 import { ErrorState, Skeleton } from "~/components/ui/states";
 import { BookingForms, useBookingForms } from "~/features/intake/booking-forms";
 import { useI18n } from "~/i18n/react";
-import { ApiError, NetworkError, ResponseShapeError } from "~/lib/api/client";
 import { api } from "~/lib/api/instance";
 import { formatTime } from "~/lib/format";
 import { InlineAuth } from "./auth-panel";

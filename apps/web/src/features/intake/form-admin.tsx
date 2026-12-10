@@ -1,3 +1,4 @@
+import { intakeAdminQueryKey } from "@sob/api-client";
 import {
   type IntakeAdminForm,
   type IntakeDefinition,
@@ -15,7 +16,6 @@ import { ErrorState, Skeleton, useOnline } from "~/components/ui/states";
 import { useToast } from "~/components/ui/toast";
 import { useI18n } from "~/i18n/react";
 import { api } from "~/lib/api/instance";
-import { intakeAdminQueryKey } from "~/lib/api/intake-endpoints";
 import { servicesQuery } from "~/lib/queries";
 import { IntakeQuestions } from "./questions";
 

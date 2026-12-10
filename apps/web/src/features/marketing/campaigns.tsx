@@ -1,3 +1,4 @@
+import { ApiError, NetworkError } from "@sob/api-client";
 import {
   CAMPAIGN_COMPARISON_MAX,
   type Campaign,
@@ -25,7 +26,6 @@ import { UnsavedGuard } from "~/features/admin/unsaved-guard";
 import { useDebounced } from "~/features/admin/use-debounced";
 import type { Translator } from "~/i18n";
 import { useI18n } from "~/i18n/react";
-import { ApiError, NetworkError } from "~/lib/api/client";
 import { api } from "~/lib/api/instance";
 import { localDateOf } from "~/lib/format";
 import { zonedInstant } from "~/lib/zoned";

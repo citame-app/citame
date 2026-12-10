@@ -1,3 +1,4 @@
+import { fiscalInvoicesKey, fiscalSettingsKey } from "@sob/api-client";
 import { type FiscalSettings, isSpanishTaxId, type UpdateFiscalSettings } from "@sob/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -9,7 +10,6 @@ import { ErrorState, Skeleton, useOnline } from "~/components/ui/states";
 import { useToast } from "~/components/ui/toast";
 import { UnsavedGuard } from "~/features/admin/unsaved-guard";
 import { useI18n } from "~/i18n/react";
-import { fiscalInvoicesKey, fiscalSettingsKey } from "~/lib/api/fiscal-endpoints";
 import { api } from "~/lib/api/instance";
 import { formatMoney } from "~/lib/format";
 import { InvoiceRow } from "./checkout-invoices";

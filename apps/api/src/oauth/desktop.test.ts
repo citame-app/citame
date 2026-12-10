@@ -1572,12 +1572,14 @@ test("linked devices renew independently and can be revoked from either client",
     devices: expect.arrayContaining([
       {
         id: first.id,
+        kind: "desktop",
         label: "Recepción · Linux",
         linkedAt: expect.any(String),
         lastSeenAt: expect.any(String),
       },
       {
         id: second.id,
+        kind: "desktop",
         label: "Despacho · Mac",
         linkedAt: expect.any(String),
         lastSeenAt: expect.any(String),

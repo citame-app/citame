@@ -1,3 +1,4 @@
+import { ApiError } from "@sob/api-client";
 import type { CalendarInboxQuery, CalendarNotice } from "@sob/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -10,7 +11,6 @@ import { EmptyState, ErrorState, Skeleton, useOnline } from "~/components/ui/sta
 import { StampNotices, useStampNoticeCount } from "~/features/notifications/stamp-notices";
 import { useI18n } from "~/i18n/react";
 import { calendarInboxUserKey, clearCalendarInbox } from "~/lib/admin-queries";
-import { ApiError } from "~/lib/api/client";
 import { api } from "~/lib/api/instance";
 import { formatDateLong, formatTime, localDateOf } from "~/lib/format";
 

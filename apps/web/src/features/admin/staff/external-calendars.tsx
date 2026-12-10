@@ -1,3 +1,4 @@
+import { ApiError, chainCentresKey, externalCalendarsKey } from "@sob/api-client";
 import { EXTERNAL_CALENDARS_PER_STAFF, type ExternalCalendar } from "@sob/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -7,9 +8,6 @@ import { SelectField } from "~/components/ui/select-field";
 import { ErrorState, Skeleton, useOnline } from "~/components/ui/states";
 import { useToast } from "~/components/ui/toast";
 import { useI18n } from "~/i18n/react";
-import { chainCentresKey } from "~/lib/api/chain-endpoints";
-import { ApiError } from "~/lib/api/client";
-import { externalCalendarsKey } from "~/lib/api/external-calendar-endpoints";
 import { api } from "~/lib/api/instance";
 
 /**

@@ -1,5 +1,8 @@
 import { oauthProvider } from "@better-auth/oauth-provider";
 import {
+  APP_CLIENT_ID,
+  APP_SIGN_IN_SCOPE,
+  DESKTOP_CLIENT_ID,
   DESKTOP_SIGN_IN_SCOPE,
   MCP_MANAGEMENT_SCOPES,
   MCP_SCOPES,
@@ -32,6 +35,7 @@ import { eq } from "drizzle-orm";
 import type { AppConfig } from "../config";
 import { localeFromRequest } from "../notifications/auth-emails";
 import type { EmailProvider } from "../notifications/providers/types";
+import { appResource } from "../oauth/app";
 import { currentOAuthGrant } from "../oauth/connections";
 import { desktopResource } from "../oauth/desktop";
 import { bindMcpCodeToGrant, invalidMcpGrant } from "../oauth/grant-binding";
@@ -220,6 +224,11 @@ export function createAuth({
                 name: "Citame Desktop",
                 allowedScopes: [DESKTOP_SIGN_IN_SCOPE, "offline_access"],
               },
+              {
+                identifier: appResource(config.auth.baseURL),
+                name: "Citame app",
+                allowedScopes: [APP_SIGN_IN_SCOPE],
+              },
             ]
           : [],
         extensions: [
@@ -227,9 +236,12 @@ export function createAuth({
             claims: {
               accessToken: async ({ client, user: account, resources, scopes, referenceId }) => {
                 if (!account) return {};
+                // First-party native clients enroll a device for their own audience only.
                 const desktop =
-                  client.clientId === "sob-desktop" &&
-                  resources?.includes(desktopResource(config.auth.baseURL));
+                  (client.clientId === DESKTOP_CLIENT_ID &&
+                    resources?.includes(desktopResource(config.auth.baseURL))) ||
+                  (client.clientId === APP_CLIENT_ID &&
+                    resources?.includes(appResource(config.auth.baseURL)));
                 if (!desktop && !resources?.includes(config.oauth.mcpResource)) return {};
                 if (desktop && resources?.length !== 1) return {};
                 const [current] = await db

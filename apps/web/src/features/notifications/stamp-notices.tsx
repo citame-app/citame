@@ -1,3 +1,5 @@
+import type { CommerceMode } from "@sob/api-client";
+import { stampNoticesQueryKey } from "@sob/api-client";
 import type { StampNoticeQuery, StampNoticeRead } from "@sob/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -5,9 +7,7 @@ import { useId, useRef, useState } from "react";
 import { Button, buttonClasses } from "~/components/ui/button";
 import { EmptyState, ErrorState, Skeleton, useOnline } from "~/components/ui/states";
 import { useI18n } from "~/i18n/react";
-import type { CommerceMode } from "~/lib/api/commerce-endpoints";
 import { api } from "~/lib/api/instance";
-import { stampNoticesQueryKey } from "~/lib/api/reward-endpoints";
 import { formatDateWithYear, localDateOf } from "~/lib/format";
 
 function noticeQuery(mode: CommerceMode, userId: string, query: StampNoticeQuery) {

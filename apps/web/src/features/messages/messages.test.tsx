@@ -61,7 +61,7 @@ test("the salon opens an unread conversation, marks it read and answers", async 
         createdAt: "2026-12-05T10:05:00.000Z",
       });
     if (url.pathname.startsWith(`/api/admin/messages/${CLIENT}`))
-      return Response.json({ messages, hasEarlier: false, unread });
+      return Response.json({ messages, hasEarlier: false, unread, clientName: "Lucía" });
     return Response.json({});
   }) as unknown as typeof fetch;
   renderApp(<InboxHarness />, { locale: "es-ES" });

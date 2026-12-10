@@ -1,3 +1,4 @@
+import { type FamilyScope, familyQueryKey } from "@sob/api-client";
 import {
   FAMILY_MEMBERS_MAX,
   type FamilyMember,
@@ -12,7 +13,6 @@ import { SelectField } from "~/components/ui/select-field";
 import { ErrorState, Skeleton, useOnline } from "~/components/ui/states";
 import { useToast } from "~/components/ui/toast";
 import { useI18n } from "~/i18n/react";
-import { type FamilyScope, familyQueryKey } from "~/lib/api/family-endpoints";
 import { api } from "~/lib/api/instance";
 
 export function useFamily(scope: FamilyScope | null) {

@@ -1,4 +1,4 @@
-import { DESKTOP_CLIENT_ID } from "@sob/contracts";
+import { APP_CLIENT_ID, DESKTOP_CLIENT_ID, type LinkedDeviceKind } from "@sob/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { Button } from "~/components/ui/button";
@@ -13,6 +13,12 @@ import {
   oauthConnectionsQuery,
 } from "~/lib/oauth-account-queries";
 
+/** Removing a first-party native client's access also disconnects its linked devices. */
+const deviceKinds: Record<string, LinkedDeviceKind> = {
+  [DESKTOP_CLIENT_ID]: "desktop",
+  [APP_CLIENT_ID]: "app",
+};
+
 export function OAuthConnections({ userId }: { userId: string }) {
   const { t, locale } = useI18n();
   const queryClient = useQueryClient();
@@ -26,9 +32,9 @@ export function OAuthConnections({ userId }: { userId: string }) {
     onSuccess: async (_, clientId) => {
       title.current?.focus();
       setConfirm(null);
-      const disconnectsDesktop = clientId === DESKTOP_CLIENT_ID;
+      const kind = deviceKinds[clientId];
       const filters = {
-        queryKey: disconnectsDesktop ? oauthAccountKey(userId) : options.queryKey,
+        queryKey: kind ? oauthAccountKey(userId) : options.queryKey,
       };
       await queryClient.cancelQueries(filters);
       queryClient.setQueryData(
@@ -36,8 +42,11 @@ export function OAuthConnections({ userId }: { userId: string }) {
         (data) =>
           data && { connections: data.connections.filter((app) => app.clientId !== clientId) },
       );
-      if (disconnectsDesktop)
-        queryClient.setQueryData(desktopDevicesQuery(userId).queryKey, { devices: [] });
+      if (kind)
+        queryClient.setQueryData(
+          desktopDevicesQuery(userId).queryKey,
+          (data) => data && { devices: data.devices.filter((device) => device.kind !== kind) },
+        );
       await queryClient.invalidateQueries(filters);
       toast.success(t("oauth.connections.removed"));
     },
@@ -71,15 +80,19 @@ export function OAuthConnections({ userId }: { userId: string }) {
                 <li key={scope}>{t(`oauth.scope.${scope}`)}</li>
               ))}
             </ul>
-            {confirm === clientId && clientId === DESKTOP_CLIENT_ID && (
+            {confirm === clientId && deviceKinds[clientId] && (
               <p id="desktop-revoke-description" className="text-sm text-muted">
-                {t("oauth.connections.confirmDesktop")}
+                {t(
+                  clientId === APP_CLIENT_ID
+                    ? "oauth.connections.confirmApp"
+                    : "oauth.connections.confirmDesktop",
+                )}
               </p>
             )}
             <div className="flex flex-wrap gap-2">
               <Button
                 aria-describedby={
-                  confirm === clientId && clientId === DESKTOP_CLIENT_ID
+                  confirm === clientId && deviceKinds[clientId]
                     ? "desktop-revoke-description"
                     : undefined
                 }

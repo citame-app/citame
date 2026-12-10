@@ -1,3 +1,4 @@
+import { ApiError, NetworkError } from "@sob/api-client";
 import {
   type PortfolioAdminPhoto,
   type PortfolioEdit,
@@ -15,7 +16,6 @@ import { TextField } from "~/components/ui/field";
 import { SelectField, TextAreaField } from "~/components/ui/select-field";
 import { preparePrivatePhoto } from "~/features/admin/clients/prepare-photo";
 import { useI18n } from "~/i18n/react";
-import { ApiError, NetworkError } from "~/lib/api/client";
 import { api } from "~/lib/api/instance";
 import { servicesQuery } from "~/lib/queries";
 import { ReviewFailure } from "./review-editor";

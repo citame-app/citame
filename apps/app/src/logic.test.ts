@@ -1,0 +1,181 @@
+import { describe, expect, test } from "nsh/test";
+import { challengeFor } from "./auth/pkce";
+import {
+  authorizeUrl,
+  codeExchangeBody,
+  isLoopbackRedirect,
+  proofMessage,
+  readCallback,
+} from "./auth/protocol";
+import { normalizeServer, usesLoopbackSignIn } from "./config";
+import {
+  addDays,
+  dateIn,
+  dayRange,
+  formatWeek,
+  formatWeekdayInitial,
+  startOfDay,
+  startOfWeek,
+  weekDays,
+  weekRange,
+} from "./format";
+
+describe("normalizeServer", () => {
+  test("takes a bare host as HTTPS", () => {
+    expect(normalizeServer(" salon.example.com/ ")).toBe("https://salon.example.com");
+  });
+  test("refuses plain HTTP off this machine, paths and credentials", () => {
+    expect(normalizeServer("http://salon.example.com")).toBe(null);
+    expect(normalizeServer("https://salon.example.com/app")).toBe(null);
+    expect(normalizeServer("https://user:pw@salon.example.com")).toBe(null);
+    expect(normalizeServer("")).toBe(null);
+  });
+  test("allows HTTP to a local server and the Android emulator's host", () => {
+    expect(normalizeServer("http://localhost:3000")).toBe("http://localhost:3000");
+    expect(normalizeServer("http://10.0.2.2:3000")).toBe("http://10.0.2.2:3000");
+  });
+});
+
+describe("sign-in protocol", () => {
+  const server = "https://salon.example.com";
+
+  test("the S256 challenge is base64url(SHA-256(verifier)), as OpenSSL computes it", async () => {
+    expect(await challengeFor("dBjftJeZ4CVP-mJ92aXcBdwMOkEgnBgclMIVF8fLzIc")).toBe(
+      "KFKprOiFS2mFlMHkPYtIszm2s7UkTghWpJ4S-7p4w9U",
+    );
+  });
+
+  test("asks for the app's scope and audience", () => {
+    const url = new URL(authorizeUrl({ server, state: "s", challenge: "c" }));
+    expect(url.pathname).toBe("/api/auth/oauth2/authorize");
+    expect(url.searchParams.get("client_id")).toBe("sob-app");
+    expect(url.searchParams.get("scope")).toBe("app:sign-in");
+    expect(url.searchParams.get("resource")).toBe(`${server}/api/auth/app`);
+    expect(url.searchParams.get("redirect_uri")).toBe("citame://oauth/callback");
+    expect(url.searchParams.get("code_challenge_method")).toBe("S256");
+  });
+
+  test("only the redirect with the request's state counts", () => {
+    expect(readCallback("citame://oauth/callback?code=abc&state=s", "s")).toEqual({
+      kind: "code",
+      code: "abc",
+    });
+    expect(readCallback("citame://oauth/callback?code=abc&state=other", "s").kind).toBe("invalid");
+    expect(readCallback("citame://evil/callback?code=abc&state=s", "s").kind).toBe("invalid");
+    expect(readCallback("citame://oauth/callback?error=access_denied&state=s", "s").kind).toBe(
+      "denied",
+    );
+  });
+
+  test("the code exchange names the verifier and the audience", () => {
+    const body = new URLSearchParams(codeExchangeBody({ server, code: "abc", verifier: "v" }));
+    expect(body.get("grant_type")).toBe("authorization_code");
+    expect(body.get("code_verifier")).toBe("v");
+    expect(body.get("resource")).toBe(`${server}/api/auth/app`);
+  });
+
+  test("desktops name their loopback port, and only that redirect counts", () => {
+    const loopback = "http://127.0.0.1:49152/callback";
+    const url = new URL(
+      authorizeUrl({ server, state: "s", challenge: "c", redirectUri: loopback }),
+    );
+    expect(url.searchParams.get("redirect_uri")).toBe(loopback);
+    expect(readCallback(`${loopback}?code=abc&state=s`, "s", loopback)).toEqual({
+      kind: "code",
+      code: "abc",
+    });
+    // Another port, host or path is not this sign-in's listener.
+    expect(
+      readCallback("http://127.0.0.1:5000/callback?code=abc&state=s", "s", loopback).kind,
+    ).toBe("invalid");
+    expect(
+      readCallback("http://localhost:49152/callback?code=abc&state=s", "s", loopback).kind,
+    ).toBe("invalid");
+    expect(readCallback(`${loopback}?code=abc&state=s`, "s").kind).toBe("invalid");
+    const body = new URLSearchParams(
+      codeExchangeBody({ server, code: "abc", verifier: "v", redirectUri: loopback }),
+    );
+    expect(body.get("redirect_uri")).toBe(loopback);
+  });
+
+  test("the desktops sign in through the loopback, the phones through the scheme", () => {
+    expect(["macos", "windows", "linux"].every(usesLoopbackSignIn)).toBe(true);
+    expect(["ios", "android", "web"].some(usesLoopbackSignIn)).toBe(false);
+  });
+
+  test("a loopback redirect is 127.0.0.1, a port and /callback only", () => {
+    expect(isLoopbackRedirect("http://127.0.0.1:49152/callback")).toBe(true);
+    expect(isLoopbackRedirect("http://127.0.0.1/callback")).toBe(false);
+    expect(isLoopbackRedirect("http://localhost:49152/callback")).toBe(false);
+    expect(isLoopbackRedirect("https://127.0.0.1:49152/callback")).toBe(false);
+    expect(isLoopbackRedirect("http://127.0.0.1:49152/other")).toBe(false);
+    expect(isLoopbackRedirect("http://127.0.0.1:49152/callback?x=1")).toBe(false);
+    expect(isLoopbackRedirect("http://user@127.0.0.1:49152/callback")).toBe(false);
+    expect(isLoopbackRedirect("not a url")).toBe(false);
+  });
+
+  test("a proof signs six lines, as the API verifies them", () => {
+    expect(
+      proofMessage({ server, deviceId: "d", action: "token", issuedAt: 1700000000, nonce: "n" }),
+    ).toBe(`citame-app-v1\n${server}/api/auth/app\nd\ntoken\n1700000000\nn`);
+  });
+});
+
+describe("salon days", () => {
+  test("a Madrid day starts at its own midnight, across DST", () => {
+    expect(startOfDay("2026-07-01", "Europe/Madrid").toISOString()).toBe(
+      "2026-06-30T22:00:00.000Z",
+    );
+    expect(startOfDay("2026-12-01", "Europe/Madrid").toISOString()).toBe(
+      "2026-11-30T23:00:00.000Z",
+    );
+    // The spring change: that day is 23 hours long.
+    const range = dayRange("2026-03-29", "Europe/Madrid");
+    expect((new Date(range.to).getTime() - new Date(range.from).getTime()) / 3_600_000).toBe(23);
+  });
+  test("dates in the salon's zone, and moving by days", () => {
+    expect(dateIn(new Date("2026-06-30T22:30:00Z"), "Europe/Madrid")).toBe("2026-07-01");
+    expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
+    expect(addDays("2026-03-01", -1)).toBe("2026-02-28");
+  });
+});
+
+describe("salon weeks", () => {
+  test("a week runs Monday to Sunday", () => {
+    expect(startOfWeek("2026-12-09")).toBe("2026-12-07"); // a Wednesday
+    expect(startOfWeek("2026-12-07")).toBe("2026-12-07"); // a Monday
+    expect(startOfWeek("2026-12-13")).toBe("2026-12-07"); // a Sunday
+    expect(startOfWeek("2027-01-01")).toBe("2026-12-28"); // across the year
+    expect(weekDays("2026-12-09")).toEqual([
+      "2026-12-07",
+      "2026-12-08",
+      "2026-12-09",
+      "2026-12-10",
+      "2026-12-11",
+      "2026-12-12",
+      "2026-12-13",
+    ]);
+  });
+  test("a week's range is from the Monday's midnight to the next Monday's, across DST", () => {
+    expect(weekRange("2026-12-09", "Europe/Madrid")).toEqual({
+      from: "2026-12-06T23:00:00.000Z",
+      to: "2026-12-13T23:00:00.000Z",
+    });
+    // The autumn change: that week is an hour longer.
+    const range = weekRange("2026-10-25", "Europe/Madrid");
+    expect(range.from).toBe("2026-10-18T22:00:00.000Z");
+    expect(range.to).toBe("2026-10-25T23:00:00.000Z");
+  });
+  test("weekday initials and the week's title, in Spanish", () => {
+    expect(weekDays("2026-12-09").map((d) => formatWeekdayInitial(d, "es-ES"))).toEqual([
+      "L",
+      "M",
+      "X",
+      "J",
+      "V",
+      "S",
+      "D",
+    ]);
+    expect(formatWeek("2026-12-09", "es-ES")).toBe("7 dic – 13 dic");
+  });
+});

@@ -1,3 +1,4 @@
+import type { CommerceMode } from "@sob/api-client";
 import {
   permissionsFor,
   type StaffAccessPreset,
@@ -17,7 +18,6 @@ import { UnsavedGuard } from "~/features/admin/unsaved-guard";
 import { useDebounced } from "~/features/admin/use-debounced";
 import { CatalogChoices } from "~/features/booking/catalog-choices";
 import { useI18n } from "~/i18n/react";
-import type { CommerceMode } from "~/lib/api/commerce-endpoints";
 import { api } from "~/lib/api/instance";
 import { addDaysLocal, localDateOf } from "~/lib/format";
 import { salonQuery, servicesQuery, staffQuery } from "~/lib/queries";

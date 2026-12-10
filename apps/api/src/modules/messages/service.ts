@@ -1,4 +1,4 @@
-import type { MessagePage, MessageThreads, SendMessage } from "@sob/contracts";
+import type { MessagePage, MessageThreads, SendMessage, StaffMessagePage } from "@sob/contracts";
 import {
   clientMessage,
   clientMessageRead,
@@ -277,19 +277,33 @@ async function staffRoot(db: Database | Tx, p: Principal, clientId: string) {
   return root;
 }
 
+/** A page of the thread for the team, with the name of the client record it belongs to. */
+async function staffPage(
+  tx: Database | Tx,
+  root: string,
+  before?: string,
+): Promise<StaffMessagePage> {
+  const result = await page(tx, root, "staff", before);
+  const [profile] = await tx
+    .select({ name: clientProfile.name })
+    .from(clientProfile)
+    .where(eq(clientProfile.id, root));
+  return { ...result, clientName: profile?.name ?? "" };
+}
+
 export async function staffMessages(
   deps: MessageDeps,
   p: Principal,
   clientId: string,
   before?: string,
 ) {
-  return page(deps.db, await staffRoot(deps.db, p, clientId), "staff", before);
+  return staffPage(deps.db, await staffRoot(deps.db, p, clientId), before);
 }
 
 export async function staffReadMessages(deps: MessageDeps, p: Principal, clientId: string) {
   const root = await staffRoot(deps.db, p, clientId);
   await markRead(deps.db, root, "staff", deps.now());
-  return page(deps.db, root, "staff");
+  return staffPage(deps.db, root);
 }
 
 export async function staffSendMessage(
@@ -327,7 +341,7 @@ export async function staffSendMessage(
         queued = status === "queued";
       }
     }
-    return page(tx, root, "staff");
+    return staffPage(tx, root);
   });
   if (queued) deps.notifyQueued?.();
   return result;

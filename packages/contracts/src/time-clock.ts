@@ -7,7 +7,7 @@ import { reportQuerySchema } from "./reports";
  * professional clocks in and out; managers correct mistakes with a reason that stays audited.
  * Entries are never deleted, so the record can be kept for the four years the law requires.
  */
-export const timeClockSourceSchema = z.enum(["web", "desktop", "manual"]);
+export const timeClockSourceSchema = z.enum(["web", "desktop", "app", "manual"]);
 export type TimeClockSource = z.infer<typeof timeClockSourceSchema>;
 
 export const timeClockEntrySchema = z.object({
@@ -38,7 +38,8 @@ export const timeClockStatusSchema = z.object({
 });
 export type TimeClockStatus = z.infer<typeof timeClockStatusSchema>;
 
-const deviceSource = z.enum(["web", "desktop"]);
+/** Where a professional punched: the web, Citame Desktop or the Citame app. */
+const deviceSource = z.enum(["web", "desktop", "app"]);
 export const timeClockPunchSchema = z.object({
   source: deviceSource,
   note: z.string().trim().max(LIMITS.reason).optional(),

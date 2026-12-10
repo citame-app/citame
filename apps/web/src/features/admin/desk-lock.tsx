@@ -1,11 +1,10 @@
+import { ApiError, deskSettingsKey } from "@sob/api-client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { useAuth } from "~/features/auth/use-auth";
 import { useI18n } from "~/i18n/react";
-import { ApiError } from "~/lib/api/client";
-import { deskSettingsKey } from "~/lib/api/desk-endpoints";
 import { api } from "~/lib/api/instance";
 import { deskOperator } from "~/lib/desk-operator";
 

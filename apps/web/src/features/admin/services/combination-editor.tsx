@@ -1,3 +1,4 @@
+import { ApiError, NetworkError, ResponseShapeError } from "@sob/api-client";
 import {
   type CombinationCreate,
   type CombinationUpdate,
@@ -18,7 +19,6 @@ import { Sheet } from "~/components/ui/sheet";
 import { CatalogChoices } from "~/features/booking/catalog-choices";
 import { combinationAvailable } from "~/features/booking/combination-choices";
 import { useI18n } from "~/i18n/react";
-import { ApiError, NetworkError, ResponseShapeError } from "~/lib/api/client";
 import { api } from "~/lib/api/instance";
 import { centsInput, inputCents } from "../commerce/money";
 import { UnsavedGuard } from "../unsaved-guard";

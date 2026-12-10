@@ -1,5 +1,5 @@
+import type { AvailabilityParams } from "@sob/api-client";
 import { queryOptions } from "@tanstack/react-query";
-import type { AvailabilityParams } from "./api/endpoints";
 import { api } from "./api/instance";
 
 export const salonQuery = queryOptions({

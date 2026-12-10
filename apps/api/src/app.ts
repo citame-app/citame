@@ -50,6 +50,7 @@ import { meRoutes } from "./modules/me/routes";
 import { clientMessageRoutes, staffMessageRoutes } from "./modules/messages/routes";
 import { passRoutes, planAdminRoutes, publicPlanRoutes } from "./modules/passes/routes";
 import { peakPriceAdminRoutes, peakPricePreviewRoute } from "./modules/peak-prices/routes";
+import { pushRoutes } from "./modules/push/routes";
 import { reportRoutes } from "./modules/reports/routes";
 import { instagramRoutes } from "./modules/reputation/instagram-routes";
 import { portfolioAdminRoutes, portfolioPublicRoutes } from "./modules/reputation/portfolio-routes";
@@ -80,6 +81,8 @@ import { emailDeliveryRoutes } from "./notifications/email-routes";
 import type { EmailProvider } from "./notifications/providers/types";
 import { notificationAdminRoutes, optOutRoutes } from "./notifications/routes";
 import { whatsappAdminRoutes, whatsappWebhookRoutes } from "./notifications/whatsapp/routes";
+import { appResource } from "./oauth/app";
+import { createAppDevices } from "./oauth/app-devices";
 import { oauthAudit } from "./oauth/audit";
 import { ensureOAuthSeeds } from "./oauth/clients";
 import { oauthConsentScopePolicy } from "./oauth/consent";
@@ -164,6 +167,9 @@ const consultationAuthWrites = new Set([
   "/api/auth/desktop/link",
   "/api/auth/desktop/token",
   "/api/auth/desktop/revoke",
+  "/api/auth/app/link",
+  "/api/auth/app/token",
+  "/api/auth/app/revoke",
 ]);
 
 export function createApp(input: AppDeps): App {
@@ -191,7 +197,16 @@ export function createApp(input: AppDeps): App {
         asResponse: true,
       }),
   });
-  const authenticated = requireAuth(auth, deps.db, desktop.verifier);
+  const appDevices = createAppDevices({
+    ...deps,
+    oauth: createTokenVerifier({
+      auth,
+      db: deps.db,
+      config: deps.config,
+      audience: appResource(deps.config.auth.baseURL),
+    }),
+  });
+  const authenticated = requireAuth(auth, deps.db, desktop.verifier, appDevices.verifier);
   const limiter = createRateLimiter({
     storage: valkeySecondaryStorage(deps.valkey, deps.config.valkeyKeyPrefix),
     now: deps.rateLimitNow,
@@ -369,6 +384,7 @@ export function createApp(input: AppDeps): App {
   app.use("/api/auth/oauth2/revoke", oauthLimit);
   app.use("/api/auth/oauth2/introspect", oauthLimit);
   app.use("/api/auth/desktop/*", oauthLimit);
+  app.use("/api/auth/app/*", oauthLimit);
   // Browser-based MCP clients read metadata and talk to the token endpoint cross-origin. These
   // endpoints never rely on cookies (PKCE, bearer or anonymous), so a wildcard origin without
   // credentials is safe; cookie-bound endpoints (authorize, consent) get no CORS headers.
@@ -406,6 +422,7 @@ export function createApp(input: AppDeps): App {
   }
 
   app.route("/api/auth/desktop", desktop.routes);
+  app.route("/api/auth/app", appDevices.routes);
   // Better Auth handles the remaining auth routes.
   app.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw));
   // RFC 8414: the issuer is `<origin>/api/auth`, so its metadata lives at the origin root with
@@ -432,6 +449,7 @@ export function createApp(input: AppDeps): App {
   app.route("/me/waitlist", waitlistClientRoutes(deps));
   app.route("/me/intake", intakeSelfRoutes(deps));
   app.route("/me/reviews", reviewSelfRoutes(deps));
+  app.route("/me", pushRoutes(deps));
   app.use("/intake/*", authenticated);
   app.route("/intake", intakeRoutes(deps));
 

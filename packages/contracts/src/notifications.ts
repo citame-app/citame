@@ -104,6 +104,14 @@ export const notificationStatsSchema = z.object({
   accountEmails: z.record(z.string(), z.number().int()),
   worker: z.record(z.string(), z.number().int()),
   channels: z.object({ email: z.boolean(), sms: z.boolean() }),
+  /** Push providers, queue depth per status plus `active_devices`, and this process's counters. */
+  push: z
+    .object({
+      providers: z.object({ fcm: z.boolean(), apns: z.boolean() }),
+      queue: z.record(z.string(), z.number().int()),
+      worker: z.record(z.string(), z.number().int()),
+    })
+    .optional(),
 });
 export type NotificationStats = z.infer<typeof notificationStatsSchema>;
 

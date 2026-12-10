@@ -1,3 +1,5 @@
+import type { CommerceMode } from "@sob/api-client";
+import { ApiError } from "@sob/api-client";
 import type { WaitlistQuery } from "@sob/contracts";
 import {
   type QueryClient,
@@ -5,8 +7,6 @@ import {
   type QueryKey,
   queryOptions,
 } from "@tanstack/react-query";
-import { ApiError } from "./api/client";
-import type { CommerceMode } from "./api/commerce-endpoints";
 import { api } from "./api/instance";
 import { clearPrivateQueryData } from "./private-queries";
 

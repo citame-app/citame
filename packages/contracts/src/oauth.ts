@@ -20,6 +20,8 @@ export const MCP_MANAGEMENT_SCOPES = [
   "settings:write",
 ] as const;
 export const DESKTOP_SIGN_IN_SCOPE = "desktop:sign-in";
+/** Sign-in scope of the Citame app (ADR 0033). Only the pre-registered `sob-app` client holds it. */
+export const APP_SIGN_IN_SCOPE = "app:sign-in";
 export const MCP_SCOPES = [
   "mcp:read",
   "mcp:book",
@@ -27,16 +29,13 @@ export const MCP_SCOPES = [
   ...MCP_MANAGEMENT_SCOPES,
   "offline_access",
 ] as const;
-export const OAUTH_SCOPES = [...MCP_SCOPES, DESKTOP_SIGN_IN_SCOPE] as const;
+export const OAUTH_SCOPES = [...MCP_SCOPES, DESKTOP_SIGN_IN_SCOPE, APP_SIGN_IN_SCOPE] as const;
 export const isManagementScope = (scope: OAuthScope) =>
   MCP_MANAGEMENT_SCOPES.some((management) => scope === management);
 export const oauthScopeSchema = z.enum(OAUTH_SCOPES);
 export type OAuthScope = z.infer<typeof oauthScopeSchema>;
 
-export function mcpScopeAllowedForRole(
-  role: UserRole,
-  scope: OAuthScope,
-): boolean {
+export function mcpScopeAllowedForRole(role: UserRole, scope: OAuthScope): boolean {
   if (scope === "billing:write") return role === "owner";
   if (role !== "client") return true;
   return scope !== "schedule:read" && !isManagementScope(scope);
@@ -54,6 +53,13 @@ export function parseScopes(value: string | null | undefined): OAuthScope[] {
 
 /** First-party public client of the desktop app, pre-registered at startup. */
 export const DESKTOP_CLIENT_ID = "sob-desktop";
+/** First-party public client of the Citame app (Native Shell, ADR 0033), pre-registered at startup. */
+export const APP_CLIENT_ID = "sob-app";
+/** Redirect URIs registered for `sob-app`: phones use the custom scheme, desktops a loopback port. */
+export const APP_REDIRECT_URIS = ["citame://oauth/callback", "http://127.0.0.1/callback"] as const;
+/** Prefix of the short-lived device access tokens: `cd1.` for Citame Desktop, `ca1.` for the app. */
+export const DESKTOP_DEVICE_TOKEN_PREFIX = "cd1.";
+export const APP_DEVICE_TOKEN_PREFIX = "ca1.";
 
 export const desktopWorkspaceSchema = z.enum([
   "waitlist",
@@ -77,9 +83,7 @@ export type DesktopWorkspace = z.infer<typeof desktopWorkspaceSchema>;
 export const desktopWorkspacesResponseSchema = z.object({
   workspaces: z.array(desktopWorkspaceSchema),
 });
-export type DesktopWorkspacesResponse = z.infer<
-  typeof desktopWorkspacesResponseSchema
->;
+export type DesktopWorkspacesResponse = z.infer<typeof desktopWorkspacesResponseSchema>;
 export const desktopReceiptDestinationSchema = z.strictObject({
   receipt: idSchema,
   bankPayment: idSchema.optional(),
@@ -101,10 +105,16 @@ export const oauthConnectionsSchema = z.object({
   ),
 });
 
+/** Which first-party client a linked device belongs to. */
+export const linkedDeviceKindSchema = z.enum(["desktop", "app"]);
+export type LinkedDeviceKind = z.infer<typeof linkedDeviceKindSchema>;
+
+/** `GET /me/desktop-devices`: every Citame Desktop and Citame app device linked to the account. */
 export const desktopDevicesSchema = z.object({
   devices: z.array(
     z.object({
       id: z.uuid(),
+      kind: linkedDeviceKindSchema,
       label: z.string(),
       linkedAt: z.iso.datetime(),
       lastSeenAt: z.iso.datetime(),
@@ -112,7 +122,44 @@ export const desktopDevicesSchema = z.object({
   ),
 });
 
+const base64url = /^[A-Za-z0-9_-]+$/;
+/**
+ * `POST /api/auth/{desktop,app}/link` body, sent with the OAuth access token of the code exchange.
+ * `publicKey` is the raw 32-byte Ed25519 public key, base64url without padding (43 characters).
+ */
+export const deviceLinkRequestSchema = z.object({
+  label: z
+    .string()
+    .trim()
+    .min(1)
+    .max(80)
+    .regex(/^[^\p{Cc}\p{Cf}]+$/u),
+  publicKey: z.string().length(43).regex(base64url),
+});
+export type DeviceLinkRequest = z.infer<typeof deviceLinkRequestSchema>;
+/**
+ * Signed proof of key ownership (`POST /api/auth/{desktop,app}/token` and `/revoke`). `nonce` is
+ * 32 random bytes and `signature` the 64-byte Ed25519 signature, both base64url without padding;
+ * `issuedAt` is Unix seconds and must be within 120 seconds of the server clock.
+ */
+export const deviceProofSchema = z.object({
+  deviceId: z.uuid(),
+  issuedAt: z.number().int(),
+  nonce: z.string().length(43).regex(base64url),
+  signature: z.string().length(86).regex(base64url),
+});
+export type DeviceProof = z.infer<typeof deviceProofSchema>;
+/** `POST /api/auth/{desktop,app}/token` response. */
+export const deviceAccessTokenResponseSchema = z.object({
+  access_token: z.string().min(1),
+  expires_in: z.number().int().positive(),
+  token_type: z.literal("Bearer"),
+});
+export type DeviceAccessTokenResponse = z.infer<typeof deviceAccessTokenResponseSchema>;
+
 export const desktopDeviceLinkResponseSchema = z.object({ deviceId: z.uuid() });
+/** `POST /api/auth/app/link` response: the same shape as the desktop link. */
+export const appDeviceLinkResponseSchema = desktopDeviceLinkResponseSchema;
 export const oauthConsentResponseSchema = z.object({ url: z.url() });
 export const oauthAccessTokenResponseSchema = z.object({
   access_token: z.string().min(1),

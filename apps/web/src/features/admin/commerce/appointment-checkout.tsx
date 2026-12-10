@@ -1,10 +1,10 @@
+import type { CommerceMode } from "@sob/api-client";
 import type { UserRole } from "@sob/contracts";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "~/components/ui/button";
 import { Sheet } from "~/components/ui/sheet";
 import { useI18n } from "~/i18n/react";
-import type { CommerceMode } from "~/lib/api/commerce-endpoints";
 import { api } from "~/lib/api/instance";
 import { CheckoutPanel } from "./checkout-panel";
 export function AppointmentCheckout({

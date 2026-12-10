@@ -14,6 +14,8 @@ import { requireRole } from "../auth/policy";
 import type { AppEnv } from "../auth/principal";
 import { DomainError } from "../errors";
 import { parseOrThrow, readJson } from "../http";
+import { pushStatus } from "../modules/push/service";
+import { pushMetrics, pushQueueStats } from "../modules/push/worker";
 import { archiveCalendarNotices, calendarInbox } from "./calendar-inbox";
 import { getEmailDelivery } from "./email-delivery";
 import { processMetrics } from "./metrics";
@@ -105,6 +107,11 @@ export function notificationAdminRoutes({ db, config }: Pick<AppDeps, "db" | "co
                 ? email.serverEmailEnabled
                 : email.settings.provider !== "disabled",
             sms: config.notifications.sms.provider !== "none",
+          },
+          push: {
+            providers: pushStatus(config.notifications.push),
+            queue: await pushQueueStats(db),
+            worker: { ...pushMetrics },
           },
         }),
       );

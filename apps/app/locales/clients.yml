@@ -1,0 +1,463 @@
+_version: 2
+
+clients.search:
+  en: Search by name, phone or email
+  es: Busca por nombre, teléfono o email
+clients.add:
+  en: New client
+  es: Nuevo cliente
+clients.lastVisit:
+  en: "Last visit %{date}"
+  es: "Última visita %{date}"
+clients.noVisits:
+  en: No visits yet
+  es: Aún sin visitas
+clients.emptyTitle:
+  en: No clients yet
+  es: Aún no hay clientes
+clients.emptyMessage:
+  en: Clients appear here once they book or you add them.
+  es: Aparecerán aquí cuando reserven o las añadas tú.
+clients.noResultsTitle:
+  en: No matches
+  es: Sin resultados
+clients.noResultsMessage:
+  en: "Nobody matches “%{query}”. Try another name, phone or email."
+  es: "Nadie coincide con «%{query}». Prueba con otro nombre, teléfono o email."
+clients.noAccessTitle:
+  en: Clients aren't available to you
+  es: No tienes acceso a los clientes
+clients.noAccessMessage:
+  en: Your access doesn't include the client directory. Ask the salon's owner if you need it.
+  es: Tu acceso no incluye el directorio de clientes. Pídeselo a la dueña del salón si lo necesitas.
+clients.loadingMore:
+  en: Loading more…
+  es: Cargando más…
+
+clients.title:
+  en: Client
+  es: Cliente
+clients.call:
+  en: Call
+  es: Llamar
+clients.whatsapp:
+  en: WhatsApp
+  es: WhatsApp
+clients.sms:
+  en: SMS
+  es: SMS
+clients.email:
+  en: Email
+  es: Email
+clients.newBooking:
+  en: New appointment
+  es: Nueva cita
+clients.message:
+  en: Message
+  es: Mensaje
+clients.edit:
+  en: Edit details
+  es: Editar datos
+clients.contact:
+  en: Contact
+  es: Contacto
+clients.noContact:
+  en: No phone or email saved
+  es: Sin teléfono ni email guardados
+clients.notes:
+  en: Notes
+  es: Notas
+clients.upcoming:
+  en: Upcoming
+  es: Próximas citas
+clients.past:
+  en: History
+  es: Historial
+clients.noUpcoming:
+  en: No upcoming appointments
+  es: No tiene citas próximas
+clients.noPast:
+  en: No past appointments
+  es: Aún no tiene citas pasadas
+clients.showAll:
+  en: "Show all (%{count})"
+  es: "Ver todas (%{count})"
+clients.visitsOne:
+  en: 1 appointment
+  es: 1 cita
+clients.visitsOther:
+  en: "%{count} appointments"
+  es: "%{count} citas"
+clients.since:
+  en: "Client since %{date}"
+  es: "Cliente desde %{date}"
+clients.openFailed:
+  en: This device can't open that.
+  es: Este dispositivo no puede abrirlo.
+
+clients.form.newTitle:
+  en: New client
+  es: Nuevo cliente
+clients.form.editTitle:
+  en: Edit details
+  es: Editar datos
+clients.form.name:
+  en: Name
+  es: Nombre
+clients.form.phone:
+  en: Phone
+  es: Teléfono
+clients.form.email:
+  en: Email
+  es: Email
+clients.form.emailLocked:
+  en: The client manages this email from her account.
+  es: Este email lo gestiona el cliente desde su cuenta.
+clients.form.notes:
+  en: Notes
+  es: Notas
+clients.form.notesPlaceholder:
+  en: Allergies, preferences…
+  es: Alergias, preferencias…
+clients.form.optional:
+  en: Optional
+  es: Opcional
+clients.form.save:
+  en: Save
+  es: Guardar
+clients.form.create:
+  en: Add client
+  es: Añadir cliente
+clients.form.nameRequired:
+  en: Write the client's name.
+  es: Escribe el nombre del cliente.
+clients.form.phoneInvalid:
+  en: That phone looks too short.
+  es: Ese teléfono parece demasiado corto.
+clients.form.emailInvalid:
+  en: That email doesn't look right.
+  es: Ese email no parece correcto.
+clients.form.noChanges:
+  en: Nothing changed.
+  es: No has cambiado nada.
+clients.form.birthday:
+  en: "Birthday"
+  es: "Cumpleaños"
+clients.form.birthdayPlaceholder:
+  en: "dd/mm or dd/mm/yyyy"
+  es: "dd/mm o dd/mm/aaaa"
+clients.form.birthdayInvalid:
+  en: "Write the birthday as dd/mm or dd/mm/yyyy."
+  es: "Escribe el cumpleaños como dd/mm o dd/mm/aaaa."
+clients.form.address:
+  en: "Address"
+  es: "Dirección"
+clients.form.taxId:
+  en: "Tax ID"
+  es: "NIF"
+clients.controls.title:
+  en: "Tags and booking access"
+  es: "Etiquetas y acceso a reservas"
+clients.controls.edit:
+  en: "Tags and access"
+  es: "Etiquetas y acceso"
+clients.controls.tags:
+  en: "Tags"
+  es: "Etiquetas"
+clients.controls.noTags:
+  en: "No tags yet."
+  es: "Aún sin etiquetas."
+clients.controls.newTag:
+  en: "New tag"
+  es: "Nueva etiqueta"
+clients.controls.add:
+  en: "Add"
+  es: "Añadir"
+clients.controls.removeTag:
+  en: "Remove %{tag}"
+  es: "Quitar %{tag}"
+clients.controls.tagInvalid:
+  en: "A tag is up to 40 characters, without commas or semicolons."
+  es: "Una etiqueta tiene hasta 40 caracteres, sin comas ni punto y coma."
+clients.controls.tooManyTags:
+  en: "A client can have up to 20 tags."
+  es: "Un cliente puede tener hasta 20 etiquetas."
+clients.controls.booking:
+  en: "Booking access"
+  es: "Acceso a reservas"
+clients.controls.access.normal:
+  en: "Normal"
+  es: "Normal"
+clients.controls.access.trusted:
+  en: "Trusted"
+  es: "De confianza"
+clients.controls.access.blocked:
+  en: "Blocked"
+  es: "Bloqueado"
+clients.controls.accessHint.normal:
+  en: "Books as everyone else."
+  es: "Reserva como cualquier cliente."
+clients.controls.accessHint.trusted:
+  en: "Books without a deposit or card guarantee."
+  es: "Reserva sin señal ni garantía con tarjeta."
+clients.controls.accessHint.blocked:
+  en: "Cannot book or move appointments, online or by the team."
+  es: "No puede reservar ni mover citas, ni online ni desde el equipo."
+clients.controls.reason:
+  en: "Why (stays in the record)"
+  es: "Motivo (queda registrado)"
+clients.controls.reasonRequired:
+  en: "Say why the booking access changes."
+  es: "Indica el motivo del cambio de acceso."
+clients.delete.action:
+  en: "Delete client"
+  es: "Eliminar cliente"
+clients.delete.title:
+  en: "Delete %{name}?"
+  es: "¿Eliminar a %{name}?"
+clients.delete.message:
+  en: "Their record leaves the directory. Past appointments and receipts are kept."
+  es: "Su ficha sale del directorio. Las citas pasadas y los tickets se conservan."
+clients.delete.keep:
+  en: "Keep"
+  es: "Mantener"
+clients.delete.confirm:
+  en: "Delete"
+  es: "Eliminar"
+clients.delete.hasFuture:
+  en: "This client has upcoming appointments. Cancel or move them first."
+  es: "Este cliente tiene citas próximas. Cancélalas o muévelas antes."
+clients.care.title:
+  en: "Care sheet"
+  es: "Ficha de cuidados"
+clients.care.skin:
+  en: "Skin type (Fitzpatrick)"
+  es: "Fototipo (Fitzpatrick)"
+clients.care.hair:
+  en: "Hair colour"
+  es: "Color del vello"
+clients.care.unknown:
+  en: "Not set"
+  es: "Sin indicar"
+clients.care.alerts:
+  en: "Precautions"
+  es: "Precauciones"
+clients.care.avoidIpl:
+  en: "Avoid IPL"
+  es: "Evitar IPL"
+clients.care.sessions:
+  en: "IPL sessions"
+  es: "Sesiones de IPL"
+clients.care.noSessions:
+  en: "No sessions recorded yet."
+  es: "Aún no hay sesiones registradas."
+clients.care.fluenceValue:
+  en: "%{value} J/cm²"
+  es: "%{value} J/cm²"
+clients.care.filterValue:
+  en: "%{value} nm"
+  es: "%{value} nm"
+clients.care.addSession:
+  en: "Add IPL session"
+  es: "Añadir sesión de IPL"
+clients.care.saveSession:
+  en: "Save session"
+  es: "Guardar sesión"
+clients.care.date:
+  en: "Date (dd/mm/yyyy)"
+  es: "Fecha (dd/mm/aaaa)"
+clients.care.region:
+  en: "Area"
+  es: "Zona"
+clients.care.fluence:
+  en: "Fluence"
+  es: "Fluencia"
+clients.care.filter:
+  en: "Filter"
+  es: "Filtro"
+clients.care.shots:
+  en: "Shots"
+  es: "Disparos"
+clients.care.reactionTitle:
+  en: "Skin reaction"
+  es: "Reacción de la piel"
+clients.care.notes:
+  en: "Notes"
+  es: "Notas"
+clients.care.dateInvalid:
+  en: "Write the date as dd/mm/yyyy."
+  es: "Escribe la fecha como dd/mm/aaaa."
+clients.care.regionRequired:
+  en: "Choose the area treated."
+  es: "Elige la zona tratada."
+clients.care.fluenceInvalid:
+  en: "Fluence is a number from 0.1 to 60."
+  es: "La fluencia es un número entre 0,1 y 60."
+clients.care.filterInvalid:
+  en: "The filter is a whole number from 400 to 1200."
+  es: "El filtro es un número entero entre 400 y 1200."
+clients.care.shotsInvalid:
+  en: "Shots is a whole number up to 20,000."
+  es: "Los disparos son un número entero hasta 20.000."
+clients.care.reaction.none:
+  en: "No reaction"
+  es: "Sin reacción"
+clients.care.reaction.erythema:
+  en: "Redness"
+  es: "Eritema"
+clients.care.reaction.perifollicular_edema:
+  en: "Perifollicular oedema"
+  es: "Edema perifolicular"
+clients.care.reaction.intense:
+  en: "Intense reaction"
+  es: "Reacción intensa"
+clients.care.reaction.burn:
+  en: "Burn"
+  es: "Quemadura"
+clients.care.hairColor.black:
+  en: "Black"
+  es: "Negro"
+clients.care.hairColor.dark_brown:
+  en: "Dark brown"
+  es: "Castaño oscuro"
+clients.care.hairColor.light_brown:
+  en: "Light brown"
+  es: "Castaño claro"
+clients.care.hairColor.blond:
+  en: "Blond"
+  es: "Rubio"
+clients.care.hairColor.red:
+  en: "Red"
+  es: "Pelirrojo"
+clients.care.hairColor.grey_white:
+  en: "Grey or white"
+  es: "Canoso o blanco"
+clients.care.mark.tattoo:
+  en: "Tattoo"
+  es: "Tatuaje"
+clients.care.mark.mole:
+  en: "Mole"
+  es: "Lunar"
+clients.care.mark.scar:
+  en: "Scar"
+  es: "Cicatriz"
+clients.care.mark.pigmentation:
+  en: "Pigmentation"
+  es: "Mancha"
+clients.care.mark.precaution:
+  en: "Precaution"
+  es: "Precaución"
+clients.care.mark.other:
+  en: "Other"
+  es: "Otra"
+clients.care.region.scalp:
+  en: "Scalp"
+  es: "Cuero cabelludo"
+clients.care.region.face:
+  en: "Face"
+  es: "Cara"
+clients.care.region.neck:
+  en: "Neck"
+  es: "Cuello"
+clients.care.region.chest:
+  en: "Chest"
+  es: "Pecho"
+clients.care.region.abdomen:
+  en: "Abdomen"
+  es: "Abdomen"
+clients.care.region.upper_back:
+  en: "Upper back"
+  es: "Espalda alta"
+clients.care.region.lower_back:
+  en: "Lower back"
+  es: "Espalda baja"
+clients.care.region.groin:
+  en: "Groin"
+  es: "Ingles"
+clients.care.region.buttocks:
+  en: "Buttocks"
+  es: "Glúteos"
+clients.care.region.underarm_left:
+  en: "Left underarm"
+  es: "Axila izquierda"
+clients.care.region.underarm_right:
+  en: "Right underarm"
+  es: "Axila derecha"
+clients.care.region.upper_arm_left:
+  en: "Left upper arm"
+  es: "Brazo izquierdo"
+clients.care.region.upper_arm_right:
+  en: "Right upper arm"
+  es: "Brazo derecho"
+clients.care.region.forearm_left:
+  en: "Left forearm"
+  es: "Antebrazo izquierdo"
+clients.care.region.forearm_right:
+  en: "Right forearm"
+  es: "Antebrazo derecho"
+clients.care.region.hand_left:
+  en: "Left hand"
+  es: "Mano izquierda"
+clients.care.region.hand_right:
+  en: "Right hand"
+  es: "Mano derecha"
+clients.care.region.thigh_left:
+  en: "Left thigh"
+  es: "Muslo izquierdo"
+clients.care.region.thigh_right:
+  en: "Right thigh"
+  es: "Muslo derecho"
+clients.care.region.lower_leg_left:
+  en: "Left lower leg"
+  es: "Pierna izquierda"
+clients.care.region.lower_leg_right:
+  en: "Right lower leg"
+  es: "Pierna derecha"
+clients.care.region.foot_left:
+  en: "Left foot"
+  es: "Pie izquierdo"
+clients.care.region.foot_right:
+  en: "Right foot"
+  es: "Pie derecho"
+clients.photos.title:
+  en: "Photos"
+  es: "Fotos"
+clients.photos.none:
+  en: "No photos yet."
+  es: "Aún no hay fotos."
+clients.photos.add:
+  en: "Add photo"
+  es: "Añadir foto"
+clients.photos.close:
+  en: "Close"
+  es: "Cerrar"
+clients.photos.unavailable:
+  en: "Not available"
+  es: "No disponible"
+clients.photos.tooLarge:
+  en: "That photo is too large. Choose a smaller one."
+  es: "Esa foto es demasiado grande. Elige otra más pequeña."
+clients.photos.preview:
+  en: "Photo to add"
+  es: "Foto que vas a añadir"
+clients.photos.caption:
+  en: "Caption"
+  es: "Descripción"
+clients.photos.captionPlaceholder:
+  en: "e.g. Before the first session"
+  es: "p. ej. Antes de la primera sesión"
+clients.photos.captionRequired:
+  en: "Write a short caption."
+  es: "Escribe una descripción breve."
+clients.photos.permission:
+  en: "The client agreed"
+  es: "El cliente ha dado su permiso"
+clients.photos.permissionHint:
+  en: "Photos are private to the team and only kept with the client's consent."
+  es: "Las fotos son privadas del equipo y solo se guardan con el consentimiento del cliente."
+clients.photos.permissionRequired:
+  en: "Confirm that the client agreed to the photo."
+  es: "Confirma que el cliente ha dado permiso para la foto."
+clients.photos.upload:
+  en: "Save photo"
+  es: "Guardar foto"

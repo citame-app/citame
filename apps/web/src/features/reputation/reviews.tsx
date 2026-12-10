@@ -1,3 +1,4 @@
+import { ApiError } from "@sob/api-client";
 import type { ReviewPrivate, ReviewPublic } from "@sob/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -9,7 +10,6 @@ import { EmptyState, ErrorState, Skeleton } from "~/components/ui/states";
 import { useToast } from "~/components/ui/toast";
 import { UnsavedGuard } from "~/features/admin/unsaved-guard";
 import { useI18n } from "~/i18n/react";
-import { ApiError } from "~/lib/api/client";
 import { api } from "~/lib/api/instance";
 import { servicesQuery } from "~/lib/queries";
 import { ReviewEditor, ReviewFailure } from "./review-editor";

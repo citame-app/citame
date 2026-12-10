@@ -182,6 +182,7 @@ export const esES: Record<MessageKey, string> = {
   "auth.signUp.switchLink": "Inicia sesión",
   "oauth.signIn.title": "Conecta una aplicación",
   "oauth.signIn.desktopTitle": "Entra en Citame Escritorio",
+  "oauth.signIn.appTitle": "Entra en la app de Citame",
   "oauth.signIn.desktopLead":
     "Usa tu cuenta de propietario o del equipo de {salon}. Al terminar volverás a la aplicación.",
   "oauth.signIn.desktopAccounts":
@@ -207,10 +208,12 @@ export const esES: Record<MessageKey, string> = {
   "oauth.consent.invalid.body":
     "Inicia la conexión de nuevo desde la aplicación que quieres conectar.",
   "oauth.consent.meta.description": "Revisa lo que una aplicación solicita hacer por ti.",
-  "desktop.devices.title": "Dispositivos de escritorio",
+  "desktop.devices.title": "Dispositivos vinculados",
   "desktop.devices.lead":
-    "Cada equipo sigue vinculado hasta que lo desconectes. Al desconectarlo, deja de sincronizar con esta cuenta.",
-  "desktop.devices.empty": "No hay dispositivos de escritorio vinculados.",
+    "Los ordenadores con Citame Escritorio y los móviles con la app de Citame siguen vinculados hasta que los desconectes. Al desconectar un dispositivo, deja de usar esta cuenta.",
+  "desktop.devices.empty": "No hay dispositivos vinculados.",
+  "desktop.devices.kind.desktop": "Citame Escritorio",
+  "desktop.devices.kind.app": "App de Citame",
   "desktop.devices.linked": "Vinculado el",
   "desktop.devices.activity": "Último acceso de sincronización",
   "desktop.devices.revoke": "Desconectar",
@@ -225,11 +228,14 @@ export const esES: Record<MessageKey, string> = {
   "oauth.connections.confirm": "Confirmar revocación",
   "oauth.connections.confirmDesktop":
     "Esto desconecta todos los dispositivos de escritorio vinculados a tu cuenta.",
+  "oauth.connections.confirmApp":
+    "Esto desconecta todos los dispositivos con la app de Citame vinculados a tu cuenta.",
   "oauth.connections.removed": "Acceso revocado",
   "oauth.connections.failed": "No se ha podido revocar el acceso",
   "oauth.scope.mcp:read": "Ver servicios, disponibilidad y las citas a las que tienes acceso",
   "oauth.scope.mcp:book": "Reservar y cancelar citas en tu nombre",
   "oauth.scope.desktop:sign-in": "Iniciar sesión en Citame Escritorio con tu cuenta del centro",
+  "oauth.scope.app:sign-in": "Iniciar sesión en la app de Citame con tu cuenta del centro",
   "oauth.scope.schedule:read": "Leer la agenda del equipo y buscar clientes",
   "oauth.scope.operations:read":
     "Consultar las operaciones del centro, incluidas ventas, inventario, informes, fidelización y avisos de citas",

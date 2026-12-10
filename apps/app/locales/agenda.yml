@@ -1,0 +1,32 @@
+_version: 2
+
+agenda.day:
+  en: Day
+  es: Día
+agenda.week:
+  en: Week
+  es: Semana
+agenda.previousWeek:
+  en: Previous week
+  es: Semana anterior
+agenda.nextWeek:
+  en: Next week
+  es: Semana siguiente
+agenda.pickDate:
+  en: Choose a date
+  es: Elegir fecha
+agenda.previousMonth:
+  en: Previous month
+  es: Mes anterior
+agenda.nextMonth:
+  en: Next month
+  es: Mes siguiente
+agenda.openDay:
+  en: Open this day
+  es: Ver este día
+agenda.dayFree:
+  en: No appointments
+  es: Sin citas
+agenda.weekDays:
+  en: Days of the week
+  es: Días de la semana

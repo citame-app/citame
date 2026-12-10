@@ -45,10 +45,7 @@ beforeAll(async () => {
       chainFetch: async (url, init) => {
         fetched.push(url);
         const { pathname, search } = new URL(url);
-        return (t.app as Hono).request(
-          `${pathname.replace(/^\/api/, "")}${search}`,
-          init,
-        );
+        return (t.app as Hono).request(`${pathname.replace(/^\/api/, "")}${search}`, init);
       },
     },
   });
@@ -68,25 +65,13 @@ beforeEach(async () => {
 });
 
 async function key(scopes: string[]) {
-  const res = await json(
-    t.app,
-    "/admin/api-keys",
-    "POST",
-    { name: "Cadena", scopes },
-    owner,
-  );
+  const res = await json(t.app, "/admin/api-keys", "POST", { name: "Cadena", scopes }, owner);
   expect(res.status).toBe(201);
   return (await res.json()) as { id: string; secret: string };
 }
 
 const add = (url: string, apiKey: string, cookie = owner) =>
-  json(
-    t.app,
-    "/admin/chain/centres",
-    "POST",
-    { name: "Centro 2", url, apiKey },
-    cookie,
-  );
+  json(t.app, "/admin/chain/centres", "POST", { name: "Centro 2", url, apiKey }, cookie);
 
 test("an owner links another centre and sees both side by side", async () => {
   const { secret } = await key(["chain:read"]);
@@ -98,9 +83,7 @@ test("an owner links another centre and sees both side by side", async () => {
     lastError: null,
   });
   expect(centre.keyPrefix).toBe(secret.slice(0, 12));
-  expect(fetched[0]).toBe(
-    "https://centro2.example/api/integrations/v1/chain/hello",
-  );
+  expect(fetched[0]).toBe("https://centro2.example/api/integrations/v1/chain/hello");
 
   const [stored] = await t.db.select().from(chainCentre);
   expect(stored?.sealedKey).not.toContain(secret);
@@ -114,20 +97,13 @@ test("an owner links another centre and sees both side by side", async () => {
   );
   expect(res.status).toBe(200);
   const overview = (await res.json()) as ChainOverview;
-  expect(overview.centres.map((row) => row.centreId)).toEqual([
-    null,
-    centre.id,
-  ]);
+  expect(overview.centres.map((row) => row.centreId)).toEqual([null, centre.id]);
   const [own, other] = overview.centres;
   expect(other?.error).toBeNull();
   expect(other?.summary).toEqual(own?.summary ?? null);
   expect(overview.totals.centres).toBe(2);
-  expect(overview.totals.appointments).toBe(
-    2 * (own?.summary?.appointments ?? 0),
-  );
-  expect(overview.totals.revenueCents).toBe(
-    2 * (own?.summary?.revenueCents ?? 0),
-  );
+  expect(overview.totals.appointments).toBe(2 * (own?.summary?.appointments ?? 0));
+  expect(overview.totals.revenueCents).toBe(2 * (own?.summary?.revenueCents ?? 0));
 
   const actions = (await t.db.select().from(auditLog)).map((row) => row.action);
   expect(actions).toContain("chain.centre_added");
@@ -135,29 +111,16 @@ test("an owner links another centre and sees both side by side", async () => {
 
 test("a key without the chain permission is refused, and a revoked one shows as refused", async () => {
   const catalogOnly = await key(["catalog:read"]);
-  expect(
-    (await add("https://centro2.example", catalogOnly.secret)).status,
-  ).toBe(400);
-  const res = await t.app.request(
-    "/integrations/v1/chain/summary?from=2026-03-01&to=2026-03-02",
-    {
-      headers: { authorization: `Bearer ${catalogOnly.secret}` },
-    },
-  );
+  expect((await add("https://centro2.example", catalogOnly.secret)).status).toBe(400);
+  const res = await t.app.request("/integrations/v1/chain/summary?from=2026-03-01&to=2026-03-02", {
+    headers: { authorization: `Bearer ${catalogOnly.secret}` },
+  });
   expect(res.status).toBe(403);
 
   const chain = await key(["chain:read"]);
   expect((await add("https://centro2.example", chain.secret)).status).toBe(201);
   expect(
-    (
-      await json(
-        t.app,
-        `/admin/api-keys/${chain.id}`,
-        "DELETE",
-        undefined,
-        owner,
-      )
-    ).status,
+    (await json(t.app, `/admin/api-keys/${chain.id}`, "DELETE", undefined, owner)).status,
   ).toBe(204);
   const overview = (await (
     await json(
@@ -184,22 +147,15 @@ test("private, plain http and own addresses are never read; staff cannot manage 
   expect((await add("https://localhost:3000", secret)).status).toBe(400);
   expect(fetched).toEqual([]);
   const staff = (await actor(t, "staff", "staff@example.com")).cookie;
-  expect((await add("https://centro2.example", secret, staff)).status).toBe(
-    403,
-  );
-  expect(
-    (await json(t.app, "/admin/chain/centres", "GET", undefined, staff)).status,
-  ).toBe(403);
+  expect((await add("https://centro2.example", secret, staff)).status).toBe(403);
+  expect((await json(t.app, "/admin/chain/centres", "GET", undefined, staff)).status).toBe(403);
 });
 
 test("what a centre shares holds totals only", async () => {
   const { secret } = await key(["chain:read"]);
-  const res = await t.app.request(
-    "/integrations/v1/chain/summary?from=2026-03-01&to=2026-03-31",
-    {
-      headers: { authorization: `Bearer ${secret}` },
-    },
-  );
+  const res = await t.app.request("/integrations/v1/chain/summary?from=2026-03-01&to=2026-03-31", {
+    headers: { authorization: `Bearer ${secret}` },
+  });
   expect(res.status).toBe(200);
   const body = await res.json();
   expect(chainCentreSummarySchema.strict().safeParse(body).success).toBe(true);
@@ -207,9 +163,7 @@ test("what a centre shares holds totals only", async () => {
 
 test("the booking page offers the linked centres the owner chooses", async () => {
   const { secret } = await key(["chain:read"]);
-  const centre = (await (
-    await add("https://centro2.example", secret)
-  ).json()) as ChainCentre;
+  const centre = (await (await add("https://centro2.example", secret)).json()) as ChainCentre;
   expect(centre.scopes).toEqual(["chain:read"]);
   expect(centre.showInBooking).toBe(true);
 
@@ -236,17 +190,9 @@ test("the booking page offers the linked centres the owner chooses", async () =>
     centres: [],
   });
 
-  const refreshed = await json(
-    t.app,
-    "/admin/chain/centres/refresh",
-    "POST",
-    undefined,
-    owner,
-  );
+  const refreshed = await json(t.app, "/admin/chain/centres/refresh", "POST", undefined, owner);
   expect(refreshed.status).toBe(200);
-  expect(fetched.at(-1)).toBe(
-    "https://centro2.example/api/integrations/v1/chain/hello",
-  );
+  expect(fetched.at(-1)).toBe("https://centro2.example/api/integrations/v1/chain/hello");
 });
 
 test("an owner opens another centre without signing in again, once per pass", async () => {
@@ -254,34 +200,14 @@ test("an owner opens another centre without signing in again, once per pass", as
   const first = (await (
     await add("https://centro2.example", readOnly.secret)
   ).json()) as ChainCentre;
-  const refused = await json(
-    t.app,
-    `/admin/chain/centres/${first.id}/sign-in`,
-    "POST",
-    {},
-    owner,
-  );
+  const refused = await json(t.app, `/admin/chain/centres/${first.id}/sign-in`, "POST", {}, owner);
   expect(refused.status).toBe(403);
-  await json(
-    t.app,
-    `/admin/chain/centres/${first.id}`,
-    "DELETE",
-    undefined,
-    owner,
-  );
+  await json(t.app, `/admin/chain/centres/${first.id}`, "DELETE", undefined, owner);
 
   const { secret } = await key(["chain:read", "chain:sign-in"]);
-  const centre = (await (
-    await add("https://centro2.example", secret)
-  ).json()) as ChainCentre;
+  const centre = (await (await add("https://centro2.example", secret)).json()) as ChainCentre;
   expect(centre.scopes).toEqual(["chain:read", "chain:sign-in"]);
-  const res = await json(
-    t.app,
-    `/admin/chain/centres/${centre.id}/sign-in`,
-    "POST",
-    {},
-    owner,
-  );
+  const res = await json(t.app, `/admin/chain/centres/${centre.id}/sign-in`, "POST", {}, owner);
   expect(res.status).toBe(200);
   const pass = (await res.json()) as { ticket: string; enterUrl: string };
   expect(pass.enterUrl).toBe("https://centro2.example/api/chain/enter");
@@ -337,18 +263,10 @@ test("a professional who also works in another centre is busy here when booked t
       owner,
     );
   expect((await link("ana@example.com")).status).toBe(400);
-  await json(
-    t.app,
-    `/admin/chain/centres/${centre.id}`,
-    "DELETE",
-    undefined,
-    owner,
-  );
+  await json(t.app, `/admin/chain/centres/${centre.id}`, "DELETE", undefined, owner);
 
   const { secret } = await key(["chain:staff"]);
-  const staffCentre = (await (
-    await add("https://centro2.example", secret)
-  ).json()) as ChainCentre;
+  const staffCentre = (await (await add("https://centro2.example", secret)).json()) as ChainCentre;
   const linkStaff = (email: string) =>
     json(
       t.app,
@@ -363,30 +281,14 @@ test("a professional who also works in another centre is busy here when booked t
   const body = (await linked.json()) as {
     calendars: { chainCentreId: string | null; busyCount: number }[];
   };
-  expect(body.calendars).toMatchObject([
-    { chainCentreId: staffCentre.id, busyCount: 1 },
-  ]);
-  const copies = await t.db
-    .select()
-    .from(timeOff)
-    .where(eq(timeOff.staffId, fx.beaId));
-  expect(copies.map((row) => row.startsAt.toISOString())).toEqual([
-    MONDAY_0900,
-  ]);
+  expect(body.calendars).toMatchObject([{ chainCentreId: staffCentre.id, busyCount: 1 }]);
+  const copies = await t.db.select().from(timeOff).where(eq(timeOff.staffId, fx.beaId));
+  expect(copies.map((row) => row.startsAt.toISOString())).toEqual([MONDAY_0900]);
   expect(copies[0]?.externalCalendarId).not.toBeNull();
 
   // Leaving the chain removes the upcoming copies.
-  await json(
-    t.app,
-    `/admin/chain/centres/${staffCentre.id}`,
-    "DELETE",
-    undefined,
-    owner,
-  );
-  const after = await t.db
-    .select()
-    .from(timeOff)
-    .where(eq(timeOff.staffId, fx.beaId));
+  await json(t.app, `/admin/chain/centres/${staffCentre.id}`, "DELETE", undefined, owner);
+  const after = await t.db.select().from(timeOff).where(eq(timeOff.staffId, fx.beaId));
   expect(after.every((row) => row.deletedAt !== null)).toBe(true);
 });
 
@@ -411,14 +313,11 @@ test("a client of another centre is found by phone and copied here with her cont
 
   // A centre shared without the clients permission is not asked.
   const readOnly = await key(["chain:read"]);
-  expect((await add("https://centro2.example", readOnly.secret)).status).toBe(
-    201,
-  );
+  expect((await add("https://centro2.example", readOnly.secret)).status).toBe(201);
   const search = (body: unknown, cookie = owner) =>
     json(t.app, "/admin/chain/clients/search", "POST", body, cookie);
   expect(
-    ((await (await search({ phone: "600112233" })).json()) as { centres: [] })
-      .centres,
+    ((await (await search({ phone: "600112233" })).json()) as { centres: [] }).centres,
   ).toEqual([]);
   await t.db.delete(chainCentre);
 
@@ -427,13 +326,7 @@ test("a client of another centre is found by phone and copied here with her cont
     await add("https://centro2.example", shared.secret)
   ).json()) as ChainCentre;
   expect(centre.scopes).toEqual(["chain:clients"]);
-  const listed = await json(
-    t.app,
-    "/admin/chain/clients/centres",
-    "GET",
-    undefined,
-    owner,
-  );
+  const listed = await json(t.app, "/admin/chain/clients/centres", "GET", undefined, owner);
   expect(await listed.json()).toEqual({
     centres: [{ id: centre.id, name: "Centro 2" }],
   });
@@ -450,12 +343,8 @@ test("a client of another centre is found by phone and copied here with her cont
     visits: 0,
     points: 0,
   });
-  expect(match?.upcoming).toEqual([
-    { startsAt: MONDAY_0900, services: ["Haircut"] },
-  ]);
-  const none = (await (
-    await search({ email: "nadie@example.com" })
-  ).json()) as ChainClientSearch;
+  expect(match?.upcoming).toEqual([{ startsAt: MONDAY_0900, services: ["Haircut"] }]);
+  const none = (await (await search({ email: "nadie@example.com" })).json()) as ChainClientSearch;
   expect(none.centres[0]?.clients).toEqual([]);
 
   const customer = (await actor(t, "client", "cliente@example.com")).cookie;
@@ -470,10 +359,7 @@ test("a client of another centre is found by phone and copied here with her cont
     owner,
   );
   expect(imported.status, await imported.clone().text()).toBe(201);
-  const [copy] = await t.db
-    .select()
-    .from(clientProfile)
-    .where(eq(clientProfile.id, id));
+  const [copy] = await t.db.select().from(clientProfile).where(eq(clientProfile.id, id));
   expect(copy).toMatchObject({
     name: "Marta",
     phone: "+34600112233",
@@ -490,11 +376,7 @@ test("a client of another centre is found by phone and copied here with her cont
 
   const actions = (await t.db.select().from(auditLog)).map((row) => row.action);
   expect(actions).toEqual(
-    expect.arrayContaining([
-      "chain.client_lookup",
-      "chain.client_read",
-      "chain.client_search",
-    ]),
+    expect.arrayContaining(["chain.client_lookup", "chain.client_read", "chain.client_search"]),
   );
 });
 

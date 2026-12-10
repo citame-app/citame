@@ -1,3 +1,4 @@
+import type { CommerceMode } from "@sob/api-client";
 import {
   type BenefitPlan,
   createBenefitPlanSchema,
@@ -15,7 +16,6 @@ import { TextField } from "~/components/ui/field";
 import { SelectField } from "~/components/ui/select-field";
 import { EmptyState, ErrorState, Skeleton, useOnline } from "~/components/ui/states";
 import { useI18n } from "~/i18n/react";
-import type { CommerceMode } from "~/lib/api/commerce-endpoints";
 import { api } from "~/lib/api/instance";
 import { formatMoney } from "~/lib/format";
 import { BenefitPlanPurchase } from "./benefit-plan-purchase";

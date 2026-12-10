@@ -18,7 +18,7 @@ export const staffTimeEntry = pgTable(
       .references(() => staffProfile.id, { onDelete: "restrict" }),
     startedAt: timestamptz().notNull(),
     endedAt: timestamptz(),
-    source: text().$type<"web" | "desktop" | "manual">().notNull(),
+    source: text().$type<"web" | "desktop" | "app" | "manual">().notNull(),
     note: text(),
     correction: text(),
     createdBy: text().references(() => user.id, { onDelete: "set null" }),
@@ -29,6 +29,6 @@ export const staffTimeEntry = pgTable(
   (t) => [
     uniqueIndex("staff_time_entry_one_open").on(t.staffId).where(sql`${t.endedAt} is null`),
     index("staff_time_entry_started_idx").on(t.startedAt, t.id),
-    check("staff_time_entry_source_valid", sql`${t.source} in ('web', 'desktop', 'manual')`),
+    check("staff_time_entry_source_valid", sql`${t.source} in ('web', 'desktop', 'app', 'manual')`),
   ],
 );

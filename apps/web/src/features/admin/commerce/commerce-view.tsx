@@ -1,3 +1,4 @@
+import { ApiError } from "@sob/api-client";
 import { permissionsFor, type StaffAccessPreset, type UserRole } from "@sob/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -7,7 +8,6 @@ import { SelectField } from "~/components/ui/select-field";
 import { Sheet } from "~/components/ui/sheet";
 import { ErrorState, Skeleton, useOnline } from "~/components/ui/states";
 import { useI18n } from "~/i18n/react";
-import { ApiError } from "~/lib/api/client";
 import { api } from "~/lib/api/instance";
 import { formatMoney } from "~/lib/format";
 import { AccountingView } from "./accounting-view";

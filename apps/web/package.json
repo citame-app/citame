@@ -49,6 +49,7 @@
     "@fontsource-variable/lora": "5.3.1",
     "@fontsource-variable/nunito-sans": "5.3.1",
     "@fontsource-variable/playfair-display": "5.3.1",
+    "@sob/api-client": "workspace:*",
     "@sob/contracts": "workspace:*",
     "@tanstack/react-query": "5.108.6",
     "@tanstack/react-router": "1.171.0",

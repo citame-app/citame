@@ -1,10 +1,10 @@
+import { lowStockAlertsKey } from "@sob/api-client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Checkbox } from "~/components/ui/checkbox";
 import { ErrorState, Skeleton, useOnline } from "~/components/ui/states";
 import { useToast } from "~/components/ui/toast";
 import { useI18n } from "~/i18n/react";
 import { api } from "~/lib/api/instance";
-import { lowStockAlertsKey } from "~/lib/api/inventory-endpoints";
 
 /** Salon-wide switch for the low-stock digest emailed to the owner and managers. */
 export function LowStockAlertsPanel() {

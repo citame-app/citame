@@ -1,4 +1,5 @@
 import { Popover } from "@base-ui/react/popover";
+import { ApiError } from "@sob/api-client";
 import type { CalendarAppointment, ScheduleConflict, UserRole } from "@sob/contracts";
 import { permissionsFor } from "@sob/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -26,7 +27,6 @@ import { Input } from "~/components/ui/input";
 import { EmptyState, ErrorState, Skeleton } from "~/components/ui/states";
 import { useI18n } from "~/i18n/react";
 import { adminStaffQuery, calendarEntryQuery, calendarQuery } from "~/lib/admin-queries";
-import { ApiError } from "~/lib/api/client";
 import { addDaysLocal, formatDateLong, formatTime, localDateOf } from "~/lib/format";
 import { salonQuery } from "~/lib/queries";
 import { minutesIntoLocalDay, zonedInstant } from "~/lib/zoned";

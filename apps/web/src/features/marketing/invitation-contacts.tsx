@@ -1,3 +1,4 @@
+import { ApiError } from "@sob/api-client";
 import { BOOKING_INVITATION_MAX_CONTACTS, type Campaign } from "@sob/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
@@ -7,7 +8,6 @@ import { TextField } from "~/components/ui/field";
 import { ErrorState, Skeleton } from "~/components/ui/states";
 import { useDebounced } from "~/features/admin/use-debounced";
 import { useI18n } from "~/i18n/react";
-import { ApiError } from "~/lib/api/client";
 import { api } from "~/lib/api/instance";
 
 export function InvitationContacts({

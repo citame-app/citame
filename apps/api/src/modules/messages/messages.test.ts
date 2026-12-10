@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
-import { accountEmailOutbox, syncChange, user } from "@sob/db";
+import { accountEmailOutbox, clientProfile, syncChange, user } from "@sob/db";
 import { and, eq } from "drizzle-orm";
 import {
   type Actor,
@@ -88,6 +88,41 @@ test("a client writes, the team answers, and each side sees what is unread", asy
     .from(syncChange)
     .where(and(eq(syncChange.entity, "live_view"), eq(syncChange.rowId, "messages")));
   expect(live).toBeDefined();
+});
+
+test("the team's thread carries the client's name and pages back with before", async () => {
+  const clientId = client.clientId as string;
+  for (let i = 1; i <= 52; i++) {
+    expect((await send(client, "/me/messages", `Mensaje ${i}`)).status).toBe(201);
+  }
+  const [profile] = await t.db
+    .select({ name: clientProfile.name })
+    .from(clientProfile)
+    .where(eq(clientProfile.id, clientId));
+  type Page = {
+    messages: { id: string; body: string }[];
+    hasEarlier: boolean;
+    clientName?: string;
+  };
+  const latest = (await (await call(pro, `/admin/messages/${clientId}`)).json()) as Page;
+  expect(latest.clientName).toBe(profile?.name as string);
+  expect(latest.messages).toHaveLength(50);
+  expect(latest.hasEarlier).toBe(true);
+  expect(latest.messages[0]?.body).toBe("Mensaje 3");
+
+  const before = latest.messages[0]?.id as string;
+  const older = (await (
+    await call(pro, `/admin/messages/${clientId}?before=${before}`)
+  ).json()) as Page;
+  expect(older.messages.map((m) => m.body)).toEqual(["Mensaje 1", "Mensaje 2"]);
+  expect(older.hasEarlier).toBe(false);
+  expect(older.clientName).toBe(profile?.name as string);
+
+  const read = (await (await call(pro, `/admin/messages/${clientId}/read`, "POST")).json()) as Page;
+  expect(read.clientName).toBe(profile?.name as string);
+  // The client's own view does not carry a name.
+  const mine = (await (await call(client, "/me/messages")).json()) as Page;
+  expect(mine.clientName).toBeUndefined();
 });
 
 test("emails announce new messages without their text and are throttled", async () => {

@@ -1,4 +1,5 @@
 import {
+  APP_CLIENT_ID,
   DESKTOP_CLIENT_ID,
   isManagementScope,
   type OAuthScope,
@@ -57,7 +58,7 @@ export function ConsentView({
 
   const app = client.client_name?.trim() || null;
   const host = redirectHost(request.redirectUri);
-  const firstParty = client.client_id === DESKTOP_CLIENT_ID;
+  const firstParty = client.client_id === DESKTOP_CLIENT_ID || client.client_id === APP_CLIENT_ID;
 
   async function run(kind: "allow" | "deny") {
     setFailed(false);

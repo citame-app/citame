@@ -1,3 +1,5 @@
+import type { CommerceMode } from "@sob/api-client";
+import { ApiError, stampCardsQueryKey } from "@sob/api-client";
 import {
   type ChangeStampCard,
   changeStampCardSchema,
@@ -16,10 +18,7 @@ import { TextField } from "~/components/ui/field";
 import { SelectField } from "~/components/ui/select-field";
 import { EmptyState, ErrorState, Skeleton, useOnline } from "~/components/ui/states";
 import { useI18n } from "~/i18n/react";
-import { ApiError } from "~/lib/api/client";
-import type { CommerceMode } from "~/lib/api/commerce-endpoints";
 import { api } from "~/lib/api/instance";
-import { stampCardsQueryKey } from "~/lib/api/reward-endpoints";
 import { addDaysLocal, formatDateWithYear, localDateOf } from "~/lib/format";
 import { zonedInstant } from "~/lib/zoned";
 import { UnsavedGuard } from "../unsaved-guard";

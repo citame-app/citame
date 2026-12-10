@@ -1,3 +1,4 @@
+import { ApiError } from "@sob/api-client";
 import {
   type AdminClient,
   type CalendarAppointment,
@@ -18,7 +19,6 @@ import { Sheet } from "~/components/ui/sheet";
 import { ErrorState, Skeleton, useOnline } from "~/components/ui/states";
 import { useI18n } from "~/i18n/react";
 import { adminStaffQuery } from "~/lib/admin-queries";
-import { ApiError } from "~/lib/api/client";
 import { api } from "~/lib/api/instance";
 import { formatDuration, formatMoney, formatTime, localDateOf } from "~/lib/format";
 import { servicesQuery } from "~/lib/queries";

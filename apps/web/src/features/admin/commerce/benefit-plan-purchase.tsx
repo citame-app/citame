@@ -1,3 +1,4 @@
+import type { CommerceMode } from "@sob/api-client";
 import { type BenefitPlan, MEMBERSHIP_RECURRING_CONSENT_VERSION } from "@sob/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -8,7 +9,6 @@ import { SelectField } from "~/components/ui/select-field";
 import { ErrorState, Skeleton, useOnline } from "~/components/ui/states";
 import { useI18n } from "~/i18n/react";
 import { clientsQuery } from "~/lib/admin-queries";
-import type { CommerceMode } from "~/lib/api/commerce-endpoints";
 import { api } from "~/lib/api/instance";
 import { formatMoney } from "~/lib/format";
 import { invalidateCommerce } from "./invalidate";
