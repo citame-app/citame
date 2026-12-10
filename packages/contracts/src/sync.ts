@@ -93,6 +93,8 @@ const envelope = {
    * forever. Appointments are server-authoritative and ignore it.
    */
   createdAt: instantSchema,
+  /** Front-desk mode: the professional who unlocked the app when the change was made. */
+  operatorStaffId: idSchema.optional(),
 };
 
 const exactlyOneClient = (value: { clientId?: string; client?: unknown }) =>
@@ -290,6 +292,8 @@ const serviceConfigure = z.object({
         .strictObject({
           staffIds: setServiceStaffRequestSchema.shape.staffIds.max(200),
           reviewedStaffIds: setServiceStaffRequestSchema.shape.staffIds,
+          /** Omitted keeps the current prices; a list replaces every own price of the team. */
+          staffPrices: setServiceStaffRequestSchema.shape.staffPrices,
         })
         .optional(),
     })

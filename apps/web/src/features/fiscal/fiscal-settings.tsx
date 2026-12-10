@@ -3,6 +3,7 @@ import { type FiscalSettings, isSpanishTaxId, type UpdateFiscalSettings } from "
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
 import { TextField } from "~/components/ui/field";
 import { SelectField } from "~/components/ui/select-field";
 import { ErrorState, Skeleton, useOnline } from "~/components/ui/states";
@@ -82,8 +83,7 @@ function SettingsForm({ settings }: { settings: FiscalSettings }) {
       {readOnly && <p className="text-sm text-muted">{t("fiscal.readOnly")}</p>}
       <fieldset disabled={readOnly} className="space-y-4">
         <label className="flex min-h-11 items-start gap-3">
-          <input
-            type="checkbox"
+          <Checkbox
             role="switch"
             {...{ switch: "" }}
             checked={form.enabled}

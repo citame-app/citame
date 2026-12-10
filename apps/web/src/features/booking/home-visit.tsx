@@ -2,6 +2,7 @@ import { homeVisitOfferKey, homeVisitQuoteKey } from "@sob/api-client";
 import { type AppointmentHomeVisit, postcodeSchema, type Service } from "@sob/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useId, useState } from "react";
+import { Radio } from "~/components/ui/checkbox";
 import { TextField } from "~/components/ui/field";
 import { useI18n } from "~/i18n/react";
 import { api } from "~/lib/api/instance";
@@ -56,8 +57,7 @@ export function PlacePicker({
       <div className="flex flex-wrap gap-4">
         {(["salon", "home"] as const).map((value) => (
           <label key={value} className="flex min-h-11 items-center gap-2">
-            <input
-              type="radio"
+            <Radio
               name={name}
               checked={value === "home" ? home : !home}
               onChange={() => {

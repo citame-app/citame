@@ -2,6 +2,7 @@ import type { CommerceMode } from "@sob/api-client";
 import type { BookingPolicy, BookingProtection, UserRole } from "@sob/contracts";
 import { useState } from "react";
 import { Button } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
 import { Sheet } from "~/components/ui/sheet";
 import { CheckoutPanel } from "~/features/admin/commerce/checkout-panel";
 import { useI18n } from "~/i18n/react";
@@ -49,8 +50,7 @@ export function BookingPolicyConsent({
       </p>
       <p className="text-sm text-muted">{t("protection.termsExemption")}</p>
       <label className="flex min-h-11 items-start gap-3 py-2">
-        <input
-          type="checkbox"
+        <Checkbox
           className="mt-1 size-5 shrink-0 accent-accent"
           checked={acceptedVersion === policy.version}
           onChange={(e) => onAccept(e.target.checked ? policy.version : null)}

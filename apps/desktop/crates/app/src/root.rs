@@ -33,6 +33,7 @@ use crate::ui;
 
 mod account_roles;
 mod annotations;
+mod app_logo;
 mod appointment_badges;
 mod appointment_notes;
 mod backups;
@@ -57,6 +58,7 @@ mod combination_booking;
 mod combinations;
 mod connection;
 mod deposit_context;
+mod desk_lock;
 mod directory;
 mod email_delivery;
 mod form_admin;
@@ -499,6 +501,8 @@ pub struct Root {
     waitlist_generation: u64,
     waitlist_count: sob_core::waitlist::WaitlistCount,
     review_generation: u64,
+    desk: desk_lock::DeskLock,
+    app_logo: app_logo::AppLogo,
     _subs: Vec<Subscription>,
 }
 
@@ -605,6 +609,8 @@ impl Root {
             waitlist_generation: 0,
             waitlist_count: Default::default(),
             review_generation: 0,
+            desk: Default::default(),
+            app_logo: Default::default(),
             _subs: subs,
         };
         if let Some(saved) = root.svc.load_saved_session() {
@@ -801,6 +807,8 @@ impl Root {
         self.overview_show_cancelled = false;
         self.notices.clear();
         self.notice_cursor = self.svc.store.booking_notice_head().unwrap_or_default();
+        self.load_desk();
+        self.load_app_logo();
         if let Err(e) = self.svc.start_sync() {
             eprintln!("could not start sync: {e}");
         }
@@ -920,6 +928,8 @@ impl Root {
             });
             return;
         }
+        self.tick_desk(cx);
+        self.refresh_app_logo(reconnected, cx);
         let resource_reconnected = reconnected || (status.stream_live && !self.status.stream_live);
         self.update_inbox_connectivity(&status, cx);
         self.refresh_waitlist_count(&status, cx);
@@ -2213,6 +2223,8 @@ impl Root {
                     .when_some(self.login.error, |d, e| {
                         d.child(
                             div()
+                                .id("login-error")
+                                .debug_selector(|| "login-error".to_owned())
                                 .flex()
                                 .items_center()
                                 .gap_2()
@@ -2222,7 +2234,16 @@ impl Root {
                                 .text_sm()
                                 .text_color(theme::conflict_fg())
                                 .child(ui::icon(ui::Icon::Alert, px(16.), theme::conflict_fg()))
-                                .child(div().flex_1().child(t(e))),
+                                // `min_w_0` lets the message wrap inside the box instead of
+                                // running past it.
+                                .child(
+                                    div()
+                                        .id("login-error-text")
+                                        .flex_1()
+                                        .min_w_0()
+                                        .debug_selector(|| "login-error-text".to_owned())
+                                        .child(t(e)),
+                                ),
                         )
                     })
                     .child(
@@ -3343,7 +3364,14 @@ impl Root {
             && !f.services.is_empty();
         let offline_price = if review_offline_price {
             salon_local_instant(self.tz, f.date, f.minutes)
-                .map(|start| ops::offline_peak_quote(&self.svc.store, start, &f.services))
+                .map(|start| {
+                    ops::offline_peak_quote(
+                        &self.svc.store,
+                        start,
+                        &f.services,
+                        f.staff_id.as_deref(),
+                    )
+                })
                 .transpose()
                 .map(Option::flatten)
         } else {
@@ -3581,8 +3609,9 @@ impl Root {
             .filter(|service| f.services.contains(&service.id))
             .map(|service| service.duration_minutes)
             .sum();
-        // The catalogue price of the selection, so the client hears it before confirming. Hidden
-        // prices or mixed currencies show nothing rather than a misleading figure.
+        // The price of the selection with this professional, so the client hears it before
+        // confirming. Hidden prices or mixed currencies show nothing rather than a misleading
+        // figure.
         let selected_price = {
             let chosen: Vec<_> = self
                 .services
@@ -3603,7 +3632,8 @@ impl Root {
             currency
                 .filter(|_| !hidden && f.combination.is_none())
                 .map(|currency| {
-                    let total = chosen.iter().map(|service| service.price_cents).sum();
+                    let staff = f.staff_id.as_deref();
+                    let total = chosen.iter().map(|service| service.price_with(staff)).sum();
                     i18n::fill(
                         self.t(if from {
                             Key::ServiceSelectionPriceFrom
@@ -5227,6 +5257,7 @@ impl Render for Root {
         } else {
             match self.screen {
                 Screen::Login => base.child(self.render_login(cx)),
+                Screen::Main if self.desk.locked() => base.child(self.render_desk_lock(cx)),
                 Screen::Main => {
                     let page = self.is_workspace_page();
                     self.page_frame.set(page.then(|| {
@@ -5468,6 +5499,18 @@ impl Render for Root {
             .flex()
             .flex_col()
             .text_color(theme::text())
+            .capture_any_mouse_down(
+                cx.listener(|this, _: &gpui::MouseDownEvent, _, _| this.touch_desk()),
+            )
+            .capture_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, _, cx| {
+                this.touch_desk();
+                if matches!(this.screen, Screen::Main)
+                    && !this.login.server_editor
+                    && this.desk_key(&event.keystroke.key, cx)
+                {
+                    cx.stop_propagation();
+                }
+            }))
             .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, window, cx| {
                 if event.keystroke.key == "tab"
                     && matches!(this.overlay, Overlay::CalendarShortcuts)
@@ -5513,9 +5556,10 @@ impl Render for Root {
                 }
                 this.handle_calendar_shortcut(event, window, cx);
             }))
-            .on_mouse_move(
-                cx.listener(|this, event: &gpui::MouseMoveEvent, _, cx| this.drag_slot(event, cx)),
-            )
+            .on_mouse_move(cx.listener(|this, event: &gpui::MouseMoveEvent, _, cx| {
+                this.touch_desk();
+                this.drag_slot(event, cx)
+            }))
             .capture_any_mouse_up(cx.listener(|this, event: &gpui::MouseUpEvent, _, cx| {
                 this.finish_slot_drag(event, cx)
             }))
@@ -6489,6 +6533,32 @@ mod tests {
         cx.simulate_click(confirm.center(), Default::default());
         cx.run_until_parked();
         root.update(cx, |root, _| assert!(matches!(root.screen, Screen::Login)));
+    }
+
+    #[gpui::test]
+    async fn a_long_sign_in_error_wraps_inside_its_box(cx: &mut TestAppContext) {
+        let (_dir, config) = desk();
+        let (root, cx) = cx.add_window_view(|window, cx| Root::new(config, window, cx));
+        cx.simulate_resize(gpui::size(px(1100.), px(740.)));
+        root.update(cx, |root, cx| {
+            root.svc.stop_sync();
+            root.screen = Screen::Login;
+            root.login.error = Some(Key::ErrServerResponse);
+            cx.notify();
+        });
+        cx.run_until_parked();
+        let (frame, text) = (
+            cx.debug_bounds("login-error").expect("the error box"),
+            cx.debug_bounds("login-error-text").expect("the error text"),
+        );
+        assert!(
+            text.right() <= frame.right() && text.left() >= frame.left(),
+            "the message ({text:?}) must stay inside its box ({frame:?})"
+        );
+        assert!(
+            text.size.height > px(20.),
+            "a message this long takes more than one line"
+        );
     }
 
     #[gpui::test]
@@ -7860,5 +7930,124 @@ mod tests {
             assert!(root.svc.current_session().is_none());
         })
         .unwrap();
+    }
+
+    #[gpui::test]
+    async fn the_front_desk_locks_when_idle_and_works_as_whoever_types_their_pin(
+        cx: &mut TestAppContext,
+    ) {
+        let (_dir, config) = desk();
+        let session = FileTokenStore::new(config.session_path())
+            .load()
+            .unwrap()
+            .unwrap();
+        let team: sob_core::desk::DeskOperators = serde_json::from_value(json!({
+            "enabled": true,
+            "idleMinutes": 2,
+            "operators": [{"staffId": ANA, "displayName": "Ana",
+                "salt": "Y2l0YW1lLWRlc2stc2FsdA==",
+                "hash": "/2RX8XllunVPIegABWK0DeFmG2LGeNF/TiWEUOL/QZI=", "iterations": 10000}],
+        }))
+        .unwrap();
+        Store::open(&config.db_path(&session))
+            .unwrap()
+            .cache_desk_operators(&team)
+            .unwrap();
+        let (root, cx) = cx.add_window_view(|window, cx| Root::new(config, window, cx));
+        cx.simulate_resize(gpui::size(px(1100.), px(740.)));
+        root.update(cx, |root, _| root.svc.stop_sync());
+        cx.run_until_parked();
+        assert!(cx.debug_bounds("desk-key-1").is_some(), "starts locked");
+
+        cx.simulate_keystrokes("1 2 3 5");
+        root.update(cx, |root, _| {
+            assert!(root.desk.locked());
+            assert_eq!(*root.svc.desk_operator.read().unwrap(), None);
+        });
+
+        cx.simulate_keystrokes("1 2 3 4");
+        cx.run_until_parked();
+        assert!(cx.debug_bounds("desk-lock-now").is_some());
+        root.update(cx, |root, cx| {
+            assert!(!root.desk.locked());
+            assert_eq!(root.svc.desk_operator.read().unwrap().as_deref(), Some(ANA));
+            root.desk.active_at = Instant::now() - Duration::from_secs(3 * 60);
+            root.tick(cx);
+            assert!(root.desk.locked(), "two idle minutes lock it again");
+            assert_eq!(*root.svc.desk_operator.read().unwrap(), None);
+        });
+        cx.run_until_parked();
+        assert!(cx.debug_bounds("desk-key-1").is_some());
+    }
+
+    #[gpui::test]
+    async fn the_rail_shows_the_cached_salon_logo_instead_of_the_citame_mark(
+        cx: &mut TestAppContext,
+    ) {
+        let (_dir, config) = desk();
+        let (root, cx) = cx.add_window_view(|window, cx| Root::new(config, window, cx));
+        cx.simulate_resize(gpui::size(px(1100.), px(740.)));
+        root.update(cx, |root, _| root.svc.stop_sync());
+        cx.run_until_parked();
+        assert!(cx.debug_bounds("rail-salon-logo").is_none());
+
+        root.update(cx, |root, cx| {
+            root.svc
+                .store
+                .cache_app_logo(Some(("v1", &[255, 216, 255, 224])))
+                .unwrap();
+            root.load_app_logo();
+            cx.notify();
+        });
+        cx.run_until_parked();
+        assert!(cx.debug_bounds("rail-salon-logo").is_some());
+    }
+
+    #[gpui::test]
+    async fn the_waitlist_opens_from_another_section_too(cx: &mut TestAppContext) {
+        let (_dir, config) = desk();
+        let (root, cx) = cx.add_window_view(|window, cx| Root::new(config, window, cx));
+        cx.simulate_resize(gpui::size(px(1100.), px(740.)));
+        root.update(cx, |root, cx| {
+            root.svc.stop_sync();
+            root.svc
+                .store
+                .set_meta("client_directory", "allowed")
+                .unwrap();
+            root.calendar_edits_allowed = true;
+            root.status.connectivity = Connectivity::Offline;
+            root.open_reports(cx);
+        });
+        cx.run_until_parked();
+        let bounds = cx
+            .debug_bounds("rail-waitlist")
+            .expect("waitlist in the rail");
+        cx.simulate_click(bounds.center(), gpui::Modifiers::none());
+        cx.run_until_parked();
+        root.update(cx, |root, _| {
+            assert!(matches!(root.overlay, Overlay::Waitlist(_)));
+        });
+    }
+
+    #[gpui::test]
+    async fn the_agenda_returns_to_the_calendar_from_another_section(cx: &mut TestAppContext) {
+        let (_dir, config) = desk();
+        let (root, cx) = cx.add_window_view(|window, cx| Root::new(config, window, cx));
+        cx.simulate_resize(gpui::size(px(1100.), px(740.)));
+        root.update(cx, |root, cx| {
+            root.svc.stop_sync();
+            root.status.connectivity = Connectivity::Offline;
+            root.open_reports(cx);
+        });
+        cx.run_until_parked();
+        let bounds = cx.debug_bounds("rail-agenda").expect("agenda in the rail");
+        cx.simulate_click(bounds.center(), gpui::Modifiers::none());
+        cx.run_until_parked();
+        root.update(cx, |root, _| {
+            assert!(
+                matches!(root.overlay, Overlay::None),
+                "the calendar is showing"
+            );
+        });
     }
 }

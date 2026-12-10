@@ -5,6 +5,7 @@ import { PageHeading } from "~/components/pages";
 import { AccountingView } from "~/features/admin/commerce/accounting-view";
 import { ResourcesPanel } from "~/features/admin/resources/resources-panel";
 import { adminHead } from "~/features/admin/route-head";
+import { DeskMode } from "~/features/admin/staff/desk-mode";
 import { StaffView, validateStaffSearch } from "~/features/admin/staff/staff-view";
 import { TeamShifts } from "~/features/admin/staff/team-shifts";
 import { TimeClock } from "~/features/admin/staff/time-clock";
@@ -27,7 +28,8 @@ function StaffPage() {
     (search.section === "resources" && permissions.editCatalog) ||
     (search.section === "commissions" && permissions.commerce) ||
     search.section === "shifts" ||
-    search.section === "time"
+    search.section === "time" ||
+    (search.section === "desk" && permissions.editSchedules)
       ? search.section
       : "employees";
   const services = useQuery({
@@ -48,6 +50,7 @@ function StaffPage() {
             "employees",
             "shifts",
             "time",
+            ...(permissions.editSchedules ? ["desk"] : []),
             ...(permissions.editCatalog ? ["resources"] : []),
             ...(permissions.commerce ? ["commissions"] : []),
           ] as const
@@ -74,9 +77,11 @@ function StaffPage() {
                   ? "shifts.title"
                   : value === "time"
                     ? "timeClock.title"
-                    : value === "resources"
-                      ? "pos.resources"
-                      : "accounting.commissions",
+                    : value === "desk"
+                      ? "desk.title"
+                      : value === "resources"
+                        ? "pos.resources"
+                        : "accounting.commissions",
             )}
           </button>
         ))}
@@ -101,6 +106,9 @@ function StaffPage() {
         />
       )}
       {section === "time" && <TimeClock />}
+      {section === "desk" && permissions.editSchedules && (
+        <DeskMode owner={session.user.role === "owner"} />
+      )}
       {section === "resources" && permissions.editCatalog && (
         <ResourcesPanel services={services.data ?? []} />
       )}

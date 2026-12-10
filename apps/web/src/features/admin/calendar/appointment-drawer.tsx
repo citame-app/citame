@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useId, useState } from "react";
 import { Button } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
 import { TextAreaField } from "~/components/ui/select-field";
 import { Sheet } from "~/components/ui/sheet";
 import { Skeleton } from "~/components/ui/states";
@@ -570,8 +571,7 @@ function DrawerBody({
                 }}
               />
               <label className="flex items-start gap-3">
-                <input
-                  type="checkbox"
+                <Checkbox
                   className="mt-1 size-5 accent-[var(--accent)]"
                   checked={override}
                   onChange={(e) => setOverride(e.target.checked)}

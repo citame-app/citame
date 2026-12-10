@@ -3,6 +3,7 @@ import { type BenefitPlan, MEMBERSHIP_RECURRING_CONSENT_VERSION } from "@sob/con
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
 import { TextField } from "~/components/ui/field";
 import { SelectField } from "~/components/ui/select-field";
 import { ErrorState, Skeleton, useOnline } from "~/components/ui/states";
@@ -187,9 +188,8 @@ export function BenefitPlanPurchase({
               {automatic && (
                 <>
                   <label className="flex min-h-11 items-start gap-3 rounded-md border border-line p-3">
-                    <input
+                    <Checkbox
                       className="mt-1"
-                      type="checkbox"
                       checked={acceptedVersion === plan.version}
                       onChange={(event) => {
                         setAcceptedVersion(event.target.checked ? plan.version : null);

@@ -1,5 +1,6 @@
 import type { Service, Slot, Staff } from "@sob/contracts";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { Radio } from "~/components/ui/checkbox";
 import { CheckIcon, ClockIcon } from "~/components/ui/icons";
 import { useI18n } from "~/i18n/react";
 import { cn } from "~/lib/cn";
@@ -129,9 +130,8 @@ export function ProfessionalChoice({
   const [unavailable, setUnavailable] = useState<string>();
   return (
     <div className="relative">
-      <input
+      <Radio
         id={`staff-${value}`}
-        type="radio"
         name="professional"
         className={HIDDEN_INPUT}
         checked={selected}
@@ -273,9 +273,8 @@ export function DateStrip({
         const isSelected = date === selected;
         return (
           <div key={date} className="relative snap-start">
-            <input
+            <Radio
               id={`date-${date}`}
-              type="radio"
               name="date"
               className={HIDDEN_INPUT}
               checked={isSelected}
@@ -350,9 +349,8 @@ export function TimeSlotGrid({
               const id = `slot-${slot.startsAt}`;
               return (
                 <div key={slot.startsAt} className="relative">
-                  <input
+                  <Radio
                     id={id}
-                    type="radio"
                     name="slot"
                     className={HIDDEN_INPUT}
                     checked={selected === slot.startsAt}

@@ -315,6 +315,47 @@ test("native service configuration commits the service and its performers togeth
   expect(await details()).toMatchObject({ version: 4, priceCents: 8300, staffIds: [f.anaId] });
 });
 
+test("the desktop sets what each professional charges and the replica pulls it", async () => {
+  const id = f.haircutId;
+  const details = async () =>
+    listAdminServicesResponseSchema
+      .parse(await (await json(t.app, "/admin/services", "GET", undefined, owner.cookie)).json())
+      .services.find((row) => row.id === id);
+  const before = await details();
+  if (!before?.version) throw new Error("missing service");
+  const { version } = before;
+  const team = before.staffIds;
+  const priced = mutation("service.configure", {
+    id,
+    version,
+    assignment: {
+      reviewedStaffIds: team,
+      staffIds: team,
+      staffPrices: [{ staffId: f.anaId, priceCents: 5200 }],
+    },
+  });
+  expect((await push(t, owner, [priced])).body.results[0]).toMatchObject({ status: "applied" });
+  const after = await details();
+  expect(after).toMatchObject({
+    version: version + 1,
+    priceCents: before.priceCents,
+    staffPrices: [{ staffId: f.anaId, priceCents: 5200 }],
+  });
+  const replica = (await pullAll(t, owner)).changes.findLast(
+    (change) => change.entity === "service" && change.id === id && change.op === "upsert",
+  );
+  expect(replica?.data).toMatchObject({ staffPrices: [{ staffId: f.anaId, priceCents: 5200 }] });
+
+  // An empty list goes back to the catalogue price for everyone.
+  const cleared = mutation("service.configure", {
+    id,
+    version: version + 1,
+    assignment: { reviewedStaffIds: team, staffIds: team, staffPrices: [] },
+  });
+  expect((await push(t, owner, [cleared])).body.results[0]).toMatchObject({ status: "applied" });
+  expect((await details())?.staffPrices).toBeUndefined();
+});
+
 test("native service configuration applies option terms with other edits in one transaction", async () => {
   const addon = await json(
     t.app,

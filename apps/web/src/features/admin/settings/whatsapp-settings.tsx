@@ -9,6 +9,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "~/components/ui/button";
 import { ConfirmDialog } from "~/components/ui/dialog";
+import { Input } from "~/components/ui/input";
 import { SelectField } from "~/components/ui/select-field";
 import { ErrorState, Skeleton } from "~/components/ui/states";
 import { useI18n } from "~/i18n/react";
@@ -393,12 +394,12 @@ export function WhatsAppSettings() {
                   <>
                     <label className="block space-y-2 text-sm">
                       <span>{copy.pin}</span>
-                      <input
+                      <Input
                         type="password"
                         inputMode="numeric"
                         maxLength={6}
                         autoComplete="off"
-                        className="block min-h-11 w-36 rounded-md border border-line bg-surface px-3"
+                        className="w-36"
                         value={pin}
                         onChange={(event) => setPin(event.target.value.replace(/\D/g, ""))}
                         aria-describedby="whatsapp-pin-help"

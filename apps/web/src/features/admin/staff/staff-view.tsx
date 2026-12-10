@@ -28,7 +28,7 @@ import { UnlinkedAccountRoles } from "./unlinked-account-roles";
 
 export interface StaffSearch {
   member?: string;
-  section?: "shifts" | "time" | "resources" | "commissions";
+  section?: "shifts" | "time" | "desk" | "resources" | "commissions";
   week?: string;
   tab: "hours" | "timeoff" | "dates" | "services";
 }
@@ -44,6 +44,7 @@ export function validateStaffSearch(raw: Record<string, unknown>): StaffSearch {
     ...(member.success ? { member: member.data } : {}),
     ...(section === "shifts" ||
     section === "time" ||
+    section === "desk" ||
     section === "resources" ||
     section === "commissions"
       ? { section }

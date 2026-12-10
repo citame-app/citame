@@ -2,6 +2,7 @@ import { type ApiKey, INTEGRATION_SCOPES, type IntegrationScope } from "@sob/con
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useEffect, useState } from "react";
 import { Button } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
 import { ConfirmDialog } from "~/components/ui/dialog";
 import { TextField } from "~/components/ui/field";
 import { ErrorState, Skeleton } from "~/components/ui/states";
@@ -90,8 +91,7 @@ export function Integrations() {
             <legend className="font-medium">{t("integrations.permissions")}</legend>
             {INTEGRATION_SCOPES.map((scope) => (
               <label key={scope} className="flex min-h-11 cursor-pointer items-center gap-3">
-                <input
-                  type="checkbox"
+                <Checkbox
                   className="size-5 accent-[var(--accent)]"
                   checked={scopes.includes(scope)}
                   onChange={(event) => {

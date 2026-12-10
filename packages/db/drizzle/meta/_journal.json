@@ -1077,14 +1077,21 @@
       "idx": 153,
       "version": "7",
       "when": 1796900000000,
-      "tag": "0153_push_devices",
+      "tag": "0153_desk_mode",
       "breakpoints": true
     },
     {
       "idx": 154,
       "version": "7",
       "when": 1797000000000,
-      "tag": "0154_time_clock_app_source",
+      "tag": "0154_push_devices",
+      "breakpoints": true
+    },
+    {
+      "idx": 155,
+      "version": "7",
+      "when": 1797100000000,
+      "tag": "0155_time_clock_app_source",
       "breakpoints": true
     }
   ]

@@ -9,6 +9,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useRef, useState } from "react";
 import { z } from "zod";
 import { Button } from "~/components/ui/button";
+import { Radio } from "~/components/ui/checkbox";
 import { useOnline } from "~/components/ui/states";
 import { useI18n } from "~/i18n/react";
 import { api } from "~/lib/api/instance";
@@ -319,8 +320,7 @@ export function VisitCheckout({
                         <legend className="font-medium">{t("commerce.method")}</legend>
                         {(["cash", "external_card"] as const).map((value) => (
                           <label key={value} className="flex min-h-12 items-center gap-2 text-sm">
-                            <input
-                              type="radio"
+                            <Radio
                               name="method"
                               value={value}
                               checked={method === value}

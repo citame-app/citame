@@ -9,6 +9,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { Button } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
 import { ConfirmDialog } from "~/components/ui/dialog";
 import { TextField } from "~/components/ui/field";
 import { ErrorState, Skeleton, useOnline } from "~/components/ui/states";
@@ -457,8 +458,7 @@ function LinkedCentres() {
                     : t("chain.sharesNothing")}
                 </p>
                 <label className="mt-2 flex min-h-11 items-center gap-3 text-sm">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={centre.showInBooking}
                     disabled={update.isPending}
                     onChange={(event) =>

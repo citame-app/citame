@@ -204,12 +204,12 @@ impl Root {
             label,
             Some(super::shell::Section::Waitlist),
             total.map(|total| total as usize),
+            // Like every other rail section, it opens from wherever the person is.
             cx.listener(move |root, _, _, cx| {
-                if matches!(root.overlay, Overlay::None) {
-                    root.open_waitlist(WaitlistView::Calendar(range), 1, cx);
-                }
+                root.open_waitlist(WaitlistView::Calendar(range), 1, cx);
             }),
         )
+        .debug_selector(|| "rail-waitlist".to_owned())
         .when(matches!(self.overlay, Overlay::None), |button| {
             button.tab_index(0)
         })

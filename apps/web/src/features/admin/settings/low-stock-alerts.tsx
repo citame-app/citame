@@ -1,5 +1,6 @@
 import { lowStockAlertsKey } from "@sob/api-client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Checkbox } from "~/components/ui/checkbox";
 import { ErrorState, Skeleton, useOnline } from "~/components/ui/states";
 import { useToast } from "~/components/ui/toast";
 import { useI18n } from "~/i18n/react";
@@ -33,8 +34,7 @@ export function LowStockAlertsPanel() {
       <p className="text-sm text-muted">{t("inventory.alerts.lead")}</p>
       {!canManage && <p className="text-sm text-muted">{t("inventory.alerts.readOnly")}</p>}
       <label className="flex min-h-11 items-start gap-3">
-        <input
-          type="checkbox"
+        <Checkbox
           role="switch"
           {...{ switch: "" }}
           checked={enabled}

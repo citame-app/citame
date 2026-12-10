@@ -488,9 +488,33 @@ fn a_changed_imported_balance_replaces_the_previous_collectible_balance() {
 }
 
 #[test]
+fn upgrading_pulls_the_services_again_to_learn_each_professional_price() {
+    let conn = Connection::open_in_memory().unwrap();
+    let previous = MIGRATIONS.len() - 1;
+    for sql in &MIGRATIONS[..previous] {
+        conn.execute_batch(sql).unwrap();
+    }
+    conn.pragma_update(None, "user_version", i32::try_from(previous).unwrap())
+        .unwrap();
+    conn.execute_batch(
+        "INSERT INTO service (id, json) VALUES ('cut', '{}');
+         INSERT INTO meta (key, value) VALUES ('cursor', '42');
+         INSERT INTO outbox (mutation_id, created_at, kind, entity_id, payload)
+         VALUES ('queued', '2026-12-09T09:00:00Z', 'service.configure', 'cut', '{}');",
+    )
+    .unwrap();
+    let store = Store::init(conn).unwrap();
+    assert_eq!(store.cursor().unwrap(), 0);
+    assert_eq!(store.outbox(1).unwrap()[0].mutation_id, "queued");
+}
+
+#[test]
 fn upgrading_a_legacy_booksy_balance_hold_replays_without_dropping_edits() {
     let mut conn = Connection::open_in_memory().unwrap();
-    let previous = MIGRATIONS.len() - 1;
+    let previous = MIGRATIONS
+        .iter()
+        .rposition(|sql| *sql == REPLAY_LEGACY_BOOKSY_HOLDS)
+        .unwrap();
     for sql in &MIGRATIONS[..previous] {
         conn.execute_batch(sql).unwrap();
     }
@@ -1824,4 +1848,52 @@ fn resource_denial_survives_a_busy_write_and_offline_restart() {
             .unwrap()
     );
     assert!(reopened.resource_day(date).unwrap().is_some());
+}
+
+#[test]
+fn changes_queued_at_the_front_desk_carry_who_unlocked_it() {
+    let mut store = Store::open_in_memory().unwrap();
+    store.set_desk_operator(Some("ana")).unwrap();
+    store
+        .enqueue("client.create", "c1", json!({"id": "c1", "name": "Lucía"}))
+        .unwrap();
+    store.set_desk_operator(None).unwrap();
+    store
+        .enqueue("client.create", "c2", json!({"id": "c2", "name": "Marta"}))
+        .unwrap();
+    let wire: Vec<_> = store
+        .outbox(10)
+        .unwrap()
+        .iter()
+        .map(OutboxEntry::to_wire)
+        .collect();
+    assert_eq!(wire[0].operator_staff_id.as_deref(), Some("ana"));
+    assert_eq!(wire[0].payload, json!({"id": "c1", "name": "Lucía"}));
+    assert_eq!(wire[1].operator_staff_id, None);
+    assert_eq!(
+        serde_json::to_value(&wire[0]).unwrap()["operatorStaffId"],
+        json!("ana")
+    );
+
+    let desk = crate::desk::DeskOperators {
+        enabled: true,
+        idle_minutes: 2,
+        operators: vec![],
+    };
+    store.cache_desk_operators(&desk).unwrap();
+    assert_eq!(store.desk_operators().unwrap(), Some(desk));
+}
+
+#[test]
+fn the_salon_logo_is_kept_for_offline_starts_and_cleared_when_removed() {
+    let store = Store::open_in_memory().unwrap();
+    assert_eq!(store.app_logo().unwrap(), None);
+    let jpeg = [255u8, 216, 255, 0, 1, 2];
+    store.cache_app_logo(Some(("v1", &jpeg))).unwrap();
+    assert_eq!(
+        store.app_logo().unwrap(),
+        Some(("v1".to_owned(), jpeg.to_vec()))
+    );
+    store.cache_app_logo(None).unwrap();
+    assert_eq!(store.app_logo().unwrap(), None);
 }

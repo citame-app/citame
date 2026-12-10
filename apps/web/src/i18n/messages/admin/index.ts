@@ -2,6 +2,7 @@ import { calendarEn, calendarEsES } from "./calendar";
 import { calendarUiEn, calendarUiEsES } from "./calendar-ui";
 import { clientsEn, clientsEsES } from "./clients";
 import { commonEn, commonEsES } from "./common";
+import { deskEn, deskEsES } from "./desk";
 import { drawerEn, drawerEsES } from "./drawer";
 import { reportsEn, reportsEsES } from "./reports";
 import { resourcesEn, resourcesEsES } from "./resources";
@@ -24,6 +25,7 @@ export const adminEn = {
   ...resourcesEn,
   ...staffEn,
   ...timeClockEn,
+  ...deskEn,
   ...reportsEn,
   ...settingsEn,
   // @@en
@@ -39,6 +41,7 @@ export const adminEsES: Record<keyof typeof adminEn, string> = {
   ...resourcesEsES,
   ...staffEsES,
   ...timeClockEsES,
+  ...deskEsES,
   ...reportsEsES,
   ...settingsEsES,
   // @@es

@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import {
+  appBrandSchema,
   availabilityResponseSchema,
   desktopSalonSettingsSchema,
   errorResponseSchema,
@@ -132,6 +133,47 @@ test("profile images stay private until both the image and profile are published
     await (await save(replaced, { mode: "remove", id: cover.id })).json(),
   );
   expect(removed.images).toEqual([]);
+});
+
+test("the whole team sees the salon logo in the app, even as a draft", async () => {
+  const get = (who: Actor | null, path: string) => json(t.app, path, "GET", undefined, who?.cookie);
+  const brand = async (who: Actor) =>
+    appBrandSchema.parse(await (await get(who, "/admin/settings/brand")).json());
+  expect(await brand(ana)).toEqual({ logo: null });
+  expect((await get(client, "/admin/settings/brand")).status).toBe(403);
+  expect((await get(null, "/admin/settings/brand")).status).toBe(401);
+
+  const media = "/admin/settings/profile/images";
+  const snapshot = profileMediaSnapshotSchema.parse(await (await get(owner, media)).json());
+  const imageBase64 = (
+    await sharp({ create: { width: 20, height: 20, channels: 3, background: "#112233" } })
+      .png()
+      .toBuffer()
+  ).toString("base64");
+  const saved = await json(
+    t.app,
+    media,
+    "PUT",
+    {
+      generation: snapshot.generation,
+      expectedRevision: snapshot.revision,
+      action: { mode: "upload", kind: "logo", alt: "Logo", imageBase64 },
+    },
+    owner.cookie,
+  );
+  expect(saved.status).toBe(200);
+  const [logo] = profileMediaSnapshotSchema.parse(await saved.json()).images;
+  if (!logo) throw new Error("Missing logo");
+  expect(logo.published).toBe(false);
+  expect(await brand(ana)).toEqual({
+    logo: { id: logo.id, version: logo.version, width: 20, height: 20 },
+  });
+  const image = await get(ana, `/admin/settings/brand/logo/${logo.version}`);
+  expect(image.status).toBe(200);
+  expect(image.headers.get("Content-Type")).toBe("image/jpeg");
+  expect(image.headers.get("Cache-Control")).toContain("immutable");
+  expect((await get(client, `/admin/settings/brand/logo/${logo.version}`)).status).toBe(403);
+  expect((await get(ana, `/admin/settings/brand/logo/${f.anaId}`)).status).toBe(404);
 });
 
 test("split opening hours and dated closures are published without changing bookable slots", async () => {

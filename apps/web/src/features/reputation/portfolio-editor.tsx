@@ -10,6 +10,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
 import { ConfirmDialog } from "~/components/ui/dialog";
 import { TextField } from "~/components/ui/field";
 import { SelectField, TextAreaField } from "~/components/ui/select-field";
@@ -266,8 +267,7 @@ export function PortfolioEditor({
           <p className="text-sm text-muted">{t("portfolio.rights")}</p>
           {photo.status === "draft" && (
             <label className="flex min-h-11 items-start gap-3">
-              <input
-                type="checkbox"
+              <Checkbox
                 className="mt-1.5"
                 checked={permission}
                 disabled={disabled || metadataDirty}

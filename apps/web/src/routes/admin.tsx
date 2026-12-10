@@ -3,6 +3,7 @@ import type { MeResponse } from "@sob/contracts";
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Outlet, redirect, useRouter } from "@tanstack/react-router";
 import { useCallback } from "react";
+import { DeskLock } from "~/features/admin/desk-lock";
 import { adminGuard, sectionOfPath } from "~/features/admin/nav";
 import { adminHead } from "~/features/admin/route-head";
 import { AdminShell } from "~/features/admin/shell";
@@ -73,15 +74,17 @@ function AdminLayout() {
   );
   if (!session) return null;
   return (
-    <AdminShell
-      key={session.user.id}
-      role={session.user.role}
-      accessPreset={session.accessPreset}
-      staffId={session.staffId}
-      refreshAccess={refreshAccess}
-      active={sectionOfPath(pathname)}
-    >
-      <Outlet />
-    </AdminShell>
+    <DeskLock key={session.user.id}>
+      <AdminShell
+        key={session.user.id}
+        role={session.user.role}
+        accessPreset={session.accessPreset}
+        staffId={session.staffId}
+        refreshAccess={refreshAccess}
+        active={sectionOfPath(pathname)}
+      >
+        <Outlet />
+      </AdminShell>
+    </DeskLock>
   );
 }

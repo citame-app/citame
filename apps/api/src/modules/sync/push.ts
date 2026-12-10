@@ -9,6 +9,7 @@ import { type Database, syncMutation } from "@sob/db";
 import { eq, sql } from "drizzle-orm";
 import type { Principal } from "../../auth/principal";
 import { rootLogger } from "../../observability/logger";
+import { resolveOperator } from "../desk/service";
 import { type ApplyContext, applyMutation, rejectionReason } from "./apply";
 import { headSeq } from "./pull";
 
@@ -54,7 +55,7 @@ async function processOne(
   ctx: ApplyContext & { db: Database },
   principal: Principal,
   deviceId: string,
-  raw: { mutationId: string },
+  raw: { mutationId: string; operatorStaffId?: unknown },
   parsed: ReturnType<typeof syncMutationSchema.safeParse>,
   previousAppointmentEditRejected: boolean,
 ): Promise<SyncMutationResult> {
@@ -93,7 +94,17 @@ async function processOne(
     try {
       await tx.transaction(async (changes) => {
         await changes.execute(sql`select set_config('sob.mutation_id', ${id}, true)`);
-        await applyMutation(changes as unknown as Database, principal, parsed.data, ctx);
+        // Front-desk mode: the change is made as whoever had unlocked the app. If they can no
+        // longer act (mode off, PIN removed) it falls back to the device's own account.
+        const operator = parsed.data.operatorStaffId
+          ? await resolveOperator(changes, principal, parsed.data.operatorStaffId)
+          : null;
+        await applyMutation(
+          changes as unknown as Database,
+          operator ?? principal,
+          parsed.data,
+          ctx,
+        );
         await changes.insert(syncMutation).values({ ...entry, status: "applied", result: {} });
         // Run deferred constraints while a rejection can still roll back the changes alone.
         // Sync triggers can now fill applied_seq. The outer transaction takes no more write locks.

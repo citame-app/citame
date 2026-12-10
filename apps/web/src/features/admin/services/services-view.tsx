@@ -12,10 +12,12 @@ import { createColumnHelper, type SortingState } from "@tanstack/react-table";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
 import { DataTable, type DataTableFeatures } from "~/components/ui/data-table";
 import { ConfirmDialog } from "~/components/ui/dialog";
 import { TextField } from "~/components/ui/field";
 import { PlusIcon, ScissorsIcon } from "~/components/ui/icons";
+import { NativeSelect } from "~/components/ui/native-select";
 import { SelectField, TextAreaField } from "~/components/ui/select-field";
 import { Sheet } from "~/components/ui/sheet";
 import { EmptyState, ErrorState } from "~/components/ui/states";
@@ -222,10 +224,10 @@ export function ServicesView({ initialServiceId }: { initialServiceId?: string }
         />
         <label className="block text-sm font-medium">
           {t("services.category")}
-          <select
+          <NativeSelect
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="mt-1.5 min-h-11 w-full rounded-md border border-line-strong bg-surface px-3 text-base"
+            wrapperClassName="mt-1.5"
           >
             <option value="">{t("services.allCategories")}</option>
             {[
@@ -237,7 +239,7 @@ export function ServicesView({ initialServiceId }: { initialServiceId?: string }
               .map((name) => (
                 <option key={name}>{name}</option>
               ))}
-          </select>
+          </NativeSelect>
         </label>
       </div>
       <DataTable
@@ -799,10 +801,9 @@ export function ServiceSheet({
               <label htmlFor={kindId} className="mb-1.5 block text-sm font-medium">
                 {t("services.options.kind")}
               </label>
-              <select
+              <NativeSelect
                 id={kindId}
                 disabled={Boolean(service)}
-                className="min-h-11 w-full rounded-md border border-line-strong bg-surface px-3 text-base"
                 value={catalogKind}
                 onChange={(e) => {
                   const kind = e.target.value as typeof catalogKind;
@@ -818,7 +819,7 @@ export function ServiceSheet({
                 <option value="service">{t("services.options.service")}</option>
                 <option value="variant">{t("services.options.variant")}</option>
                 <option value="addon">{t("services.options.addon")}</option>
-              </select>
+              </NativeSelect>
             </div>
             {catalogKind === "variant" && (
               <>
@@ -826,11 +827,10 @@ export function ServiceSheet({
                   <label htmlFor={parentSelectId} className="mb-1.5 block text-sm font-medium">
                     {t("services.options.parent")}
                   </label>
-                  <select
+                  <NativeSelect
                     id={parentSelectId}
                     disabled={Boolean(service)}
                     value={parentId}
-                    className="min-h-11 w-full rounded-md border border-line-strong bg-surface px-3 text-base"
                     onChange={(e) => {
                       setParentId(e.target.value);
                       const parent = catalog.find((s) => s.id === e.target.value);
@@ -859,7 +859,7 @@ export function ServiceSheet({
                           {s.name}
                         </option>
                       ))}
-                  </select>
+                  </NativeSelect>
                 </div>
                 <TextField
                   label={t("services.options.label")}
@@ -893,8 +893,7 @@ export function ServiceSheet({
                         key={s.id}
                         className="flex min-h-11 items-center gap-3 rounded-md border border-line p-3"
                       >
-                        <input
-                          type="checkbox"
+                        <Checkbox
                           className="size-5 accent-accent"
                           checked={allowedIds.includes(s.id)}
                           onChange={(e) => {
@@ -996,8 +995,7 @@ export function ServiceSheet({
               </div>
             </fieldset>
             <label className="flex min-h-11 items-center gap-3 text-sm font-medium">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={presentation.onlineBooking}
                 onChange={(e) =>
                   setPresentation((p) => ({ ...p, onlineBooking: e.target.checked }))
@@ -1006,8 +1004,7 @@ export function ServiceSheet({
               {t("services.onlineBooking")}
             </label>
             <label className="flex min-h-11 items-start gap-3 text-sm">
-              <input
-                type="checkbox"
+              <Checkbox
                 className="mt-1"
                 checked={presentation.homeVisit}
                 aria-describedby={`${kindId}-home-hint`}
@@ -1090,8 +1087,7 @@ export function ServiceSheet({
             <fieldset className="space-y-3 rounded-lg border border-line p-4">
               <legend className="px-1 text-sm font-medium">{t("timing.processingTitle")}</legend>
               <label className="flex min-h-11 items-center gap-3 text-sm">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={processing.enabled}
                   onChange={(e) => setProcessing((p) => ({ ...p, enabled: e.target.checked }))}
                 />
@@ -1161,8 +1157,7 @@ export function ServiceSheet({
               {activeStaff.map((member) => (
                 <div key={member.id} className="flex flex-wrap items-center gap-2">
                   <label className="flex min-h-11 flex-1 cursor-pointer items-center gap-3 rounded-md border border-line px-3 hover:bg-sunken has-[:checked]:border-accent has-[:checked]:bg-accent-soft">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       className="size-5 accent-[var(--accent)]"
                       checked={staffIds.includes(member.id)}
                       onChange={(e) =>

@@ -5,6 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Button } from "~/components/ui/button";
 import { BellIcon } from "~/components/ui/icons";
+import { NativeSelect } from "~/components/ui/native-select";
 import { Sheet } from "~/components/ui/sheet";
 import { EmptyState, ErrorState, Skeleton, useOnline } from "~/components/ui/states";
 import { StampNotices, useStampNoticeCount } from "~/features/notifications/stamp-notices";
@@ -193,8 +194,8 @@ function InboxContents({
       </fieldset>
       <label className="block text-sm font-medium">
         {t("calendar.inbox.filter")}
-        <select
-          className="mt-2 min-h-11 w-full rounded-md border border-line bg-surface px-3"
+        <NativeSelect
+          wrapperClassName="mt-2"
           value={kind ?? ""}
           onChange={(e) => {
             setKind((e.target.value || undefined) as typeof kind);
@@ -207,7 +208,7 @@ function InboxContents({
               {t(`calendar.live.${value}`)}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </label>
       {archive.isError && !isAccessDenied(archive.error) && <ErrorState error={archive.error} />}
       {query.isPending ? (

@@ -446,10 +446,12 @@ pub fn create_combination_appointment(
     })
 }
 
+/// Peak prices start from what that professional charges, as the API quotes them.
 pub fn offline_peak_quote(
     store: &Store,
     starts_at: DateTime<Utc>,
     service_ids: &[String],
+    staff_id: Option<&str>,
 ) -> Result<Option<crate::booking::PeakPriceQuote>> {
     let Some(snapshot) = store.peak_price_snapshot()? else {
         return Ok(None);
@@ -461,10 +463,14 @@ pub fn offline_peak_quote(
             services
                 .iter()
                 .find(|service| &service.id == id && service.active)
+                .map(|service| crate::model::Service {
+                    price_cents: service.price_with(staff_id),
+                    ..service.clone()
+                })
                 .ok_or(CoreError::IncompatibleServices)
         })
         .collect::<Result<Vec<_>>>()?;
-    snapshot.quote(starts_at, selected).map(Some)
+    snapshot.quote(starts_at, &selected).map(Some)
 }
 
 fn queue_appointment(
@@ -488,7 +494,7 @@ fn queue_appointment(
         fixed_staff,
     } = reviewed_service_terms(store, &new, combination)?;
     let prices = if combination.is_none() {
-        offline_peak_quote(store, new.starts_at, &new.service_ids)?
+        offline_peak_quote(store, new.starts_at, &new.service_ids, Some(&new.staff_id))?
     } else {
         None
     };
@@ -698,9 +704,11 @@ pub(crate) fn reviewed_service_terms(
             name: source.name.clone(),
             duration_minutes: source.duration_minutes,
             buffer_minutes: source.buffer_minutes,
-            price_cents: fixed.as_ref().map_or(source.price_cents, |terms| {
-                i64::from(terms.prices_cents[position])
-            }),
+            price_cents: fixed
+                .as_ref()
+                .map_or(source.price_with(Some(&new.staff_id)), |terms| {
+                    i64::from(terms.prices_cents[position])
+                }),
             source_unpriced: false,
             currency: source.currency.clone(),
             processing: source.processing.clone(),

@@ -7,9 +7,11 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { Button } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
 import { TextField } from "~/components/ui/field";
 import { SelectField } from "~/components/ui/select-field";
 import { ErrorState, Skeleton, useOnline } from "~/components/ui/states";
+import { Textarea } from "~/components/ui/textarea";
 import { useI18n } from "~/i18n/react";
 import { api } from "~/lib/api/instance";
 import { UnsavedGuard } from "../unsaved-guard";
@@ -167,8 +169,7 @@ function ProgrammeEditor({ current }: { current: Programme }) {
       <fieldset disabled={busy || Boolean(review)} className="grid gap-4 sm:grid-cols-2">
         <legend className="sr-only">{t("stamps.title")}</legend>
         <label className="flex min-h-11 items-center gap-3 sm:col-span-2">
-          <input
-            type="checkbox"
+          <Checkbox
             name="enabled"
             checked={terms.enabled}
             onChange={(e) => setTerms({ enabled: e.target.checked })}
@@ -262,8 +263,7 @@ function ProgrammeEditor({ current }: { current: Programme }) {
           <div className="grid max-h-44 gap-1 overflow-auto rounded-md border border-line p-2 sm:grid-cols-2">
             {filteredServices.map((item) => (
               <label key={item.id} className="flex min-h-9 items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
+                <Checkbox
                   name="qualifyingServiceIds"
                   value={item.id}
                   checked={terms.qualifyingServiceIds.includes(item.id)}
@@ -281,8 +281,7 @@ function ProgrammeEditor({ current }: { current: Programme }) {
           </div>
         </fieldset>
         <label className="flex min-h-11 items-center gap-3 sm:col-span-2">
-          <input
-            type="checkbox"
+          <Checkbox
             name="automaticIssue"
             checked={terms.automaticIssue}
             onChange={(e) => setTerms({ automaticIssue: e.target.checked })}
@@ -372,9 +371,9 @@ function ProgrammeEditor({ current }: { current: Programme }) {
         />
         <label className="grid gap-1 text-sm sm:col-span-2">
           {t("stamps.terms")}
-          <textarea
+          <Textarea
             name="terms"
-            className="min-h-24 rounded-md border border-line bg-surface p-3"
+            className="min-h-24"
             maxLength={2000}
             value={terms.terms}
             onChange={(e) => setTerms({ terms: e.target.value })}

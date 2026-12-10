@@ -2,6 +2,7 @@ import type { ScheduleConflict, TimeOff } from "@sob/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { Button } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
 import { ConfirmDialog } from "~/components/ui/dialog";
 import { TextField } from "~/components/ui/field";
 import { ClockIcon, PlusIcon, TrashIcon } from "~/components/ui/icons";
@@ -277,7 +278,7 @@ export function TimeOffSheet({
         {staffSelector}
         {initialAllDay !== undefined && (
           <label className="flex min-h-11 items-center gap-3">
-            <input type="checkbox" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} />
+            <Checkbox checked={allDay} onChange={(e) => setAllDay(e.target.checked)} />
             {t("calendar.allDay")}
           </label>
         )}

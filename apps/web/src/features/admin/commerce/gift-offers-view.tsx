@@ -11,6 +11,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { Button } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
 import { TextField } from "~/components/ui/field";
 import { SelectField, TextAreaField } from "~/components/ui/select-field";
 import { ErrorState, Skeleton, useOnline } from "~/components/ui/states";
@@ -213,11 +214,7 @@ function GiftOfferEditor({
           onChange={setSelected}
         />
         <label className="flex min-h-11 cursor-pointer items-center gap-3 sm:col-span-2">
-          <input
-            type="checkbox"
-            checked={published}
-            onChange={(event) => setPublished(event.target.checked)}
-          />
+          <Checkbox checked={published} onChange={(event) => setPublished(event.target.checked)} />
           {t("gift.storefront.publish")}
         </label>
       </fieldset>

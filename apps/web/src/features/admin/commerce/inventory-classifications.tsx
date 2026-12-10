@@ -7,6 +7,7 @@ import type {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useId, useState } from "react";
 import { Button } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
 import { TextField } from "~/components/ui/field";
 import { SelectField } from "~/components/ui/select-field";
 import { ErrorState, Skeleton, useOnline } from "~/components/ui/states";
@@ -197,8 +198,7 @@ export function InventoryClassifications({
           />
         )}
         <label className="flex min-h-11 items-center gap-2">
-          <input
-            type="checkbox"
+          <Checkbox
             name="active"
             checked={draft.active}
             onChange={(event) => setDraft({ ...draft, active: event.target.checked })}

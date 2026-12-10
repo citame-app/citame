@@ -15,6 +15,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useRef, useState } from "react";
 import { Button } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
 import { ConfirmDialog } from "~/components/ui/dialog";
 import { TextField } from "~/components/ui/field";
 import { SelectField, TextAreaField } from "~/components/ui/select-field";
@@ -254,8 +255,7 @@ export function CampaignsView({ viewerId, isOwner }: { viewerId: string; isOwner
               {query.data.campaigns.map((c) => (
                 <li key={c.id} className="flex items-center pl-2">
                   <label className="grid size-11 shrink-0 cursor-pointer place-items-center">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       className="size-4 shrink-0"
                       aria-label={t("marketing.selectComparison", { name: c.name })}
                       checked={selected.some(({ id }) => id === c.id)}
@@ -793,8 +793,7 @@ function CampaignEditor({
                   error={error("audience.inactiveDays")}
                 />
                 <label className="flex min-h-11 items-center gap-3">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     className="size-5 accent-accent"
                     checked={draft.audience.noFutureAppointments}
                     onChange={(e) =>

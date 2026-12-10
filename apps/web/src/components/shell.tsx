@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { Button } from "~/components/ui/button";
+import { Radio } from "~/components/ui/checkbox";
 import { LOCALES, type Locale, localeCookieValue } from "~/i18n";
 import { useI18n } from "~/i18n/react";
 import { cn } from "~/lib/cn";
@@ -29,14 +31,15 @@ export function ThemeToggle({
   }
 
   return (
-    <button
-      type="button"
+    <Button
+      variant="ghost"
+      size="icon"
       onClick={toggle}
       aria-label={target === "dark" ? t("theme.toDark") : t("theme.toLight")}
-      className="inline-flex size-11 items-center justify-center rounded-md text-muted transition-colors hover:bg-sunken hover:text-fg"
+      className="text-muted hover:bg-sunken hover:text-fg"
     >
       {current === "dark" ? <SunIcon /> : <MoonIcon />}
-    </button>
+    </Button>
   );
 }
 
@@ -63,9 +66,8 @@ export function LocaleSwitch({
       <legend className="sr-only">{t("locale.label")}</legend>
       {LOCALES.map((option) => (
         <span key={option} className="relative">
-          <input
+          <Radio
             id={`locale-${option}`}
-            type="radio"
             name="locale"
             className="peer absolute inset-0 z-10 m-0 size-full cursor-pointer opacity-0"
             checked={selected === option}

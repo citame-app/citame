@@ -48,9 +48,14 @@ export function Tabs({
     };
   }, [value, labels]);
   return (
-    <BaseTabs.Root value={value} onValueChange={(next) => onValueChange(String(next))}>
+    <BaseTabs.Root
+      data-slot="tabs"
+      value={value}
+      onValueChange={(next) => onValueChange(String(next))}
+    >
       <BaseTabs.List
         ref={listRef}
+        data-slot="tabs-list"
         aria-label={label}
         className="app-tabs mb-5 flex gap-1 overflow-x-auto border-b border-line"
       >
@@ -58,6 +63,7 @@ export function Tabs({
           <BaseTabs.Tab
             key={item.value}
             value={item.value}
+            data-slot="tabs-trigger"
             className={cn(
               "relative -mb-px inline-flex min-h-11 items-center whitespace-nowrap border-b-2 border-transparent px-4 text-[0.95rem] font-medium text-muted transition-colors",
               "hover:text-fg data-active:border-accent data-active:text-accent-text",
@@ -73,5 +79,9 @@ export function Tabs({
 }
 
 export function TabPanel({ value, children }: { value: string; children: ReactNode }) {
-  return <BaseTabs.Panel value={value}>{children}</BaseTabs.Panel>;
+  return (
+    <BaseTabs.Panel data-slot="tabs-content" value={value}>
+      {children}
+    </BaseTabs.Panel>
+  );
 }

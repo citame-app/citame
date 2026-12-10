@@ -6,15 +6,15 @@ part; the phases are the order in which areas become usable.
 
 ## Layout
 
-| Path | What |
-| --- | --- |
-| `apps/app` | The NSH app: `nsh.json`, `App.tsx`, `src/` (TSX), `locales/app.yml` (en, es), `theme.json`, tests |
-| `apps/app/ext/citame-native` | Rust nshm: the Ed25519 device key in the secure store, its proof signatures, and the desktops' loopback sign-in listener |
-| `apps/app/ext/citame-fcm` | Rust nshm: Firebase Cloud Messaging binding for `nsh-extra`'s `Push` on Android, its Java messaging service and `scripts/android-libs.ts` (Firebase's libraries and configuration) |
-| `apps/app/assets/brand` | The app icon, adaptive icon layers and launch image (PNGs rendered from the SVGs beside them, the web's brand mark) |
-| `packages/api-client` | The typed API client shared by the web and the app (moved from `apps/web/src/lib/api`) |
-| `apps/api/src/oauth/app-devices.ts` | `sob-app` device linking and tokens |
-| `apps/api/src/modules/push` | Push devices, preferences and delivery (FCM, APNs) |
+| Path                                | What                                                                                                                                                                               |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/app`                          | The NSH app: `nsh.json`, `App.tsx`, `src/` (TSX), `locales/app.yml` (en, es), `theme.json`, tests                                                                                  |
+| `apps/app/ext/citame-native`        | Rust nshm: the Ed25519 device key in the secure store, its proof signatures, and the desktops' loopback sign-in listener                                                           |
+| `apps/app/ext/citame-fcm`           | Rust nshm: Firebase Cloud Messaging binding for `nsh-extra`'s `Push` on Android, its Java messaging service and `scripts/android-libs.ts` (Firebase's libraries and configuration) |
+| `apps/app/assets/brand`             | The app icon, adaptive icon layers and launch image (PNGs rendered from the SVGs beside them, the web's brand mark)                                                                |
+| `packages/api-client`               | The typed API client shared by the web and the app (moved from `apps/web/src/lib/api`)                                                                                             |
+| `apps/api/src/oauth/app-devices.ts` | `sob-app` device linking and tokens                                                                                                                                                |
+| `apps/api/src/modules/push`         | Push devices, preferences and delivery (FCM, APNs)                                                                                                                                 |
 
 ## Phase 0: foundation
 
@@ -72,7 +72,7 @@ part; the phases are the order in which areas become usable.
   photo's caption, date or removal, and the client discount.
 - API (done): `PATCH /admin/clients/:id` takes `expectedUpdatedAt` and answers 409
   `version_conflict` when the client changed since; `TimeClockPunch.source` takes `app`
-  (migration `0154_time_clock_app_source`); `messages.thread(clientId, signal, before)` pages back
+  (migration `0155_time_clock_app_source`); `messages.thread(clientId, signal, before)` pages back
   and the team's thread pages carry `clientName`; the API client's `appointments.create` type
   takes `clientId` / `client`.
 - Headless tests cannot press the phone tab bar, so tab-to-tab flows are tested in the desktop
@@ -166,13 +166,13 @@ The wire protocol of the `sob-app` client. Shapes are Zod schemas in
 
 Errors use `{ "error": { "code", "message" } }`:
 
-| Status | When |
-| --- | --- |
-| 400 `validation_error` | Malformed body, label or public key |
-| 401 `unauthorized` | Link without a valid `sob-app` OAuth token ("Invalid app authorization"); bad, reused or stale proof ("Invalid device proof"); expired, forged or revoked `ca1.` token on any route |
-| 403 `forbidden` | Link by a client account, or a reused code exchange with another key; token or API call for an account that is no longer staff or owner ("A centre account is required", "Device access denied"); any `/sync` route |
-| 404 `not_found` | Token or revoke for an unknown or disconnected device ("Device disconnected") |
-| 429 | OAuth rate limit (`RATE_LIMIT_OAUTH_*`) on `/api/auth/app/*` |
+| Status                 | When                                                                                                                                                                                                                |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 400 `validation_error` | Malformed body, label or public key                                                                                                                                                                                 |
+| 401 `unauthorized`     | Link without a valid `sob-app` OAuth token ("Invalid app authorization"); bad, reused or stale proof ("Invalid device proof"); expired, forged or revoked `ca1.` token on any route                                 |
+| 403 `forbidden`        | Link by a client account, or a reused code exchange with another key; token or API call for an account that is no longer staff or owner ("A centre account is required", "Device access denied"); any `/sync` route |
+| 404 `not_found`        | Token or revoke for an unknown or disconnected device ("Device disconnected")                                                                                                                                       |
+| 429                    | OAuth rate limit (`RATE_LIMIT_OAUTH_*`) on `/api/auth/app/*`                                                                                                                                                        |
 
 ## Release
 
@@ -193,14 +193,14 @@ for `launch.png`; `icon.png` must stay opaque for iOS).
 
 None of these are committed; CI keeps them in the `app-release` environment.
 
-| Secret | What | Used by |
-| --- | --- | --- |
-| `CITAME_GOOGLE_SERVICES_JSON` | The Firebase project's `google-services.json` for the Android app `app.citame` (its content, or a path when building by hand) | `ext/citame-fcm/scripts/android-libs.ts` |
-| `ANDROID_KEYSTORE_BASE64` | The upload keystore (`.jks`), base64 | `nsh package --keystore` |
-| `ANDROID_KEY_ALIAS` | The key's alias in it | `--key-alias` |
-| `ANDROID_KEYSTORE_PASSWORD` | Its password, given to `nsh` as `NSH_KEYSTORE_PASSWORD` | `nsh package` |
-| `NSH_PLAY_CREDENTIALS` | A Google Play service account's JSON key (optional) | `nsh publish android` |
-| Apple distribution identity and provisioning profile | In the Mac's keychain, and a `.mobileprovision` file | `nsh package --target ios --sign --profile` |
+| Secret                                               | What                                                                                                                          | Used by                                     |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| `CITAME_GOOGLE_SERVICES_JSON`                        | The Firebase project's `google-services.json` for the Android app `app.citame` (its content, or a path when building by hand) | `ext/citame-fcm/scripts/android-libs.ts`    |
+| `ANDROID_KEYSTORE_BASE64`                            | The upload keystore (`.jks`), base64                                                                                          | `nsh package --keystore`                    |
+| `ANDROID_KEY_ALIAS`                                  | The key's alias in it                                                                                                         | `--key-alias`                               |
+| `ANDROID_KEYSTORE_PASSWORD`                          | Its password, given to `nsh` as `NSH_KEYSTORE_PASSWORD`                                                                       | `nsh package`                               |
+| `NSH_PLAY_CREDENTIALS`                               | A Google Play service account's JSON key (optional)                                                                           | `nsh publish android`                       |
+| Apple distribution identity and provisioning profile | In the Mac's keychain, and a `.mobileprovision` file                                                                          | `nsh package --target ios --sign --profile` |
 
 The API's own push keys (`FCM_SERVICE_ACCOUNT`, `APNS_*`) are server settings:
 [Push notifications](push-notifications.md).

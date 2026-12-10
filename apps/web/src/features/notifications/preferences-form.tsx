@@ -2,6 +2,7 @@ import type { NotificationPreferences, UpdateNotificationPreferencesRequest } fr
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useState } from "react";
 import { Button } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
 import { SelectField } from "~/components/ui/select-field";
 import { ErrorState, Skeleton } from "~/components/ui/states";
 import { useToast } from "~/components/ui/toast";
@@ -53,9 +54,8 @@ function Group({
       htmlFor={`${id}-${category}`}
       className="flex min-h-11 items-start gap-3 rounded-md border border-line px-3.5 py-3 hover:bg-sunken has-[:disabled]:opacity-60"
     >
-      <input
+      <Checkbox
         id={`${id}-${category}`}
-        type="checkbox"
         className="mt-1 size-5 shrink-0 accent-[var(--color-accent)]"
         checked={values[category]}
         disabled={disabled}

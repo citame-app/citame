@@ -10,10 +10,11 @@
     "./seed": "./src/seed.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit",
-    "lint": "biome check .",
+    "typecheck": "bun --bun tsc --noEmit",
+    "lint": "bun --bun biome check .",
+    "format": "bun --bun biome check --write .",
     "test": "bun test",
-    "db:generate": "drizzle-kit generate",
+    "db:generate": "bun --bun drizzle-kit generate",
     "db:migrate": "bun src/scripts/migrate.ts",
     "db:seed": "bun src/scripts/seed.ts"
   },

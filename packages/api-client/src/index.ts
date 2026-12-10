@@ -11,6 +11,7 @@ export * from "./client";
 export * from "./combination-endpoints";
 export * from "./commerce-endpoints";
 export * from "./date-shift-endpoints";
+export * from "./desk-endpoints";
 export * from "./endpoints";
 export * from "./external-calendar-endpoints";
 export * from "./family-endpoints";

@@ -2,6 +2,7 @@ import { type WaitlistPolicy, waitlistPolicySchema } from "@sob/contracts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
 import { TextField } from "~/components/ui/field";
 import { ErrorState, useOnline } from "~/components/ui/states";
 import { UnsavedGuard } from "~/features/admin/unsaved-guard";
@@ -58,9 +59,8 @@ export function WaitlistPolicyForm({ initial }: { initial: WaitlistPolicy }) {
       <h2 className="text-heading">{t("waitlist.policy")}</h2>
       <p className="text-sm text-muted">{t("waitlist.policyHelp")}</p>
       <label className="flex min-h-11 items-start gap-3">
-        <input
+        <Checkbox
           disabled={save.isPending || reload.isPending}
-          type="checkbox"
           className="mt-1 size-5 shrink-0 accent-accent"
           checked={enabled}
           onChange={(e) => setEnabled(e.target.checked)}

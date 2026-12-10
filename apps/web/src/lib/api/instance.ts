@@ -1,4 +1,5 @@
 import { createApiClient, createEndpoints, type Endpoints } from "@sob/api-client";
+import { deskHeaders } from "../desk-operator";
 import { currentRequestContext } from "./request-context";
 
 const DEFAULT_RETRY_AFTER_SECONDS = 30;
@@ -52,6 +53,8 @@ export function serverEndpoints(cookie?: string | null, requestId?: string | nul
  */
 export function api(): Endpoints {
   if (typeof window === "undefined") return serverEndpoints();
-  browserEndpoints ??= createEndpoints(createApiClient({ restBase: "/api", authBase: "" }));
+  browserEndpoints ??= createEndpoints(
+    createApiClient({ restBase: "/api", authBase: "", headers: deskHeaders }),
+  );
   return browserEndpoints;
 }

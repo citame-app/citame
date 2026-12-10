@@ -3,6 +3,7 @@ import type { AppointmentContextRow, CalendarAppointment } from "@sob/contracts"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
 import { TextAreaField } from "~/components/ui/select-field";
 import { useI18n } from "~/i18n/react";
 import { calendarEntryQueryKey } from "~/lib/admin-queries";
@@ -221,8 +222,7 @@ function ServiceContext({
         </div>
       )}
       <label className="flex min-h-11 items-center gap-3 text-sm">
-        <input
-          type="checkbox"
+        <Checkbox
           className="size-4 shrink-0 accent-[var(--accent)]"
           checked={values.requested}
           disabled={readOnly || save.isPending}

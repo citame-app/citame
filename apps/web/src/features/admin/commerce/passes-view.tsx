@@ -11,6 +11,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Button } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
 import { TextField } from "~/components/ui/field";
 import { SelectField } from "~/components/ui/select-field";
 import { EmptyState, ErrorState, Skeleton, useOnline } from "~/components/ui/states";
@@ -564,8 +565,7 @@ function PlanEditor({
             />
           )}
           <label className="flex min-h-11 items-start gap-3 sm:col-span-2">
-            <input
-              type="checkbox"
+            <Checkbox
               className="mt-1"
               checked={unlimited}
               onChange={(e) => {
@@ -591,8 +591,7 @@ function PlanEditor({
             .filter((s) => s.currency === "EUR" && s.active)
             .map((s) => (
               <label key={s.id} className="flex min-h-11 items-center gap-3">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={services.includes(s.id)}
                   onChange={(e) => {
                     setServices(
@@ -607,8 +606,7 @@ function PlanEditor({
         )}
       </fieldset>
       <label className="flex min-h-11 items-center gap-3">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={active}
           onChange={(e) => {
             setActive(e.target.checked);

@@ -1,6 +1,6 @@
 use super::*;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -49,6 +49,42 @@ pub struct CatalogService {
     pub catalog: Option<ServiceOption>,
     #[serde(default, rename = "staffIds")]
     pub staff_ids: BTreeSet<String>,
+    /// Own prices of the assigned professionals, by staff id.
+    #[serde(default, rename = "staffPrices", with = "staff_prices")]
+    pub staff_prices: BTreeMap<String, u32>,
+}
+
+/// The API sends `[{staffId, priceCents}]`; the editor works with a map.
+pub mod staff_prices {
+    use crate::model::StaffPrice;
+    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+    use std::collections::BTreeMap;
+
+    pub fn serialize<S: Serializer>(
+        prices: &BTreeMap<String, u32>,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
+        to_list(prices).serialize(serializer)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<BTreeMap<String, u32>, D::Error> {
+        Ok(Vec::<StaffPrice>::deserialize(deserializer)?
+            .into_iter()
+            .map(|p| (p.staff_id, p.price_cents))
+            .collect())
+    }
+
+    pub fn to_list(prices: &BTreeMap<String, u32>) -> Vec<StaffPrice> {
+        prices
+            .iter()
+            .map(|(staff_id, price_cents)| StaffPrice {
+                staff_id: staff_id.clone(),
+                price_cents: *price_cents,
+            })
+            .collect()
+    }
 }
 
 impl CatalogService {

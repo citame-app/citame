@@ -34,6 +34,7 @@ import {
   commerceClientRoutes,
   paymentNotificationRoutes,
 } from "./modules/commerce/routes";
+import { deskAdminRoutes } from "./modules/desk/routes";
 import { clientFamilyRoutes, staffFamilyRoutes } from "./modules/family/routes";
 import { fiscalAdminRoutes, fiscalSelfRoutes } from "./modules/fiscal/routes";
 import { giftCardRoutes, publicGiftOfferRoutes } from "./modules/gift-cards/routes";
@@ -457,6 +458,18 @@ export function createApp(input: AppDeps): App {
   app.route("/admin/commerce", commerceAdminRoutes(deps));
   app.route("/admin/marketing", marketingAdminRoutes(deps, { deliveryTests: true }));
   app.route("/admin/peak-prices", peakPriceAdminRoutes(deps));
+  app.route(
+    "/admin/desk",
+    deskAdminRoutes(
+      deps,
+      rateLimit<AppEnv>({
+        limiter,
+        scope: "desk-unlock",
+        rule: limits.auth,
+        identity: (c) => c.get("principal").userId,
+      }),
+    ),
+  );
   app.route("/admin/clients", clientMarketingRoutes(deps));
   app.route("/admin/inventory", inventoryRoutes(deps));
   app.route("/admin/accounting", accountingRoutes(deps));
