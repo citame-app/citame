@@ -44,7 +44,7 @@ export const deskEsES: Record<keyof typeof deskEn, string> = {
   "desk.people": "PIN del equipo",
   "desk.peopleLead":
     "Cada persona recibe su propio PIN al darla de alta y no se repite entre dos personas. Puedes verlo para dárselo o cambiarlo. Solo pueden desbloquear quienes tienen su propio acceso.",
-  "desk.noAccount": "Aún sin acceso: créalo en Empleados para que pueda desbloquear",
+  "desk.noAccount": "Aún sin acceso: créalo en Equipo para que pueda desbloquear",
   "desk.hasPin": "Tiene PIN",
   "desk.pin": "Nuevo PIN de {name}",
   "desk.pinError": "Cuatro cifras",

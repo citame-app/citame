@@ -41,6 +41,7 @@ import { socialEn } from "./social";
 import { stampsEn } from "./stamps";
 import { timedPromotionsEn } from "./timed-promotions";
 import { timingEn } from "./timing";
+import { uxRefreshEn } from "./ux-refresh";
 import { waitlistEn } from "./waitlist";
 /** English is the source catalog: its keys define what every other catalog must provide. */
 export const en = {
@@ -148,7 +149,7 @@ export const en = {
     "Choose your services, pick a professional and book a time that suits you at {name}.",
   "home.cta": "Book an appointment",
   "home.ctaSecondary": "See services",
-  "home.window": "Book up to {days} days ahead. Times are shown in {timezone}.",
+  "home.window": "Book up to {days} days ahead.",
   "home.services.title": "Beauty treatments",
   "home.services.lead": "Pick one or combine several in a single visit.",
   "home.services.book": "Book",
@@ -262,7 +263,7 @@ export const en = {
   "booking.stepper.label": "Booking progress",
   "booking.step.services": "Services",
   "booking.step.professional": "Professional",
-  "booking.step.time": "Time",
+  "booking.step.time": "Date and time",
   "booking.step.review": "Review",
   "booking.services.title": "Choose your services",
   "booking.services.lead": "Select one or more. You can combine them in a single visit.",
@@ -270,7 +271,7 @@ export const en = {
   "booking.services.empty.body": "Please check back soon.",
   "booking.cta.continue": "Continue",
   "booking.cta.confirm": "Confirm booking",
-  "booking.cta.signInToConfirm": "Sign in to confirm",
+  "booking.cta.signInToConfirm": "Confirm",
   "booking.professional.title": "Choose a professional",
   "booking.professional.lead":
     "Pick who you would like, or let us find the earliest time across the team.",
@@ -280,9 +281,9 @@ export const en = {
   "booking.professional.none.body": "Remove a service or book them in separate visits.",
   "booking.professional.none.back": "Back to services",
   "booking.time.title": "Pick a date and time",
-  "booking.time.lead": "All times are shown in the salon's timezone ({timezone}).",
+  "booking.time.lead": "Pick a day and time. You can change the professional here too.",
   "booking.time.tzDifference":
-    "Your device is set to {zone}. The times below are salon time ({salonZone}).",
+    "Your device uses another time zone ({zone}). The times below are in {salonZone}, the salon's time.",
   "booking.time.taken":
     "That time was just booked by someone else. We refreshed the available times and kept your other choices.",
   "booking.review.title": "Review and confirm",
@@ -366,6 +367,7 @@ export const en = {
   ...notificationsEn,
   ...operationsEn,
   ...accountSecurityEn,
+  ...uxRefreshEn,
 } as const;
 
 export type MessageKey = keyof typeof en;

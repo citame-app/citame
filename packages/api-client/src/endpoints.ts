@@ -658,6 +658,26 @@ export function createEndpoints(client: ApiClient) {
         ),
       resetPassword: (token: string, newPassword: string) =>
         client.post("/api/auth/reset-password", { token, newPassword }, authAck),
+      /**
+       * Emails a one-time 6-digit sign-in code (client accounts only). The answer is the same
+       * whether or not the address has an account, so it cannot be used to probe for accounts.
+       */
+      requestSignInCode: (email: string) =>
+        client.post(
+          "/api/auth/email-otp/send-verification-otp",
+          { email, type: "sign-in" },
+          authAck,
+        ),
+      /**
+       * Signs in with the emailed code. A first-time address gets a client account (already
+       * verified: the code proves the mailbox) named `name`.
+       */
+      signInWithCode: (details: { email: string; otp: string; name?: string }) =>
+        client.post(
+          "/api/auth/sign-in/email-otp",
+          details.name ? details : { email: details.email, otp: details.otp },
+          authContinuation,
+        ),
       resendVerification: (email: string, callbackURL: string) =>
         client.post("/api/auth/send-verification-email", { email, callbackURL }, authAck),
       signOut: () => client.post("/api/auth/sign-out", {}, authAck),

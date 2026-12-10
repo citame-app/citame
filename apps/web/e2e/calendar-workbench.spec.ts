@@ -596,7 +596,7 @@ test("an imported price review leaves collection locked until its partial paymen
     animations: "disabled",
   });
 
-  await price.getByLabel(/Haircut.*EUR/).fill("36.50");
+  await price.getByLabel(/Corte de pelo.*EUR/).fill("36.50");
   await price.getByLabel(text.reference, { exact: true }).fill("Synthetic quote");
   await price.getByRole("button", { name: text.save }).click();
   await expect(price).toHaveCount(0);

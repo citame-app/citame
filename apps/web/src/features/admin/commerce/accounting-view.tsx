@@ -44,7 +44,10 @@ export function AccountingView({
   salesFilters,
   onApplySalesFilters,
   marginPaging,
+  sharedFilters = false,
 }: {
+  /** The sales report takes its period from the page's filter bar (no form of its own). */
+  sharedFilters?: boolean;
   role: UserRole;
   section?: "all" | "reports" | "commissions";
   salesFilters?: SalesReportFilters;
@@ -73,6 +76,7 @@ export function AccountingView({
           filters={salesFilters}
           onApply={onApplySalesFilters}
           marginPaging={marginPaging}
+          hideFilters={sharedFilters}
         />
       )}
       {role === "owner" && section !== "reports" && <TeamRatesEditor />}
@@ -524,7 +528,9 @@ export function SalesReport({
   filters,
   onApply,
   marginPaging,
+  hideFilters = false,
 }: {
+  hideFilters?: boolean;
   clientId?: string;
   filters?: SalesReportFilters;
   onApply?: (filters: SalesReportFilters) => void;
@@ -574,6 +580,7 @@ export function SalesReport({
       )}
       <p className="text-sm text-muted">{t("accounting.reportHelp")}</p>
       <form
+        hidden={hideFilters}
         className="flex flex-wrap items-end gap-3"
         onSubmit={(e) => {
           e.preventDefault();

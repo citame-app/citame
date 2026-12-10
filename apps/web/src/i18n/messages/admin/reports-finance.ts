@@ -126,7 +126,7 @@ export const reportsFinanceEn = {
 } as const;
 
 export const reportsFinanceEsES: Record<keyof typeof reportsFinanceEn, string> = {
-  "reports.change.vsPrevious": "{change} frente al periodo anterior",
+  "reports.change.vsPrevious": "{change} vs. periodo anterior",
   "reports.change.none": "Sin periodo anterior para comparar",
   "reports.trend.title": "Últimos 12 meses",
   "reports.trend.summary":

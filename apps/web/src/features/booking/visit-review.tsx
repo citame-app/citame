@@ -21,6 +21,7 @@ import { BookingPromotionReview, useBookingPromotion } from "./promotion";
 import { BookingPolicyConsent } from "./protection";
 import { acceptedServiceQuotes } from "./quotes";
 import { BookingRecoveryGuard } from "./recovery-guard";
+import { ReviewCard } from "./review-card";
 import { totalPriceLabel } from "./service-price";
 import { bookingActions, bookingStore } from "./store";
 import { BookingSummary } from "./summary";
@@ -335,6 +336,18 @@ export function VisitReview({ booking }: { booking: BookingContext }) {
       }
     >
       <div className="space-y-5">
+        <ReviewCard
+          services={selectedServices}
+          search={search}
+          staffName={t("services.multiple")}
+          timeZone={salon.timezone}
+          durationMinutes={totals.durationMinutes}
+          total={
+            totals.currency
+              ? totalPriceLabel(t, locale, selectedServices, total, totals.currency, true)
+              : null
+          }
+        />
         <BookingRecoveryGuard pending={recoveryPending} />
         {uncertain && <p role="alert">{t("bookingPromotion.uncertain")}</p>}
         {confirm.error instanceof ApiError && confirm.error.code === "peak_price_changed" ? (

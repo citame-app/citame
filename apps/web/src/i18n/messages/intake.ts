@@ -104,9 +104,9 @@ export const intakeEsES: Record<keyof typeof intakeEn, string> = {
   "intake.optional": "Completar este formulario opcional",
   "intake.confirm": "He revisado estas preguntas y confirmo mis respuestas.",
   "intake.teamConfirm":
-    "He revisado las respuestas con el cliente y tengo permiso para registrarlas.",
+    "He revisado las respuestas con la persona y tengo permiso para registrarlas.",
   "intake.customerOnly":
-    "El cliente debe completar este formulario en la reserva web antes de que puedas confirmar esta cita.",
+    "La persona debe completar este formulario en la reserva web antes de que puedas confirmar esta cita.",
   "intake.recorded": "Usar la respuesta registrada el {date}",
   "intake.newResponse": "Completar una respuesta nueva",
   "intake.series":
@@ -128,7 +128,7 @@ export const intakeEsES: Record<keyof typeof intakeEn, string> = {
   "intake.empty": "Todavía no hay respuestas registradas.",
   "intake.view": "Ver respuesta",
   "intake.more": "Respuestas anteriores",
-  "intake.byClient": "Completado por el cliente",
+  "intake.byClient": "Completado por la persona",
   "intake.byTeam": "Registrado por el equipo",
   "intake.close": "Cerrar respuesta",
   "intake.unanswered": "Sin responder",
@@ -141,7 +141,7 @@ export const intakeEsES: Record<keyof typeof intakeEn, string> = {
   "intake.questionnaire": "Cuestionario",
   "intake.waiver": "Consentimiento",
   "intake.bookingRequired": "Exigir antes de confirmar una reserva",
-  "intake.paperAllowed": "Permitir que el equipo registre respuestas revisadas con el cliente",
+  "intake.paperAllowed": "Permitir que el equipo registre respuestas revisadas con la persona",
   "intake.allServices": "Aplicar a todos los servicios",
   "intake.services": "Servicios aplicables",
   "intake.questions": "Preguntas",
@@ -173,7 +173,7 @@ export const intakeEsES: Record<keyof typeof intakeEn, string> = {
   "intake.publish": "Revisar y publicar",
   "intake.publishConfirm": "Publicar esta versión",
   "intake.publishHelp":
-    "Los clientes verán exactamente estas preguntas y condiciones. Publicar conserva las respuestas anteriores. Un formulario obligatorio impedirá reservar hasta completarlo.",
+    "La clientela verá exactamente estas preguntas y condiciones. Publicar conserva las respuestas anteriores. Un formulario obligatorio impedirá reservar hasta completarlo.",
   "intake.blank":
     "Empieza con textos propios aprobados. No se incluyen condiciones legales ni sanitarias automáticas.",
   "intake.active": "Publicado",

@@ -6,7 +6,7 @@ import {
   familyRelationshipSchema,
 } from "@sob/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "~/components/ui/button";
 import { TextField } from "~/components/ui/field";
 import { SelectField } from "~/components/ui/select-field";
@@ -14,6 +14,7 @@ import { ErrorState, Skeleton, useOnline } from "~/components/ui/states";
 import { useToast } from "~/components/ui/toast";
 import { useI18n } from "~/i18n/react";
 import { api } from "~/lib/api/instance";
+import { cn } from "~/lib/cn";
 
 export function useFamily(scope: FamilyScope | null) {
   return useQuery({
@@ -209,23 +210,53 @@ export function AttendeePicker({
   const { t } = useI18n();
   const family = useFamily(scope);
   const [adding, setAdding] = useState(false);
+  const [other, setOther] = useState(value !== "");
   const members = family.data?.members ?? [];
   const own = scope === "own";
+  const forOther = other || value !== "";
+  const choose = (next: boolean) => {
+    setOther(next);
+    if (!next) {
+      setAdding(false);
+      onChange("");
+    } else if (members[0]) onChange(members[0].id);
+    else if (family.isSuccess) setAdding(true);
+  };
+  // "Someone else" chosen before the saved people loaded: pick the first one once they arrive.
+  const first = members[0]?.id;
+  useEffect(() => {
+    if (other && value === "" && first && !adding) onChange(first);
+  }, [other, value, first, adding, onChange]);
   return (
     <fieldset className="space-y-3" disabled={disabled}>
       <legend className="mb-1.5 text-sm font-medium">{t("family.who")}</legend>
-      <SelectField
-        label={t("family.who")}
-        hideLabel
-        value={value}
-        options={[
-          { value: "", label: selfLabel ?? t("family.me") },
-          ...members.map((member) => ({ value: member.id, label: member.name })),
-        ]}
-        onChange={onChange}
-      />
+      <div className="flex gap-1 rounded-lg bg-sunken p-1">
+        {[false, true].map((option) => (
+          <button
+            key={String(option)}
+            type="button"
+            aria-pressed={forOther === option}
+            onClick={() => choose(option)}
+            className={cn(
+              "min-h-11 flex-1 rounded-md px-3 text-sm font-medium transition-colors",
+              forOther === option ? "bg-surface text-fg shadow-sm" : "text-muted hover:text-fg",
+            )}
+          >
+            {option ? t("family.someoneElse") : (selfLabel ?? t("family.me"))}
+          </button>
+        ))}
+      </div>
+      {forOther && members.length > 0 && (
+        <SelectField
+          label={t("family.who")}
+          hideLabel
+          value={value || (members[0]?.id ?? "")}
+          options={members.map((member) => ({ value: member.id, label: member.name }))}
+          onChange={onChange}
+        />
+      )}
       {own && <p className="text-sm text-muted">{t("family.whoHint")}</p>}
-      {adding ? (
+      {!forOther ? null : adding ? (
         <PersonForm
           scope={scope}
           onDone={(next) => {
@@ -238,7 +269,7 @@ export function AttendeePicker({
         members.length < FAMILY_MEMBERS_MAX &&
         family.isSuccess && (
           <Button type="button" variant="ghost" onClick={() => setAdding(true)}>
-            {t("family.someoneElse")}
+            {t("bookingUx.family.add")}
           </Button>
         )
       )}

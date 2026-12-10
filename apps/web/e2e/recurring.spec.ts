@@ -55,7 +55,7 @@ for (const scheme of ["light", "dark"] as const) {
         const card = page
           .locator("div.rounded-xl")
           .filter({ has: page.getByRole("heading", { name, exact: true }) });
-        await expect(card.getByText("Haircut", { exact: true })).toBeVisible();
+        await expect(card.getByText("Corte de pelo", { exact: true })).toBeVisible();
         await card.getByRole("button", { name: "Purchase plan", exact: true }).click();
         await expect(card.getByLabel("Renewal payment", { exact: true })).toHaveValue("manual");
         await card.getByLabel("Renewal payment", { exact: true }).selectOption("automatic");

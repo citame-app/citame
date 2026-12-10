@@ -8,6 +8,7 @@ import { LOCALES, type Locale } from "./templates";
  */
 export type AuthEmailKind =
   | "verify_email"
+  | "sign_in_code"
   | "reset_password"
   | "staff_invite"
   | "account_exists"
@@ -26,6 +27,8 @@ export interface AuthEmailData {
   expiresInMinutes: number;
   /** Plain lines listed under the body, such as the products of a low-stock alert. */
   details?: string[];
+  /** One-time code shown large above the link (`sign_in_code`). */
+  code?: string;
 }
 
 export interface RenderedAuthEmail {
@@ -40,6 +43,7 @@ interface Copy {
   body: Record<AuthEmailKind, string>;
   action: Record<AuthEmailKind, string>;
   expires: (when: string) => string;
+  codeExpires: (when: string) => string;
   ignore: Record<AuthEmailKind, string>;
   minutes: (n: number) => string;
   hours: (n: number) => string;
@@ -51,6 +55,7 @@ const COPY: Record<Locale, Copy> = {
   en: {
     subject: {
       verify_email: (s) => `Confirm your email address for ${s}`,
+      sign_in_code: (s) => `Your ${s} sign-in code`,
       reset_password: (s) => `Reset your ${s} password`,
       staff_invite: (s) => `You have been invited to ${s}`,
       account_exists: (s) => `You already have an account at ${s}`,
@@ -62,6 +67,7 @@ const COPY: Record<Locale, Copy> = {
     },
     heading: {
       verify_email: "Confirm your email address",
+      sign_in_code: "Your sign-in code",
       reset_password: "Reset your password",
       staff_invite: "Set up your account",
       account_exists: "You already have an account",
@@ -73,6 +79,8 @@ const COPY: Record<Locale, Copy> = {
     },
     body: {
       verify_email: "Thanks for signing up. Confirm this address to finish creating your account.",
+      sign_in_code:
+        "Type this code on the booking page to confirm your email and finish your booking. Do not share it with anyone.",
       reset_password:
         "We received a request to reset your password. Choose a new one with the link below.",
       staff_invite:
@@ -91,6 +99,7 @@ const COPY: Record<Locale, Copy> = {
     },
     action: {
       verify_email: "Confirm email address",
+      sign_in_code: "Back to the booking page",
       reset_password: "Choose a new password",
       staff_invite: "Set my password",
       account_exists: "Reset my password",
@@ -101,8 +110,10 @@ const COPY: Record<Locale, Copy> = {
       receipt: "Open my account",
     },
     expires: (when) => `This link works for ${when}.`,
+    codeExpires: (when) => `The code works for ${when} and only once.`,
     ignore: {
       verify_email: "If you did not create this account, you can ignore this message.",
+      sign_in_code: "If you did not ask for this code, you can ignore this message.",
       reset_password:
         "If you did not ask for this, you can ignore this message: your password stays the same.",
       staff_invite: "If you were not expecting this invitation, you can ignore this message.",
@@ -123,6 +134,7 @@ const COPY: Record<Locale, Copy> = {
   "es-ES": {
     subject: {
       verify_email: (s) => `Confirma tu correo en ${s}`,
+      sign_in_code: (s) => `Tu código de acceso a ${s}`,
       reset_password: (s) => `Restablece tu contraseña de ${s}`,
       staff_invite: (s) => `Te han invitado a ${s}`,
       account_exists: (s) => `Ya tienes una cuenta en ${s}`,
@@ -134,6 +146,7 @@ const COPY: Record<Locale, Copy> = {
     },
     heading: {
       verify_email: "Confirma tu correo",
+      sign_in_code: "Tu código de acceso",
       reset_password: "Restablece tu contraseña",
       staff_invite: "Configura tu cuenta",
       account_exists: "Ya tienes una cuenta",
@@ -146,6 +159,8 @@ const COPY: Record<Locale, Copy> = {
     body: {
       verify_email:
         "Gracias por registrarte. Confirma esta dirección para terminar de crear tu cuenta.",
+      sign_in_code:
+        "Escribe este código en la página de reserva para confirmar tu correo y terminar tu reserva. No se lo des a nadie.",
       reset_password:
         "Hemos recibido una solicitud para restablecer tu contraseña. Elige una nueva con el enlace de abajo.",
       staff_invite:
@@ -164,6 +179,7 @@ const COPY: Record<Locale, Copy> = {
     },
     action: {
       verify_email: "Confirmar correo",
+      sign_in_code: "Volver a la reserva",
       reset_password: "Elegir una contraseña nueva",
       staff_invite: "Elegir mi contraseña",
       account_exists: "Restablecer mi contraseña",
@@ -174,8 +190,10 @@ const COPY: Record<Locale, Copy> = {
       receipt: "Abrir mi cuenta",
     },
     expires: (when) => `Este enlace es válido durante ${when}.`,
+    codeExpires: (when) => `El código es válido durante ${when} y solo una vez.`,
     ignore: {
       verify_email: "Si no has creado esta cuenta, ignora este mensaje.",
+      sign_in_code: "Si no has pedido este código, ignora este mensaje.",
       reset_password: "Si no lo has pedido, ignora este mensaje: tu contraseña no cambiará.",
       staff_invite: "Si no esperabas esta invitación, ignora este mensaje.",
       account_exists: "Si no has sido tú, ignora este mensaje: no ha cambiado nada.",
@@ -218,13 +236,16 @@ export function renderAuthEmail(d: AuthEmailData): RenderedAuthEmail {
     d.kind === "gift_card" ||
     d.kind === "receipt"
       ? ""
-      : c.expires(duration(c, d.expiresInMinutes));
+      : d.kind === "sign_in_code"
+        ? c.codeExpires(duration(c, d.expiresInMinutes))
+        : c.expires(duration(c, d.expiresInMinutes));
   const details = d.details ?? [];
   const text = [
     c.heading[d.kind],
     "",
     c.body[d.kind],
     "",
+    ...(d.code ? [d.code, ""] : []),
     ...(details.length ? [...details.map((line) => `- ${line}`), ""] : []),
     `${c.action[d.kind]}: ${d.url}`,
     "",
@@ -241,7 +262,7 @@ export function renderAuthEmail(d: AuthEmailData): RenderedAuthEmail {
 <p style="margin:0 0 8px;font-size:14px;color:#555">${esc(d.salonName)}</p>
 <h1 style="font-size:22px;margin:0 0 12px">${esc(c.heading[d.kind])}</h1>
 <p>${esc(c.body[d.kind])}</p>
-${details.length ? `<ul>${details.map((line) => `<li>${esc(line)}</li>`).join("")}</ul>\n` : ""}<p style="margin:24px 0"><a href="${esc(d.url)}" style="display:inline-block;background:#7a2e5a;color:#ffffff;padding:12px 20px;border-radius:6px;text-decoration:none;font-weight:600">${esc(c.action[d.kind])}</a></p>
+${d.code ? `<p style="margin:24px 0;font-size:32px;font-weight:700;letter-spacing:8px;font-family:'Courier New',monospace">${esc(d.code)}</p>\n` : ""}${details.length ? `<ul>${details.map((line) => `<li>${esc(line)}</li>`).join("")}</ul>\n` : ""}<p style="margin:24px 0"><a href="${esc(d.url)}" style="display:inline-block;background:#7a2e5a;color:#ffffff;padding:12px 20px;border-radius:6px;text-decoration:none;font-weight:600">${esc(c.action[d.kind])}</a></p>
 <p style="font-size:14px;color:#555">${esc(c.linkFallback)}<br><a href="${esc(d.url)}" style="color:#7a2e5a;word-break:break-all">${esc(d.url)}</a></p>
 <p style="font-size:14px;color:#555">${expiry ? `${esc(expiry)} ` : ""}${esc(c.ignore[d.kind])}</p>
 </main>

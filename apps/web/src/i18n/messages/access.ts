@@ -67,13 +67,13 @@ export const accessEn = {
 export const accessEsES: Record<keyof typeof accessEn, string> = {
   "access.title": "Acceso del equipo",
   "access.profile": "Perfil de acceso",
-  "access.owner": "Propietaria — acceso completo y control de cuentas",
+  "access.owner": "Titular — acceso completo y control de cuentas",
   "access.manager": "Gerencia — operaciones e informes económicos",
   "access.receptionist": "Recepción — agendas, ventas y caja",
   "access.professional": "Profesional — agenda y ventas propias",
   "access.restricted": "Restringido — agenda propia, solo lectura",
   "access.help":
-    "Los cambios se aplican a las sesiones existentes en su siguiente petición. Solo la propietaria puede cambiar los perfiles de acceso o los roles de las cuentas.",
+    "Los cambios se aplican a las sesiones existentes en su siguiente petición. Solo la persona titular puede cambiar los perfiles de acceso o los roles de las cuentas.",
   "access.save": "Guardar perfil de acceso",
   "access.saved": "Perfil de acceso guardado",
   "access.current": "Perfil actual: {profile}",
@@ -92,7 +92,7 @@ export const accessEsES: Record<keyof typeof accessEn, string> = {
   "access.currentRole": "Rol de la cuenta: {role}",
   "access.newRole": "Nuevo rol de la cuenta",
   "access.chooseRole": "Elige un rol",
-  "access.role.owner": "Propietaria",
+  "access.role.owner": "Titular",
   "access.role.staff": "Profesional",
   "access.role.client": "Cliente",
   "access.reviewRole": "Revisar cambio de rol",
@@ -116,7 +116,7 @@ export const accessEsES: Record<keyof typeof accessEn, string> = {
   "access.accounts.notFound":
     "No hay una cuenta sin agenda con ese correo. Usa Acceso del equipo para las cuentas con agenda.",
   "access.accounts.verifyEmail":
-    "La cuenta debe verificar su correo para recibir acceso de profesional o propietaria.",
+    "La cuenta debe verificar su correo para recibir acceso de profesional o titular.",
   "access.accounts.lookupFailed":
     "No se ha podido consultar la cuenta. Comprueba la conexión y vuelve a intentarlo.",
   "access.accounts.saveFailed":

@@ -644,3 +644,17 @@ button.care-row:hover:not(:disabled),
   align-items: center;
   font-weight: 600;
 }
+
+/* Global search results: one 44px row per hit. */
+.global-search-row {
+  display: flex;
+  min-height: 2.75rem;
+  flex-direction: column;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  padding: 0.375rem 0.75rem;
+}
+.global-search-row:hover,
+.global-search-row:focus-visible {
+  background: var(--surface-sunken);
+}

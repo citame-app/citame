@@ -326,7 +326,7 @@ for (const scheme of ["light", "dark"] as const) {
         await signInThroughUi(page, fixture.ownerEmail, "/admin/services");
         await expect(page).toHaveURL(/\/admin\/services$/);
         const label = `Long ${crypto.randomUUID().slice(0, 8)}`;
-        const name = `Haircut · ${label}`;
+        const name = `Corte de pelo · ${label}`;
         const addonName = `Conditioning ${crypto.randomUUID().slice(0, 8)}`;
         await page.goto(`/admin/services?service=${fixture.haircut}`);
         const parent = page.getByRole("dialog", { name: "Edit service", exact: true });

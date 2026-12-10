@@ -223,7 +223,7 @@ export const chainEsES: Record<keyof typeof chainEn, string> = {
   "chain.switchHelp":
     "«Entrar» abre ese centro con esta cuenta si su clave lo permite; «Abrir» lo abre en otra pestaña.",
   "chain.enterFailed":
-    "No hemos podido iniciar tu sesión. Ese centro necesita una cuenta de propietario con tu correo.",
+    "No hemos podido iniciar tu sesión. Ese centro necesita una cuenta de titular con tu correo.",
   "chain.shares": "Permite: {list}",
   "chain.sharesNothing": "Su clave no da ningún permiso de cadena.",
   "chain.showInBooking": "Ofrecerlo en la página de reservas",

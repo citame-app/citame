@@ -189,11 +189,11 @@ export const servicesEsES: Record<keyof typeof servicesEn, string> = {
   "services.noMatches": "No hay servicios que coincidan",
   "services.clearFilters": "Quitar filtros",
   "services.sortOrder": "Orden de presentación",
-  "services.onlineBooking": "Los clientes pueden reservar este servicio online",
+  "services.onlineBooking": "Se puede reservar online",
   "services.internal": "Solo reservas del equipo",
   "services.instructions": "Antes de tu cita",
   "services.instructionsHelp":
-    "Indicaciones de preparación que el cliente verá antes de confirmar.",
+    "Indicaciones de preparación que la clientela verá antes de confirmar.",
   "services.incompatible":
     "Estos servicios necesitan al mismo profesional. Quita un servicio seleccionado o reserva una cita por separado.",
   "services.unavailable":
@@ -208,7 +208,7 @@ export const servicesEsES: Record<keyof typeof servicesEn, string> = {
 
   "services.title": "Servicios",
   "services.lead":
-    "El catálogo desde el que reservan los clientes: precios, duraciones y quién realiza cada servicio.",
+    "El catálogo desde el que reserva la clientela: precios, duraciones y quién realiza cada servicio.",
   "services.new": "Nuevo servicio",
   "services.table": "Servicios",
   "services.col.name": "Servicio",
@@ -223,7 +223,7 @@ export const servicesEsES: Record<keyof typeof servicesEn, string> = {
   "services.staffCount_other": "{count} personas",
   "services.noStaff": "Nadie todavía",
   "services.empty.title": "Todavía no hay servicios",
-  "services.empty.body": "Añade tu primer servicio para que los clientes puedan reservar.",
+  "services.empty.body": "Añade tu primer servicio para que la clientela pueda reservar.",
   "services.sheet.create": "Nuevo servicio",
   "services.sheet.edit": "Editar servicio",
   "services.field.name": "Nombre",
@@ -255,7 +255,7 @@ export const servicesEsES: Record<keyof typeof servicesEn, string> = {
   "services.error.tooLong": "Es más largo que un día",
   "services.error.invalid": "Introduce un importe válido",
   "services.error.currency": "Usa un código de moneda de 3 letras, como EUR",
-  "services.preview.title": "Así lo ven los clientes",
+  "services.preview.title": "Así lo ve la clientela",
   "services.preview.lead": "Esta es la tarjeta que se muestra al reservar.",
   "services.preview.untitled": "Nombre del servicio",
   "services.created": "Servicio creado",
@@ -265,7 +265,7 @@ export const servicesEsES: Record<keyof typeof servicesEn, string> = {
   "services.activate": "Activar",
   "services.deactivate.title": "¿Desactivar {name}?",
   "services.deactivate.body":
-    "Los clientes dejarán de verlo al reservar. Las citas existentes no se ven afectadas y puedes activarlo de nuevo cuando quieras.",
+    "La clientela dejará de verlo al reservar. Las citas existentes no se ven afectadas y puedes activarlo de nuevo cuando quieras.",
   "services.deactivated": "Servicio desactivado",
   "services.activated": "Servicio activado",
   "services.discard.title": "¿Descartar los cambios?",

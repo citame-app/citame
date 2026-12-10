@@ -184,7 +184,7 @@ test.describe("admin screenshots", () => {
     const dialog = page.getByRole("dialog", { name: "New appointment" });
     await dialog.getByRole("radio", { name: "New client" }).check();
     await dialog.getByLabel("Team member").selectOption({ label: "Stylist A" });
-    await dialog.getByRole("checkbox", { name: /Haircut/ }).check();
+    await dialog.getByRole("checkbox", { name: /Corte de pelo/ }).check();
     await dialog.getByRole("button", { name: "Create appointment" }).click();
     await shoot(page, project, "calendar-new-appointment-errors", false);
     await page.keyboard.press("Escape");
@@ -373,7 +373,7 @@ test.describe("admin screenshots", () => {
     await expect(page.getByLabel("Salon name")).toBeVisible();
     await shoot(page, project, "settings");
     await page.goto("/admin/settings?section=booking");
-    await page.getByLabel("Minimum notice (minutes)").fill("90");
+    await page.getByLabel("Minimum notice to book").fill("90");
     await page
       .getByRole("link", { name: "Clients" })
       .first()

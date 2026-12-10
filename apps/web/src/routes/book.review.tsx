@@ -19,11 +19,13 @@ import { BookingPromotionReview, useBookingPromotion } from "~/features/booking/
 import { BookingPolicyConsent } from "~/features/booking/protection";
 import { acceptedServiceQuotes } from "~/features/booking/quotes";
 import { BookingRecoveryGuard } from "~/features/booking/recovery-guard";
+import { ReviewCard } from "~/features/booking/review-card";
 import {
   canEnterStep,
   parseBookingSearch,
   serializeBookingSearch,
 } from "~/features/booking/search";
+import { totalPriceLabel } from "~/features/booking/service-price";
 import { bookingActions, bookingStore } from "~/features/booking/store";
 import { BookingSummary } from "~/features/booking/summary";
 import { useBooking } from "~/features/booking/use-booking";
@@ -71,7 +73,7 @@ function ReviewStep() {
 }
 
 function SingleReviewStep() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const toast = useToast();
   const booking = useBooking();
   const navigate = useNavigate();
@@ -308,6 +310,26 @@ function SingleReviewStep() {
     clearIntakeError();
   }, [intakeSelection]);
 
+  // Signing in from this page (code, password) continues straight into the booking when
+  // nothing else is left to review: the person pressed "Confirmar" to get here.
+  const confirmAfterSignIn = useRef(0);
+  const readyToConfirm =
+    isClient &&
+    peakReady &&
+    policyAccepted &&
+    intake.ready &&
+    promotion.ready &&
+    priceTerms.accepted &&
+    homeReady;
+  const autoConfirm = useEffectEvent(() => {
+    if (Date.now() > confirmAfterSignIn.current || confirm.isPending || confirm.isSuccess) return;
+    confirmAfterSignIn.current = 0;
+    confirm.mutate();
+  });
+  useEffect(() => {
+    if (readyToConfirm) autoConfirm();
+  }, [readyToConfirm]);
+
   function onCta() {
     if (!session) {
       authRef.current?.scrollIntoView?.({ behavior: "smooth", block: "center" });
@@ -361,6 +383,33 @@ function SingleReviewStep() {
       }
     >
       <div className="space-y-6">
+        <ReviewCard
+          services={selectedServices}
+          search={search}
+          staffName={booking.staffName}
+          timeZone={salon.timezone}
+          durationMinutes={totals.durationMinutes}
+          total={
+            totals.currency
+              ? totalPriceLabel(
+                  t,
+                  locale,
+                  selectedServices,
+                  reviewTotal + (homeQuote.data?.feeCents ?? 0),
+                  totals.currency,
+                  true,
+                )
+              : null
+          }
+        />
+        {!session && (
+          <InlineAuth
+            ref={authRef}
+            onSignedIn={() => {
+              confirmAfterSignIn.current = Date.now() + 8000;
+            }}
+          />
+        )}
         <BookingRecoveryGuard pending={recoveryPending} />
         {selectedServices.some((s) => s.clientInstructions) && (
           <section
@@ -509,8 +558,6 @@ function SingleReviewStep() {
             {t("booking.review.notesHint")}
           </p>
         </div>
-
-        {!session && <InlineAuth ref={authRef} />}
       </div>
     </BookingFrame>
   );

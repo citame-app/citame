@@ -10,7 +10,7 @@ async function bookViaApi(page: import("@playwright/test").Page, dayOffsetStart 
     id: string;
     displayName: string;
   }[];
-  const haircut = services.find((s) => s.name === "Haircut");
+  const haircut = services.find((s) => s.name === "Corte de pelo");
   const stylist = staff.find((s) => s.displayName === "Stylist A");
   if (!haircut || !stylist) throw new Error("seed data missing");
   for (let day = dayOffsetStart; day < dayOffsetStart + 14; day++) {
@@ -48,7 +48,7 @@ test.describe("client account", () => {
     await page.reload();
     await expect(page.getByRole("heading", { name: "Upcoming" })).toBeVisible();
     const card = page.getByRole("article").first();
-    await expect(card).toContainText("Haircut");
+    await expect(card).toContainText("Corte de pelo");
     await expect(card).toContainText("Stylist A");
 
     // Reschedule reuses the slot picker.

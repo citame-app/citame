@@ -173,8 +173,8 @@ export const passesEsES: Record<keyof typeof passesEn, string> = {
   "passes.membership": "Suscripción",
   "passes.price": "Precio (EUR)",
   "passes.uses": "Visitas incluidas",
-  "passes.discount": "Descuento para suscriptores (%)",
-  "passes.tax": "IVA incluido",
+  "passes.discount": "Descuento de la suscripción (%)",
+  "passes.tax": "Impuesto incluido (%)",
   "passes.days": "Validez en días (vacío: sin caducidad)",
   "passes.months": "Intervalo de pago (meses)",
   "passes.services": "Servicios incluidos",
@@ -234,7 +234,7 @@ export const passesEsES: Record<keyof typeof passesEn, string> = {
     "Renovación detenida. Las ventajas pagadas siguen vigentes hasta su fecha de caducidad.",
   "passes.manualHelp":
     "Cada renovación requiere una compra y un pago. No se hará ningún cargo automático.",
-  "passes.discounts": "Descuento de miembro: {discount}% en servicios incluidos",
+  "passes.discounts": "Descuento para socios: {discount}% en servicios incluidos",
   "passes.unlimited": "Visitas ilimitadas",
   "passes.unlimitedHint":
     "Mientras la suscripción esté activa, los servicios incluidos no se cobran.",

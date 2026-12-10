@@ -1,6 +1,7 @@
 import type { CalendarResponse, HealthResponse } from "@sob/contracts";
-import type { Database } from "@sob/db";
+import { type Database, user } from "@sob/db";
 import type { RedisClient } from "bun";
+import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { createAuth } from "./auth/auth";
@@ -364,9 +365,46 @@ export function createApp(input: AppDeps): App {
     "/api/auth/reset-password/*",
     "/api/auth/send-verification-email",
     "/api/auth/verify-email",
+    "/api/auth/email-otp/*",
   ]) {
     app.use(path, accountEmailLimit);
   }
+  // One-time codes exist only to sign clients in while booking. Every other email-otp flow
+  // (password reset, email verification and change by code) stays off, and team accounts can
+  // never sign in by code: they keep their password.
+  app.use("/api/auth/email-otp/*", async (c, next) => {
+    if (c.req.path !== "/api/auth/email-otp/send-verification-otp") {
+      return c.json(errorBody("not_found", "Not found"), 404);
+    }
+    const body = (await c.req.raw
+      .clone()
+      .json()
+      .catch(() => null)) as { type?: unknown } | null;
+    if (body?.type !== "sign-in") {
+      return c.json(errorBody("validation_error", "Only sign-in codes are available"), 400);
+    }
+    await next();
+  });
+  for (const path of ["/api/auth/forget-password/email-otp", "/api/auth/email-otp"]) {
+    app.use(path, async (c) => c.json(errorBody("not_found", "Not found"), 404));
+  }
+  app.use("/api/auth/sign-in/email-otp", async (c, next) => {
+    const body = (await c.req.raw
+      .clone()
+      .json()
+      .catch(() => null)) as { email?: unknown } | null;
+    if (typeof body?.email === "string") {
+      const [existing] = await deps.db
+        .select({ role: user.role })
+        .from(user)
+        .where(eq(user.email, body.email.trim().toLowerCase()));
+      if (existing && existing.role !== "client") {
+        // Same answer as a wrong code: nothing reveals that the address is a team account.
+        return c.json({ code: "INVALID_OTP", message: "Invalid OTP" }, 400);
+      }
+    }
+    await next();
+  });
 
   // OAuth 2.1 authorization server (Better Auth oauth-provider plugin). Anonymous registration
   // has its own, stricter counter; the rest of the protocol endpoints share one.

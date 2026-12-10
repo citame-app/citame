@@ -303,7 +303,7 @@ describe("ReportsView", () => {
     const summary = within(await screen.findByRole("group", { name: "Summary" }));
     expect(summary.getByText("Clients served").parentElement?.textContent).toContain("12");
     expect(summary.getByText("Planned occupancy").parentElement?.textContent).toContain("70%");
-    expect(summary.getByText("Net collections").parentElement?.textContent).toContain("-€150");
+    expect(summary.getByText("Net collected").parentElement?.textContent).toContain("-€150");
     expect(summary.getByText("Products low in stock").parentElement?.textContent).toContain("6");
     expect(summary.getByText("Current stock across the centre")).toBeTruthy();
   });
@@ -317,7 +317,7 @@ describe("ReportsView", () => {
     };
     open(undefined, undefined, "staff");
     await screen.findByRole("group", { name: "Summary" });
-    expect(screen.queryByText("Net collections")).toBeNull();
+    expect(screen.queryByText("Net collected")).toBeNull();
     expect(urls.find((url) => url.startsWith("/api/admin/reports/summary"))).not.toContain(
       "businessOverview",
     );
@@ -328,9 +328,9 @@ describe("ReportsView", () => {
     const tiles = await screen.findByRole("group", { name: "Summary" });
     expect(within(tiles).getByText("Appointments").nextElementSibling).toHaveTextContent("3");
     expect(within(tiles).getByText("Completed").nextElementSibling).toHaveTextContent("2");
-    expect(within(tiles).getByText("Revenue").nextElementSibling).toHaveTextContent(
-      /25,000|25\.000/,
-    );
+    expect(
+      within(tiles).getByText("Billed (completed appointments)").nextElementSibling,
+    ).toHaveTextContent(/25,000|25\.000/);
     expect(within(tiles).getByText("No-show rate").nextElementSibling).toHaveTextContent("33%");
   });
 

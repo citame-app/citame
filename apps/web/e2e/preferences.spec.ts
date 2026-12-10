@@ -62,7 +62,7 @@ test.describe("offline", () => {
     context,
   }) => {
     await page.goto("/book");
-    await page.getByRole("checkbox", { name: /Haircut/ }).check();
+    await page.getByRole("checkbox", { name: /Corte de pelo/ }).check();
     await page.getByRole("button", { name: "Continue" }).click();
     await page.getByRole("radio", { name: "Any available professional" }).check();
     await page.getByRole("button", { name: "Continue" }).click();
@@ -82,7 +82,7 @@ test.describe("timezones", () => {
     await page.goto("/book?services=0198f5a0-7b1c-7000-8000-000000000101&staff=any");
     await expect(page).toHaveURL(/\/book\/time|\/book\/professional|\/book/);
     await page.goto("/book");
-    await page.getByRole("checkbox", { name: /Haircut/ }).check();
+    await page.getByRole("checkbox", { name: /Corte de pelo/ }).check();
     await page.getByRole("button", { name: "Continue" }).click();
     await page.getByRole("radio", { name: "Any available professional" }).check();
     await page.getByRole("button", { name: "Continue" }).click();

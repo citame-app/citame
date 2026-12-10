@@ -19,9 +19,10 @@ import { useToast } from "~/components/ui/toast";
 import { useI18n } from "~/i18n/react";
 import { adminSettingsQuery } from "~/lib/admin-queries";
 import { api } from "~/lib/api/instance";
-import { formatTaxRate } from "~/lib/format";
+import { formatTaxRate, friendlyTimeZone } from "~/lib/format";
 import { describeProblem } from "../problems";
 import { UnsavedGuard } from "../unsaved-guard";
+import { DurationField } from "./duration-field";
 
 interface Form {
   name: string;
@@ -59,13 +60,23 @@ const taxRates = (regime: TaxRegime, saved: string) =>
 
 const leadValue = (value: string) => (value.trim() === "" ? null : Number(value));
 
+/** Zones a Spanish salon is most likely to use, listed first. */
+const COMMON_ZONES = ["Europe/Madrid", "Atlantic/Canary", "Africa/Ceuta", "Europe/Lisbon"];
+
 function timezones(current: string): string[] {
   const list =
     (Intl as unknown as { supportedValuesOf?: (key: string) => string[] }).supportedValuesOf?.(
       "timeZone",
     ) ?? [];
-  return list.includes(current) ? list : [current, ...list];
+  const all = list.includes(current) ? list : [current, ...list];
+  return [
+    ...COMMON_ZONES.filter((zone) => all.includes(zone) || zone === current),
+    ...all.filter((zone) => !COMMON_ZONES.includes(zone)),
+  ];
 }
+
+const zoneSearch = (value: string) =>
+  value.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replaceAll("_", " ");
 
 export function SettingsView({
   section = "all",
@@ -81,6 +92,7 @@ export function SettingsView({
   const query = useQuery(adminSettingsQuery);
   const [edits, setEdits] = useState<Partial<Form>>({});
   const [errors, setErrors] = useState<Partial<Record<keyof Form, string>>>({});
+  const [zoneFilter, setZoneFilter] = useState("");
   const saved = query.data;
 
   const save = useMutation({
@@ -186,13 +198,31 @@ export function SettingsView({
           error={errors.name}
           autoComplete="off"
         />
+        <TextField
+          type="search"
+          label={t("settingsUx.zoneSearch")}
+          value={zoneFilter}
+          onChange={(e) => setZoneFilter(e.target.value)}
+          autoComplete="off"
+        />
         <SelectField
           label={t("settings.timezone")}
           value={form.timezone}
-          options={timezones(initial.timezone).map((zone) => ({
-            value: zone,
-            label: zone.replaceAll("_", " "),
-          }))}
+          options={timezones(initial.timezone)
+            .filter(
+              (zone) =>
+                zone === form.timezone ||
+                !zoneFilter.trim() ||
+                zoneSearch(`${zone} ${friendlyTimeZone(zone, locale)}`).includes(
+                  zoneSearch(zoneFilter.trim()),
+                ),
+            )
+            .map((zone) => ({
+              value: zone,
+              label: COMMON_ZONES.includes(zone)
+                ? `${zone.split("/").at(-1)?.replaceAll("_", " ")} (${friendlyTimeZone(zone, locale)})`
+                : zone.replaceAll("_", " "),
+            }))}
           onChange={(value) => set("timezone", value)}
           hint={t("settings.timezone.hint")}
           error={errors.timezone}
@@ -231,11 +261,10 @@ export function SettingsView({
           onChange={(value) => set("slotGranularityMinutes", value)}
           hint={t("settings.granularity.hint")}
         />
-        <TextField
+        <DurationField
           label={t("settings.minNotice")}
-          inputMode="numeric"
-          value={form.minNoticeMinutes}
-          onChange={(e) => set("minNoticeMinutes", e.target.value)}
+          minutes={form.minNoticeMinutes}
+          onChange={(value) => set("minNoticeMinutes", value)}
           hint={t("settings.minNotice.hint")}
           error={errors.minNoticeMinutes}
         />
@@ -257,19 +286,17 @@ export function SettingsView({
           {t("settings.section.reminders")}
         </h2>
         <p className="text-sm text-muted">{t("settings.reminders.lead")}</p>
-        <TextField
+        <DurationField
           label={t("settings.reminderFirst")}
-          inputMode="numeric"
-          value={form.reminderFirstLeadMinutes}
-          onChange={(e) => set("reminderFirstLeadMinutes", e.target.value)}
+          minutes={form.reminderFirstLeadMinutes}
+          onChange={(value) => set("reminderFirstLeadMinutes", value)}
           hint={t("settings.reminderFirst.hint")}
           error={errors.reminderFirstLeadMinutes}
         />
-        <TextField
+        <DurationField
           label={t("settings.reminderSecond")}
-          inputMode="numeric"
-          value={form.reminderSecondLeadMinutes}
-          onChange={(e) => set("reminderSecondLeadMinutes", e.target.value)}
+          minutes={form.reminderSecondLeadMinutes}
+          onChange={(value) => set("reminderSecondLeadMinutes", value)}
           hint={t("settings.reminderSecond.hint")}
           error={errors.reminderSecondLeadMinutes}
         />

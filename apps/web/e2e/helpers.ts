@@ -2,7 +2,11 @@ import AxeBuilder from "@axe-core/playwright";
 import { type APIRequestContext, expect, type Page } from "@playwright/test";
 import { firstLink, pathOf, waitForMail } from "./mail";
 
-export const SERVICES = { haircut: "Haircut", blowDry: "Blow dry", manicure: "Manicure" } as const;
+export const SERVICES = {
+  haircut: "Corte de pelo",
+  blowDry: "Secado",
+  manicure: "Manicura",
+} as const;
 
 let counter = 0;
 export function uniqueEmail(label = "user"): string {

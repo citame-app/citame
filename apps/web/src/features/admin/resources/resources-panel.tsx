@@ -45,9 +45,20 @@ function useRefreshResources() {
       void queries.invalidateQueries({ queryKey: key });
   };
 }
-export function ResourcesPanel({ services }: { services: Pick<AdminService, "id" | "name">[] }) {
+/**
+ * Rooms and equipment. `inline` (Team → Resources) lists them directly in the page; otherwise a
+ * button opens them in a side sheet.
+ */
+export function ResourcesPanel({
+  services,
+  inline = false,
+}: {
+  services: Pick<AdminService, "id" | "name">[];
+  inline?: boolean;
+}) {
   const { t } = useI18n();
-  const [open, setOpen] = useState(false);
+  const [sheetOpen, setOpen] = useState(false);
+  const open = inline || sheetOpen;
   const [editing, setEditing] = useState<Resource | "new" | null>(null);
   const [serviceId, setServiceId] = useState("");
   const [dirty, setDirty] = useState(false);
@@ -66,126 +77,139 @@ export function ResourcesPanel({ services }: { services: Pick<AdminService, "id"
     setServiceId("");
     setDirty(false);
   };
+  const content = (
+    <>
+      <UnsavedGuard dirty={dirty} />
+      <div className="space-y-6">
+        <p className="rounded-lg border border-line bg-sunken p-3 text-sm text-muted">
+          {t("resources.effect")}
+        </p>
+        {resources.isPending ? (
+          <p role="status">{t("resources.loading")}</p>
+        ) : resources.isError ? (
+          <ErrorState error={resources.error} onRetry={() => void resources.refetch()} />
+        ) : (
+          resources.data &&
+          (editing ? (
+            <>
+              <Button variant="ghost" disabled={busy} onClick={() => leave(() => setEditing(null))}>
+                {t("resources.back")}
+              </Button>
+              <ResourceForm
+                key={editing === "new" ? "new" : editing.id}
+                initial={editing === "new" ? null : editing}
+                onDirty={setDirty}
+                onBusy={setBusy}
+              />
+            </>
+          ) : (
+            <>
+              <Button
+                onClick={() =>
+                  leave(() => {
+                    setServiceId("");
+                    setEditing("new");
+                  })
+                }
+              >
+                {t("resources.new")}
+              </Button>
+              {resources.data.resources.length === 0 ? (
+                <EmptyState title={t("resources.empty")} description={t("resources.emptyHelp")} />
+              ) : (
+                <ul className="divide-y divide-line rounded-xl border border-line">
+                  {resources.data.resources.map((r) => (
+                    <li
+                      key={r.id}
+                      className="flex flex-wrap items-center justify-between gap-3 p-4"
+                    >
+                      <div className="min-w-0">
+                        <p className="break-words font-medium">{r.name}</p>
+                        <p className="text-sm text-muted">
+                          {t(`resources.${r.kind}`)} · {r.capacity}{" "}
+                          {!r.active && `· ${t("resources.inactive")}`}
+                        </p>
+                      </div>
+                      <Button
+                        variant="secondary"
+                        aria-label={t("resources.edit", { name: r.name })}
+                        onClick={() =>
+                          leave(() => {
+                            setServiceId("");
+                            setEditing(r);
+                          })
+                        }
+                      >
+                        {t("admin.edit")}
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <section className="space-y-4 border-t border-line pt-5">
+                <label htmlFor={selectId} className="block font-medium">
+                  {t("resources.service")}
+                </label>
+                <NativeSelect
+                  id={selectId}
+                  value={serviceId}
+                  disabled={busy}
+                  onChange={(e) => {
+                    const id = e.target.value;
+                    leave(() => setServiceId(id));
+                  }}
+                >
+                  <option value="">{t("resources.choose")}</option>
+                  {services.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </NativeSelect>
+                {serviceId && (
+                  <RequirementLoader
+                    key={serviceId}
+                    serviceId={serviceId}
+                    resources={resources.data.resources}
+                    onDirty={setDirty}
+                    onBusy={setBusy}
+                  />
+                )}
+              </section>
+            </>
+          ))
+        )}
+      </div>
+    </>
+  );
   return (
     <>
-      <Button variant="secondary" onClick={() => setOpen(true)}>
-        {t("resources.title")}
-      </Button>
-      <Sheet
-        open={open}
-        onOpenChange={(next) => {
-          if (!next) leave(close);
-        }}
-        title={t("resources.title")}
-        description={t("resources.help")}
-        size="lg"
-      >
-        <UnsavedGuard dirty={dirty} />
-        <div className="space-y-6">
-          <p className="rounded-lg border border-line bg-sunken p-3 text-sm text-muted">
-            {t("resources.effect")}
-          </p>
-          {resources.isPending ? (
-            <p role="status">{t("resources.loading")}</p>
-          ) : resources.isError ? (
-            <ErrorState error={resources.error} onRetry={() => void resources.refetch()} />
-          ) : (
-            resources.data &&
-            (editing ? (
-              <>
-                <Button
-                  variant="ghost"
-                  disabled={busy}
-                  onClick={() => leave(() => setEditing(null))}
-                >
-                  {t("resources.back")}
-                </Button>
-                <ResourceForm
-                  key={editing === "new" ? "new" : editing.id}
-                  initial={editing === "new" ? null : editing}
-                  onDirty={setDirty}
-                  onBusy={setBusy}
-                />
-              </>
-            ) : (
-              <>
-                <Button
-                  onClick={() =>
-                    leave(() => {
-                      setServiceId("");
-                      setEditing("new");
-                    })
-                  }
-                >
-                  {t("resources.new")}
-                </Button>
-                {resources.data.resources.length === 0 ? (
-                  <EmptyState title={t("resources.empty")} description={t("resources.emptyHelp")} />
-                ) : (
-                  <ul className="divide-y divide-line rounded-xl border border-line">
-                    {resources.data.resources.map((r) => (
-                      <li
-                        key={r.id}
-                        className="flex flex-wrap items-center justify-between gap-3 p-4"
-                      >
-                        <div className="min-w-0">
-                          <p className="break-words font-medium">{r.name}</p>
-                          <p className="text-sm text-muted">
-                            {t(`resources.${r.kind}`)} · {r.capacity}{" "}
-                            {!r.active && `· ${t("resources.inactive")}`}
-                          </p>
-                        </div>
-                        <Button
-                          variant="secondary"
-                          aria-label={t("resources.edit", { name: r.name })}
-                          onClick={() =>
-                            leave(() => {
-                              setServiceId("");
-                              setEditing(r);
-                            })
-                          }
-                        >
-                          {t("admin.edit")}
-                        </Button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <section className="space-y-4 border-t border-line pt-5">
-                  <label htmlFor={selectId} className="block font-medium">
-                    {t("resources.service")}
-                  </label>
-                  <NativeSelect
-                    id={selectId}
-                    value={serviceId}
-                    disabled={busy}
-                    onChange={(e) => {
-                      const id = e.target.value;
-                      leave(() => setServiceId(id));
-                    }}
-                  >
-                    <option value="">{t("resources.choose")}</option>
-                    {services.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name}
-                      </option>
-                    ))}
-                  </NativeSelect>
-                  {serviceId && (
-                    <RequirementLoader
-                      key={serviceId}
-                      serviceId={serviceId}
-                      resources={resources.data.resources}
-                      onDirty={setDirty}
-                      onBusy={setBusy}
-                    />
-                  )}
-                </section>
-              </>
-            ))
-          )}
-        </div>
-      </Sheet>
+      {inline ? (
+        <section aria-labelledby="resources-inline-title" className="space-y-3">
+          <h2 id="resources-inline-title" className="text-heading">
+            {t("resources.title")}
+          </h2>
+          <p className="text-sm text-muted">{t("resources.help")}</p>
+          {content}
+        </section>
+      ) : (
+        <>
+          <Button variant="secondary" onClick={() => setOpen(true)}>
+            {t("resources.title")}
+          </Button>
+          <Sheet
+            open={open}
+            onOpenChange={(next) => {
+              if (!next) leave(close);
+            }}
+            title={t("resources.title")}
+            description={t("resources.help")}
+            size="lg"
+          >
+            {content}
+          </Sheet>
+        </>
+      )}
       <ConfirmDialog
         open={discard !== null}
         onOpenChange={(next) => !next && setDiscard(null)}

@@ -42,6 +42,7 @@ import { socialEsES } from "./social";
 import { stampsEsES } from "./stamps";
 import { timedPromotionsEs } from "./timed-promotions";
 import { timingEs } from "./timing";
+import { uxRefreshEsES } from "./ux-refresh";
 import { waitlistEsES } from "./waitlist";
 
 /** Professional Spanish for Spain (es-ES). */
@@ -151,15 +152,14 @@ export const esES: Record<MessageKey, string> = {
   "home.lead": "Elige tus servicios, tu profesional y el horario que mejor te quede en {name}.",
   "home.cta": "Reservar cita",
   "home.ctaSecondary": "Ver servicios",
-  "home.window":
-    "Puedes reservar hasta {days} días de anticipación. Los horarios se muestran en {timezone}.",
+  "home.window": "Puedes reservar con hasta {days} días de antelación.",
   "home.services.title": "Tratamientos de belleza",
   "home.services.lead": "Elige uno o combina varios en una sola visita.",
   "home.services.book": "Reservar",
   "home.how.title": "Tu cita, paso a paso",
   "home.how.one": "Elige los servicios que quieres.",
   "home.how.two": "Selecciona profesional y horario.",
-  "home.how.three": "Confirma y agrégalo a tu calendario.",
+  "home.how.three": "Confirma y añádelo a tu calendario.",
   "home.team.title": "Conoce al equipo",
   "home.final.title": "¿Todo listo para tu próxima visita?",
   "validation.email": "Introduce un correo electrónico válido",
@@ -189,7 +189,7 @@ export const esES: Record<MessageKey, string> = {
   "oauth.signIn.desktopTitle": "Entra en Citame Escritorio",
   "oauth.signIn.appTitle": "Entra en la app de Citame",
   "oauth.signIn.desktopLead":
-    "Usa tu cuenta de propietario o del equipo de {salon}. Al terminar volverás a la aplicación.",
+    "Usa tu cuenta de titular o del equipo de {salon}. Al terminar volverás a la aplicación.",
   "oauth.signIn.desktopAccounts":
     "Las cuentas del equipo las crea quien gestiona el centro, desde el panel.",
   "oauth.signIn.lead": "Inicia sesión para seguir conectando una aplicación a tu cuenta.",
@@ -271,27 +271,27 @@ export const esES: Record<MessageKey, string> = {
   "booking.stepper.label": "Progreso de la reserva",
   "booking.step.services": "Servicios",
   "booking.step.professional": "Profesional",
-  "booking.step.time": "Horario",
+  "booking.step.time": "Fecha y hora",
   "booking.step.review": "Confirmación",
   "booking.services.title": "Elige tus servicios",
   "booking.services.lead": "Selecciona uno o más. Puedes combinarlos en una sola visita.",
   "booking.services.empty.title": "No hay servicios disponibles por el momento",
   "booking.services.empty.body": "Vuelve a intentarlo en unos minutos.",
   "booking.cta.continue": "Continuar",
-  "booking.cta.confirm": "Confirmar reserva",
-  "booking.cta.signInToConfirm": "Inicia sesión para confirmar",
+  "booking.cta.confirm": "Confirmar",
+  "booking.cta.signInToConfirm": "Confirmar",
   "booking.professional.title": "Elige profesional",
   "booking.professional.lead":
-    "Elige con quién prefieres atenderte, o deja que busquemos el primer horario de todo el equipo.",
+    "Elige quién quieres que te atienda, o deja que busquemos el primer horario libre de todo el equipo.",
   "booking.professional.any": "Cualquier profesional disponible",
   "booking.professional.anyDesc": "Te mostramos los primeros horarios de todo el equipo.",
   "booking.professional.none.title": "Nadie ofrece todos estos servicios juntos",
   "booking.professional.none.body": "Quita un servicio o resérvalos en visitas separadas.",
   "booking.professional.none.back": "Volver a servicios",
   "booking.time.title": "Elige fecha y horario",
-  "booking.time.lead": "Todos los horarios se muestran en la zona horaria del salón ({timezone}).",
+  "booking.time.lead": "Elige el día y la hora. Si quieres, cambia también de profesional.",
   "booking.time.tzDifference":
-    "Tu dispositivo está en {zone}. Los horarios de abajo son hora del salón ({salonZone}).",
+    "Tu dispositivo usa otra zona horaria ({zone}). Los horarios de abajo están en {salonZone}, la hora del salón.",
   "booking.time.taken":
     "Alguien más acaba de reservar ese horario. Actualizamos los horarios disponibles y conservamos tus otras elecciones.",
   "booking.review.title": "Revisa y confirma",
@@ -377,4 +377,5 @@ export const esES: Record<MessageKey, string> = {
   ...notificationsEsES,
   ...operationsEsES,
   ...accountSecurityEsES,
+  ...uxRefreshEsES,
 };

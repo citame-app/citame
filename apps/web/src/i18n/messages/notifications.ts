@@ -40,12 +40,12 @@ export const notificationsEn = {
   "settings.section.reminders": "Reminders",
   "settings.reminders.lead":
     "When reminders go out before an appointment. Applies to appointments booked or moved from now on. Leave a field empty to turn that reminder off.",
-  "settings.reminderFirst": "First reminder (minutes before)",
+  "settings.reminderFirst": "First reminder (before the appointment)",
   "settings.reminderFirst.hint":
-    "Default 1440 (24 hours). A whole number of days keeps the same clock time.",
-  "settings.reminderSecond": "Second reminder (minutes before)",
-  "settings.reminderSecond.hint": "Default 120 (2 hours).",
-  "settings.error.reminder": "Enter minutes between 5 and 20160, or leave empty",
+    "Default 24 hours. A whole number of days keeps the same clock time.",
+  "settings.reminderSecond": "Second reminder (before the appointment)",
+  "settings.reminderSecond.hint": "Default 2 hours.",
+  "settings.error.reminder": "Enter between 5 minutes and 14 days, or leave it empty",
 } as const;
 
 export const notificationsEsES: Record<keyof typeof notificationsEn, string> = {
@@ -90,10 +90,10 @@ export const notificationsEsES: Record<keyof typeof notificationsEn, string> = {
   "settings.section.reminders": "Recordatorios",
   "settings.reminders.lead":
     "Cuándo se envían los recordatorios antes de una cita. Se aplica a las citas que se reserven o muevan a partir de ahora. Deja un campo vacío para desactivar ese recordatorio.",
-  "settings.reminderFirst": "Primer recordatorio (minutos antes)",
+  "settings.reminderFirst": "Primer recordatorio (antes de la cita)",
   "settings.reminderFirst.hint":
-    "Por defecto 1440 (24 horas). Una cantidad entera de días conserva la misma hora del reloj.",
-  "settings.reminderSecond": "Segundo recordatorio (minutos antes)",
-  "settings.reminderSecond.hint": "Por defecto 120 (2 horas).",
-  "settings.error.reminder": "Introduce entre 5 y 20160 minutos, o déjalo vacío",
+    "Por defecto, 24 horas. Si usas días enteros, se envía a la misma hora del reloj.",
+  "settings.reminderSecond": "Segundo recordatorio (antes de la cita)",
+  "settings.reminderSecond.hint": "Por defecto, 2 horas.",
+  "settings.error.reminder": "Introduce entre 5 minutos y 14 días, o déjalo vacío",
 };

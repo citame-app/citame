@@ -56,7 +56,7 @@ export const walkinEsES: Record<keyof typeof walkinEn, string> = {
   "walkin.timeHint":
     "Hora del salón ({timezone}). Los horarios se ajustan a intervalos de {minutes} minutos.",
   "walkin.notes": "Notas (opcional)",
-  "walkin.override": "Permitir reservar dentro del tiempo mínimo de anticipación",
+  "walkin.override": "Permitir reservar dentro del tiempo mínimo de antelación",
   "walkin.override.hint":
     "Las visitas sin cita previa suelen empezar enseguida. Se siguen respetando el horario de trabajo y el tiempo libre.",
   "walkin.footerTotal": "Total",

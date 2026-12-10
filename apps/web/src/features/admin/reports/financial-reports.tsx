@@ -20,7 +20,14 @@ type Filters = { from: string; to: string; staffId?: string };
  * Fiscal (VAT), tips, discounts and receivables for a date range. The fiscal report covers the
  * whole salon; the others can be limited to one professional.
  */
-export function FinancialReports({ initial }: { initial: Filters }) {
+export function FinancialReports({
+  initial,
+  hideFilters = false,
+}: {
+  initial: Filters;
+  /** The page's shared filter bar drives the period instead (Reports → Financial). */
+  hideFilters?: boolean;
+}) {
   const { t } = useI18n();
   const staff = useQuery(adminStaffQuery);
   const [from, setFrom] = useState(initial.from);
@@ -30,6 +37,7 @@ export function FinancialReports({ initial }: { initial: Filters }) {
   return (
     <section className="space-y-6" aria-label={t("reports.fiscal.title")}>
       <form
+        hidden={hideFilters}
         className="flex flex-wrap items-end gap-3"
         onSubmit={(e) => {
           e.preventDefault();
@@ -61,10 +69,18 @@ export function FinancialReports({ initial }: { initial: Filters }) {
         />
         <Button type="submit">{t("reports.fin.show")}</Button>
       </form>
-      <FiscalReport filters={filters} />
-      <TipsReport filters={filters} />
-      <DiscountsReport filters={filters} />
-      <ReceivablesReport filters={filters} />
+      <div id="report-fiscal">
+        <FiscalReport filters={filters} />
+      </div>
+      <div id="report-tips">
+        <TipsReport filters={filters} />
+      </div>
+      <div id="report-discounts">
+        <DiscountsReport filters={filters} />
+      </div>
+      <div id="report-receivables">
+        <ReceivablesReport filters={filters} />
+      </div>
     </section>
   );
 }

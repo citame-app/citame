@@ -255,6 +255,26 @@
   min-width: 0;
   border-top: 1px solid var(--fg);
 }
+.service-group + .service-group {
+  margin-top: var(--space-xl);
+}
+.service-group-title {
+  margin-bottom: var(--space-sm);
+  font-size: var(--step-sm);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.salon-facts {
+  display: grid;
+  gap: var(--space-xs);
+  font-size: var(--step-sm);
+}
+.salon-facts a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .service-menu li {
   border-bottom: 1px solid var(--border);
 }
@@ -604,7 +624,8 @@
     gap: var(--space-xl);
   }
   .salon-hero-media {
-    height: clamp(260px, 48svh, 460px);
+    /* The facts (rating, address, hours) and the button come first on phones. */
+    height: clamp(180px, 30svh, 360px);
     min-height: 0;
   }
   .salon-offer-aside {

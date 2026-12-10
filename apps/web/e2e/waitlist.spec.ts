@@ -12,7 +12,7 @@ const nextMonday = () => {
 async function join(page: Page, date: string) {
   await page.getByRole("button", { name: "Join the waitlist", exact: true }).click();
   const form = page.getByRole("form", { name: "New waitlist request", exact: true });
-  await form.getByRole("checkbox", { name: /Haircut/ }).check();
+  await form.getByRole("checkbox", { name: /Corte de pelo/ }).check();
   await form.getByLabel("Preferred team member", { exact: true }).selectOption(STYLIST_A);
   await form.getByLabel("From date", { exact: true }).fill(date);
   await form.getByLabel("Until date", { exact: true }).fill(date);

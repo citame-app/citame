@@ -99,7 +99,7 @@ export const drawerEsES: Record<keyof typeof drawerEn, string> = {
     "Datos importados de Booksy · copia de consulta, sin sincronización automática. Booksy sigue siendo la agenda operativa del centro.",
   "badge.originalReservation": "Reserva original de Booksy:",
   "badge.unquoted": "Importe no indicado en Booksy",
-  "badge.businessMessage": "Mensaje del negocio para el cliente",
+  "badge.businessMessage": "Mensaje del negocio para la persona",
   "badge.requested": "Se pidió una persona profesional concreta",
   "badge.internal": "Notas internas",
   "badge.customer": "Comentario del cliente al reservar",
@@ -143,7 +143,7 @@ export const drawerEsES: Record<keyof typeof drawerEn, string> = {
   "drawer.reschedule.hint": "Elige una nueva fecha y hora. Los servicios no cambian.",
   "drawer.reschedule.staff": "Integrante del equipo",
   "drawer.reschedule.confirm": "Mover a {when}",
-  "drawer.reschedule.override": "Permitir dentro del tiempo mínimo de anticipación",
+  "drawer.reschedule.override": "Permitir dentro del tiempo mínimo de antelación",
   "drawer.reschedule.unavailable":
     "Esta cita incluye un servicio que ya no está en el catálogo, así que no se puede mover con el selector de horarios. Cancélala y reserva de nuevo.",
   "drawer.conflict.title": "Alguien ha modificado esta cita",

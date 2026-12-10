@@ -9,6 +9,8 @@ export type AuthErrorCode =
   | "invalid_email"
   | "email_not_verified"
   | "invalid_token"
+  | "invalid_code"
+  | "code_expired"
   | "unknown";
 
 export type ApiErrorCode = ErrorCode | AuthErrorCode;
@@ -56,6 +58,9 @@ const BETTER_AUTH_CODES: Record<string, AuthErrorCode> = {
   INVALID_EMAIL: "invalid_email",
   EMAIL_NOT_VERIFIED: "email_not_verified",
   INVALID_TOKEN: "invalid_token",
+  INVALID_OTP: "invalid_code",
+  OTP_EXPIRED: "code_expired",
+  TOO_MANY_ATTEMPTS: "code_expired",
 };
 
 export interface ApiClientOptions {

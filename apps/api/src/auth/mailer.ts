@@ -14,6 +14,8 @@ export interface AuthMailRequest {
   expiresInMinutes: number;
   idempotencyKey: string;
   details?: string[];
+  /** One-time code for `sign_in_code`; stored only inside the encrypted rendered message. */
+  code?: string;
 }
 
 export interface AuthMailer {

@@ -10,6 +10,7 @@ import {
   taxRatesFor,
 } from "@sob/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { createColumnHelper, type SortingState } from "@tanstack/react-table";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Badge } from "~/components/ui/badge";
@@ -32,7 +33,6 @@ import { adminServicesQuery, adminSettingsQuery, adminStaffQuery } from "~/lib/a
 import { api } from "~/lib/api/instance";
 import { formatDuration, formatTaxRate } from "~/lib/format";
 import { describeProblem } from "../problems";
-import { ResourcesPanel } from "../resources/resources-panel";
 import { UnsavedGuard } from "../unsaved-guard";
 import {
   centsToInput,
@@ -216,7 +216,16 @@ export function ServicesView({ initialServiceId }: { initialServiceId?: string }
 
   return (
     <div className="space-y-4">
-      <ResourcesPanel services={services.data ?? []} />
+      <p className="text-sm text-muted">
+        {t("staffUx.resources.movedLead")}{" "}
+        <Link
+          to="/admin/staff"
+          search={{ section: "resources", tab: "hours" }}
+          className="font-medium text-accent-text underline underline-offset-4"
+        >
+          {t("staffUx.resources.open")}
+        </Link>
+      </p>
       <div className="grid gap-3 sm:grid-cols-2">
         <TextField
           type="search"
