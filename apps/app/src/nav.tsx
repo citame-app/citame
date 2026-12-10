@@ -13,6 +13,8 @@ export type Route =
   | { kind: "agenda" }
   | { kind: "inbox" }
   | { kind: "more" }
+  /** One box that finds pages, clients, services, team, products, passes and gift cards. */
+  | { kind: "search" }
   | { kind: "appointment"; id: string }
   /** A new booking; `date` (the salon's `YYYY-MM-DD`), professional and client start chosen. */
   | {

@@ -108,6 +108,15 @@ export function More() {
             )}
           </If>
 
+          <Card class="mt-4">
+            <Row
+              testID="open-search"
+              title={t("search.title")}
+              subtitle={t("search.row")}
+              onPress={() => nav.push({ kind: "search" })}
+            />
+          </Card>
+
           <SectionTitle>{t("more.work")}</SectionTitle>
           <Card>
             <If when={me()?.staffId}>

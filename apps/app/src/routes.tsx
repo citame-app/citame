@@ -15,6 +15,7 @@ import { More } from "./screens/More";
 import { Conversation } from "./screens/messages/Conversation";
 import { Messages } from "./screens/messages/Messages";
 import { renderMoney } from "./screens/money/routes";
+import { Search } from "./screens/Search";
 import { renderSales } from "./screens/sales/routes";
 import { renderSettings } from "./screens/settings/routes";
 import { TimeClock } from "./screens/timeclock/TimeClock";
@@ -35,6 +36,8 @@ export function renderRoute(route: Route) {
       return <Inbox />;
     case "more":
       return <More />;
+    case "search":
+      return <Search />;
     case "appointment":
       return <AppointmentDetail appointmentId={route.id} />;
     case "newBooking":

@@ -409,3 +409,46 @@ tax.line:
 tax.lineZero:
   en: "base %{base} · %{cause}"
   es: "base %{base} · %{cause}"
+
+search.title:
+  en: Search
+  es: Buscar
+search.row:
+  en: Clients, services, team, products, passes, gift cards and pages
+  es: Clientela, servicios, equipo, productos, bonos, tarjetas regalo y secciones
+search.placeholder:
+  en: What are you looking for?
+  es: ¿Qué buscas?
+search.places:
+  en: Pages
+  es: Secciones
+search.clients:
+  en: Clients
+  es: Clientela
+search.services:
+  en: Services
+  es: Servicios
+search.team:
+  en: Team
+  es: Equipo
+search.inactive:
+  en: Inactive
+  es: Inactivo
+search.products:
+  en: Products
+  es: Productos
+search.passes:
+  en: Passes and memberships
+  es: Bonos y suscripciones
+search.giftCards:
+  en: Gift cards
+  es: Tarjetas regalo
+search.giftBalance:
+  en: "Balance %{amount}"
+  es: "Saldo %{amount}"
+search.empty:
+  en: Nothing found
+  es: No se ha encontrado nada
+search.emptyHint:
+  en: Type at least two letters of a name, a phone or a code.
+  es: Escribe al menos dos letras de un nombre, un teléfono o un código.

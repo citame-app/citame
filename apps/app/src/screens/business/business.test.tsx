@@ -355,6 +355,20 @@ describe("business", () => {
     expect(saves().map((call) => call.body)).toEqual([{ delayHours: 24 }]);
   });
 
+  test("search finds pages and products and opens what is chosen", async () => {
+    const calls: Call[] = [];
+    const app = await openMore(calls);
+    await app.press("id:open-search");
+    await app.waitFor("id:search-input");
+    await app.type("id:search-input", "inventa");
+    await app.waitFor("id:search-place:business.inventory.title");
+    await app.type("id:search-input", "esmalte");
+    await app.waitFor(`id:search-product:${productId}`);
+    expect(app.texts()).toContain("ESM-001");
+    await app.press(`id:search-product:${productId}`);
+    await app.waitFor("id:business-product");
+  });
+
   test("creates a product with its opening stock and edits it with its version", async () => {
     const calls: Call[] = [];
     const app = await openMore(calls);
