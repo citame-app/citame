@@ -8,7 +8,6 @@ import { displayLocale } from "../data/preferences";
 import { timeZone } from "../data/workspace";
 import { formatDateTime } from "../format";
 import { useNav } from "../nav";
-import { PendingApprovalsList, refreshPendingApprovals } from "./PendingApprovals";
 import {
   EmptyState,
   ErrorState,
@@ -19,6 +18,7 @@ import {
   Screen,
   Segmented,
 } from "../ui/kit";
+import { PendingApprovalsList, refreshPendingApprovals } from "./PendingApprovals";
 
 type Filter = "open" | "archived" | "pending";
 
@@ -112,75 +112,77 @@ export function Inbox() {
           <PendingApprovalsList onOpen={open} />
         </If>
         <If when={filter() !== "pending"}>
-        <If
-          when={!(inbox.error() && !inbox())}
-          else={<ErrorState error={inbox.error()} onRetry={inbox.refetch} />}
-        >
-          <If when={inbox()} else={<Loading />}>
-            <List
-              testID="inbox-list"
-              each={entries()}
-              keyExtractor={(notice) => notice.id}
-              estimatedItemSize={96}
-              refreshing={inbox.loading() && inbox() !== undefined}
-              onRefresh={inbox.refetch}
-              style={{ flex: 1 }}
-              contentClass="p-4 gap-3"
-              empty={() => (
-                <EmptyState
-                  title={filter() === "open" ? t("inbox.emptyTitle") : t("inbox.emptyArchived")}
-                  message={filter() === "open" ? t("inbox.emptyMessage") : undefined}
-                />
-              )}
-              footer={() => (
-                <If when={hasMore()}>
-                  <View class="flex-row justify-center gap-3 py-2">
+          <If
+            when={!(inbox.error() && !inbox())}
+            else={<ErrorState error={inbox.error()} onRetry={inbox.refetch} />}
+          >
+            <If when={inbox()} else={<Loading />}>
+              <List
+                testID="inbox-list"
+                each={entries()}
+                keyExtractor={(notice) => notice.id}
+                estimatedItemSize={96}
+                refreshing={inbox.loading() && inbox() !== undefined}
+                onRefresh={inbox.refetch}
+                style={{ flex: 1 }}
+                contentClass="p-4 gap-3"
+                empty={() => (
+                  <EmptyState
+                    title={filter() === "open" ? t("inbox.emptyTitle") : t("inbox.emptyArchived")}
+                    message={filter() === "open" ? t("inbox.emptyMessage") : undefined}
+                  />
+                )}
+                footer={() => (
+                  <If when={hasMore()}>
+                    <View class="flex-row justify-center gap-3 py-2">
+                      <Button
+                        onPress={() => page.set(page() + 1)}
+                        class="rounded-full border border-input px-4 py-2 active:bg-muted"
+                      >
+                        <Text class="text-sm font-semibold text-accent-text">
+                          {t("common.more")}
+                        </Text>
+                      </Button>
+                    </View>
+                  </If>
+                )}
+              >
+                {(notice) => (
+                  <View class="overflow-hidden rounded-(--radius-xl) border border-border bg-card">
                     <Button
-                      onPress={() => page.set(page() + 1)}
-                      class="rounded-full border border-input px-4 py-2 active:bg-muted"
+                      onPress={() => open(notice().appointmentId)}
+                      class="gap-1.5 p-4 active:bg-muted"
                     >
-                      <Text class="text-sm font-semibold text-accent-text">{t("common.more")}</Text>
+                      <View class="flex-row items-center justify-between">
+                        <Pill label={KIND[notice().kind].label()} tone={KIND[notice().kind].tone} />
+                        <Text class="text-xs text-muted-foreground">
+                          {formatDateTime(notice().createdAt, displayLocale(), timeZone())}
+                        </Text>
+                      </View>
+                      <Text class="text-base font-semibold text-foreground">
+                        {notice().clientName}
+                      </Text>
+                      <Text class="text-sm text-muted-foreground line-clamp-2">
+                        {notice().serviceNames.join(" · ")}
+                      </Text>
+                      <Text class="text-sm text-foreground">
+                        {formatDateTime(notice().appointmentStartsAt, displayLocale(), timeZone())}
+                      </Text>
+                    </Button>
+                    <View class="h-px bg-border" />
+                    <Button
+                      onPress={() => void archive(notice())}
+                      class="items-center py-2.5 active:bg-muted"
+                    >
+                      <Text class="text-sm font-semibold text-accent-text">
+                        {filter() === "open" ? t("inbox.archive") : t("inbox.unarchive")}
+                      </Text>
                     </Button>
                   </View>
-                </If>
-              )}
-            >
-              {(notice) => (
-                <View class="overflow-hidden rounded-(--radius-xl) border border-border bg-card">
-                  <Button
-                    onPress={() => open(notice().appointmentId)}
-                    class="gap-1.5 p-4 active:bg-muted"
-                  >
-                    <View class="flex-row items-center justify-between">
-                      <Pill label={KIND[notice().kind].label()} tone={KIND[notice().kind].tone} />
-                      <Text class="text-xs text-muted-foreground">
-                        {formatDateTime(notice().createdAt, displayLocale(), timeZone())}
-                      </Text>
-                    </View>
-                    <Text class="text-base font-semibold text-foreground">
-                      {notice().clientName}
-                    </Text>
-                    <Text class="text-sm text-muted-foreground line-clamp-2">
-                      {notice().serviceNames.join(" · ")}
-                    </Text>
-                    <Text class="text-sm text-foreground">
-                      {formatDateTime(notice().appointmentStartsAt, displayLocale(), timeZone())}
-                    </Text>
-                  </Button>
-                  <View class="h-px bg-border" />
-                  <Button
-                    onPress={() => void archive(notice())}
-                    class="items-center py-2.5 active:bg-muted"
-                  >
-                    <Text class="text-sm font-semibold text-accent-text">
-                      {filter() === "open" ? t("inbox.archive") : t("inbox.unarchive")}
-                    </Text>
-                  </Button>
-                </View>
-              )}
-            </List>
+                )}
+              </List>
+            </If>
           </If>
-        </If>
         </If>
       </Screen>
     </NavPage>

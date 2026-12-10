@@ -234,6 +234,40 @@ impl HttpTransport {
         Ok(())
     }
 
+    /// How many clients a professional looks after at once during active work.
+    pub fn staff_capacity(&self, staff_id: uuid::Uuid) -> Result<StaffCapacity, TransportError> {
+        let capacity: StaffCapacity = read_response(
+            self.get(
+                &self.agent,
+                &format!("/admin/staff/{staff_id}/capacity"),
+                None,
+            )?,
+            false,
+        )?;
+        expect_capacity(capacity, staff_id)
+    }
+
+    /// Changes it after the person confirmed; `version` is the one they reviewed.
+    pub fn set_staff_capacity(
+        &self,
+        staff_id: uuid::Uuid,
+        version: u32,
+        max_concurrent: u8,
+    ) -> Result<StaffCapacity, TransportError> {
+        if !(1..=STAFF_CAPACITY_MAX).contains(&max_concurrent) {
+            return Err(TransportError::BadRequest("Invalid capacity".into()));
+        }
+        let capacity: StaffCapacity = self.put_json(
+            &format!("/admin/staff/{staff_id}/capacity"),
+            &serde_json::json!({
+                "version": version,
+                "maxConcurrent": max_concurrent,
+                "confirmed": true,
+            }),
+        )?;
+        expect_capacity(capacity, staff_id)
+    }
+
     /// Books several people at the same time; every guest gets an ordinary appointment.
     pub fn create_group_booking(
         &self,
@@ -251,6 +285,28 @@ impl HttpTransport {
         }
         Ok(result)
     }
+}
+
+/// Most clients one professional may look after at once.
+pub const STAFF_CAPACITY_MAX: u8 = 6;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StaffCapacity {
+    pub staff_id: uuid::Uuid,
+    pub version: u32,
+    pub max_concurrent: u8,
+}
+
+fn expect_capacity(
+    capacity: StaffCapacity,
+    staff_id: uuid::Uuid,
+) -> Result<StaffCapacity, TransportError> {
+    if capacity.staff_id != staff_id || !(1..=STAFF_CAPACITY_MAX).contains(&capacity.max_concurrent)
+    {
+        return Err(TransportError::Server("Unexpected staff capacity".into()));
+    }
+    Ok(capacity)
 }
 
 /// Largest settlement file the server reads, in bytes.

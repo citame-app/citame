@@ -19,6 +19,12 @@ import { requireApi } from "../../data/api";
 import { permissions } from "../../data/workspace";
 import { useNav } from "../../nav";
 import {
+  type ProcessingDraft,
+  processingDraftOf,
+  processingOf,
+  sameProcessing,
+} from "../../processing";
+import {
   editorRates,
   exemptionLabel,
   exemptionToSend,
@@ -61,6 +67,8 @@ interface Draft {
   description: string;
   duration: string;
   buffer: string;
+  /** The hands-off middle of the treatment; off keeps the professional busy throughout. */
+  processing: ProcessingDraft;
   priceType: ServicePriceType;
   price: string;
   onlineBooking: boolean;
@@ -110,6 +118,7 @@ function draftOf(service: AdminService): Draft {
     description: service.description ?? "",
     duration: String(service.durationMinutes),
     buffer: String(service.bufferMinutes),
+    processing: processingDraftOf(service.processing),
     priceType: service.priceType ?? "fixed",
     price: unpriced(service.priceType ?? "fixed") ? "" : centsToInput(service.priceCents),
     onlineBooking: service.onlineBooking ?? true,
@@ -131,6 +140,7 @@ function newDraft(parent: AdminService | undefined, kind: Kind | undefined): Dra
     description: "",
     duration: "30",
     buffer: "0",
+    processing: processingDraftOf(null),
     priceType: "fixed",
     price: "",
     onlineBooking: true,
@@ -158,6 +168,7 @@ function newDraft(parent: AdminService | undefined, kind: Kind | undefined): Dra
     kind,
     category: parent.category ?? "",
     duration: "0",
+    processing: processingDraftOf(null),
     staffIds: [...parent.staffIds],
     allowedIds: [parent.id],
   };
@@ -170,6 +181,8 @@ export function validateService(draft: Draft): string | null {
   if (duration === null || (duration === 0 && draft.kind !== "addon"))
     return t("catalog.service.durationInvalid");
   if (parseMinutes(draft.buffer || "0") === null) return t("catalog.service.bufferInvalid");
+  if (draft.kind !== "addon" && processingOf(draft.processing, duration) === undefined)
+    return t("catalog.service.processingInvalid");
   if (!unpriced(draft.priceType) && parsePrice(draft.price) === null)
     return t("catalog.service.priceInvalid");
   if (draft.kind === "variant" && !draft.parentId) return t("catalog.service.parentRequired");
@@ -178,6 +191,35 @@ export function validateService(draft: Draft): string | null {
   if (draft.kind === "addon" && draft.allowedIds.length === 0)
     return t("catalog.service.allowedRequired");
   return null;
+}
+
+/**
+ * The processing interval to send, only when it differs from `saved`: the duration and the
+ * interval then travel in the same versioned write, and an untouched interval is left alone.
+ */
+export function processingChange(
+  draft: Pick<Draft, "kind" | "duration" | "processing">,
+  saved: Pick<AdminService, "processing"> | undefined,
+): { processing?: { startsAfterMinutes: number; minutes: number } | null } {
+  const next =
+    draft.kind === "addon"
+      ? null
+      : (processingOf(draft.processing, parseMinutes(draft.duration)) ?? null);
+  if (saved ? sameProcessing(next, saved.processing) : next === null) return {};
+  return { processing: next };
+}
+
+/** When the treatment needs the professional, as the web editor's example explains it. */
+export function processingExplained(draft: Pick<Draft, "duration" | "processing">): string {
+  const duration = parseMinutes(draft.duration);
+  const processing = processingOf(draft.processing, duration);
+  if (!processing || duration === null) return t("catalog.service.processingInvalid");
+  return t("catalog.service.processingNeeds", {
+    firstEnd: processing.startsAfterMinutes,
+    secondStart: processing.startsAfterMinutes + processing.minutes,
+    end: duration,
+    minutes: processing.minutes,
+  });
 }
 
 /** The service's fields as the API takes them; `defaultTax` decides whether a cause applies. */
@@ -291,7 +333,10 @@ export function ServiceEditor(props: {
     try {
       const client = requireApi();
       const existing = service();
-      const values = fields(current, currency(), data()?.defaultTax ?? null);
+      const values = {
+        ...fields(current, currency(), data()?.defaultTax ?? null),
+        ...processingChange(current, existing),
+      };
       if (!existing) {
         const request: CreateServiceRequest = {
           ...values,
@@ -546,6 +591,57 @@ export function ServiceEditor(props: {
                       {t("catalog.service.bufferHint")}
                     </Text>
                   </Card>
+
+                  <If when={d().kind !== "addon"}>
+                    <SectionTitle>{t("catalog.service.processingSection")}</SectionTitle>
+                    <Card>
+                      <Toggle
+                        testID="service-processing"
+                        label={t("catalog.service.processingToggle")}
+                        hint={t("catalog.service.processingHint")}
+                        checked={d().processing.enabled}
+                        onChange={(enabled) =>
+                          patch({ processing: { ...d().processing, enabled } })
+                        }
+                      />
+                      <If when={d().processing.enabled}>
+                        <View class="gap-3 p-4 pt-0">
+                          <View class="flex-row gap-3">
+                            <View class="flex-1">
+                              <TextField
+                                testID="service-processing-before"
+                                label={t("catalog.service.processingBefore")}
+                                value={d().processing.before}
+                                onChange={(before) =>
+                                  patch({ processing: { ...d().processing, before } })
+                                }
+                                keyboardType="number-pad"
+                                maxLength={4}
+                              />
+                            </View>
+                            <View class="flex-1">
+                              <TextField
+                                testID="service-processing-minutes"
+                                label={t("catalog.service.processingMinutes")}
+                                value={d().processing.minutes}
+                                onChange={(minutes) =>
+                                  patch({ processing: { ...d().processing, minutes } })
+                                }
+                                keyboardType="number-pad"
+                                maxLength={4}
+                              />
+                            </View>
+                          </View>
+                          <Text
+                            testID="service-processing-explained"
+                            class="text-xs text-muted-foreground"
+                          >
+                            {processingExplained(d())}
+                          </Text>
+                        </View>
+                      </If>
+                    </Card>
+                  </If>
 
                   <SectionTitle>{t("catalog.service.priceSection")}</SectionTitle>
                   <Card class="gap-4 p-4">

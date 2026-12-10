@@ -7,7 +7,7 @@ use sob_core::billing::{CashCommand, CashSession, parse_reviewed_amount};
 use sob_core::http::PortraitStaff;
 use sob_core::http::operations::{
     CashDrawers, InternalUseLine, MessageUsage, PayoutTransaction, ProviderPayouts,
-    SettlementReconciliation, StaffProfileEdit, valid_month,
+    STAFF_CAPACITY_MAX, SettlementReconciliation, StaffCapacity, StaffProfileEdit, valid_month,
 };
 use sob_core::inventory::{Product, ProductQuery};
 use sob_core::sync::TransportError;
@@ -64,6 +64,11 @@ struct ProfileForm {
     bio: Entity<TextField>,
     calendar_visible: bool,
     online_bookable: bool,
+    /// What the server holds; None while it loads or when it could not be read.
+    capacity: Option<StaffCapacity>,
+    capacity_failed: bool,
+    chosen_capacity: Option<u8>,
+    confirm_capacity: bool,
 }
 
 pub(super) struct Desk {
@@ -111,6 +116,7 @@ enum Write {
     Reconcile(String),
     InternalUse(Vec<InternalUseLine>, String, Option<uuid::Uuid>, uuid::Uuid),
     Profile(uuid::Uuid, StaffProfileEdit),
+    Capacity(uuid::Uuid, u32, u8),
 }
 
 enum Written {
@@ -118,6 +124,7 @@ enum Written {
     Reconciled(Result<SettlementReconciliation, TransportError>),
     Used(Result<serde_json::Value, TransportError>),
     Profile(Result<(), TransportError>),
+    Capacity(Result<StaffCapacity, TransportError>),
 }
 
 /// The month before or after a `YYYY-MM` month.
@@ -371,6 +378,9 @@ impl Root {
                         Write::Profile(id, edit) => {
                             Written::Profile(transport.update_staff_profile(id, &edit))
                         }
+                        Write::Capacity(id, version, value) => {
+                            Written::Capacity(transport.set_staff_capacity(id, version, value))
+                        }
                     }
                 })
                 .await;
@@ -400,7 +410,22 @@ impl Root {
                         desk.profile = None;
                         (Some(Key::OpsProfileSaved), None, true)
                     }
-                    Written::Drawer(Err(error)) | Written::Profile(Err(error)) => {
+                    Written::Capacity(Ok(capacity)) => {
+                        if let Some(form) = &mut desk.profile
+                            && form.staff_id == capacity.staff_id
+                        {
+                            form.capacity = Some(capacity);
+                            form.chosen_capacity = None;
+                            form.confirm_capacity = false;
+                        }
+                        (Some(Key::OpsCapacitySaved), None, false)
+                    }
+                    Written::Drawer(Err(error))
+                    | Written::Profile(Err(error))
+                    | Written::Capacity(Err(error)) => {
+                        if let Some(form) = &mut desk.profile {
+                            form.confirm_capacity = false;
+                        }
                         (None, Some(failure(&error)), false)
                     }
                     Written::Reconciled(Err(error)) => (None, Some(failure(&error)), false),
@@ -609,11 +634,80 @@ impl Root {
                 bio,
                 calendar_visible,
                 online_bookable,
+                capacity: None,
+                capacity_failed: false,
+                chosen_capacity: None,
+                confirm_capacity: false,
             });
             desk.notice = None;
             desk.error = None;
         }
+        self.load_staff_capacity(staff_id, cx);
         cx.notify();
+    }
+
+    fn load_staff_capacity(&mut self, staff_id: uuid::Uuid, cx: &mut Context<Self>) {
+        let Some(transport) = self
+            .svc
+            .transport()
+            .filter(|_| self.status.connectivity == Connectivity::Online)
+        else {
+            return;
+        };
+        let session = self.svc.session.clone();
+        cx.spawn(async move |root, cx| {
+            let result = cx
+                .background_executor()
+                .spawn(async move { transport.staff_capacity(staff_id) })
+                .await;
+            let _ = root.update(cx, |root, cx| {
+                if !Arc::ptr_eq(&session, &root.svc.session) {
+                    return;
+                }
+                if let Some(desk) = root.operations()
+                    && let Some(form) = &mut desk.profile
+                    && form.staff_id == staff_id
+                {
+                    match result {
+                        Ok(capacity) => form.capacity = Some(capacity),
+                        Err(_) => form.capacity_failed = true,
+                    }
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
+
+    fn choose_staff_capacity(&mut self, value: u8, cx: &mut Context<Self>) {
+        if let Some(desk) = self.operations()
+            && !desk.busy
+            && let Some(form) = &mut desk.profile
+        {
+            form.chosen_capacity =
+                (form.capacity.map(|saved| saved.max_concurrent) != Some(value)).then_some(value);
+            form.confirm_capacity = false;
+            cx.notify();
+        }
+    }
+
+    fn save_staff_capacity(&mut self, cx: &mut Context<Self>) {
+        let Some(desk) = self.operations() else {
+            return;
+        };
+        let Some(form) = &mut desk.profile else {
+            return;
+        };
+        let (Some(saved), Some(value)) = (form.capacity, form.chosen_capacity) else {
+            return;
+        };
+        if !form.confirm_capacity {
+            form.confirm_capacity = true;
+            cx.notify();
+            return;
+        }
+        let id = form.staff_id;
+        self.run_operation(Write::Capacity(id, saved.version, value), cx);
     }
 
     fn save_staff_profile(&mut self, cx: &mut Context<Self>) {
@@ -1342,6 +1436,7 @@ impl Root {
                         .text_color(theme::muted())
                         .child(self.t(Key::OpsProfileHelp)),
                 )
+                .child(self.render_staff_capacity(form, desk.busy, online, cx))
                 .child(
                     div()
                         .flex()
@@ -1396,6 +1491,79 @@ impl Root {
     }
 }
 
+impl Root {
+    fn render_staff_capacity(
+        &self,
+        form: &ProfileForm,
+        busy: bool,
+        online: bool,
+        cx: &mut Context<Self>,
+    ) -> gpui::Div {
+        let view = div()
+            .flex()
+            .flex_col()
+            .gap_2()
+            .pt_2()
+            .child(
+                div()
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .child(self.t(Key::OpsCapacityTitle)),
+            )
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(theme::muted())
+                    .child(self.t(Key::OpsCapacityHelp)),
+            );
+        let Some(saved) = form.capacity else {
+            return view.child(div().text_sm().child(self.t(if form.capacity_failed {
+                Key::OpsCapacityUnavailable
+            } else {
+                Key::InventoryLoading
+            })));
+        };
+        let shown = form.chosen_capacity.unwrap_or(saved.max_concurrent);
+        let can_edit = online && !busy;
+        view.child(
+            div()
+                .flex()
+                .flex_wrap()
+                .gap_2()
+                .children((1..=STAFF_CAPACITY_MAX).map(|value| {
+                    self.chip(
+                        ("profile-capacity", usize::from(value)),
+                        value.to_string(),
+                        shown == value,
+                        cx.listener(move |root, _, _, cx| {
+                            if can_edit {
+                                root.choose_staff_capacity(value, cx)
+                            }
+                        }),
+                    )
+                })),
+        )
+        .when(form.confirm_capacity, |view| {
+            view.child(div().text_sm().child(self.t(Key::OpsCapacityConfirm)))
+        })
+        .when(form.chosen_capacity.is_some() && can_edit, |view| {
+            view.child(self.button(
+                "profile-capacity-save",
+                self.t(if form.confirm_capacity {
+                    Key::OpsCapacityConfirmSave
+                } else {
+                    Key::OpsCapacitySave
+                }),
+                if form.confirm_capacity {
+                    Kind::Danger
+                } else {
+                    Kind::Primary
+                },
+                cx.listener(|root, _, _, cx| root.save_staff_capacity(cx)),
+            ))
+        })
+    }
+}
+
 fn payout_status(locale: Locale, status: &str) -> &'static str {
     let key = match status {
         "paid" => Key::OpsPayoutPaid,
@@ -1411,6 +1579,66 @@ fn payout_status(locale: Locale, status: &str) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::shift_month;
+
+    #[gpui::test]
+    async fn clients_at_once_changes_only_after_a_second_confirmation(
+        cx: &mut gpui::TestAppContext,
+    ) {
+        use super::*;
+        let (_dir, window) = crate::root::tests::open(cx);
+        window
+            .update(cx, |root, _, cx| {
+                root.svc.stop_sync();
+                root.open_operations(Tab::Team, cx);
+                let staff_id = uuid::Uuid::now_v7();
+                let title = text_field("title", "", cx);
+                let bio = text_field("bio", "", cx);
+                root.operations().unwrap().profile = Some(ProfileForm {
+                    staff_id,
+                    name: "Ana".into(),
+                    title,
+                    bio,
+                    calendar_visible: true,
+                    online_bookable: true,
+                    capacity: Some(StaffCapacity {
+                        staff_id,
+                        version: 3,
+                        max_concurrent: 1,
+                    }),
+                    capacity_failed: false,
+                    chosen_capacity: None,
+                    confirm_capacity: false,
+                });
+                root.choose_staff_capacity(1, cx);
+                assert_eq!(
+                    root.operations()
+                        .unwrap()
+                        .profile
+                        .as_ref()
+                        .unwrap()
+                        .chosen_capacity,
+                    None
+                );
+                root.choose_staff_capacity(2, cx);
+                root.save_staff_capacity(cx);
+                let desk = root.operations().unwrap();
+                let form = desk.profile.as_ref().unwrap();
+                assert_eq!(form.chosen_capacity, Some(2));
+                assert!(form.confirm_capacity);
+                assert!(!desk.busy);
+                root.choose_staff_capacity(3, cx);
+                assert!(
+                    !root
+                        .operations()
+                        .unwrap()
+                        .profile
+                        .as_ref()
+                        .unwrap()
+                        .confirm_capacity
+                );
+            })
+            .unwrap();
+    }
 
     #[test]
     fn months_move_across_years() {

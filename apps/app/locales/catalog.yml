@@ -186,6 +186,27 @@ catalog.service.buffer:
 catalog.service.bufferHint:
   en: "The break keeps the professional free to tidy up before the next client."
   es: "El descanso deja tiempo para recoger antes de la siguiente clienta."
+catalog.service.processingSection:
+  en: "Processing time"
+  es: "Tiempo de exposición"
+catalog.service.processingToggle:
+  en: "Free the professional during processing"
+  es: "Dejar libre a quien atiende durante la exposición"
+catalog.service.processingHint:
+  en: "During the hands-off middle they can take another booking. The visit lasts the same; rooms, equipment and cleanup stay reserved. Applies to new bookings."
+  es: "En el tramo intermedio sin atención activa puede atender otra cita. La cita dura lo mismo; las salas, los equipos y la limpieza siguen reservados. Se aplica a las nuevas reservas."
+catalog.service.processingBefore:
+  en: "Work before (min)"
+  es: "Trabajo previo (min)"
+catalog.service.processingMinutes:
+  en: "Processing (min)"
+  es: "Exposición (min)"
+catalog.service.processingNeeds:
+  en: "Needs the professional during minutes 0–%{firstEnd} and %{secondStart}–%{end}; free for %{minutes} min in between."
+  es: "Necesita a quien atiende en los minutos 0–%{firstEnd} y %{secondStart}–%{end}; queda libre %{minutes} min entre medias."
+catalog.service.processingInvalid:
+  en: "Enter whole minutes and leave at least one minute of work before and after processing."
+  es: "Introduce minutos enteros y deja al menos un minuto de trabajo antes y después de la exposición."
 catalog.service.priceSection:
   en: "Price"
   es: "Precio"
@@ -620,10 +641,10 @@ catalog.member.hasAppointments:
   es: "Aún tiene citas pendientes. Muévelas o cancélalas primero."
 catalog.capacity.title:
   en: "Clients at once"
-  es: "Clientas a la vez"
+  es: "Personas a la vez"
 catalog.capacity.hint:
   en: "How many clients this person can look after at the same time."
-  es: "Cuántas clientas puede atender a la vez esta persona."
+  es: "Cuántas personas puede atender a la vez."
 catalog.capacity.confirmTitle:
   en: "Look after %{count} at once?"
   es: "¿Atender a %{count} a la vez?"

@@ -125,6 +125,9 @@ appointment.when:
 appointment.until:
   en: "Until %{time}"
   es: "Hasta las %{time}"
+appointment.processing:
+  en: "Processing: %{from}–%{to}"
+  es: "Exposición: %{from}–%{to}"
 appointment.services:
   en: Services
   es: Servicios

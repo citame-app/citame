@@ -19,11 +19,8 @@ import {
   weekDays,
   weekRange,
 } from "./format";
-import {
-  formatCentsString,
-  formatMargin,
-  movementNote,
-} from "./screens/business/product-costs";
+import { processingOf, processingRanges } from "./processing";
+import { formatCentsString, formatMargin, movementNote } from "./screens/business/product-costs";
 import { countSummary, draftChanged, lineState, nextDraft } from "./screens/business/stock-take";
 
 describe("normalizeServer", () => {
@@ -276,5 +273,29 @@ describe("product costs", () => {
     expect(movementNote({ reason: "breakage", reasonCode: "breakage" })).toBe(null);
     expect(movementNote({ reason: "Dropped", reasonCode: "breakage" })).toBe("Dropped");
     expect(movementNote({ reason: "Legacy reason" })).toBe("Legacy reason");
+  });
+});
+
+describe("processing time", () => {
+  test("leaves at least a minute of work before and after", () => {
+    const draft = { enabled: true, before: "30", minutes: "30" };
+    expect(processingOf(draft, 90)).toEqual({ startsAfterMinutes: 30, minutes: 30 });
+    expect(processingOf(draft, 60)).toBe(undefined);
+    expect(processingOf({ ...draft, before: "0" }, 90)).toBe(undefined);
+    expect(processingOf({ ...draft, enabled: false }, 90)).toBe(null);
+  });
+  test("a booked visit shows its gap from the frozen work plan", () => {
+    const ranges = processingRanges({
+      startsAt: "2026-03-09T09:00:00.000Z",
+      endsAt: "2026-03-09T10:30:00.000Z",
+      workWindows: [
+        { offsetMinutes: 0, endOffsetMinutes: 30 },
+        { offsetMinutes: 60, endOffsetMinutes: 90 },
+      ],
+      services: [],
+    });
+    expect(ranges.map((range) => [range.startsAt, range.endsAt])).toEqual([
+      ["2026-03-09T09:30:00.000Z", "2026-03-09T10:00:00.000Z"],
+    ]);
   });
 });
