@@ -33,6 +33,7 @@ import { portfolioEn } from "./portfolio";
 import { posEn } from "./pos";
 import { reputationEn } from "./reputation";
 import { schedulingEn } from "./scheduling";
+import { segmentsEn } from "./segments";
 import { serviceOptionsEn } from "./service-options";
 import { socialEn } from "./social";
 import { stampsEn } from "./stamps";
@@ -59,6 +60,7 @@ export const en = {
   "whatsapp.rulesUnavailable": "Connect to an up-to-date Citame server to save automations.",
   ...posEn,
   ...marketingEn,
+  ...segmentsEn,
   ...bookingPromotionsEn,
   ...timedPromotionsEn,
   ...combinationsEn,

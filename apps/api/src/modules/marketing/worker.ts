@@ -8,7 +8,7 @@ import { PermanentProviderError } from "../../notifications/providers/types";
 import type { NotificationWorker } from "../../notifications/worker";
 import { reviewEmailTarget, reviewRequestLink } from "../reputation/reviews";
 import { getSalonSettings } from "../settings/service";
-import { campaignAudience, marketingCapabilities } from "./audience";
+import { alignToSendWindow, campaignAudience, marketingCapabilities } from "./audience";
 import { consentFor } from "./consent";
 import { renderCampaignMessage } from "./message";
 import { signMarketingOptOut } from "./tokens";
@@ -59,8 +59,12 @@ export function createMarketingWorker(options: {
         .orderBy(asc(marketingCampaign.evaluatedAt), asc(marketingCampaign.id))
         .limit(5)
         .for("update", { skipLocked: true });
+      const timeZone = campaigns.some((campaign) => campaign.sendWindow)
+        ? (await getSalonSettings(tx)).timezone
+        : "UTC";
       for (const campaign of campaigns) {
         const audience = await campaignAudience(tx, campaign, capabilities, now);
+        const scheduledFor = alignToSendWindow(now, campaign.sendWindow, timeZone);
         const occurrences = [...new Set(audience.recipients.map((row) => row.occurrence))];
         const known = occurrences.length
           ? await tx
@@ -89,7 +93,7 @@ export function createMarketingWorker(options: {
                 clientId: recipient.clientId,
                 channel: recipient.channel,
                 occurrence: recipient.occurrence,
-                scheduledFor: now,
+                scheduledFor,
               })),
             )
             .onConflictDoNothing();

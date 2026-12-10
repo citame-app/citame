@@ -355,6 +355,34 @@ export function CalendarView({
     setCreating(rebookInitial(rebookEntry.data, search.date));
     go({ rebook: undefined });
   }, [search.rebook, rebookEntry.data, search.date, go]);
+  const newForClient = useQuery({
+    queryKey: ["admin", "client", search.client ?? ""],
+    queryFn: () => api().admin.clients.get(search.client ?? ""),
+    enabled: Boolean(search.client && !readOnly),
+  });
+  useEffect(() => {
+    if (!search.client || !newForClient.data || !calendar) return;
+    const { client } = newForClient.data;
+    setCreating({
+      staffId: role === "staff" ? (ownStaffId ?? undefined) : (selectedIds[0] ?? staff[0]?.id),
+      date: search.date,
+      minutesOfDay: defaultStartMinutes(search.date),
+      clientId: client.id,
+      clientName: client.name,
+    });
+    go({ client: undefined });
+  }, [
+    search.client,
+    newForClient.data,
+    calendar,
+    role,
+    ownStaffId,
+    selectedIds,
+    staff,
+    search.date,
+    defaultStartMinutes,
+    go,
+  ]);
   const onRebook = useCallback(
     (appointment: CalendarAppointment) => {
       setOpenId(null);

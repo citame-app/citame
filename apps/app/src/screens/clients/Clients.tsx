@@ -1,6 +1,6 @@
 /** The client directory: search by name, phone or email, page through, open one or add one. */
-import type { AdminClient } from "@sob/contracts";
-import { computed, effect, List, resource, signal, Text, untracked, View } from "nsh";
+import { type AdminClient, CLIENT_SEGMENTS, type ClientSegment } from "@sob/contracts";
+import { computed, effect, List, resource, Scroll, signal, Text, untracked, View } from "nsh";
 import { Button, Input, NavPage } from "nsh/base";
 import { t } from "nsh/i18n";
 import { Haptics } from "nsh/mobile";
@@ -9,6 +9,7 @@ import { displayLocale } from "../../data/preferences";
 import { permissions, timeZone } from "../../data/workspace";
 import { useNav } from "../../nav";
 import { Avatar, EmptyState, ErrorState, Loading, Screen } from "../../ui/kit";
+import { Chip } from "../booking/parts";
 import { ClientFormSheet, type ClientFormValues, EMPTY_CLIENT_FORM } from "./ClientForm";
 import { clientsChanged } from "./changes";
 import { formatShortDate } from "./dates";
@@ -19,6 +20,7 @@ const SEARCH_DELAY_MS = 300;
 interface Query {
   search: string;
   page: number;
+  segment: ClientSegment | null;
 }
 
 export function Clients() {
@@ -28,14 +30,14 @@ export function Clients() {
   const canEdit = () => permissions()?.editClients === true;
 
   const typed = signal("");
-  const query = signal<Query>({ search: "", page: 1 });
+  const query = signal<Query>({ search: "", page: 1, segment: null });
   const creating = signal(false);
 
   // What is typed reaches the API once typing pauses.
   effect(() => {
     const search = typed().trim();
     const timer = setTimeout(() => {
-      if (query().search !== search) query.set({ search, page: 1 });
+      if (query().search !== search) query.set({ ...untracked(query), search, page: 1 });
     }, SEARCH_DELAY_MS);
     return () => clearTimeout(timer);
   });
@@ -47,6 +49,7 @@ export function Clients() {
       const result = await requireApi().admin.clients.list(
         {
           search: current.search || undefined,
+          segment: current.segment ?? undefined,
           page: current.page,
           pageSize: PAGE_SIZE,
           sort: "name",
@@ -64,6 +67,21 @@ export function Clients() {
     },
   );
   const clients = computed(() => directory()?.clients ?? []);
+  // Automatic groups computed by the server; the strip still works without the counts.
+  const segments = resource(
+    () => (canSee() ? true : null),
+    (_, { signal: abort }) => requireApi().admin.clients.segments(undefined, abort),
+  );
+  function chooseSegment(segment: ClientSegment | null) {
+    Haptics.selection();
+    query.set({ ...untracked(query), segment, page: 1 });
+  }
+  function segmentLabel(segment: ClientSegment): string {
+    const counts = segments();
+    const name = t(`clients.segments.${segment}`, { days: counts?.lapsedDays ?? 60 });
+    const count = counts?.segments.find((entry) => entry.segment === segment)?.count;
+    return count === undefined ? name : `${name} · ${count}`;
+  }
   const hasMore = computed(() => {
     const current = directory();
     return current ? current.page * current.pageSize < current.total : false;
@@ -158,6 +176,34 @@ export function Clients() {
                 class="min-h-12 rounded-(--radius-lg) border border-input bg-card px-3 text-base text-foreground"
               />
             </View>
+            <Scroll horizontal scrollbar={false} contentClass="gap-2 px-4 pb-2">
+              <Chip
+                testID="client-segment-all"
+                selected={query().segment === null}
+                onPress={() => chooseSegment(null)}
+              >
+                <Text
+                  class={`text-sm font-semibold ${query().segment === null ? "text-primary-foreground" : "text-foreground"}`}
+                >
+                  {t("clients.segments.all")}
+                </Text>
+              </Chip>
+              <Each of={CLIENT_SEGMENTS}>
+                {(segment) => (
+                  <Chip
+                    testID={`client-segment-${segment()}`}
+                    selected={query().segment === segment()}
+                    onPress={() => chooseSegment(segment())}
+                  >
+                    <Text
+                      class={`text-sm font-semibold ${query().segment === segment() ? "text-primary-foreground" : "text-foreground"}`}
+                    >
+                      {segmentLabel(segment())}
+                    </Text>
+                  </Chip>
+                )}
+              </Each>
+            </Scroll>
             <If
               when={!(directory.error() && !directory())}
               else={<ErrorState error={directory.error()} onRetry={directory.refetch} />}
@@ -178,7 +224,7 @@ export function Clients() {
                   separator={() => <View class="ml-14 h-px bg-border" />}
                   empty={() => (
                     <If
-                      when={query().search}
+                      when={query().search || query().segment}
                       else={
                         <EmptyState
                           title={t("clients.emptyTitle")}
@@ -188,7 +234,11 @@ export function Clients() {
                     >
                       <EmptyState
                         title={t("clients.noResultsTitle")}
-                        message={t("clients.noResultsMessage", { query: query().search })}
+                        message={
+                          query().search
+                            ? t("clients.noResultsMessage", { query: query().search })
+                            : t("clients.segments.empty")
+                        }
                       />
                     </If>
                   )}

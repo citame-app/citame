@@ -20,6 +20,7 @@ import {
   type CalendarQuery,
   type CareProfileInput,
   type ClientControlsInput,
+  type ClientFilter,
   type ClientImportInput,
   type ClientListQuery,
   type ClientMergeInput,
@@ -41,12 +42,15 @@ import {
   clientDuplicatesSchema,
   clientExportSchema,
   clientGroupsSchema,
+  clientIdsResponseSchema,
   clientImportPreviewSchema,
   clientImportResultSchema,
+  clientLifetimeSchema,
   clientMergePreviewSchema,
   clientMergeSchema,
   clientPhotoSchema,
   clientPhotosSchema,
+  clientSegmentCountsSchema,
   createdApiKeySchema,
   desktopDevicesSchema,
   desktopSalonSettingsSchema,
@@ -427,6 +431,14 @@ export function createEndpoints(client: ApiClient) {
         }),
       clients: {
         groups: () => client.get("/admin/clients/groups", clientGroupsSchema),
+        segments: (lapsedDays?: number, signal?: AbortSignal) =>
+          client.get("/admin/clients/segments", clientSegmentCountsSchema, {
+            query: lapsedDays ? { lapsedDays: String(lapsedDays) } : {},
+            signal,
+          }),
+        ids: (filter: ClientFilter) =>
+          client.get("/admin/clients/ids", clientIdsResponseSchema, { query: { ...filter } }),
+        lifetime: (id: string) => client.get(`/admin/clients/${id}/lifetime`, clientLifetimeSchema),
         create: (input: CreateClientRequest) =>
           client.post("/admin/clients", input, adminClientSchema),
         duplicates: (id: string) =>

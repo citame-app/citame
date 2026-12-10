@@ -1,9 +1,9 @@
 use super::*;
 use chrono::{NaiveDateTime, TimeZone};
 use sob_core::http::marketing::{
-    Campaign, CampaignAction, CampaignComparison, CampaignPage, Capabilities, Channel, Counts,
-    DeliveryPage, DeliveryStatus, LIVE_TOPIC, MutationError, Preview, Status, TestChannel,
-    TestDeliveryMode, TestDeliveryStatus, TestTarget, Trigger,
+    Attribution, Campaign, CampaignAction, CampaignComparison, CampaignPage, Capabilities, Channel,
+    Counts, DeliveryPage, DeliveryStatus, LIVE_TOPIC, MutationError, Overview, Preview, SendWindow,
+    Status, Template, TestChannel, TestDeliveryMode, TestDeliveryStatus, TestTarget, Trigger,
 };
 use sob_core::sync::TransportError;
 
@@ -46,6 +46,12 @@ pub(super) struct Desk {
     promotions: Option<PromoDesk>,
     peak_prices: Option<peak_prices::PeakPriceDesk>,
     choose_template: bool,
+    /// Bookings attributed to the open campaign; best effort, absent when unavailable.
+    attribution: Option<Attribution>,
+    overview: Option<Overview>,
+    templates: Option<Vec<Template>>,
+    /// Draft prepared outside marketing (client list), opened once the list has loaded.
+    pending_draft: Option<sob_core::http::marketing::Draft>,
     uncertain: bool,
     confirm_exit: bool,
     busy: bool,
@@ -147,13 +153,13 @@ enum Request {
         test: TestDeliveryResult,
     },
     Write(CampaignAction),
-    SaveDraft(sob_core::http::marketing::DraftWrite),
+    SaveDraft(Box<sob_core::http::marketing::DraftWrite>),
 }
 
 enum Loaded {
-    List(CampaignPage),
+    List(CampaignPage, Option<Overview>, Option<Vec<Template>>),
     Comparison(CampaignComparison),
-    Detail(Campaign, DeliveryPage),
+    Detail(Campaign, DeliveryPage, Option<Attribution>),
     Review(Preview, Capabilities),
     TestDelivery(TestDeliveryResult),
     Written(Campaign),
@@ -248,6 +254,28 @@ fn trigger_key(trigger: Trigger) -> Key {
         Trigger::FirstVisit => Key::MarketingFirstVisit,
         Trigger::Inactive => Key::MarketingInactive,
         Trigger::Birthday => Key::MarketingBirthday,
+        Trigger::Annual => Key::MarketingAnnual,
+    }
+}
+
+fn send_window_key(window: Option<SendWindow>) -> Key {
+    match window {
+        None => Key::MarketingSendAny,
+        Some(SendWindow::Morning) => Key::MarketingSendMorning,
+        Some(SendWindow::Afternoon) => Key::MarketingSendAfternoon,
+        Some(SendWindow::Evening) => Key::MarketingSendEvening,
+    }
+}
+
+/// Audiences saved from the client list (selection or filter) cannot be edited field by field.
+fn audience_scope_key(audience: &sob_core::http::marketing::Audience) -> Option<(Key, usize)> {
+    if let Some(ids) = &audience.client_ids {
+        Some((Key::MarketingAudienceSelection, ids.len()))
+    } else {
+        audience
+            .filter
+            .as_ref()
+            .map(|_| (Key::MarketingAudienceFilter, 0))
     }
 }
 
@@ -275,6 +303,36 @@ fn parse_schedule(tz: chrono_tz::Tz, text: &str) -> Option<Option<DateTime<Utc>>
 }
 
 impl Root {
+    fn attribution_label(&self, attribution: &Attribution) -> String {
+        i18n::fill(
+            self.t(Key::MarketingAttribution),
+            &[
+                ("days", &attribution.days.to_string()),
+                ("appointments", &attribution.appointments.to_string()),
+                ("clients", &attribution.clients.to_string()),
+                (
+                    "net",
+                    &i18n::amount_label(self.locale, attribution.net_cents, "EUR"),
+                ),
+            ],
+        )
+    }
+
+    fn overview_label(&self, overview: &Overview) -> String {
+        i18n::fill(
+            self.t(Key::MarketingOverviewTotals),
+            &[
+                ("days", &overview.days.to_string()),
+                ("sent", &overview.totals.sent.to_string()),
+                ("appointments", &overview.totals.appointments.to_string()),
+                (
+                    "net",
+                    &i18n::amount_label(self.locale, overview.totals.net_cents, "EUR"),
+                ),
+            ],
+        )
+    }
+
     pub(super) fn open_marketing(&mut self, cx: &mut Context<Self>) {
         let search = self.t(Key::MarketingSearch);
         let schedule = self.t(Key::MarketingDateHint);
@@ -297,6 +355,10 @@ impl Root {
             promotions: None,
             peak_prices: None,
             choose_template: false,
+            attribution: None,
+            overview: None,
+            templates: None,
+            pending_draft: None,
             search: cx.new(|cx| TextField::new(search, false, cx)),
             applied_search: String::new(),
             schedule: cx.new(|cx| TextField::new(schedule, false, cx)),
@@ -458,6 +520,7 @@ impl Root {
         }
         let search = desk.applied_search.clone();
         let status = desk.status;
+        let need_templates = desk.templates.is_none();
         let comparing = matches!(request, Request::Compare(_));
         if comparing {
             desk.comparing = true;
@@ -480,15 +543,20 @@ impl Root {
                 .background_executor()
                 .spawn(async move {
                     Ok::<Loaded, MutationError>(match request {
-                        Request::List(page) => {
-                            Loaded::List(transport.marketing_campaigns(page, &search, status)?)
-                        }
+                        Request::List(page) => Loaded::List(
+                            transport.marketing_campaigns(page, &search, status)?,
+                            transport.marketing_overview().ok(),
+                            need_templates
+                                .then(|| transport.marketing_templates().ok())
+                                .flatten(),
+                        ),
                         Request::Compare(ids) => {
                             Loaded::Comparison(transport.marketing_campaign_comparison(&ids)?)
                         }
                         Request::Detail(id, page) => Loaded::Detail(
                             transport.marketing_campaign(&id)?,
                             transport.marketing_deliveries(&id, page)?,
+                            transport.marketing_attribution(&id).ok(),
                         ),
                         Request::Review(id) => Loaded::Review(
                             transport.marketing_preview(&id)?,
@@ -555,7 +623,7 @@ impl Root {
                 desk.request = None;
                 if matches!(
                     &result,
-                    Ok(Loaded::List(_) | Loaded::Detail(_, _) | Loaded::Comparison(_))
+                    Ok(Loaded::List(..) | Loaded::Detail(..) | Loaded::Comparison(_))
                 ) {
                     desk.observed = observed;
                     desk.retry_after = None;
@@ -564,7 +632,12 @@ impl Root {
                         Some(std::time::Instant::now() + std::time::Duration::from_secs(3));
                 }
                 let reload = match result {
-                    Ok(Loaded::List(list)) => {
+                    Ok(Loaded::List(list, overview, templates)) => {
+                        desk.overview = overview;
+                        if templates.is_some() {
+                            desk.templates = templates;
+                        }
+                        desk.attribution = None;
                         desk.comparing = false;
                         desk.comparison = None;
                         desk.list = Some(list);
@@ -578,7 +651,8 @@ impl Root {
                         desk.comparison = Some(result);
                         None
                     }
-                    Ok(Loaded::Detail(campaign, deliveries)) => {
+                    Ok(Loaded::Detail(campaign, deliveries, attribution)) => {
+                        desk.attribution = attribution;
                         desk.install_detail(campaign, deliveries, generation, cx);
                         None
                     }
@@ -727,10 +801,35 @@ impl Root {
                     root.svc.wake(Wake::Manual);
                     root.request_marketing(Request::Detail(id, 1), cx);
                 }
+                if let Some(draft) = root
+                    .marketing_desk()
+                    .filter(|desk| desk.list.is_some() && !desk.busy)
+                    .and_then(|desk| desk.pending_draft.take())
+                {
+                    root.open_campaign_draft(EditorMode::Create(draft.trigger), Some(draft), cx);
+                }
                 cx.notify();
             });
         })
         .detach();
+    }
+
+    /// Opens marketing on a new draft addressed to clients chosen in the client list.
+    pub(super) fn compose_campaign_for(&mut self, client_ids: Vec<String>, cx: &mut Context<Self>) {
+        if client_ids.is_empty() || self.status.connectivity != Connectivity::Online {
+            return;
+        }
+        let mut draft = sob_core::http::marketing::Draft::from_template(
+            Trigger::Manual,
+            self.t(Key::MarketingCustomDraft),
+            self.t(Key::MarketingCustomSubject),
+            self.t(Key::MarketingCustomBody),
+        );
+        draft.audience.client_ids = Some(client_ids);
+        self.open_marketing(cx);
+        if let Some(desk) = self.marketing_desk() {
+            desk.pending_draft = Some(draft);
+        }
     }
 
     fn send_marketing_test(&mut self, channel: TestChannel, cx: &mut Context<Self>) {
@@ -997,7 +1096,20 @@ impl Root {
             Some(Status::Completed),
             Some(Status::Cancelled),
         ];
-        let mut body = div().flex().flex_col().gap_3();
+        let mut body = div().flex().flex_col().gap_3().when_some(
+            desk.overview
+                .as_ref()
+                .filter(|overview| overview.totals.sent > 0),
+            |body, overview| {
+                body.child(
+                    div()
+                        .text_sm()
+                        .text_color(theme::muted())
+                        .debug_selector(|| "marketing-overview".to_owned())
+                        .child(self.overview_label(overview)),
+                )
+            },
+        );
         if ready {
             body = body
                 .child(
@@ -1403,6 +1515,36 @@ impl Root {
                             div().text_sm().child(format!("{} · {count}", self.t(key)))
                         }),
                 ),
+            )
+            .when_some(campaign.send_window, |panel, window| {
+                panel.child(div().text_sm().child(format!(
+                    "{} · {}",
+                    self.t(Key::MarketingSendWindow),
+                    self.t(send_window_key(Some(window)))
+                )))
+            })
+            .when_some(
+                audience_scope_key(&campaign.audience),
+                |panel, (key, count)| {
+                    panel.child(
+                        div()
+                            .text_sm()
+                            .child(i18n::fill(self.t(key), &[("count", &count.to_string())])),
+                    )
+                },
+            )
+            .when_some(
+                desk.attribution
+                    .as_ref()
+                    .filter(|_| campaign.status != Status::Draft),
+                |panel, attribution| {
+                    panel.child(
+                        div()
+                            .text_sm()
+                            .debug_selector(|| "marketing-attribution".to_owned())
+                            .child(self.attribution_label(attribution)),
+                    )
+                },
             );
         if let Some((preview, capabilities)) = &desk.review {
             body = body

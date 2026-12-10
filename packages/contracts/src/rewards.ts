@@ -169,6 +169,10 @@ export const promotionInputSchema = z
     path: ["value"],
     message: "Percentage exceeds 100%",
   })
+  .refine((p) => p.kind !== "percent" || (p.timing?.windows ?? []).every((w) => w.value <= 10000), {
+    path: ["timing", "windows"],
+    message: "Percentage exceeds 100%",
+  })
   .refine((p) => !p.timing || p.eligibleKinds.every((kind) => kind === "service"), {
     path: ["eligibleKinds"],
     message: "Timed promotions apply only to appointment services",

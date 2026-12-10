@@ -5,6 +5,7 @@ import {
   careProfileInputSchema,
   clientControlsInputSchema,
   clientExportQuerySchema,
+  clientIdsQuerySchema,
   clientImportInputSchema,
   clientImportPreviewInputSchema,
   clientListQuerySchema,
@@ -13,9 +14,11 @@ import {
   clientPhotoDeleteQuerySchema,
   clientPhotoUpdateSchema,
   clientPhotoUploadSchema,
+  clientSegmentCountsQuerySchema,
   createClientRequestSchema,
   idSchema,
   iplSessionInputSchema,
+  permissionsFor,
   updateClientRequestSchema,
 } from "@sob/contracts";
 import { Hono } from "hono";
@@ -29,6 +32,7 @@ import {
   deleteClient,
   getClientDetail,
   listClients,
+  searchFilter,
   updateClient,
 } from "./admin";
 import {
@@ -49,6 +53,14 @@ import {
   updateClientPhoto,
   uploadClientPhoto,
 } from "./photos";
+import { clientLifetime, clientSegmentCounts, filteredClientIds } from "./segments";
+
+/** The list query plus a check that a booking range is not reversed. */
+const clientListRequestSchema = clientListQuerySchema.refine(
+  (q) => !q.bookedFrom || !q.bookedTo || q.bookedFrom <= q.bookedTo,
+  { path: ["bookedTo"], message: "End date precedes start date" },
+);
+
 import { exportClients, importClients, previewClientImport } from "./transfer";
 
 /** Client directory, mounted at `/admin/clients` behind `requireAuth`. */
@@ -106,6 +118,28 @@ export function clientAdminRoutes({ db, now = () => new Date(), booksyConsultati
       authorizeClientAccess(c.get("principal"));
       return c.json(await clientGroups(db));
     })
+    .get("/segments", async (c) => {
+      authorizeClientAccess(c.get("principal"));
+      const query = parseOrThrow(clientSegmentCountsQuerySchema, c.req.query());
+      c.header("cache-control", "private, no-store");
+      return c.json(await clientSegmentCounts(db, now(), query.lapsedDays));
+    })
+    .get("/ids", async (c) => {
+      authorizeClientAccess(c.get("principal"));
+      const query = parseOrThrow(clientIdsQuerySchema, c.req.query());
+      c.header("cache-control", "private, no-store");
+      return c.json(await filteredClientIds(db, query, now(), searchFilter));
+    })
+    .get("/:id/lifetime", async (c) => {
+      const principal = c.get("principal");
+      authorizeClientAccess(principal);
+      const id = parseOrThrow(idSchema, c.req.param("id"));
+      const permissions = permissionsFor(principal.role, principal.accessPreset);
+      c.header("cache-control", "private, no-store");
+      return c.json(
+        await clientLifetime(db, id, permissions.financialReports && permissions.allCalendars),
+      );
+    })
     .get("/export", async (c) => {
       const principal = c.get("principal");
       authorizeClientDelete(principal);
@@ -139,7 +173,7 @@ export function clientAdminRoutes({ db, now = () => new Date(), booksyConsultati
     )
     .get("/", async (c) => {
       authorizeClientAccess(c.get("principal"));
-      const query = parseOrThrow(clientListQuerySchema, c.req.query());
+      const query = parseOrThrow(clientListRequestSchema, c.req.query());
       const sortedCopy = booksyConsultation && query.sort === "lastVisitAt";
       const data = await listClients(
         db,
@@ -151,6 +185,7 @@ export function clientAdminRoutes({ db, now = () => new Date(), booksyConsultati
               sort: "name",
             }
           : query,
+        now(),
       );
       let clients = data.clients.map(withSourceStats);
       if (sortedCopy) {

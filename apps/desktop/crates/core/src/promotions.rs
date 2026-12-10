@@ -26,6 +26,38 @@ pub struct Timing {
     pub start_minute: u16,
     pub end_minute: u16,
     pub last_minute_hours: Option<u16>,
+    /// Weekly happy hours: each window has its own days, hours and discount. The top-level
+    /// fields mirror the first window for older readers.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub windows: Option<Vec<TimingWindow>>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TimingWindow {
+    pub weekdays: Vec<u8>,
+    pub start_minute: u16,
+    pub end_minute: u16,
+    pub value: u32,
+}
+
+/// Matches PROMOTION_WINDOWS_MAX in the shared contract.
+pub const MAX_TIMING_WINDOWS: usize = 21;
+
+impl TimingWindow {
+    fn valid(&self, kind: Discount) -> bool {
+        !self.weekdays.is_empty()
+            && self.weekdays.iter().all(|day| (1..=7).contains(day))
+            && self.start_minute < self.end_minute
+            && self.end_minute <= 1440
+            && self.value > 0
+            && self.value
+                <= if kind == Discount::Percent {
+                    10000
+                } else {
+                    999999999
+                }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
@@ -129,6 +161,10 @@ impl Terms {
                 && timing
                     .last_minute_hours
                     .is_none_or(|hours| (1..=168).contains(&hours))
+                && timing.windows.as_ref().is_none_or(|windows| {
+                    (1..=MAX_TIMING_WINDOWS).contains(&windows.len())
+                        && windows.iter().all(|window| window.valid(self.kind))
+                })
         })
     }
 }
@@ -206,6 +242,37 @@ mod tests {
         draft.show_online = Some(false);
         assert!(draft.valid());
         assert_eq!(serde_json::to_value(draft).unwrap()["showOnline"], false);
+    }
+
+    #[test]
+    fn happy_hour_windows_round_trip_and_validate_each_discount() {
+        let mut terms: Terms = serde_json::from_value(serde_json::json!({
+            "code": "HAPPY", "name": "Happy hours", "kind": "percent", "value": 1000,
+            "minimumSpendCents": 0, "eligibleKinds": ["service"], "serviceIds": [], "active": true,
+            "timing": {
+                "weekdays": [1], "startMinute": 600, "endMinute": 720, "lastMinuteHours": null,
+                "windows": [
+                    {"weekdays": [1], "startMinute": 600, "endMinute": 720, "value": 1000},
+                    {"weekdays": [5, 6], "startMinute": 1080, "endMinute": 1440, "value": 2500}
+                ]
+            }
+        }))
+        .unwrap();
+        assert!(terms.valid());
+        let body = serde_json::to_value(&terms).unwrap();
+        assert_eq!(body["timing"]["windows"][1]["value"], 2500);
+        let windows = terms.timing.as_mut().unwrap().windows.as_mut().unwrap();
+        windows[1].value = 10001;
+        assert!(!terms.valid());
+        terms.timing.as_mut().unwrap().windows = Some(Vec::new());
+        assert!(!terms.valid());
+        terms.timing.as_mut().unwrap().windows = None;
+        assert!(terms.valid());
+        assert!(
+            serde_json::to_value(&terms).unwrap()["timing"]
+                .get("windows")
+                .is_none()
+        );
     }
 
     #[test]

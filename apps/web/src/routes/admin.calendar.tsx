@@ -33,6 +33,7 @@ export const Route = createFileRoute("/admin/calendar")({
       ...(parsed.working ? { working: true } : {}),
       ...(parsed.appointment ? { appointment: parsed.appointment } : {}),
       ...(parsed.rebook ? { rebook: parsed.rebook } : {}),
+      ...(parsed.client ? { client: parsed.client } : {}),
       ...(raw.notice === "forbidden" ? { notice: "forbidden" } : {}),
     };
   },

@@ -1,4 +1,4 @@
-import { permissionsFor } from "@sob/contracts";
+import { idSchema, permissionsFor } from "@sob/contracts";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { PageHeading } from "~/components/pages";
@@ -9,18 +9,25 @@ import { LoyaltyView } from "~/features/admin/commerce/loyalty-view";
 import { PeakPricesView } from "~/features/admin/commerce/peak-prices-view";
 import { PromotionsView } from "~/features/admin/commerce/promotions-view";
 import { adminHead } from "~/features/admin/route-head";
-import { CampaignsView } from "~/features/marketing/campaigns";
+import { CampaignsView, MarketingResults } from "~/features/marketing/campaigns";
 import { useI18n } from "~/i18n/react";
 
 export const Route = createFileRoute("/admin/marketing")({
+  validateSearch: (raw: Record<string, unknown>): { campaign?: string } => {
+    const campaign = idSchema.safeParse(raw.campaign);
+    return campaign.success ? { campaign: campaign.data } : {};
+  },
   head: adminHead("pos.marketing"),
   component: MarketingPage,
 });
 function MarketingPage() {
   const { t } = useI18n();
   const { salon, session } = Route.useRouteContext();
-  const [section, setSection] = useState("overview");
-  const [visited, setVisited] = useState(() => new Set<string>(["overview"]));
+  const { campaign } = Route.useSearch();
+  const [section, setSection] = useState(campaign ? "campaigns" : "overview");
+  const [visited, setVisited] = useState(
+    () => new Set<string>(["overview", ...(campaign ? ["campaigns"] : [])]),
+  );
   if (!session) return null;
   const permissions = permissionsFor(session.user.role, session.accessPreset);
   const items = [
@@ -52,6 +59,9 @@ function MarketingPage() {
           </button>
         ))}
       </nav>
+      {section === "overview" && permissions.editCatalog && (
+        <MarketingResults viewerId={session.user.id} />
+      )}
       {section === "overview" && (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {items
@@ -92,6 +102,7 @@ function MarketingPage() {
             key={session.user.id}
             viewerId={session.user.id}
             isOwner={session.user.role === "owner"}
+            openCampaignId={campaign}
           />
         </div>
       )}

@@ -25,7 +25,7 @@ import { MarketingConsent } from "~/features/marketing/consent";
 import { useI18n } from "~/i18n/react";
 import { adminStaffQuery, clientDetailQuery } from "~/lib/admin-queries";
 import { api } from "~/lib/api/instance";
-import { formatDateLong, formatTime, localDateOf } from "~/lib/format";
+import { formatDateLong, formatMoney, formatTime, localDateOf } from "~/lib/format";
 import { cancellationReasonKey } from "../calendar/filters";
 import { StatusBadge } from "../calendar/status-badge";
 import { CheckoutPanel } from "../commerce/checkout-panel";
@@ -71,6 +71,10 @@ export function ClientDetail({
   const ticking = useNow(60_000);
   const now = fixedNow ?? ticking;
   const query = useQuery(clientDetailQuery(clientId));
+  const lifetime = useQuery({
+    queryKey: ["admin", "client", clientId, "lifetime"],
+    queryFn: () => api().admin.clients.lifetime(clientId),
+  });
   const staff = useQuery(adminStaffQuery);
   const [form, setForm] = useState({ name: "", phone: "", notes: "" });
   const [emailDraft, setEmailDraft] = useState<{
@@ -309,6 +313,7 @@ export function ClientDetail({
         <p className="text-muted">
           {t("clients.detail.stats", { count: client.appointmentCount })}
         </p>
+        <ClientQuickActions clientId={client.id} phone={client.phone} />
       </div>
 
       {isAlias && identity && (
@@ -327,6 +332,18 @@ export function ClientDetail({
         </div>
       )}
       <dl className="client-summary">
+        {lifetime.data && (
+          <div>
+            <dt>{t("clientDetail.visits")}</dt>
+            <dd>{lifetime.data.visits}</dd>
+          </div>
+        )}
+        {lifetime.data && lifetime.data.netCents !== null && (
+          <div title={t("clientDetail.revenueHelp")}>
+            <dt>{t("clientDetail.revenue")}</dt>
+            <dd>{formatMoney(lifetime.data.netCents, "EUR", locale)}</dd>
+          </div>
+        )}
         <div>
           <dt>{t("admin.nav.calendar")}</dt>
           <dd>{appointments.length}</dd>
@@ -700,6 +717,43 @@ export function ClientDetail({
         cancelLabel={t("admin.cancel")}
         onConfirm={() => remove.mutate()}
       />
+    </div>
+  );
+}
+
+/** Phone digits for tel: and wa.me links, or null when the number is unusable. */
+export function dialable(phone: string | null | undefined) {
+  if (!phone) return null;
+  const digits = phone.replace(/\D/g, "");
+  return digits.length >= 6 ? digits : null;
+}
+
+/** "Nueva cita" (calendar with the client chosen), call and WhatsApp. */
+function ClientQuickActions({ clientId, phone }: { clientId: string; phone: string | null }) {
+  const { t } = useI18n();
+  const digits = dialable(phone);
+  const international = phone?.trim().startsWith("+") ?? false;
+  const link =
+    "inline-flex min-h-11 items-center rounded-lg border border-line bg-surface px-4 text-sm font-medium hover:bg-sunken";
+  return (
+    <div className="mt-3 flex flex-wrap gap-2">
+      <Link
+        to="/admin/calendar"
+        search={{ client: clientId }}
+        className="inline-flex min-h-11 items-center rounded-lg bg-accent px-4 text-sm font-semibold text-accent-fg hover:opacity-90"
+      >
+        {t("clientDetail.newAppointment")}
+      </Link>
+      {digits && (
+        <a className={link} href={`tel:${international ? "+" : ""}${digits}`}>
+          {t("clientDetail.call")}
+        </a>
+      )}
+      {digits && (
+        <a className={link} href={`https://wa.me/${digits}`} target="_blank" rel="noreferrer">
+          {t("clientDetail.whatsapp")}
+        </a>
+      )}
     </div>
   );
 }

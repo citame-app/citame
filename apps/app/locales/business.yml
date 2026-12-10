@@ -499,6 +499,9 @@ business.campaigns.trigger.inactive:
 business.campaigns.trigger.birthday:
   en: Birthday
   es: Cumpleaños
+business.campaigns.trigger.annual:
+  en: Yearly date
+  es: Fecha anual
 business.campaigns.sentCount:
   en: "%{count} sent"
   es: "%{count} enviados"

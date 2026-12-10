@@ -77,6 +77,8 @@ beforeEach(() => {
         version: 1,
         canManageBookingAccess: true,
       });
+    if (url.pathname === `/api/admin/clients/${CLIENT}/lifetime`)
+      return json({ visits: 7, netCents: 45600 });
     if (url.pathname === `/api/admin/clients/${CLIENT}/photos`)
       return json({ photos: [], canEdit: true, limit: 20 });
     if (url.pathname === "/api/admin/staff")
@@ -123,6 +125,20 @@ const open = (role: "owner" | "staff" = "owner", onDeleted: () => void = () => {
   );
 
 describe("ClientDetail", () => {
+  test("the header offers a new appointment, call and WhatsApp links and lifetime figures", async () => {
+    open();
+    const book = await screen.findByRole("link", { name: "New appointment" });
+    expect(book.getAttribute("href")).toContain("/admin/calendar");
+    expect(screen.getByRole("link", { name: "Call" }).getAttribute("href")).toBe(
+      "tel:+5491155550000",
+    );
+    expect(screen.getByRole("link", { name: "WhatsApp" }).getAttribute("href")).toBe(
+      "https://wa.me/5491155550000",
+    );
+    expect(await screen.findByText("Lifetime revenue")).toBeInTheDocument();
+    expect(screen.getByText("7")).toBeInTheDocument();
+  });
+
   test("edits a standalone email with its reviewed revision and defers validation until save", async () => {
     detail.client.emailEditable = true;
     open();

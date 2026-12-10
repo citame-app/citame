@@ -1,6 +1,7 @@
 import {
   canPublishFlashOffer,
   needsFinalPrice,
+  normalizePromotionTiming,
   type PromotionInput,
   type PublicFlashOffer,
 } from "@sob/contracts";
@@ -197,6 +198,7 @@ export async function savePromotion(
   const { version, code, name, showOnline, ...raw } = input;
   const normalized = {
     ...raw,
+    ...(raw.timing ? { timing: normalizePromotionTiming(raw.timing) } : {}),
     startsAt: raw.startsAt ? new Date(raw.startsAt).toISOString() : null,
     endsAt: raw.endsAt ? new Date(raw.endsAt).toISOString() : null,
   };

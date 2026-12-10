@@ -31,6 +31,7 @@ import { DomainError } from "../../errors";
 import { listClientAppointments } from "../appointments/service";
 import { withdrawContactEmailConsent } from "../marketing/consent";
 import { groupName } from "./groups";
+import { clientFilterConditions, filterContext } from "./segments";
 
 export interface AdminActor {
   userId: string;
@@ -86,17 +87,10 @@ export function searchFilter(term: string | undefined) {
 export async function listClients(
   db: Database,
   query: ClientListQuery,
+  now: Date = new Date(),
 ): Promise<ListClientsResponse> {
   const stats = visitStats(db);
-  const where = and(
-    isNull(clientProfile.deletedAt),
-    isNull(clientProfile.mergedIntoId),
-    searchFilter(query.search),
-    query.tag
-      ? sql`exists (select 1 from unnest(${clientProfile.tags}) as client_tag(name)
-          where ${groupName} = ${query.tag})`
-      : undefined,
-  );
+  const where = and(...clientFilterConditions(query, await filterContext(db, now), searchFilter));
   const direction = query.order === "desc" ? desc : asc;
   const byName = sql`lower(${clientProfile.name})`;
 
