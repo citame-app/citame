@@ -50,7 +50,55 @@ interface Draft {
   kind: Kind;
   capacity: number;
   active: boolean;
+  /** Off: the resource follows the professionals' and salon's hours. */
+  ownHours: boolean;
+  /** "10:00-14:00, 16:00-20:00" per weekday; empty means closed that day. */
+  hours: Record<number, string>;
 }
+
+/** Monday first; 0 is Sunday as in the API. */
+const WEEK = [1, 2, 3, 4, 5, 6, 0] as const;
+
+function hoursText(hours: Resource["weeklyHours"]): Record<number, string> {
+  return Object.fromEntries(
+    WEEK.map((day) => [
+      day,
+      (hours ?? [])
+        .filter((h) => h.weekday === day)
+        .map((h) => `${h.startTime}-${h.endTime}`)
+        .join(", "),
+    ]),
+  );
+}
+
+/** The typed hours as ranges, or null when one of them can't be read. */
+export function parseResourceHours(text: Record<number, string>) {
+  const ranges: { weekday: number; startTime: string; endTime: string }[] = [];
+  for (const day of WEEK) {
+    const parts = (text[day] ?? "")
+      .split(",")
+      .map((part) => part.trim())
+      .filter(Boolean);
+    for (const part of parts) {
+      const match = /^(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})$/.exec(part);
+      if (!match) return null;
+      const time = (h?: string, m?: string) => `${(h ?? "").padStart(2, "0")}:${m ?? ""}`;
+      const range = {
+        weekday: day,
+        startTime: time(match[1], match[2]),
+        endTime: time(match[3], match[4]),
+      };
+      if (range.startTime >= range.endTime || range.endTime > "24:00") return null;
+      ranges.push(range);
+    }
+  }
+  return ranges;
+}
+
+const weekdayName = (day: number) =>
+  new Intl.DateTimeFormat(displayLocale(), { weekday: "long", timeZone: "UTC" }).format(
+    new Date(Date.UTC(2026, 2, 1 + day)),
+  );
 
 export function Resources() {
   const canEdit = () => permissions()?.editCatalog === true;
@@ -180,6 +228,8 @@ function ResourceForm(props: {
     kind: props.resource?.kind ?? "room",
     capacity: props.resource?.capacity ?? 1,
     active: props.resource?.active ?? true,
+    ownHours: Boolean(props.resource?.weeklyHours),
+    hours: hoursText(props.resource?.weeklyHours ?? null),
   });
   const busy = signal(false);
   const failure = signal<string | null>(null);
@@ -194,9 +244,15 @@ function ResourceForm(props: {
       Haptics.notification("error");
       return;
     }
+    const weeklyHours = d.ownHours ? parseResourceHours(d.hours) : null;
+    if (d.ownHours && !weeklyHours) {
+      failure.set(t("catalog.resources.hoursInvalid"));
+      Haptics.notification("error");
+      return;
+    }
     busy.set(true);
     failure.set(null);
-    const fields = { name: d.name.trim(), kind: d.kind, capacity: d.capacity };
+    const fields = { name: d.name.trim(), kind: d.kind, capacity: d.capacity, weeklyHours };
     try {
       if (props.resource)
         await requireApi().resources.update(props.resource.id, {
@@ -249,6 +305,29 @@ function ResourceForm(props: {
           onChange={(capacity) => patch({ capacity })}
         />
       </Field>
+      <View class="rounded-(--radius-lg) border border-border">
+        <Toggle
+          testID="resource-own-hours"
+          label={t("catalog.resources.ownHours")}
+          hint={t("catalog.resources.ownHoursHint")}
+          checked={draft().ownHours}
+          onChange={(ownHours) => patch({ ownHours })}
+        />
+      </View>
+      <If when={draft().ownHours}>
+        <Each of={[...WEEK]}>
+          {(day) => (
+            <TextField
+              testID={`resource-hours-${day()}`}
+              label={weekdayName(day())}
+              value={draft().hours[day()] ?? ""}
+              onChange={(text) => patch({ hours: { ...draft().hours, [day()]: text } })}
+              placeholder={t("catalog.resources.hoursPlaceholder")}
+              maxLength={120}
+            />
+          )}
+        </Each>
+      </If>
       <If when={props.resource}>
         <View class="rounded-(--radius-lg) border border-border">
           <Toggle

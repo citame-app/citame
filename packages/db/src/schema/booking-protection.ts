@@ -26,6 +26,8 @@ export type BookingPolicyTerms = {
   lateCancellationBasisPoints: number;
   noShowBasisPoints: number;
   trustedExempt: boolean;
+  /** Completed visits after which a client counts as trusted; null or absent is manual only. */
+  trustedAfterCompleted?: number | null;
 };
 export const bookingPolicy = pgTable(
   "booking_policy",

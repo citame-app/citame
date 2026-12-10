@@ -203,8 +203,45 @@ export function ResourcesPanel({ services }: { services: Pick<AdminService, "id"
     </>
   );
 }
+const WEEK = [1, 2, 3, 4, 5, 6, 0] as const;
+type DayHours = Record<number, string>;
+/** "09:00-14:00, 16:00-20:00" per weekday; empty means closed that day. */
+function hoursText(hours: Resource["weeklyHours"]): DayHours {
+  return Object.fromEntries(
+    WEEK.map((day) => [
+      day,
+      (hours ?? [])
+        .filter((h) => h.weekday === day)
+        .map((h) => `${h.startTime}-${h.endTime}`)
+        .join(", "),
+    ]),
+  );
+}
+export function parseResourceHours(text: DayHours) {
+  const ranges: { weekday: number; startTime: string; endTime: string }[] = [];
+  for (const day of WEEK) {
+    for (const part of (text[day] ?? "")
+      .split(",")
+      .map((p) => p.trim())
+      .filter(Boolean)) {
+      const match = /^(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})$/.exec(part);
+      if (!match) return null;
+      const time = (h?: string, m?: string) => `${(h ?? "").padStart(2, "0")}:${m ?? ""}`;
+      ranges.push({
+        weekday: day,
+        startTime: time(match[1], match[2]),
+        endTime: time(match[3], match[4]),
+      });
+    }
+  }
+  return ranges;
+}
+const weekdayName = (locale: string, day: number) =>
+  new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: "UTC" }).format(
+    new Date(Date.UTC(2026, 2, 1 + day)),
+  );
 function ResourceForm({ initial, ...props }: { initial: Resource | null } & DraftProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const online = useOnline();
   const refresh = useRefreshResources();
   const [base, setBase] = useState(initial);
@@ -212,6 +249,8 @@ function ResourceForm({ initial, ...props }: { initial: Resource | null } & Draf
   const [kind, setKind] = useState<Resource["kind"]>(initial?.kind ?? "room");
   const [capacity, setCapacity] = useState(String(initial?.capacity ?? 1));
   const [active, setActive] = useState(initial?.active ?? true);
+  const [ownHours, setOwnHours] = useState(Boolean(initial?.weeklyHours));
+  const [hours, setHours] = useState<DayHours>(() => hoursText(initial?.weeklyHours ?? null));
   const [invalid, setInvalid] = useState(false);
   const [saved, setSaved] = useState(false);
   const request = useRef({ signature: "", key: "" });
@@ -222,11 +261,19 @@ function ResourceForm({ initial, ...props }: { initial: Resource | null } & Draf
     setKind(r.kind);
     setCapacity(String(r.capacity));
     setActive(r.active);
+    setOwnHours(Boolean(r.weeklyHours));
+    setHours(hoursText(r.weeklyHours));
     setInvalid(false);
   };
+  const weeklyHours = ownHours ? parseResourceHours(hours) : null;
   const save = useMutation({
     mutationFn: async () => {
-      const fields = { name, kind, capacity: /^\d+$/.test(capacity) ? Number(capacity) : null };
+      const fields = {
+        name,
+        kind,
+        capacity: /^\d+$/.test(capacity) ? Number(capacity) : null,
+        weeklyHours,
+      };
       if (base)
         return api().resources.update(
           base.id,
@@ -258,7 +305,9 @@ function ResourceForm({ initial, ...props }: { initial: Resource | null } & Draf
     name !== (base?.name ?? "") ||
     kind !== (base?.kind ?? "room") ||
     capacity !== String(base?.capacity ?? 1) ||
-    active !== (base?.active ?? true);
+    active !== (base?.active ?? true) ||
+    ownHours !== Boolean(base?.weeklyHours) ||
+    (ownHours && JSON.stringify(hours) !== JSON.stringify(hoursText(base?.weeklyHours ?? null)));
   const busy = save.isPending || reload.isPending;
   useDraftStatus(dirty, busy, props);
   return (
@@ -268,13 +317,16 @@ function ResourceForm({ initial, ...props }: { initial: Resource | null } & Draf
       onSubmit={(e) => {
         e.preventDefault();
         setSaved(false);
-        const valid = resourceUpdateSchema.safeParse({
-          name,
-          kind,
-          capacity: /^\d+$/.test(capacity) ? Number(capacity) : null,
-          active,
-          version: base?.version ?? 1,
-        }).success;
+        const valid =
+          resourceUpdateSchema.safeParse({
+            name,
+            kind,
+            capacity: /^\d+$/.test(capacity) ? Number(capacity) : null,
+            weeklyHours,
+            active,
+            version: base?.version ?? 1,
+          }).success &&
+          (!ownHours || weeklyHours !== null);
         setInvalid(!valid);
         if (valid && !busy && online) save.mutate();
       }}
@@ -314,6 +366,31 @@ function ResourceForm({ initial, ...props }: { initial: Resource | null } & Draf
         value={capacity}
         onChange={(e) => setCapacity(e.target.value)}
       />
+      <fieldset className="space-y-2">
+        <label className="flex min-h-11 items-start gap-3">
+          <Checkbox
+            className="mt-1 size-5 accent-accent"
+            checked={ownHours}
+            disabled={busy}
+            onChange={(e) => setOwnHours(e.target.checked)}
+          />
+          <span>
+            <span className="block font-medium">{t("resources.ownHours")}</span>
+            <span className="block text-sm text-muted">{t("resources.ownHoursHelp")}</span>
+          </span>
+        </label>
+        {ownHours &&
+          WEEK.map((day) => (
+            <TextField
+              key={day}
+              disabled={busy}
+              label={weekdayName(locale, day)}
+              placeholder={t("resources.hoursPlaceholder")}
+              value={hours[day] ?? ""}
+              onChange={(e) => setHours({ ...hours, [day]: e.target.value })}
+            />
+          ))}
+      </fieldset>
       {base && (
         <label className="flex min-h-11 items-center gap-3">
           <Checkbox

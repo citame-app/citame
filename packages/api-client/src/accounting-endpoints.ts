@@ -3,8 +3,10 @@ import {
   type AppointmentProfitabilityQuery,
   appointmentDirectCostSchema,
   appointmentProfitabilitySchema,
+  type CommissionDefaults,
   type CommissionPayoutInput,
   type CommissionPolicyInput,
+  commissionDefaultsSchema,
   commissionPayoutSchema,
   commissionPolicySchema,
   commissionStatementSchema,
@@ -14,6 +16,10 @@ import {
 import type { ApiClient } from "./client";
 export function accountingEndpoints(client: ApiClient) {
   return {
+    commissionDefaults: () =>
+      client.get("/admin/accounting/commission-defaults", commissionDefaultsSchema),
+    setCommissionDefaults: (body: CommissionDefaults) =>
+      client.put("/admin/accounting/commission-defaults", body, commissionDefaultsSchema),
     policy: (id: string) =>
       client.get(`/admin/accounting/staff/${id}/policy`, commissionPolicySchema),
     setPolicy: (id: string, body: CommissionPolicyInput) =>

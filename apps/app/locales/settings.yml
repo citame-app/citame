@@ -189,6 +189,18 @@ settings.policy.trusted:
 settings.policy.trustedHint:
   en: "Clients marked as trusted book without a deposit."
   es: "Quien esté marcada de confianza reserva sin señal."
+settings.policy.trustedAfter:
+  en: "Trusted automatically after (completed visits)"
+  es: "De confianza automáticamente tras (visitas completadas)"
+settings.policy.trustedAfterHint:
+  en: "Empty: only clients you mark by hand. Blocked clients never become trusted."
+  es: "Vacío: solo quien marques a mano. Las personas bloqueadas nunca pasan a ser de confianza."
+settings.policy.trustedAfterPlaceholder:
+  en: "Manual only"
+  es: "Solo manual"
+settings.policy.trustedAfterInvalid:
+  en: "Enter a whole number from 1 to 1000, or leave it empty."
+  es: "Escribe un número entero de 1 a 1000 o déjalo vacío."
 settings.policy.kind:
   en: "Deposit"
   es: "Señal"

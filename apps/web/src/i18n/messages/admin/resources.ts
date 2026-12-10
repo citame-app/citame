@@ -16,6 +16,10 @@ export const resourcesEn = {
   "resources.capacityHelp":
     "Use one pool for interchangeable units; use separate pools for individually named rooms or equipment.",
   "resources.active": "Available for booking",
+  "resources.ownHours": "Own opening hours",
+  "resources.ownHoursHelp":
+    "Online booking only offers times when this resource is open. Leave a day empty to close it. When off, the resource follows the professionals' hours.",
+  "resources.hoursPlaceholder": "Closed · e.g. 09:00-14:00, 16:00-20:00",
   "resources.inactive": "Inactive",
   "resources.save": "Save resource",
   "resources.saved": "Resource saved",
@@ -65,6 +69,10 @@ export const resourcesEsES: Record<keyof typeof resourcesEn, string> = {
   "resources.capacityHelp":
     "Agrupa las unidades intercambiables. Crea recursos separados para cabinas o equipos que deban identificarse individualmente.",
   "resources.active": "Disponible para reservas",
+  "resources.ownHours": "Horario propio",
+  "resources.ownHoursHelp":
+    "La reserva solo ofrece horas en las que este recurso está abierto. Deja un día vacío para cerrarlo. Si está desactivado, el recurso sigue el horario de las personas del equipo.",
+  "resources.hoursPlaceholder": "Cerrado · p. ej., 09:00-14:00, 16:00-20:00",
   "resources.inactive": "Inactivo",
   "resources.save": "Guardar recurso",
   "resources.saved": "Recurso guardado",

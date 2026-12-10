@@ -153,7 +153,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     guarded(ctx, "find_availability", async (args: z.infer<typeof mcpFindAvailabilityInput>) =>
-      findAvailability(db, args, ctx.now()),
+      findAvailability(db, args, ctx.now(), { onlineOnly: !frontDesk }),
     ),
   );
 

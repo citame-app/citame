@@ -539,6 +539,35 @@ describe("sales", () => {
     expect(String(bodies[0]?.idempotencyKey)).toMatch(KEY);
   });
 
+  test("creates a package with visits per service and a private note", async () => {
+    const app = await openMore();
+    await app.press("id:open-passes");
+    await app.waitFor("text:Catálogo");
+    await app.press("text:Catálogo");
+    await app.waitFor(`id:plan-${planId}`);
+    await app.press("id:pass-new");
+    await app.waitFor("id:plan-name");
+    await app.type("id:plan-name", "Bono manicura");
+    await app.type("id:plan-price", "100");
+    await app.type("id:plan-note", "Solo con cita de mañana");
+    await app.waitFor(`id:plan-service-${serviceId}`);
+    await app.press(`id:plan-service-${serviceId}`);
+    await app.press("id:plan-per-service");
+    await app.waitFor(`id:plan-line-${serviceId}`);
+    await app.clear(`id:plan-line-${serviceId}`);
+    await app.type(`id:plan-line-${serviceId}`, "4");
+    await app.press("id:plan-save");
+    await app.waitFor(`id:plan-${planId}`);
+
+    const bodies = sent(app, "POST", "/admin/benefit-plans");
+    expect(bodies.length).toBe(1);
+    expect(bodies[0]).toMatchObject({
+      includedUses: 4,
+      lines: [{ serviceIds: [serviceId], uses: 4 }],
+      internalNote: "Solo con cita de mañana",
+    });
+  });
+
   test("adjusts a client's points and issues the stamp card's reward", async () => {
     const app = await openMore();
     await app.press("id:open-rewards");

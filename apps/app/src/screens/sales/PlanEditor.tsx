@@ -52,6 +52,12 @@ export interface PlanDraft {
   unlimited: boolean;
   serviceIds: string[];
   active: boolean;
+  /** A package with its own number of visits per service (5 cuts + 5 colours). */
+  perService: boolean;
+  /** Visits per service while `perService` is on, as typed. */
+  lineUses: Record<string, string>;
+  /** Only the team sees it. */
+  note: string;
 }
 
 const percentText = (basisPoints: number) => centsText(basisPoints).replace(/,00$/, "");
@@ -71,6 +77,13 @@ export function draftOf(plan: BenefitPlan | null): PlanDraft {
     unlimited: (plan?.discountBasisPoints ?? 0) >= 10000,
     serviceIds: plan?.serviceIds ?? [],
     active: plan?.active ?? true,
+    perService: (plan?.lines.length ?? 0) > 1,
+    lineUses: Object.fromEntries(
+      (plan?.lines ?? []).flatMap((line) =>
+        line.serviceIds.length === 1 ? [[line.serviceIds[0], String(line.uses)]] : [],
+      ),
+    ),
+    note: plan?.internalNote ?? "",
   };
 }
 
@@ -84,7 +97,16 @@ export function planTerms(
   if (!name) return { error: t("sales.plan.nameRequired") };
   const priceCents = parseCents(draft.price);
   if (!priceCents) return { error: t("sales.plan.priceInvalid") };
-  const includedUses = whole(draft.uses);
+  // One line per service, or a single shared pool (no lines) for every chosen service.
+  const split = draft.kind === "package" && draft.perService;
+  const lines = split
+    ? draft.serviceIds.map((id) => ({ serviceIds: [id], uses: whole(draft.lineUses[id] ?? "1") }))
+    : [];
+  if (lines.some((line) => !line.uses || line.uses > 1000))
+    return { error: t("sales.plan.usesInvalid") };
+  const includedUses = split
+    ? lines.reduce((sum, line) => sum + (line.uses ?? 0), 0)
+    : whole(draft.uses);
   if (includedUses === null || includedUses > 1000) return { error: t("sales.plan.usesInvalid") };
   const taxBasisPoints = draft.tax.trim() ? parseCents(draft.tax) : 0;
   if (taxBasisPoints === null || taxBasisPoints > 10000)
@@ -122,6 +144,8 @@ export function planTerms(
     validityDays,
     periodMonths,
     active: draft.active,
+    lines: lines.map((line) => ({ serviceIds: line.serviceIds, uses: line.uses ?? 0 })),
+    internalNote: draft.note.trim() || null,
   };
   if (!benefitPlanTermsSchema.safeParse(terms).success)
     return { error: t("sales.plan.termsInvalid") };
@@ -290,16 +314,18 @@ function PlanForm(props: {
         maxLength={12}
         disabled={busy()}
       />
-      <Field
-        testID="plan-uses"
-        label={membership() ? t("sales.plan.usesPerPeriod") : t("sales.plan.uses")}
-        hint={membership() ? t("sales.plan.usesMembershipHint") : undefined}
-        value={draft().uses}
-        onChange={set("uses")}
-        keyboardType="number-pad"
-        maxLength={4}
-        disabled={busy()}
-      />
+      <If when={!(!membership() && draft().perService)}>
+        <Field
+          testID="plan-uses"
+          label={membership() ? t("sales.plan.usesPerPeriod") : t("sales.plan.uses")}
+          hint={membership() ? t("sales.plan.usesMembershipHint") : undefined}
+          value={draft().uses}
+          onChange={set("uses")}
+          keyboardType="number-pad"
+          maxLength={4}
+          disabled={busy()}
+        />
+      </If>
       <If
         when={membership()}
         else={
@@ -363,6 +389,17 @@ function PlanForm(props: {
         onChange={set("active")}
         disabled={busy()}
       />
+      <Field
+        testID="plan-note"
+        label={t("sales.plan.internalNote")}
+        hint={t("sales.plan.internalNoteHint")}
+        value={draft().note}
+        onChange={set("note")}
+        placeholder={t("sales.optional")}
+        multiline
+        maxLength={1000}
+        disabled={busy()}
+      />
 
       <SectionTitle>{t("sales.plan.services")}</SectionTitle>
       <If
@@ -390,6 +427,33 @@ function PlanForm(props: {
               </Each>
             </Card>
           </If>
+        </If>
+      </If>
+      <If when={!membership()}>
+        <Toggle
+          testID="plan-per-service"
+          label={t("sales.plan.perService")}
+          hint={t("sales.plan.perServiceHint")}
+          checked={draft().perService}
+          onChange={set("perService")}
+          disabled={busy()}
+        />
+        <If when={draft().perService}>
+          <Each of={choices().filter((s) => draft().serviceIds.includes(s.id))}>
+            {(service) => (
+              <Field
+                testID={`plan-line-${service().id}`}
+                label={t("sales.plan.serviceUses", { service: service().name })}
+                value={draft().lineUses[service().id] ?? "1"}
+                onChange={(value) =>
+                  set("lineUses")({ ...draft().lineUses, [service().id]: value })
+                }
+                keyboardType="number-pad"
+                maxLength={4}
+                disabled={busy()}
+              />
+            )}
+          </Each>
         </If>
       </If>
 

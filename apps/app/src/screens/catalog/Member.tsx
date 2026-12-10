@@ -118,6 +118,7 @@ export function Member(props: { id: string }) {
 
                   <SectionTitle>{t("catalog.member.profile")}</SectionTitle>
                   <NameForm member={m()} />
+                  <VisibilityForm member={m()} />
 
                   <SectionTitle>{t("catalog.capacity.title")}</SectionTitle>
                   <CapacityForm staffId={props.id} />
@@ -139,17 +140,43 @@ export function Member(props: { id: string }) {
   );
 }
 
+interface ProfileDraft {
+  name: string;
+  jobTitle: string;
+  bio: string;
+}
+
+const profileOf = (member: AdminStaff): ProfileDraft => ({
+  name: member.displayName,
+  jobTitle: member.jobTitle ?? "",
+  bio: member.bio ?? "",
+});
+
+/** Name, job title and the bio clients read when they book online. */
 function NameForm(props: { member: AdminStaff }) {
-  const name = signal<string | null>(null);
+  const edits = signal<Partial<ProfileDraft>>({});
   const busy = signal(false);
   const failure = signal<string | null>(null);
   const saved = signal(false);
-  const value = () => name() ?? props.member.displayName;
-  const dirty = () => value().trim() !== props.member.displayName;
+  const value = (): ProfileDraft => ({ ...profileOf(props.member), ...edits() });
+  const changes = () => {
+    const before = profileOf(props.member);
+    const now = value();
+    return {
+      ...(now.name.trim() !== before.name ? { displayName: now.name.trim() } : {}),
+      ...(now.jobTitle.trim() !== before.jobTitle ? { jobTitle: now.jobTitle.trim() || null } : {}),
+      ...(now.bio.trim() !== before.bio ? { bio: now.bio.trim() || null } : {}),
+    };
+  };
+  const dirty = () => Object.keys(changes()).length > 0;
+  const edit = (field: keyof ProfileDraft) => (text: string) => {
+    saved.set(false);
+    edits.set({ ...edits(), [field]: text });
+  };
 
   async function save() {
     if (busy() || !dirty()) return;
-    if (!value().trim()) {
+    if (!value().name.trim()) {
       failure.set(t("catalog.team.nameRequired"));
       Haptics.notification("error");
       return;
@@ -158,9 +185,9 @@ function NameForm(props: { member: AdminStaff }) {
     failure.set(null);
     saved.set(false);
     try {
-      await requireApi().admin.staff.update(props.member.id, { displayName: value().trim() });
+      await requireApi().admin.staff.update(props.member.id, changes());
       Haptics.notification("success");
-      name.set(null);
+      edits.set({});
       saved.set(true);
       catalogChanged();
     } catch (error) {
@@ -177,13 +204,28 @@ function NameForm(props: { member: AdminStaff }) {
         testID="member-name"
         label={t("catalog.team.displayName")}
         hint={t("catalog.team.displayNameHint")}
-        value={value()}
-        onChange={(text) => {
-          saved.set(false);
-          name.set(text);
-        }}
+        value={value().name}
+        onChange={edit("name")}
         autoCapitalize="words"
         maxLength={200}
+      />
+      <TextField
+        testID="member-job-title"
+        label={t("catalog.member.jobTitle")}
+        hint={t("catalog.member.jobTitleHint")}
+        value={value().jobTitle}
+        onChange={edit("jobTitle")}
+        autoCapitalize="sentences"
+        maxLength={80}
+      />
+      <TextField
+        testID="member-bio"
+        label={t("catalog.member.bio")}
+        hint={t("catalog.member.bioHint")}
+        value={value().bio}
+        onChange={edit("bio")}
+        multiline
+        maxLength={1000}
       />
       <FormFailure text={failure()} />
       <If when={saved()}>
@@ -197,6 +239,51 @@ function NameForm(props: { member: AdminStaff }) {
           onPress={() => void save()}
         />
       </If>
+    </Card>
+  );
+}
+
+/** Whether the person shows in the agenda by default and can be booked online. */
+function VisibilityForm(props: { member: AdminStaff }) {
+  const busy = signal(false);
+  const failure = signal<string | null>(null);
+
+  async function set(change: { calendarVisible?: boolean; onlineBookable?: boolean }) {
+    if (busy()) return;
+    busy.set(true);
+    failure.set(null);
+    try {
+      await requireApi().admin.staff.update(props.member.id, change);
+      Haptics.notification("success");
+      catalogChanged();
+    } catch (error) {
+      Haptics.notification("error");
+      failure.set(saveFailure(error));
+    } finally {
+      busy.set(false);
+    }
+  }
+
+  return (
+    <Card>
+      <Toggle
+        testID="member-calendar-visible"
+        label={t("catalog.member.calendarVisible")}
+        hint={t("catalog.member.calendarVisibleHint")}
+        checked={props.member.calendarVisible !== false}
+        disabled={busy()}
+        onChange={(calendarVisible) => void set({ calendarVisible })}
+      />
+      <Divider />
+      <Toggle
+        testID="member-online-bookable"
+        label={t("catalog.member.onlineBookable")}
+        hint={t("catalog.member.onlineBookableHint")}
+        checked={props.member.onlineBookable !== false}
+        disabled={busy()}
+        onChange={(onlineBookable) => void set({ onlineBookable })}
+      />
+      <FormFailure text={failure()} />
     </Card>
   );
 }

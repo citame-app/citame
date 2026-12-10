@@ -423,6 +423,18 @@ catalog.resources.active:
 catalog.resources.activeHint:
   en: "Off, it's no longer offered; its history stays."
   es: "Si lo apagas, deja de ofrecerse; su historial se queda."
+catalog.resources.ownHours:
+  en: "Own opening hours"
+  es: "Horario propio"
+catalog.resources.ownHoursHint:
+  en: "Off: it's available whenever the team works. On: no booking uses it outside these hours."
+  es: "Desactivado: está disponible siempre que trabaje el equipo. Activado: ninguna cita lo usa fuera de este horario."
+catalog.resources.hoursPlaceholder:
+  en: "Closed · e.g. 10:00-14:00, 16:00-20:00"
+  es: "Cerrado · p. ej. 10:00-14:00, 16:00-20:00"
+catalog.resources.hoursInvalid:
+  en: "Write the hours as 10:00-14:00, separated by commas."
+  es: "Escribe el horario como 10:00-14:00, separado por comas."
 catalog.resources.inactive:
   en: "Inactive"
   es: "Inactivo"
@@ -561,6 +573,30 @@ catalog.member.shiftsHint:
 catalog.member.profile:
   en: "Profile"
   es: "Perfil"
+catalog.member.jobTitle:
+  en: "Job title"
+  es: "Puesto"
+catalog.member.jobTitleHint:
+  en: "Shown to clients next to the name, e.g. Senior stylist."
+  es: "Se muestra a la clientela junto al nombre, por ejemplo Estilista sénior."
+catalog.member.bio:
+  en: "About"
+  es: "Presentación"
+catalog.member.bioHint:
+  en: "Clients read it when they choose who to book with online."
+  es: "La clientela la lee al elegir profesional en la reserva online."
+catalog.member.calendarVisible:
+  en: "Visible in the agenda"
+  es: "Visible en la agenda"
+catalog.member.calendarVisibleHint:
+  en: "Off: hidden from the agenda until someone picks them in the filter."
+  es: "Desactivado: no aparece en la agenda hasta que se elija en el filtro."
+catalog.member.onlineBookable:
+  en: "Bookable online"
+  es: "Reservable online"
+catalog.member.onlineBookableHint:
+  en: "Off: clients can't choose them online; the team can still book them."
+  es: "Desactivado: la clientela no puede elegirle online; el equipo sí puede darle citas."
 catalog.member.status:
   en: "Status"
   es: "Estado"

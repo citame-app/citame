@@ -5,7 +5,10 @@ import { type CalendarView, calendarViews, shiftMonth } from "./logic";
 export interface CalendarSearch {
   view: CalendarView;
   date: string;
-  /** Comma separated staff ids; empty means everyone the caller may see. */
+  /**
+   * Comma separated staff ids. Empty means the calendars marked visible; "all" also shows the
+   * professionals hidden from the agenda by default.
+   */
   staff?: string;
   working?: boolean;
   appointment?: string;
@@ -28,7 +31,11 @@ export function validateCalendarSearch(
   return {
     view: calendarViews.find((view) => view === raw.view) ?? "day",
     date: date.success ? date.data : today,
-    ...(staff.length > 0 ? { staff: staff.join(",") } : {}),
+    ...(staff.length > 0
+      ? { staff: staff.join(",") }
+      : raw.staff === "all"
+        ? { staff: "all" }
+        : {}),
     ...(raw.working === true || raw.working === "true" ? { working: true } : {}),
     ...(idSchema.safeParse(raw.appointment).success
       ? { appointment: raw.appointment as string }

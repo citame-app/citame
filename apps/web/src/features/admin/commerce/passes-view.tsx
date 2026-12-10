@@ -140,7 +140,7 @@ export function PassesView({ mode, role, accessPreset, kind, clientId }: Props) 
               <p className="text-sm text-muted">
                 {t(`passes.status.${pass.status}`)} · {formatMoney(pass.priceCents, "EUR", locale)}
               </p>
-              {pass.periods[0] && <VisitCounts period={pass.periods[0]} />}
+              {pass.periods[0] && <VisitCounts period={pass.periods[0]} mode={mode} />}
               <Button variant="secondary" onClick={() => setSelected(pass.id)}>
                 {t("passes.view")}
               </Button>
@@ -174,16 +174,41 @@ function Pages({
     </div>
   );
 }
-function VisitCounts({ period }: { period: PassPeriod }) {
+function VisitCounts({ period, mode }: { period: PassPeriod; mode: CommerceMode }) {
   const { t } = useI18n();
+  const perLine = period.lines.length > 1;
+  const names = useQuery({
+    queryKey: ["passes", "service-names", mode],
+    queryFn: async () =>
+      (mode === "admin" ? await api().admin.services.list() : await api().services()).services,
+    enabled: perLine,
+    staleTime: 300000,
+  });
+  const label = (ids: string[]) =>
+    ids.map((id) => names.data?.find((s) => s.id === id)?.name ?? "…").join(", ");
   return (
-    <p className="text-sm">
-      {t("passes.visits", {
-        available: period.availableUses,
-        used: period.usedUses,
-        held: period.heldUses,
-      })}
-    </p>
+    <>
+      <p className="text-sm">
+        {t("passes.visits", {
+          available: period.availableUses,
+          used: period.usedUses,
+          held: period.heldUses,
+        })}
+      </p>
+      {perLine && (
+        <ul className="space-y-1 text-sm">
+          {period.lines.map((line) => (
+            <li key={line.serviceIds.join(",")}>
+              {t("passes.lineVisits", {
+                services: label(line.serviceIds),
+                available: line.availableUses,
+                uses: line.uses,
+              })}
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }
 
@@ -328,7 +353,7 @@ function PassDetail({ id, mode, role }: { id: string; mode: CommerceMode; role: 
               >
                 <h4 className="font-semibold">{t("passes.period", { index: period.index + 1 })}</h4>
                 <p>{t(`passes.status.${period.status}`)}</p>
-                <VisitCounts period={period} />
+                <VisitCounts period={period} mode={mode} />
                 <p className="text-sm">{t("passes.returned", { count: period.returnedUses })}</p>
                 <p>
                   {t("passes.remaining", {
@@ -420,6 +445,15 @@ function PlanEditor({
   const [days, setDays] = useState(plan?.validityDays ? String(plan.validityDays) : "");
   const [months, setMonths] = useState(String(plan?.periodMonths ?? 1));
   const [services, setServices] = useState<string[]>(plan?.serviceIds ?? []);
+  const [perService, setPerService] = useState((plan?.lines.length ?? 0) > 1);
+  const [lineUses, setLineUses] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      (plan?.lines ?? []).flatMap((line) =>
+        line.serviceIds.length === 1 ? [[line.serviceIds[0], String(line.uses)]] : [],
+      ),
+    ),
+  );
+  const [note, setNote] = useState(plan?.internalNote ?? "");
   const [active, setActive] = useState(plan?.active ?? true);
   const [key, setKey] = useState(() => crypto.randomUUID());
   const catalog = useQuery({
@@ -428,12 +462,19 @@ function PlanEditor({
   });
   const save = useMutation({
     mutationFn: () => {
+      // One line per service, or a single shared pool (no lines) for every selected service.
+      const lines =
+        kind === "package" && perService
+          ? services.map((id) => ({ serviceIds: [id], uses: Number(lineUses[id] ?? 1) }))
+          : [];
       const data = createBenefitPlanSchema.parse({
         name,
         description: description.trim() || null,
+        internalNote: note.trim() || null,
         kind,
         priceCents: inputCents(price),
-        includedUses: Number(uses),
+        includedUses: lines.length ? lines.reduce((n, l) => n + l.uses, 0) : Number(uses),
+        lines,
         discountBasisPoints: kind === "package" ? 0 : unlimited ? 10000 : inputCents(discount),
         taxBasisPoints: inputCents(tax),
         serviceIds: services,
@@ -508,17 +549,19 @@ function PlanEditor({
           change();
         }}
       />
-      <TextField
-        label={t("passes.uses")}
-        type="number"
-        min={kind === "package" ? 1 : 0}
-        max={1000}
-        value={uses}
-        onChange={(e) => {
-          setUses(e.target.value);
-          change();
-        }}
-      />
+      {!(kind === "package" && perService) && (
+        <TextField
+          label={t("passes.uses")}
+          type="number"
+          min={kind === "package" ? 1 : 0}
+          max={1000}
+          value={uses}
+          onChange={(e) => {
+            setUses(e.target.value);
+            change();
+          }}
+        />
+      )}
       <TextField
         label={t("passes.tax")}
         inputMode="decimal"
@@ -605,6 +648,52 @@ function PlanEditor({
             ))
         )}
       </fieldset>
+      {kind === "package" && (
+        <fieldset className="space-y-2 sm:col-span-2">
+          <label className="flex min-h-11 items-start gap-3">
+            <Checkbox
+              className="mt-1"
+              checked={perService}
+              onChange={(e) => {
+                setPerService(e.target.checked);
+                change();
+              }}
+            />
+            <span>
+              <span className="block font-medium">{t("passes.perService")}</span>
+              <span className="block text-sm text-muted">{t("passes.perServiceHelp")}</span>
+            </span>
+          </label>
+          {perService &&
+            services.map((id) => (
+              <TextField
+                key={id}
+                label={t("passes.serviceUses", {
+                  service: catalog.data?.services.find((s) => s.id === id)?.name ?? "",
+                })}
+                type="number"
+                min={1}
+                max={1000}
+                value={lineUses[id] ?? "1"}
+                onChange={(e) => {
+                  setLineUses({ ...lineUses, [id]: e.target.value });
+                  change();
+                }}
+              />
+            ))}
+        </fieldset>
+      )}
+      <TextField
+        className="sm:col-span-2"
+        label={t("passes.internalNote")}
+        hint={t("passes.internalNoteHelp")}
+        value={note}
+        maxLength={1000}
+        onChange={(e) => {
+          setNote(e.target.value);
+          change();
+        }}
+      />
       <label className="flex min-h-11 items-center gap-3">
         <Checkbox
           checked={active}

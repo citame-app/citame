@@ -10,6 +10,8 @@ Saving requirements updates all affected future booked visits and unexpired wait
 
 The panel uses revisions to reject stale edits. A failed save keeps the draft. **Reload current settings** explicitly discards that draft and loads the current revision and capacities. Leaving with unsaved edits requires confirmation. New-resource retries keep the same request key for the same draft, including after an uncertain network response. Both English and Spanish and the existing light/dark themes are supported.
 
+A resource can have its own **weekly opening hours** (for example a laser room only open in the mornings). Empty hours keep the old behaviour: the resource is available whenever the professionals and the salon are. With hours, availability never offers a slot whose service or cleanup buffer would need the resource outside them; each day can hold several ranges, and a day without ranges is closed. The hours are edited in the web panel and the mobile app; the desktop app keeps them unchanged when it edits a resource. Bookings made earlier, and staff bookings created outside availability, are not checked again.
+
 ## Booking behavior
 
 Availability accounts for shared resources across all professionals. Booking, recurring series, waitlist matching and moving a visit all enforce resource capacity transactionally. An expiring waitlist offer reserves resources as well as its professional. Declining, cancelling, accepting or expiring the offer releases its resource hold. Writers can release an already expired offer's resource units before the bounded worker reaches its queue entry; the expired offer still cannot be accepted.

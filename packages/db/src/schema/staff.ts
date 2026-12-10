@@ -41,6 +41,14 @@ export const staffProfile = pgTable(
     capacityEffectiveAt: timestamptz().notNull().default(sql`'epoch'::timestamptz`),
     /** Last removal's write fence, kept while there is no portrait image. */
     portraitAbsenceVersion: uuid(),
+    /** Job title shown in the team list and on the public profile. */
+    jobTitle: text(),
+    /** Public description shown on the booking page and the public profile. */
+    bio: text(),
+    /** Shown as a column in the calendar by default. */
+    calendarVisible: boolean().notNull().default(true),
+    /** Offered to clients in public availability and online booking. */
+    onlineBookable: boolean().notNull().default(true),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
     deletedAt: deletedAt(),
@@ -50,6 +58,10 @@ export const staffProfile = pgTable(
     check(
       "staff_capacity_valid",
       sql`${t.maxConcurrent} between 1 and 6 and ${t.capacityVersion}>0`,
+    ),
+    check(
+      "staff_profile_public_text_valid",
+      sql`(${t.jobTitle} is null or length(${t.jobTitle}) between 1 and 80) and (${t.bio} is null or length(${t.bio}) between 1 and 1000)`,
     ),
   ],
 );

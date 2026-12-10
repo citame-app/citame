@@ -23,3 +23,10 @@ The API enforces the permission matrix for REST, shared booking/catalog policies
 The browser adapts navigation, calendar creation/drag/keyboard actions, appointment controls, staff schedule editing, inventory cost controls, cash operations and commission administration to the effective profile. This controls presentation; authorization still comes from the database-backed API principal. Offline data already downloaded to a device cannot be remotely unread; subsequent synchronization reads and writes enforce the current permissions.
 
 Migration `0013_staff_access_presets.sql` gives existing staff the professional preset. This deliberately narrows the new sales ledger from salon-wide staff visibility to attributed own sales. The owner can select Reception where salon-wide sales and register management are required.
+
+## Public profile and visibility
+
+Whoever manages schedules can give each professional a **job title** and a **public bio** (shown on the public team list and when a client chooses who to book with), and two switches:
+
+- **Visible in the agenda**: off hides the person from the web, desktop and mobile agenda by default; picking them in the professional filter still shows them. Their bookings are unaffected.
+- **Bookable online**: off removes the person from public availability, the public team list, integrations and MCP client tools, and the API rejects client bookings with them. The team can still book them from the front desk.

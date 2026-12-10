@@ -37,6 +37,7 @@ function policyFields(policy: BookingPolicy) {
     window: String(policy.cancellationWindowMinutes),
     late: centsInput(policy.lateCancellationBasisPoints),
     noShow: centsInput(policy.noShowBasisPoints),
+    trustedAfter: policy.trustedAfterCompleted ? String(policy.trustedAfterCompleted) : "",
   };
 }
 
@@ -58,7 +59,7 @@ function PolicyEditor({ initial }: { initial: ReviewedBookingPolicy }) {
   const [savedVersion, setSavedVersion] = useState<string>();
   const base = draft?.base ?? initial;
   const fields = draft?.fields ?? policyFields(initial.policy);
-  const { enabled, kind, trusted, value, hold, window, late, noShow } = fields;
+  const { enabled, kind, trusted, value, hold, window, late, noShow, trustedAfter } = fields;
   const input = {
     enabled,
     depositKind: kind,
@@ -68,6 +69,8 @@ function PolicyEditor({ initial }: { initial: ReviewedBookingPolicy }) {
     lateCancellationBasisPoints: inputCents(late),
     noShowBasisPoints: inputCents(noShow),
     trustedExempt: trusted,
+    // Absent means manual only: the saved terms replace the previous ones entirely.
+    ...(trustedAfter.trim() ? { trustedAfterCompleted: Number(trustedAfter) } : {}),
     version: base.policy.version,
   };
   const dirty = JSON.stringify(fields) !== JSON.stringify(policyFields(base.policy));
@@ -113,6 +116,8 @@ function PolicyEditor({ initial }: { initial: ReviewedBookingPolicy }) {
           window: local.window === old.window ? remote.window : local.window,
           late: sameDecimal(local.late, old.late) ? remote.late : local.late,
           noShow: sameDecimal(local.noShow, old.noShow) ? remote.noShow : local.noShow,
+          trustedAfter:
+            local.trustedAfter === old.trustedAfter ? remote.trustedAfter : local.trustedAfter,
         };
         return JSON.stringify(merged) === JSON.stringify(remote)
           ? null
@@ -198,6 +203,15 @@ function PolicyEditor({ initial }: { initial: ReviewedBookingPolicy }) {
           />
           {t("protection.trusted")}
         </label>
+        {trusted && (
+          <TextField
+            label={t("protection.trustedAfter")}
+            hint={t("protection.trustedAfterHint")}
+            inputMode="numeric"
+            value={trustedAfter}
+            onChange={(e) => edit("trustedAfter", e.target.value)}
+          />
+        )}
       </fieldset>
       {(invalid || save.isError || reload.isError) && <p role="alert">{t("protection.error")}</p>}
       {stale && <p role="status">{t("protection.policyChanged")}</p>}

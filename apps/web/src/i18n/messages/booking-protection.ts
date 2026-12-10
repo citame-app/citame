@@ -10,6 +10,9 @@ export const bookingProtectionEn = {
   "protection.late": "Late cancellation fee (% of service price)",
   "protection.noShow": "No-show fee (% of service price)",
   "protection.trusted": "Exempt trusted customers",
+  "protection.trustedAfter": "Trusted after completed visits",
+  "protection.trustedAfterHint":
+    "Clients with at least this many completed visits count as trusted automatically. Leave empty to mark them by hand only.",
   "protection.save": "Save booking policy",
   "protection.saved": "Booking policy saved",
   "protection.error":
@@ -61,6 +64,9 @@ export const bookingProtectionEsES: Record<keyof typeof bookingProtectionEn, str
   "protection.late": "Penalización por cancelación tardía (% del servicio)",
   "protection.noShow": "Penalización por ausencia (% del servicio)",
   "protection.trusted": "Eximir a clientes de confianza",
+  "protection.trustedAfter": "Cliente de confianza tras N citas completadas",
+  "protection.trustedAfterHint":
+    "Quien tenga al menos este número de citas completadas cuenta como cliente de confianza de forma automática. Déjalo vacío para marcarlo solo a mano.",
   "protection.save": "Guardar política de reservas",
   "protection.saved": "Política de reservas guardada",
   "protection.error":

@@ -125,7 +125,17 @@ pub(super) struct ResourceOption {
 
 impl Root {
     pub(super) fn includes_calendar_staff(&self, id: &str) -> bool {
-        self.overview_staff.is_empty() || self.overview_staff.contains(id)
+        if self.overview_staff.is_empty() {
+            return !self.hidden_from_calendar(id);
+        }
+        self.overview_staff.contains(id)
+    }
+
+    /// Professionals marked "not visible in the agenda" only show when picked in the filter.
+    fn hidden_from_calendar(&self, id: &str) -> bool {
+        self.staff
+            .iter()
+            .any(|member| member.id == id && !member.calendar_visible)
     }
 
     pub(super) fn includes_calendar_resource(&self, appointment: &Appointment) -> bool {
@@ -777,6 +787,31 @@ mod tests {
             assert_eq!(root.calendar_mode, CalendarMode::Day);
             assert_eq!(root.calendar_columns().len(), 1);
             assert_eq!(root.calendar_columns()[0].1.staff.id, other);
+        });
+    }
+
+    #[gpui::test]
+    async fn staff_hidden_from_the_agenda_only_show_when_picked(cx: &mut TestAppContext) {
+        let (_directory, config) = desk();
+        let (root, cx) = cx.add_window_view(|window, cx| Root::new(config, window, cx));
+        cx.run_until_parked();
+        root.update(cx, |root, _| {
+            let hidden = root
+                .staff
+                .iter_mut()
+                .find(|member| member.display_name == "Bea")
+                .unwrap();
+            hidden.calendar_visible = false;
+            let hidden = hidden.id.clone();
+            assert!(!root.includes_calendar_staff(&hidden));
+            assert!(
+                root.staff
+                    .iter()
+                    .filter(|member| member.id != hidden)
+                    .all(|member| root.includes_calendar_staff(&member.id))
+            );
+            root.overview_staff.insert(hidden.clone());
+            assert!(root.includes_calendar_staff(&hidden));
         });
     }
 

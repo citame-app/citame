@@ -224,6 +224,9 @@ async function loadVisible(
           displayName: r.displayName,
           active: r.active,
           ...(r.maxConcurrent !== 1 ? { maxConcurrent: r.maxConcurrent } : {}),
+          ...(r.jobTitle ? { jobTitle: r.jobTitle } : {}),
+          ...(r.calendarVisible ? {} : { calendarVisible: false }),
+          ...(r.onlineBookable ? {} : { onlineBookable: false }),
           // The login link is account administration: owner only.
           userId: owner ? r.userId : null,
           updatedAt: r.updatedAt.toISOString(),

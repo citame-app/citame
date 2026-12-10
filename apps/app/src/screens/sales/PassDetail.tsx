@@ -225,6 +225,10 @@ export function PassDetail(props: { id: string }) {
                   )}
                 </If>
 
+                <If when={(period()?.lines.length ?? 0) > 1 ? period() : null}>
+                  {(split) => <LineUses period={split()} />}
+                </If>
+
                 <SectionTitle>{t("sales.passes.details")}</SectionTitle>
                 <Card>
                   <Row
@@ -377,6 +381,40 @@ export function PassDetail(props: { id: string }) {
         )}
       </If>
     </NavPage>
+  );
+}
+
+/** What is left of each service in a package sold with visits per service. */
+function LineUses(props: { period: PassPeriod }) {
+  const services = resource(() => requireApi().admin.services.list());
+  const names = (ids: string[]) => {
+    const known = services()?.services ?? [];
+    const found = ids.map((id) => known.find((s) => s.id === id)?.name).filter(Boolean);
+    return found.length === ids.length ? found.join(", ") : t("sales.passes.lineServices");
+  };
+  return (
+    <>
+      <SectionTitle>{t("sales.passes.byService")}</SectionTitle>
+      <Card>
+        <Each of={props.period.lines}>
+          {(line, index) => (
+            <View>
+              <If when={index() > 0}>
+                <Divider />
+              </If>
+              <Row
+                testID={`pass-line-${index()}`}
+                title={names(line().serviceIds)}
+                subtitle={t("sales.passes.usesLeft", {
+                  left: line().availableUses,
+                  total: line().uses,
+                })}
+              />
+            </View>
+          )}
+        </Each>
+      </Card>
+    </>
   );
 }
 

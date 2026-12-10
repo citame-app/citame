@@ -980,3 +980,73 @@ test("package and membership lists filter before pagination and keep client isol
   });
   expect((await call(owner, "/admin/passes?kind=invalid")).status).toBe(400);
 });
+test("package lines keep their own visits per service and the internal note stays private", async () => {
+  await t.db.execute(sql`update service set currency = 'EUR'`);
+  const p = await plan({
+    name: "Corte y color",
+    priceCents: 3000,
+    includedUses: 3,
+    serviceIds: [f.haircutId, f.colorId],
+    lines: [
+      { serviceIds: [f.haircutId], uses: 2 },
+      { serviceIds: [f.colorId], uses: 1 },
+    ],
+    internalNote: "Revisar con dirección antes de renovar",
+  });
+  expect(p.internalNote).toBe("Revisar con dirección antes de renovar");
+  const catalogue = (await (await t.app.request("/benefit-plans")).json()) as {
+    plans: Record<string, unknown>[];
+  };
+  expect(catalogue.plans.find((row) => row.id === p.id)).not.toHaveProperty("internalNote");
+  const bought = await purchase(p.id);
+  expect((await pay(bought.checkout.id, 3000)).status).toBe(201);
+  const day = (n: number) => new Date(Date.now() + n * 86400000);
+  const redeem = async (serviceId: string, n: number) => {
+    const s = await sale(must(client.clientId), serviceId, day(n));
+    return pay(s.id, 2000, {
+      method: "package",
+      passPeriodId: bought.period.id,
+      checkoutLineId: must(s.lines[0]).id,
+    });
+  };
+  expect((await redeem(f.colorId, 1)).status).toBe(201);
+  // The colour line is spent: the remaining haircut visits cannot pay for another colour.
+  const color = await sale(must(client.clientId), f.colorId, day(2));
+  const eligible = (await (
+    await call(owner, `/admin/passes/eligible?checkoutId=${color.id}`)
+  ).json()) as { eligible: unknown[] };
+  expect(eligible.eligible).toEqual([]);
+  expect(
+    (
+      await pay(color.id, 2000, {
+        method: "package",
+        passPeriodId: bought.period.id,
+        checkoutLineId: must(color.lines[0]).id,
+      })
+    ).status,
+  ).toBe(409);
+  expect((await redeem(f.haircutId, 3)).status).toBe(201);
+  const mine = await get(bought.pass.id, client);
+  expect(mine.lines).toEqual([
+    { serviceIds: [f.haircutId], uses: 2 },
+    { serviceIds: [f.colorId], uses: 1 },
+  ]);
+  expect(mine.periods[0]?.lines).toEqual([
+    { serviceIds: [f.haircutId], uses: 2, availableUses: 1, usedUses: 1, heldUses: 0 },
+    { serviceIds: [f.colorId], uses: 1, availableUses: 0, usedUses: 1, heldUses: 0 },
+  ]);
+  expect(mine).not.toHaveProperty("internalNote");
+});
+test("a plan without lines keeps one shared pool for every service", async () => {
+  await t.db.execute(sql`update service set currency = 'EUR'`);
+  const p = await plan({ includedUses: 2, serviceIds: [f.haircutId, f.colorId] });
+  expect(p.lines).toEqual([{ serviceIds: [f.haircutId, f.colorId], uses: 2 }]);
+  const edited = await call(owner, `/admin/benefit-plans/${p.id}`, "PATCH", {
+    includedUses: 3,
+    version: p.version,
+  });
+  expect(edited.status, await edited.clone().text()).toBe(200);
+  expect(benefitPlanSchema.parse(await edited.json()).lines).toEqual([
+    { serviceIds: [f.haircutId, f.colorId], uses: 3 },
+  ]);
+});

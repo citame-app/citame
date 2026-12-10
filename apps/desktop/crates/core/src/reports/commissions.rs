@@ -14,23 +14,123 @@ pub struct CommissionScope {
     pub can_manage: bool,
 }
 
+/// Sale kinds with their own rate, in display order: services, products, gift cards,
+/// packages and memberships.
+pub const COMMISSION_KINDS: usize = 5;
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CommissionRates {
+    pub service_basis_points: u16,
+    pub product_basis_points: u16,
+    pub gift_card_basis_points: u16,
+    pub package_basis_points: u16,
+    pub membership_basis_points: u16,
+}
+
+impl CommissionRates {
+    pub fn as_array(&self) -> [u16; COMMISSION_KINDS] {
+        [
+            self.service_basis_points,
+            self.product_basis_points,
+            self.gift_card_basis_points,
+            self.package_basis_points,
+            self.membership_basis_points,
+        ]
+    }
+}
+
+/// A professional's own rates; `None` follows the team default shown in `effective`.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CommissionPolicy {
     pub staff_id: String,
     pub generation: String,
     pub version: Option<u32>,
-    pub service_basis_points: u16,
-    pub product_basis_points: u16,
+    #[serde(default)]
+    pub service_basis_points: Option<u16>,
+    #[serde(default)]
+    pub product_basis_points: Option<u16>,
+    #[serde(default)]
+    pub gift_card_basis_points: Option<u16>,
+    #[serde(default)]
+    pub package_basis_points: Option<u16>,
+    #[serde(default)]
+    pub membership_basis_points: Option<u16>,
+    #[serde(default)]
+    pub effective: Option<CommissionRates>,
 }
 
+impl CommissionPolicy {
+    pub fn own_rates(&self) -> [Option<u16>; COMMISSION_KINDS] {
+        [
+            self.service_basis_points,
+            self.product_basis_points,
+            self.gift_card_basis_points,
+            self.package_basis_points,
+            self.membership_basis_points,
+        ]
+    }
+
+    /// The rate that applies to each kind once team defaults fill the gaps.
+    pub fn effective_rates(&self) -> [u16; COMMISSION_KINDS] {
+        let team = self.effective.unwrap_or_default().as_array();
+        let own = self.own_rates();
+        std::array::from_fn(|index| own[index].unwrap_or(team[index]))
+    }
+}
+
+/// Every kind is sent, so a desktop edit never leaves a rate it did not show unchanged by
+/// accident; `None` (JSON null) returns that kind to the team default.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CommissionRateEdit {
     pub generation: String,
     pub version: Option<u32>,
-    pub service_basis_points: u16,
-    pub product_basis_points: u16,
+    pub service_basis_points: Option<u16>,
+    pub product_basis_points: Option<u16>,
+    pub gift_card_basis_points: Option<u16>,
+    pub package_basis_points: Option<u16>,
+    pub membership_basis_points: Option<u16>,
+}
+
+impl CommissionRateEdit {
+    pub fn new(
+        generation: String,
+        version: Option<u32>,
+        rates: [Option<u16>; COMMISSION_KINDS],
+    ) -> Self {
+        let [service, product, gift_card, package, membership] = rates;
+        Self {
+            generation,
+            version,
+            service_basis_points: service,
+            product_basis_points: product,
+            gift_card_basis_points: gift_card,
+            package_basis_points: package,
+            membership_basis_points: membership,
+        }
+    }
+
+    pub fn rates(&self) -> [Option<u16>; COMMISSION_KINDS] {
+        [
+            self.service_basis_points,
+            self.product_basis_points,
+            self.gift_card_basis_points,
+            self.package_basis_points,
+            self.membership_basis_points,
+        ]
+    }
+}
+
+/// A typed percentage: empty follows the team default, otherwise 0 to 100 with two decimals.
+pub fn parse_commission_rate(text: &str) -> Option<Option<u16>> {
+    if text.trim().is_empty() {
+        return Some(None);
+    }
+    crate::billing::parse_reviewed_amount(text)
+        .filter(|value| *value <= 10_000)
+        .map(|value| Some(value as u16))
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

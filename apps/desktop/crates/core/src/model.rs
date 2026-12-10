@@ -93,6 +93,14 @@ pub struct ProcessingTime {
 fn one() -> i64 {
     1
 }
+fn yes() -> bool {
+    true
+}
+
+fn is_yes(value: &bool) -> bool {
+    *value
+}
+
 fn is_one(value: &i64) -> bool {
     *value == 1
 }
@@ -530,6 +538,13 @@ pub struct Staff {
     pub active: bool,
     pub user_id: Option<String>,
     pub updated_at: DateTime<Utc>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub job_title: Option<String>,
+    /// Hidden professionals stay out of the agenda until someone picks them in the filter.
+    #[serde(default = "yes", skip_serializing_if = "is_yes")]
+    pub calendar_visible: bool,
+    #[serde(default = "yes", skip_serializing_if = "is_yes")]
+    pub online_bookable: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

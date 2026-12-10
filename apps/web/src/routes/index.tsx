@@ -293,6 +293,7 @@ function Home() {
                   <li key={member.id}>
                     <span aria-hidden="true">{member.displayName.slice(0, 1).toUpperCase()}</span>
                     {member.displayName}
+                    {member.jobTitle && <small> · {member.jobTitle}</small>}
                   </li>
                 ))}
               </ul>

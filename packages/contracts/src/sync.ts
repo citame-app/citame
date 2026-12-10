@@ -647,6 +647,11 @@ export const syncStaffSchema = z.object({
   id: idSchema,
   displayName: z.string(),
   active: z.boolean(),
+  jobTitle: z.string().optional(),
+  /** Absent means shown; hidden professionals start unticked in the calendar filter. */
+  calendarVisible: z.boolean().optional(),
+  /** Absent means bookable online. */
+  onlineBookable: z.boolean().optional(),
   /** Login account; only the owner receives it. */
   userId: z.string().nullable(),
   updatedAt: instantSchema,

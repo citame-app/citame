@@ -4,12 +4,13 @@ use sob_core::booking_policy::{
 };
 use sob_core::sync::TransportError;
 
-const INPUTS: [Key; 5] = [
+const INPUTS: [Key; 6] = [
     Key::PolicyDepositValue,
     Key::PolicyHold,
     Key::PolicyCancellation,
     Key::PolicyLateFee,
     Key::PolicyNoShowFee,
+    Key::PolicyTrustedAfter,
 ];
 
 pub(super) struct Desk {
@@ -27,7 +28,7 @@ struct Editor {
     enabled: bool,
     kind: DepositKind,
     exempt: bool,
-    controls: [Entity<TextField>; 5],
+    controls: [Entity<TextField>; 6],
 }
 
 impl Editor {
@@ -44,6 +45,7 @@ impl Editor {
             input.cancellation_window_minutes,
             input.late_fee,
             input.no_show_fee,
+            input.trusted_after,
         ];
         let controls = std::array::from_fn(|index| {
             let field = cx.new(|cx| {
@@ -70,6 +72,7 @@ impl Editor {
             cancellation_window_minutes,
             late_fee,
             no_show_fee,
+            trusted_after,
         ] = self
             .controls
             .each_ref()
@@ -83,6 +86,7 @@ impl Editor {
             late_fee,
             no_show_fee,
             trusted_exempt: self.exempt,
+            trusted_after,
         }
     }
 

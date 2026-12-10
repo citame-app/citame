@@ -274,6 +274,27 @@ describe("settings", () => {
     expect(app.value("id:policy-value")).toBe("25,5");
   });
 
+  test("makes clients trusted automatically after some completed visits", async () => {
+    const calls: Call[] = [];
+    const app = await openSettings(calls, {
+      [`PUT ${api}/admin/settings/booking-policy/reviewed`]: (request: Request) => {
+        const body = JSON.parse(request.body || "{}");
+        calls.push({ method: "PUT", url: request.url, body });
+        return { body: { generation: "gen1", policy: { ...body.policy, version: 4 } } };
+      },
+    });
+    await app.press("id:open-settings-booking");
+    await app.waitFor("id:policy-trusted-after");
+    await app.type("id:policy-trusted-after", "3");
+    await app.press("id:policy-save");
+    await app.waitFor("text:Guardado.");
+    const saved = sent(calls, "PUT", "/admin/settings/booking-policy/reviewed");
+    expect(saved[0]?.body).toEqual({
+      generation: "gen1",
+      policy: { ...policy, trustedAfterCompleted: 3 },
+    });
+  });
+
   test("creates an API key, shows its secret once and revokes a key", async () => {
     const calls: Call[] = [];
     const app = await openSettings(calls);

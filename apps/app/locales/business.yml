@@ -253,6 +253,21 @@ business.commissions.serviceRate:
 business.commissions.productRate:
   en: Products (%)
   es: Productos (%)
+business.commissions.giftCardRate:
+  en: Gift cards (%)
+  es: Tarjetas regalo (%)
+business.commissions.packageRate:
+  en: Packages (%)
+  es: Bonos (%)
+business.commissions.membershipRate:
+  en: Memberships (%)
+  es: Suscripciones (%)
+business.commissions.teamDefaultHelp:
+  en: "Leave a rate empty to use the team rate."
+  es: "Deja un porcentaje vacío para usar el del equipo."
+business.commissions.teamDefault:
+  en: "Team: %{rate}"
+  es: "Equipo: %{rate}"
 
 business.profit.title:
   en: Profitability

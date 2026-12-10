@@ -3,7 +3,7 @@
  * The API keeps the ledger (`/admin/accounting/staff/:id/…`); a payout is money leaving the
  * centre, so it is confirmed first and carries one idempotency key per attempt.
  */
-import type { CommissionStatement as Statement } from "@sob/contracts";
+import type { CommissionPolicy, CommissionStatement as Statement } from "@sob/contracts";
 import { List, resource, Scroll, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Haptics } from "nsh/mobile";
@@ -173,8 +173,8 @@ export function CommissionStatement(props: { staffId: string; name: string }) {
               {(rates) => (
                 <Text class="px-1 text-sm text-muted-foreground">
                   {t("business.commissions.rates", {
-                    services: formatPercent(rates().serviceBasisPoints / 10000, displayLocale()),
-                    products: formatPercent(rates().productBasisPoints / 10000, displayLocale()),
+                    services: formatPercent(effectiveRate(rates(), "serviceBasisPoints") / 10000, displayLocale()),
+                    products: formatPercent(effectiveRate(rates(), "productBasisPoints") / 10000, displayLocale()),
                   })}
                 </Text>
               )}
@@ -274,8 +274,7 @@ export function CommissionStatement(props: { staffId: string; name: string }) {
           <RatesSheet
             open={editingRates()}
             staffId={props.staffId}
-            serviceBasisPoints={rates().serviceBasisPoints}
-            productBasisPoints={rates().productBasisPoints}
+            policy={rates()}
             version={rates().version}
             onClose={() => editingRates.set(false)}
             onConflict={(text) => {
@@ -390,11 +389,32 @@ function PayoutForm(props: {
   );
 }
 
+/** Sale kinds with their own rate, in the order the form shows them. */
+const RATE_KEYS = [
+  "serviceBasisPoints",
+  "productBasisPoints",
+  "giftCardBasisPoints",
+  "packageBasisPoints",
+  "membershipBasisPoints",
+] as const;
+type RateKey = (typeof RATE_KEYS)[number];
+const RATE_LABELS: Record<RateKey, () => string> = {
+  serviceBasisPoints: () => t("business.commissions.serviceRate"),
+  productBasisPoints: () => t("business.commissions.productRate"),
+  giftCardBasisPoints: () => t("business.commissions.giftCardRate"),
+  packageBasisPoints: () => t("business.commissions.packageRate"),
+  membershipBasisPoints: () => t("business.commissions.membershipRate"),
+};
+
+/** The person's own rate, else the team's (empty own rates follow the team default). */
+function effectiveRate(policy: CommissionPolicy, key: RateKey): number {
+  return policy[key] ?? policy.effective?.[key] ?? 0;
+}
+
 function RatesSheet(props: {
   open: boolean;
   staffId: string;
-  serviceBasisPoints: number;
-  productBasisPoints: number;
+  policy: CommissionPolicy;
   version: number | null;
   onClose: () => void;
   onConflict: (text: string) => void;
@@ -415,28 +435,36 @@ function RatesSheet(props: {
 
 function RatesForm(props: {
   staffId: string;
-  serviceBasisPoints: number;
-  productBasisPoints: number;
+  policy: CommissionPolicy;
   version: number | null;
   onClose: () => void;
   onConflict: (text: string) => void;
   onDone: () => void;
 }) {
-  const show = (points: number) => String(points / 100).replace(".", ",");
-  const services = signal(show(props.serviceBasisPoints));
-  const products = signal(show(props.productBasisPoints));
+  const show = (points: number | null | undefined) =>
+    points === null || points === undefined ? "" : String(points / 100).replace(".", ",");
+  const typed = signal<Record<RateKey, string>>(
+    Object.fromEntries(RATE_KEYS.map((key) => [key, show(props.policy[key])])) as Record<
+      RateKey,
+      string
+    >,
+  );
   const save = useSave(failureText);
 
   async function submit() {
     await save.run(async () => {
-      const serviceBasisPoints = parseBasisPoints(services());
-      const productBasisPoints = parseBasisPoints(products());
-      if (serviceBasisPoints === null || productBasisPoints === null)
+      // Empty follows the team default.
+      const rates = Object.fromEntries(
+        RATE_KEYS.map((key) => [
+          key,
+          typed()[key].trim() ? parseBasisPoints(typed()[key]) : null,
+        ]),
+      ) as Record<RateKey, number | null>;
+      if (RATE_KEYS.some((key) => typed()[key].trim() && rates[key] === null))
         throw new FormMessage(t("business.commissions.rateInvalid"));
       try {
         await requireApi().accounting.setPolicy(props.staffId, {
-          serviceBasisPoints,
-          productBasisPoints,
+          ...rates,
           version: props.version,
         });
       } catch (error) {
@@ -454,20 +482,21 @@ function RatesForm(props: {
 
   return (
     <View class="gap-4">
-      <Field
-        testID="rate-services"
-        label={t("business.commissions.serviceRate")}
-        value={services()}
-        onChange={services.set}
-        keyboardType="decimal-pad"
-      />
-      <Field
-        testID="rate-products"
-        label={t("business.commissions.productRate")}
-        value={products()}
-        onChange={products.set}
-        keyboardType="decimal-pad"
-      />
+      <Text class="text-sm text-muted-foreground">{t("business.commissions.teamDefaultHelp")}</Text>
+      <Each of={[...RATE_KEYS]}>
+        {(key) => (
+          <Field
+            testID={`rate-${key()}`}
+            label={RATE_LABELS[key()]()}
+            value={typed()[key()]}
+            onChange={(value) => typed.set({ ...typed(), [key()]: value })}
+            placeholder={t("business.commissions.teamDefault", {
+              rate: show(props.policy.effective?.[key()] ?? 0) || "0",
+            })}
+            keyboardType="decimal-pad"
+          />
+        )}
+      </Each>
       <SheetActions
         testID="rates-save"
         saveLabel={t("business.save")}

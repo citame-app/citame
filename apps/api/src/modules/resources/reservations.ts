@@ -9,6 +9,7 @@ import {
 import { and, asc, eq, gt, inArray, isNotNull, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { DomainError } from "../../errors";
 import type { Tx } from "../../tx";
+import { getSalonSettings } from "../settings/service";
 import {
   createResourceCalendar,
   createResourceCapacityCalendar,
@@ -16,6 +17,7 @@ import {
   type OccupiedUnit,
   type ResourceWindow,
   repackResourceUnits,
+  withinResourceHours,
 } from "./plan";
 
 type Connection = Database | Tx;
@@ -236,10 +238,24 @@ export async function filterResourceAvailability<T extends { startsAt: Date; end
     now,
     excludeAppointmentId,
   );
-  const calendars = new Map(
+  const timeZone = groups.some(({ pool }) => pool.weeklyHours)
+    ? (await getSalonSettings(db)).timezone
+    : "UTC";
+  const capacity = new Map(
     groups.map(({ pool }) => [
       pool.id,
       createResourceCapacityCalendar(pool.capacity, busy(rows, pool.id)),
+    ]),
+  );
+  // A resource with its own hours is never offered outside them; null follows staff hours only.
+  const calendars = new Map(
+    groups.map(({ pool }) => [
+      pool.id,
+      (windows: ResourceWindow[]) =>
+        windows.every(
+          (w) =>
+            !pool.weeklyHours || withinResourceHours(pool.weeklyHours, timeZone, w.start, w.end),
+        ) && Boolean(capacity.get(pool.id)?.(windows)),
     ]),
   );
   if (groups.every(({ windows }) => windows.every((window) => !window.alternative)))

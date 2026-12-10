@@ -1,9 +1,17 @@
 use super::*;
 use sob_core::billing::parse_reviewed_amount;
 use sob_core::reports::commissions::{
-    CommissionPayout, CommissionPayoutError, CommissionPayoutReview, CommissionPolicy,
-    CommissionRateEdit, SavedCommissionPayout,
+    COMMISSION_KINDS, CommissionPayout, CommissionPayoutError, CommissionPayoutReview,
+    CommissionPolicy, CommissionRateEdit, SavedCommissionPayout, parse_commission_rate,
 };
+
+const RATE_LABELS: [Key; COMMISSION_KINDS] = [
+    Key::CommissionServiceRate,
+    Key::CommissionRetailRate,
+    Key::CommissionGiftCardRate,
+    Key::CommissionPackageRate,
+    Key::CommissionMembershipRate,
+];
 
 #[derive(Clone, Copy)]
 enum Action {
@@ -28,8 +36,9 @@ pub(super) struct Editor {
 enum Fields {
     Rates {
         version: Option<u32>,
-        service: Entity<TextField>,
-        retail: Entity<TextField>,
+        /// Team rate per kind, shown while a field is empty.
+        team: [u16; COMMISSION_KINDS],
+        rates: [Entity<TextField>; COMMISSION_KINDS],
     },
     Payout {
         amount: Entity<TextField>,
@@ -129,11 +138,17 @@ impl Root {
                 match policy {
                     Ok(policy) => {
                         let fields = match action {
-                            Action::Rates => Fields::Rates {
-                                version: policy.version,
-                                service: input(&rate(policy.service_basis_points, root.locale), cx),
-                                retail: input(&rate(policy.product_basis_points, root.locale), cx),
-                            },
+                            Action::Rates => {
+                                let own = policy.own_rates();
+                                let locale = root.locale;
+                                Fields::Rates {
+                                    version: policy.version,
+                                    team: policy.effective.unwrap_or_default().as_array(),
+                                    rates: std::array::from_fn(|index| {
+                                        input(&own[index].map(|value| rate(value, locale)).unwrap_or_default(), cx)
+                                    }),
+                                }
+                            }
                             Action::Payout => Fields::Payout {
                                 amount: input("", cx),
                                 reference: input("", cx),
@@ -207,32 +222,23 @@ impl Root {
         }
         let staff_id = editor.staff_id;
         let command = match &mut editor.fields {
-            Fields::Rates {
-                version,
-                service,
-                retail,
-            } => {
+            Fields::Rates { version, rates, .. } => {
                 if editor.error == Some(Key::CommissionRatesChanged) {
                     return;
                 }
-                let points = |field: &Entity<TextField>| {
-                    parse_reviewed_amount(field.read(cx).text())
-                        .filter(|v| *v <= 10_000)
-                        .map(|v| v as u16)
-                };
-                let Some((service_basis_points, product_basis_points)) =
-                    points(service).zip(points(retail))
-                else {
+                let parsed = rates
+                    .each_ref()
+                    .map(|field| parse_commission_rate(field.read(cx).text()));
+                if parsed.iter().any(Option::is_none) {
                     editor.error = Some(Key::CommissionInvalidRate);
                     cx.notify();
                     return;
-                };
-                Command::Rates(CommissionRateEdit {
-                    generation: editor.generation.clone(),
-                    version: *version,
-                    service_basis_points,
-                    product_basis_points,
-                })
+                }
+                Command::Rates(CommissionRateEdit::new(
+                    editor.generation.clone(),
+                    *version,
+                    parsed.map(Option::flatten),
+                ))
             }
             Fields::Payout {
                 amount,
@@ -598,15 +604,20 @@ impl Root {
             .border_1()
             .border_color(theme::line());
         panel = match &editor.fields {
-            Fields::Rates {
-                service, retail, ..
-            } => {
+            Fields::Rates { rates, team, .. } => {
                 confirm = editor.error != Some(Key::CommissionRatesChanged);
                 panel
                     .child(self.t(Key::CommissionRateBasis))
+                    .child(self.t(Key::CommissionTeamDefaultHelp))
                     .when(!editor.sending, |view| {
-                        view.child(field(Key::CommissionServiceRate, service))
-                            .child(field(Key::CommissionRetailRate, retail))
+                        view.children(rates.iter().zip(RATE_LABELS).zip(team).map(
+                            |((input, label), team)| {
+                                field(label, input).child(div().text_sm().child(i18n::fill(
+                                    self.t(Key::CommissionTeamDefault),
+                                    &[("rate", &rate(*team, self.locale))],
+                                )))
+                            },
+                        ))
                     })
             }
             Fields::Payout {
