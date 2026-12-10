@@ -883,6 +883,26 @@ test("a desktop owner can review and replay a dated shift without broader staff 
   });
 });
 
+test("desktop lists sold passes and edits the plan catalogue, nothing more", async () => {
+  const owner = await tokens("owner", "desktop-plans-owner");
+  const desktop = (path: string, method: string, body?: object) =>
+    t.app.request(path, {
+      method,
+      headers: { authorization: `Bearer ${owner.access}`, "content-type": "application/json" },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  expect((await desktop("/admin/passes?search=ana&page=1", "GET")).status).toBe(200);
+  expect((await desktop("/admin/passes", "POST", {})).status).toBe(403);
+  const plans = await desktop("/admin/benefit-plans", "GET");
+  expect(plans.status).toBe(200);
+  expect(await plans.json()).toEqual({ plans: [] });
+  expect((await desktop("/admin/benefit-plans", "POST", {})).status).toBe(400);
+  const missing = `/admin/benefit-plans/${Bun.randomUUIDv7()}`;
+  expect((await desktop(missing, "PATCH", { version: 1, active: false })).status).toBe(404);
+  expect((await desktop(missing, "DELETE")).status).toBe(403);
+  expect((await desktop(missing, "GET")).status).toBe(403);
+});
+
 test("desktop form administration uses live permissions and versioned, immutable publication", async () => {
   const owner = await tokens("owner", "form-admin-owner");
   const staff = await tokens("staff", "form-admin-staff");

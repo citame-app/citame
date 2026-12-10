@@ -24,6 +24,7 @@ pub(super) enum Place {
     Sales,
     Unpaid,
     GiftCards,
+    Plans,
     Inventory,
     Services,
     Reports,
@@ -42,7 +43,7 @@ pub(super) enum Place {
 }
 
 impl Place {
-    const ALL: [Self; 24] = [
+    const ALL: [Self; 25] = [
         Self::Agenda,
         Self::NewAppointment,
         Self::Clients,
@@ -52,6 +53,7 @@ impl Place {
         Self::Sales,
         Self::Unpaid,
         Self::GiftCards,
+        Self::Plans,
         Self::Inventory,
         Self::Services,
         Self::Reports,
@@ -80,6 +82,7 @@ impl Place {
             Self::Sales => Key::SalesHistory,
             Self::Unpaid => Key::DueAppointments,
             Self::GiftCards => Key::GiftCards,
+            Self::Plans => Key::PlansTitle,
             Self::Inventory => Key::Inventory,
             Self::Services => Key::CatalogTitle,
             Self::Reports => Key::Reports,
@@ -252,6 +255,7 @@ impl Root {
             Place::Clients => self.directory_enabled(),
             Place::Waitlist => self.can_view_waitlist(),
             Place::Settings => self.can_configure_salon(),
+            Place::Plans => self.can_create_catalogue_item(),
             _ => true,
         }
     }
@@ -598,6 +602,7 @@ impl Root {
             Place::Sales => self.open_sales_history(cx),
             Place::Unpaid => self.open_unpaid(cx),
             Place::GiftCards => self.open_gift_cards(cx),
+            Place::Plans => self.open_benefit_plans(cx),
             Place::Inventory => self.open_inventory(cx),
             Place::Services => self.open_service_catalog(cx),
             Place::Reports => self.open_reports(cx),

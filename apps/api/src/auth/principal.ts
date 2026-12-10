@@ -305,6 +305,8 @@ export function requireAuth(
           method !== "GET") ||
         (path.startsWith("/admin/inventory/") && !inventoryAllowed) ||
         (path === "/admin/passes/refund-quote" && method !== "POST") ||
+        (path === "/admin/benefit-plans" && method !== "GET" && method !== "POST") ||
+        (path.startsWith("/admin/benefit-plans/") && method !== "PATCH") ||
         (path.startsWith("/admin/commerce/checkouts/") &&
           path.endsWith("/prices") &&
           method !== "PUT") ||

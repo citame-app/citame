@@ -289,6 +289,14 @@ impl Root {
                         Kind::Ghost,
                         cx.listener(|root, _, _, cx| root.open_gift_cards(cx)),
                     ))
+                    .when(online && self.can_create_catalogue_item(), |row| {
+                        row.child(self.button(
+                            "cash-benefit-plans",
+                            self.t(Key::PlansTitle),
+                            Kind::Ghost,
+                            cx.listener(|root, _, _, cx| root.open_benefit_plans(cx)),
+                        ))
+                    })
                     .when(online, |row| {
                         row.child(self.button(
                             "cash-drawers",

@@ -9570,3 +9570,49 @@ fn the_desktop_sets_up_invoicing_and_a_settled_sale_gets_its_invoices() {
             .is_ok()
     );
 }
+
+#[test]
+#[ignore = "needs the real API behind the web gateway (see README)"]
+fn native_creates_and_edits_a_pass_plan_through_the_proxy() {
+    use sob_core::http::benefit_plans::{PlanDraft, PlanKind};
+    let mut browser = Device::sign_in();
+    browser.sync();
+    let catalog = catalog(&browser);
+    let linked = proxy_device();
+    let mut draft = PlanDraft::new(None);
+    draft.name = "Synthetic desktop package".into();
+    draft.price = "60".into();
+    draft.uses = "4".into();
+    draft.service_ids = vec![catalog.haircut.clone()];
+    let key = uuid::Uuid::now_v7();
+    let terms = draft.terms().unwrap();
+    let created = linked
+        .transport
+        .create_benefit_plan(PlanKind::Package, &terms, key)
+        .unwrap();
+    let replayed = linked
+        .transport
+        .create_benefit_plan(PlanKind::Package, &terms, key)
+        .unwrap();
+    assert_eq!(replayed.id, created.id);
+    let mut edit = PlanDraft::new(Some(&created));
+    edit.active = false;
+    let saved = linked
+        .transport
+        .update_benefit_plan(created.id, &edit.terms().unwrap(), created.version)
+        .unwrap();
+    assert!(!saved.active);
+    assert!(
+        linked
+            .transport
+            .update_benefit_plan(created.id, &edit.terms().unwrap(), created.version)
+            .is_err(),
+        "a stale version is refused"
+    );
+    let listed = linked.transport.benefit_plans().unwrap();
+    assert!(
+        listed
+            .iter()
+            .any(|plan| plan.id == created.id && !plan.active)
+    );
+}

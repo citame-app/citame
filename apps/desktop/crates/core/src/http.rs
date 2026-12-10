@@ -70,6 +70,7 @@ pub struct HttpTransport {
     operator: crate::desk::OperatorHandle,
 }
 
+pub mod benefit_plans;
 mod booking_links;
 pub mod chain;
 mod checkout_rewards;

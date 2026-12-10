@@ -38,6 +38,7 @@ mod app_logo;
 mod appointment_badges;
 mod appointment_notes;
 mod backups;
+mod benefit_plans;
 mod billing;
 mod blocks;
 mod booking_intake;
@@ -446,6 +447,7 @@ enum Overlay {
     Waitlist(Box<waitlist::Desk>),
     Directory(Box<directory::Directory>),
     CommandPalette(Box<command_palette::Palette>),
+    Plans(Box<benefit_plans::Desk>),
     Conflicts {
         editing: Option<ConflictDraft>,
         error: Option<String>,
@@ -3221,6 +3223,10 @@ impl Root {
                 cx.notify();
                 return;
             }
+            Overlay::Plans(_) => {
+                self.dismiss_benefit_plans(cx);
+                return;
+            }
             Overlay::Block(_) => {
                 self.close_block_form(cx);
                 return;
@@ -5614,6 +5620,9 @@ impl Render for Root {
                         Overlay::CommandPalette(palette) => {
                             Some(self.render_command_palette(palette, content_viewport, cx))
                         }
+                        Overlay::Plans(desk) => {
+                            Some(self.render_benefit_plans(desk, content_viewport, cx))
+                        }
                         Overlay::Backups(desk) => {
                             Some(self.render_backups(desk, content_viewport, cx))
                         }
@@ -5946,8 +5955,8 @@ mod tests {
 
     const ANA: &str = "01a1d81e-0000-7000-8000-000000000001";
     const BEA: &str = "01a1d81e-0000-7000-8000-000000000002";
-    const CUT: &str = "01a1d81e-0000-7000-8000-0000000000a1";
-    const NAILS: &str = "01a1d81e-0000-7000-8000-0000000000a2";
+    pub(super) const CUT: &str = "01a1d81e-0000-7000-8000-0000000000a1";
+    pub(super) const NAILS: &str = "01a1d81e-0000-7000-8000-0000000000a2";
     const LUCIA: &str = "01a1d81e-0000-7000-8000-0000000000c1";
     pub(super) const EXISTING: &str = "01a1d81e-0000-7000-8000-0000000000e1";
     const T0: &str = "2026-03-01T10:00:00.000Z";

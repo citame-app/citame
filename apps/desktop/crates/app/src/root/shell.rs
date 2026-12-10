@@ -56,6 +56,7 @@ impl Root {
                 | Overlay::ReviewModeration(_)
                 | Overlay::Inbox(_)
                 | Overlay::Blocks
+                | Overlay::Plans(_)
         )
     }
 
@@ -68,7 +69,8 @@ impl Root {
             | Overlay::WalkInReceipt(_)
             | Overlay::SalesHistory(_)
             | Overlay::Unpaid(_)
-            | Overlay::GiftCards(_) => Section::Cash,
+            | Overlay::GiftCards(_)
+            | Overlay::Plans(_) => Section::Cash,
             Overlay::Inventory(_) => Section::Inventory,
             Overlay::Reports(_) | Overlay::Commissions(_) => Section::Reports,
             Overlay::TeamShifts(_) => Section::Shifts,

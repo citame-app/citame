@@ -108,6 +108,8 @@ describe("route mapping", () => {
       "/admin/commerce/capabilities",
       "/admin/inventory/returns",
       "/admin/passes?search=ana&page=1",
+      "/admin/benefit-plans",
+      "/admin/benefit-plans/aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa",
       "/admin/passes/eligible?checkoutId=01955500-0000-7000-8000-000000000001",
       "/admin/passes/refund-quote",
       "/admin/commerce/payments/aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa/refunds",
