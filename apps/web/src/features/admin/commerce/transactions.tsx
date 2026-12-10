@@ -12,6 +12,7 @@ import { addDaysLocal, formatDateLong, formatMoney, formatTime, localDateOf } fr
 import { salonQuery } from "~/lib/queries";
 import { localDayBounds } from "~/lib/zoned";
 import { useDebounced } from "../use-debounced";
+import { paymentMethodName } from "./payment-method";
 
 export function Transactions({
   onOpen,
@@ -132,8 +133,9 @@ export function Transactions({
                 "package",
                 "membership",
                 "chain",
+                "external_other",
               ] as const
-            ).map((value) => ({ value, label: t(`commerce.${value}`) })),
+            ).map((value) => ({ value, label: paymentMethodName(t, value) })),
           ]}
           onChange={(value) => {
             setMethod((value || undefined) as typeof method);

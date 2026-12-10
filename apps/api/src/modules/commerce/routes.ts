@@ -1,11 +1,16 @@
 import {
   calendarQuerySchema,
+  cancellationFeeChargeSchema,
+  cancellationFeeListQuerySchema,
+  cancellationFeeWaiverSchema,
   cashAdjustmentSchema,
   cashCloseSchema,
   cashOpenSchema,
+  checkoutAttributionSchema,
   checkoutListQuerySchema,
   checkoutPricesSchema,
   createCheckoutSchema,
+  createCounterPaymentMethodSchema,
   idSchema,
   importedPartialPaymentSchema,
   importedPriceReviewSchema,
@@ -13,9 +18,11 @@ import {
   importedUnpaidReviewResponseSchema,
   importedUnpaidReviewSchema,
   permissionsFor,
+  receiptEmailInputSchema,
   reconcileRefundSchema,
   refundRequestSchema,
   startPaymentSchema,
+  updateCounterPaymentMethodSchema,
   visitPaymentInputSchema,
 } from "@sob/contracts";
 import { checkoutPayment } from "@sob/db";
@@ -28,7 +35,13 @@ import { DomainError } from "../../errors";
 import { errorBody, parseOrThrow, readJson } from "../../http";
 import { recurringSettings } from "../../payments/recurring-settings";
 import { InvalidBankNotificationError, isPaymentProvider } from "../../payments/types";
+import {
+  chargeCancellationFee,
+  listCancellationFees,
+  waiveCancellationFee,
+} from "../booking-protection/cancellation-fees";
 import { checkoutRewardRoutes } from "../rewards/routes";
+import { getSalonSettings } from "../settings/service";
 import {
   compatibleBillingReasons,
   confirmImportedPartialPayment,
@@ -39,9 +52,12 @@ import {
   previewImportedPartialPayment,
   reviewImportedAppointmentPrice,
 } from "./appointment-billing";
+import { reassignCheckoutLines } from "./attribution";
 import { checkoutCatalogPrice } from "./catalog";
+import { createCounterMethod, listCounterMethods, updateCounterMethod } from "./counter-methods";
 import { bizumAvailable, checkoutBankTenders, gatewayFor, gatewaysFor } from "./hosted-tenders";
 import { finalizeCheckoutPrices } from "./prices";
+import { receiptRecipient, sendReceiptEmail } from "./receipt-email";
 import {
   adjustCash,
   cancelRefund,
@@ -88,7 +104,8 @@ function hostedContinuation(deps: AppDeps, gateway: ReturnType<typeof gatewayFor
   );
 }
 
-export function commerceAdminRoutes(deps: AppDeps) {
+/** `onEmailQueued` wakes the account mail worker after a receipt email is queued. */
+export function commerceAdminRoutes(deps: AppDeps, onEmailQueued: () => void = () => {}) {
   const gateway = gatewayFor(deps);
   const withActions = (receipt: Awaited<ReturnType<typeof getCheckout>>, principal: Principal) => {
     const permissions = permissionsFor(principal.role, principal.accessPreset);
@@ -206,8 +223,9 @@ export function commerceAdminRoutes(deps: AppDeps) {
         { "Cache-Control": "private, no-store" },
       ),
     )
-    .get("/capabilities", (c) =>
-      c.json({
+    .get("/capabilities", async (c) => {
+      const settings = await getSalonSettings(deps.db);
+      return c.json({
         permissions: permissionsFor(c.get("principal").role, c.get("principal").accessPreset),
         provider: gateway?.provider ?? "none",
         environment: gateway?.environment ?? null,
@@ -216,7 +234,67 @@ export function commerceAdminRoutes(deps: AppDeps) {
         currency: "EUR",
         giftCards: true,
         recurring: Boolean(recurringSettings(deps.config, gateway)),
+        tipsEnabled: settings.tipsEnabled,
+        receiptFooter: settings.receiptFooter,
+        counterMethods: await listCounterMethods(deps.db),
+      });
+    })
+    .get("/counter-methods", async (c) =>
+      c.json({ methods: await listCounterMethods(deps.db) }, 200, {
+        "Cache-Control": "private, no-store",
       }),
+    )
+    .post("/counter-methods", async (c) =>
+      c.json(
+        await createCounterMethod(
+          deps.db,
+          parseOrThrow(createCounterPaymentMethodSchema, await readJson(c)),
+          c.get("principal"),
+        ),
+        201,
+      ),
+    )
+    .patch("/counter-methods/:id", async (c) =>
+      c.json(
+        await updateCounterMethod(
+          deps.db,
+          checkoutId(c.req.param("id")),
+          parseOrThrow(updateCounterPaymentMethodSchema, await readJson(c)),
+          c.get("principal"),
+        ),
+      ),
+    )
+    .get("/cancellation-fees", async (c) =>
+      c.json(
+        await listCancellationFees(
+          deps.db,
+          parseOrThrow(cancellationFeeListQuerySchema, c.req.query()),
+          c.get("principal"),
+        ),
+        200,
+        { "Cache-Control": "private, no-store" },
+      ),
+    )
+    .post("/cancellation-fees/:id/checkout", async (c) => {
+      const principal = c.get("principal");
+      const { idempotencyKey } = parseOrThrow(cancellationFeeChargeSchema, await readJson(c));
+      const charged = await chargeCancellationFee(
+        deps.db,
+        checkoutId(c.req.param("id")),
+        idempotencyKey,
+        principal,
+      );
+      return c.json(withActions(charged.receipt, principal), charged.created ? 201 : 200);
+    })
+    .post("/cancellation-fees/:id/waive", async (c) =>
+      c.json(
+        await waiveCancellationFee(
+          deps.db,
+          checkoutId(c.req.param("id")),
+          parseOrThrow(cancellationFeeWaiverSchema, await readJson(c)).reason,
+          c.get("principal"),
+        ),
+      ),
     )
     .get("/checkouts", async (c) =>
       c.json(
@@ -284,6 +362,34 @@ export function commerceAdminRoutes(deps: AppDeps) {
     .post("/checkouts/:id/void", async (c) =>
       c.json(await voidCheckout(deps.db, checkoutId(c.req.param("id")), c.get("principal"))),
     )
+    .put("/checkouts/:id/attribution", async (c) => {
+      const principal = c.get("principal");
+      const receipt = await reassignCheckoutLines(
+        deps.db,
+        checkoutId(c.req.param("id")),
+        parseOrThrow(checkoutAttributionSchema, await readJson(c)),
+        principal,
+      );
+      return c.json(withActions(receipt, principal));
+    })
+    .get("/checkouts/:id/email", async (c) =>
+      c.json(
+        await receiptRecipient(deps.db, checkoutId(c.req.param("id")), c.get("principal")),
+        200,
+        { "Cache-Control": "private, no-store" },
+      ),
+    )
+    .post("/checkouts/:id/email", async (c) => {
+      const sent = await sendReceiptEmail(
+        deps.db,
+        deps.config,
+        checkoutId(c.req.param("id")),
+        parseOrThrow(receiptEmailInputSchema, await readJson(c)),
+        c.get("principal"),
+      );
+      onEmailQueued();
+      return c.json(sent, 202);
+    })
     .put("/checkouts/:id/prices", async (c) => {
       const principal = c.get("principal");
       const receipt = await finalizeCheckoutPrices(

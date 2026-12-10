@@ -1,14 +1,20 @@
 import {
   type BankReconciliation,
   bankPaymentReconciliationResponseSchema,
+  type CheckoutAttribution,
   type CheckoutListQuery,
   type CheckoutPrices,
   type CreateCheckoutInput,
+  type CreateCounterPaymentMethod,
+  cancellationFeeListSchema,
+  cancellationFeeSchema,
   cashSessionSchema,
   checkoutCatalogPriceSchema,
   checkoutListSchema,
   checkoutRefundSchema,
   checkoutSchema,
+  counterPaymentMethodListSchema,
+  counterPaymentMethodSchema,
   hostedPaymentFormSchema,
   type ImportedPriceReview,
   type ImportedSettlement,
@@ -17,8 +23,11 @@ import {
   importedSettlementResponseSchema,
   importedUnpaidReviewResponseSchema,
   paymentCapabilitiesSchema,
+  receiptEmailRecipientSchema,
+  receiptEmailResultSchema,
   type StartPaymentInput,
   startedPaymentSchema,
+  type UpdateCounterPaymentMethod,
   unpaidAppointmentsSchema,
   type VisitPaymentInput,
   visitCheckoutSchema,
@@ -128,5 +137,41 @@ export function commerceEndpoints(client: ApiClient) {
       client.post(`/admin/commerce/refunds/${id}/cancel`, {}, checkoutRefundSchema),
     reconcileRefund: (id: string, input: { outcome: "succeeded" | "failed"; reference: string }) =>
       client.post(`/admin/commerce/refunds/${id}/reconcile`, input, checkoutRefundSchema),
+    counterMethods: () =>
+      client.get("/admin/commerce/counter-methods", counterPaymentMethodListSchema),
+    createCounterMethod: (input: CreateCounterPaymentMethod) =>
+      client.post("/admin/commerce/counter-methods", input, counterPaymentMethodSchema),
+    updateCounterMethod: (id: string, input: UpdateCounterPaymentMethod) =>
+      client.patch(`/admin/commerce/counter-methods/${id}`, input, counterPaymentMethodSchema),
+    reassignLines: (id: string, input: CheckoutAttribution) =>
+      client.put(`/admin/commerce/checkouts/${id}/attribution`, input, checkoutSchema),
+    receiptRecipient: (id: string) =>
+      client.get(`/admin/commerce/checkouts/${id}/email`, receiptEmailRecipientSchema),
+    emailReceipt: (id: string, email?: string) =>
+      client.post(
+        `/admin/commerce/checkouts/${id}/email`,
+        email ? { email } : {},
+        receiptEmailResultSchema,
+      ),
+    cancellationFees: (
+      query: { status?: "pending" | "all"; appointmentId?: string; clientId?: string } = {},
+      signal?: AbortSignal,
+    ) =>
+      client.get("/admin/commerce/cancellation-fees", cancellationFeeListSchema, {
+        query,
+        signal,
+      }),
+    chargeCancellationFee: (id: string, idempotencyKey: string) =>
+      client.post(
+        `/admin/commerce/cancellation-fees/${id}/checkout`,
+        { idempotencyKey },
+        checkoutSchema,
+      ),
+    waiveCancellationFee: (id: string, reason: string) =>
+      client.post(
+        `/admin/commerce/cancellation-fees/${id}/waive`,
+        { reason },
+        cancellationFeeSchema,
+      ),
   };
 }

@@ -200,6 +200,15 @@ export const EMPTY_BUSINESS_PROFILE: BusinessProfile = {
 };
 
 const taxRateSchema = z.number().int().min(0).max(10000);
+/** Free text at the end of receipts, invoices and receipt emails. */
+export const RECEIPT_FOOTER_MAX = 500;
+const receiptFooterSchema = z.string().max(RECEIPT_FOOTER_MAX).nullable();
+const receiptFooterInputSchema = z
+  .string()
+  .trim()
+  .max(RECEIPT_FOOTER_MAX)
+  .nullable()
+  .transform((value) => (value ? value : null));
 
 /** Public salon information: what the booking flow needs to render dates and limits. */
 export const salonResponseSchema = z.object({
@@ -223,6 +232,9 @@ export const ownerSalonSettingsSchema = salonResponseSchema.extend({
   defaultServiceTaxBasisPoints: taxRateSchema,
   /** VAT for new products created without a rate. */
   defaultProductTaxBasisPoints: taxRateSchema,
+  /** Whether the counter offers a tip field. Older servers omit it: tips stay on. */
+  tipsEnabled: z.boolean().default(true),
+  receiptFooter: receiptFooterSchema.default(null),
 });
 export type OwnerSalonSettings = z.infer<typeof ownerSalonSettingsSchema>;
 
@@ -277,6 +289,8 @@ const salonSettingsChanges = z.object({
   reminderSecondLeadMinutes: reminderLeadSchema,
   defaultServiceTaxBasisPoints: taxRateSchema,
   defaultProductTaxBasisPoints: taxRateSchema,
+  tipsEnabled: z.boolean(),
+  receiptFooter: receiptFooterInputSchema,
 });
 const hasChange = (value: object) => Object.values(value).some((field) => field !== undefined);
 const missingChange = { message: "Provide at least one change", path: ["name"] };

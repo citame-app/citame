@@ -2241,6 +2241,33 @@ keys! {
     CheckoutRecording => ("Recording payment…", "Registrando el pago…"),
     CheckoutCash => ("Cash received", "Efectivo recibido"),
     CheckoutExternalCard => ("Payment received on the card terminal", "Pago recibido en el datáfono"),
+    CheckoutOtherMethod => ("Other payment method", "Otro método de pago"),
+    PaymentCash => ("Cash", "Efectivo"),
+    PaymentCard => ("Card", "Tarjeta"),
+    PrintReceiptPayments => ("Payments", "Pagos"),
+    ReceiptEmail => ("Email receipt", "Enviar por correo"),
+    ReceiptEmailAddress => ("Email address", "Correo electrónico"),
+    ReceiptEmailSend => ("Send receipt", "Enviar recibo"),
+    ReceiptEmailSent => ("Receipt sent to {email}.", "Recibo enviado a {email}."),
+    ReceiptEmailFailed => ("The receipt could not be sent. Check the address and try again in a minute.", "No se pudo enviar el recibo. Revisa la dirección y vuelve a intentarlo en un minuto."),
+    ReceiptEmailInvalid => ("Enter a valid email address.", "Escribe un correo electrónico válido."),
+    AssignSale => ("Assign sale", "Asignar venta"),
+    AssignSaleHelp => ("Change who each line is credited to in commissions and reports. Amounts and the invoice stay as they are.", "Cambia a quién se atribuye cada línea en comisiones e informes. Los importes y la factura no cambian."),
+    AssignSaleSave => ("Save assignment", "Guardar asignación"),
+    AssignSaleSaved => ("Assignment saved.", "Asignación guardada."),
+    AssignSaleFailed => ("The assignment could not be saved.", "No se pudo guardar la asignación."),
+    CancellationFees => ("Cancellation fees", "Tasas de cancelación"),
+    CancellationFeeLate => ("Late cancellation", "Cancelación tardía"),
+    CancellationFeeNoShow => ("No-show", "Inasistencia"),
+    CancellationFeeCovered => ("Kept from the deposit: {amount}", "Retenido del depósito: {amount}"),
+    CancellationFeeDue => ("Pending: {amount}", "Pendiente: {amount}"),
+    CancellationFeeCharge => ("Charge fee", "Cobrar tasa"),
+    CancellationFeeWaive => ("Waive fee", "Omitir tasa"),
+    CancellationFeeReason => ("Reason (required, kept in the activity log)", "Motivo (obligatorio, queda en el registro de actividad)"),
+    CancellationFeeConfirmWaive => ("Waive the fee", "Omitir la tasa"),
+    CancellationFeePaid => ("Fee collected", "Tasa cobrada"),
+    CancellationFeeWaived => ("Fee waived", "Tasa omitida"),
+    CancellationFeeFailed => ("The fee could not be updated.", "No se pudo actualizar la tasa."),
     CheckoutPrepareBank => ("Prepare bank payment", "Preparar pago bancario"),
     CheckoutOpenPendingBank => ("Open pending bank payment", "Abrir pago bancario pendiente"),
     CheckoutBankReviewAgain => ("Refresh the receipt before preparing the bank payment.", "Actualiza el recibo antes de preparar el pago bancario."),
@@ -2985,6 +3012,24 @@ pub fn t(locale: Locale, key: Key) -> &'static str {
         Locale::En => key.en(),
         Locale::Es => key.es(),
     }
+}
+
+/// The name of a stored payment: a counter method keeps the name it had when it was taken.
+pub fn payment_method_label(locale: Locale, method: &str, label: Option<&str>) -> String {
+    if let Some(label) = label.map(str::trim).filter(|label| !label.is_empty()) {
+        return label.to_owned();
+    }
+    let key = match method {
+        "cash" => Key::PaymentCash,
+        "external_card" => Key::PaymentCard,
+        "online_card" => Key::SalesBankCard,
+        "online_bizum" => Key::SalesBizum,
+        "gift_card" => Key::SalesGiftCard,
+        "package" => Key::SalesPackage,
+        "membership" => Key::SalesMembership,
+        _ => Key::CheckoutOtherMethod,
+    };
+    t(locale, key).to_owned()
 }
 
 #[cfg(test)]

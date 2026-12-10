@@ -8,7 +8,10 @@ import { ApiError } from "@sob/api-client";
 import {
   type Checkout,
   type CheckoutPrices,
+  COUNTER_KIND_METHOD,
+  type CounterPaymentMethod,
   giftCardCodeSchema,
+  type PaymentMethod,
   type StartPaymentInput,
 } from "@sob/contracts";
 import { cleanup, effect, resource, Scroll, signal, Text, View } from "nsh";
@@ -52,7 +55,8 @@ import { PassRedeem, RewardRedeem } from "./Redeem";
 
 type Payment = Checkout["payments"][number];
 type Refund = Checkout["refunds"][number];
-type Tender = "cash" | "external_card" | "gift_card";
+/** "cash", "external_card", "gift_card", or `counter:<id>` for one of the salon's methods. */
+type Tender = string;
 /** A charge in doubt, as the tender form held it, and the payments the receipt had then. */
 type PayDraft = {
   method: Tender;
@@ -104,12 +108,16 @@ export function receiptStatusTone(status: Checkout["status"]): PillTone {
   }
 }
 
-export function methodLabel(method: Payment["method"]): string {
+/** A counter method keeps the name it had when it was taken, so renames never rewrite receipts. */
+export function methodLabel(method: Payment["method"], label?: string | null): string {
+  if (label) return label;
   switch (method) {
     case "cash":
       return t("money.method.cash");
     case "external_card":
       return t("money.method.card");
+    case "external_other":
+      return t("money.method.other");
     case "online_card":
       return t("money.method.onlineCard");
     case "online_bizum":
@@ -400,6 +408,7 @@ export function ReceiptBody(props: { id: string }) {
                 !current().externalBalance &&
                 !current().lines.some((line) => line.kind === "gift_card")
               }
+              counterMethods={capabilities()?.counterMethods}
               onPaid={(given) => {
                 change.set(given);
                 failure.set(null);
@@ -419,7 +428,7 @@ export function ReceiptBody(props: { id: string }) {
                     </If>
                     <Row
                       testID={`money-payment-${payment().id}`}
-                      title={`${methodLabel(payment().method)} · ${euros(payment().amountCents)}`}
+                      title={`${methodLabel(payment().method, payment().methodLabel)} · ${euros(payment().amountCents)}`}
                       subtitle={paymentState(current(), payment())}
                       trailing={
                         <If
@@ -523,6 +532,21 @@ export function ReceiptBody(props: { id: string }) {
             )}
           </If>
 
+          <If when={capabilities()?.receiptFooter}>
+            {(footer) => (
+              <Text
+                testID="money-receipt-footer"
+                class="px-1 pt-4 text-center text-sm text-muted-foreground"
+              >
+                {footer()}
+              </Text>
+            )}
+          </If>
+
+          <If when={current().status !== "void"}>
+            <ReceiptEmail id={current().id} />
+          </If>
+
           <If
             when={
               current().status === "open" &&
@@ -575,6 +599,75 @@ export function ReceiptBody(props: { id: string }) {
   );
 }
 
+/** Sends the receipt (with its invoice, when there is one) to the client or to any address. */
+function ReceiptEmail(props: { id: string }) {
+  const email = signal<string | null>(null);
+  const busy = signal(false);
+  const result = signal<{ tone: "success" | "danger"; text: string } | null>(null);
+  const recipient = resource(
+    () => props.id,
+    (id) =>
+      requireApi()
+        .commerce.receiptRecipient(id)
+        .catch(() => ({ email: null })),
+  );
+  const address = () => email() ?? recipient()?.email ?? "";
+
+  async function send() {
+    if (busy()) return;
+    const value = address().trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+      result.set({ tone: "danger", text: t("money.email.invalid") });
+      return;
+    }
+    busy.set(true);
+    result.set(null);
+    try {
+      const queued = await requireApi().commerce.emailReceipt(props.id, value);
+      Haptics.notification("success");
+      result.set({ tone: "success", text: t("money.email.sent", { email: queued.email }) });
+    } catch (error) {
+      Haptics.notification("error");
+      result.set({
+        tone: "danger",
+        text: error instanceof ApiError ? t("money.email.error") : moneyFailure(error),
+      });
+    } finally {
+      busy.set(false);
+    }
+  }
+
+  return (
+    <View class="gap-3 pt-4">
+      <SectionTitle>{t("money.email.title")}</SectionTitle>
+      <Field label={t("money.email.address")}>
+        <Input
+          testID="money-receipt-email"
+          accessibilityLabel={t("money.email.address")}
+          value={address()}
+          onChange={(event) => {
+            email.set(event.value);
+            result.set(null);
+          }}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoCorrect={false}
+          maxLength={254}
+          class={FIELD}
+        />
+      </Field>
+      <If when={result()}>{(message) => <Banner tone={message().tone} text={message().text} />}</If>
+      <ActionButton
+        testID="money-receipt-email-send"
+        tone="secondary"
+        label={t("money.email.send")}
+        busy={busy()}
+        onPress={() => void send()}
+      />
+    </View>
+  );
+}
+
 function paymentState(receipt: Checkout, payment: Payment): string {
   const refunded = receipt.refunds
     .filter((r) => r.paymentId === payment.id && r.status === "succeeded")
@@ -599,6 +692,8 @@ function paymentState(receipt: Checkout, payment: Payment): string {
 function TenderForm(props: {
   receipt: Checkout;
   giftCards: boolean;
+  /** The salon's enabled counter methods; older servers send none and get cash and card. */
+  counterMethods?: CounterPaymentMethod[];
   onPaid: (change: number | null) => void;
 }) {
   const nav = useNav();
@@ -634,19 +729,47 @@ function TenderForm(props: {
     return pay !== null && cash !== null && cash >= pay ? cash - pay : null;
   };
 
+  const counter = (key: Tender) =>
+    key.startsWith("counter:")
+      ? props.counterMethods?.find((entry) => `counter:${entry.id}` === key)
+      : undefined;
+  /** The stored method of the chosen tender: the kind decides it for counter methods. */
+  const tender = (): PaymentMethod => {
+    const chosen = counter(method());
+    return chosen ? COUNTER_KIND_METHOD[chosen.kind] : (method() as PaymentMethod);
+  };
+  const tenderLabel = () => {
+    const chosen = counter(method());
+    return chosen
+      ? methodLabel(COUNTER_KIND_METHOD[chosen.kind], chosen.name)
+      : methodLabel(tender());
+  };
   const options = () => [
-    { value: "cash" as const, label: t("money.method.cash") },
-    { value: "external_card" as const, label: t("money.method.card") },
-    ...(props.giftCards
-      ? [{ value: "gift_card" as const, label: t("money.method.giftCard") }]
-      : []),
+    ...(props.counterMethods
+      ? props.counterMethods
+          .filter((entry) => entry.enabled)
+          .map((entry) => ({
+            value: `counter:${entry.id}`,
+            label: methodLabel(COUNTER_KIND_METHOD[entry.kind], entry.name),
+          }))
+      : [
+          { value: "cash", label: t("money.method.cash") },
+          { value: "external_card", label: t("money.method.card") },
+        ]),
+    ...(props.giftCards ? [{ value: "gift_card", label: t("money.method.giftCard") }] : []),
   ];
+  // The first offered method is the default when the server lists the salon's methods.
+  effect(() => {
+    const first = options()[0]?.value;
+    if (!pending && first && !options().some((option) => option.value === method()))
+      method.set(first);
+  });
 
   function invalid(): string | null {
     const cents = charge();
     if (cents === null || cents <= 0) return t("money.tender.amountInvalid");
     if (cents > due()) return t("money.tender.amountTooHigh", { amount: euros(due()) });
-    if (method() === "cash" && given().trim()) {
+    if (tender() === "cash" && given().trim()) {
       const cash = givenCents();
       if (cash === null) return t("money.tender.givenInvalid");
       if (cash < cents) return t("money.tender.givenTooLow");
@@ -665,7 +788,7 @@ function TenderForm(props: {
       return;
     }
     const cents = charge() ?? 0;
-    const change = method() === "cash" ? changeCents() : null;
+    const change = tender() === "cash" ? changeCents() : null;
     // Busy from the confirmation on: a second tap cannot ask (and charge) twice.
     busy.set("pay");
     const { action } = await AlertDialog.show({
@@ -673,7 +796,7 @@ function TenderForm(props: {
       description:
         change !== null && change > 0
           ? t("money.tender.confirmCashChange", { change: euros(change) })
-          : t("money.tender.confirmMessage", { method: methodLabel(method()) }),
+          : t("money.tender.confirmMessage", { method: tenderLabel() }),
       actions: [
         { id: "cancel", label: t("common.cancel"), role: "cancel" },
         { id: "pay", label: t("money.tender.confirm") },
@@ -685,10 +808,12 @@ function TenderForm(props: {
     }
     failure.set(null);
     try {
+      const chosen = counter(method());
       const input: StartPaymentInput = {
-        method: method(),
+        method: tender(),
         amountCents: cents,
         idempotencyKey: key,
+        ...(chosen ? { counterMethodId: chosen.id } : {}),
         ...(method() === "gift_card" ? { giftCardCode: giftCardCodeSchema.parse(code()) } : {}),
       };
       await requireApi().commerce.pay(props.receipt.id, input, "admin");
@@ -789,7 +914,7 @@ function TenderForm(props: {
           }}
         />
       </Field>
-      <If when={method() === "cash"}>
+      <If when={tender() === "cash"}>
         <Field label={t("money.tender.given")} hint={t("money.tender.givenHint")}>
           <AmountInput
             testID="money-tender-given"
@@ -831,7 +956,7 @@ function TenderForm(props: {
           />
         </Field>
       </If>
-      <If when={method() === "external_card"}>
+      <If when={tender() === "external_card"}>
         <Text class="text-sm text-muted-foreground">{t("money.tender.cardHint")}</Text>
       </If>
       <If when={failure()}>

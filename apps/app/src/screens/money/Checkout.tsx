@@ -190,6 +190,13 @@ function SaleDraft(props: { appointment?: CalendarAppointment; onCreated: (id: s
   const items = signal<Item[]>([]);
   const discount = signal("");
   const tip = signal("");
+  // The salon can turn tips off; until the answer arrives the field stays, as before.
+  const capabilities = resource(() =>
+    requireApi()
+      .commerce.capabilities("admin")
+      .catch(() => null),
+  );
+  const tipsEnabled = () => capabilities()?.tipsEnabled !== false;
   const clientDiscount = signal(false);
   const client = signal<{ id: string; name: string } | null>(null);
   const picking = signal(false);
@@ -215,7 +222,7 @@ function SaleDraft(props: { appointment?: CalendarAppointment; onCreated: (id: s
   );
   const discountCents = () =>
     clientDiscount() ? 0 : discount().trim() ? parseCents(discount()) : 0;
-  const tipCents = () => (tip().trim() ? parseCents(tip()) : 0);
+  const tipCents = () => (tipsEnabled() && tip().trim() ? parseCents(tip()) : 0);
   const total = () => subtotal() - (discountCents() ?? 0) + (tipCents() ?? 0);
   const clientId = () => props.appointment?.clientId ?? client()?.id ?? null;
   const baseIds = () => [
@@ -448,18 +455,20 @@ function SaleDraft(props: { appointment?: CalendarAppointment; onCreated: (id: s
             />
           </Field>
         </If>
-        <Field label={t("money.sale.tip")}>
-          <AmountInput
-            testID="money-sale-tip"
-            label={t("money.sale.tip")}
-            value={tip()}
-            readonly={uncertain()}
-            onChange={(value) => {
-              tip.set(value);
-              edited();
-            }}
-          />
-        </Field>
+        <If when={tipsEnabled()}>
+          <Field label={t("money.sale.tip")}>
+            <AmountInput
+              testID="money-sale-tip"
+              label={t("money.sale.tip")}
+              value={tip()}
+              readonly={uncertain()}
+              onChange={(value) => {
+                tip.set(value);
+                edited();
+              }}
+            />
+          </Field>
+        </If>
       </Card>
 
       <View class="flex-row items-center justify-between px-1 pt-5">

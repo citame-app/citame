@@ -16,8 +16,11 @@ export function CheckoutInvoices({
   checkoutId,
   mode,
   refundsKey,
+  footer = null,
 }: {
   checkoutId: string;
+  /** Salon receipt footer printed under each invoice. */
+  footer?: string | null;
   mode: "admin" | "client";
   /** Changes when refunds settle, so their corrective invoices show up. */
   refundsKey: string;
@@ -44,7 +47,7 @@ export function CheckoutInvoices({
       )}
       <ul className="space-y-2 empty:hidden">
         {data.invoices.map((invoice) => (
-          <InvoiceRow key={invoice.id} invoice={invoice} />
+          <InvoiceRow key={invoice.id} invoice={invoice} footer={footer} />
         ))}
       </ul>
       {data.canIssueFull &&
@@ -60,7 +63,13 @@ export function CheckoutInvoices({
   );
 }
 
-export function InvoiceRow({ invoice }: { invoice: FiscalInvoice }) {
+export function InvoiceRow({
+  invoice,
+  footer = null,
+}: {
+  invoice: FiscalInvoice;
+  footer?: string | null;
+}) {
   const { t, locale } = useI18n();
   const qr = useQuery({
     queryKey: ["fiscal", "qr", invoice.qrUrl],
@@ -96,7 +105,7 @@ export function InvoiceRow({ invoice }: { invoice: FiscalInvoice }) {
           </p>
         )}
       </div>
-      <Button variant="ghost" onClick={() => void printInvoice(invoice, locale, t)}>
+      <Button variant="ghost" onClick={() => void printInvoice(invoice, locale, t, footer)}>
         {t("fiscal.print")}
       </Button>
     </li>

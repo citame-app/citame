@@ -103,16 +103,32 @@ export async function setPolicy(
 /** Called once under the checkout row lock, in the settlement transaction. */
 export async function accrueCommissions(tx: Tx, checkoutId: string) {
   const [sale] = await tx.select().from(checkout).where(eq(checkout.id, checkoutId));
-  if (!sale?.staffId || sale.fulfilledAt) return;
-  const [policy] = await tx
-    .select()
-    .from(commissionPolicy)
-    .where(eq(commissionPolicy.staffId, sale.staffId))
-    .for("share");
-  if (!policy) return;
+  if (!sale || sale.fulfilledAt) return;
   const lines = await tx.select().from(checkoutLine).where(eq(checkoutLine.checkoutId, checkoutId));
+  await accrueLines(tx, sale, lines);
+}
+
+/** Each line earns for its own professional, or for the receipt's seller when it names none. */
+export async function accrueLines(
+  tx: Tx,
+  sale: typeof checkout.$inferSelect,
+  lines: (typeof checkoutLine.$inferSelect)[],
+) {
+  const policies = new Map<string, typeof commissionPolicy.$inferSelect | null>();
   for (const line of lines) {
     if (line.kind !== "service" && line.kind !== "product") continue;
+    const staffId = line.staffId ?? sale.staffId;
+    if (!staffId) continue;
+    if (!policies.has(staffId)) {
+      const [found] = await tx
+        .select()
+        .from(commissionPolicy)
+        .where(eq(commissionPolicy.staffId, staffId))
+        .for("share");
+      policies.set(staffId, found ?? null);
+    }
+    const policy = policies.get(staffId);
+    if (!policy) continue;
     const [redemption] = await tx
       .select()
       .from(passRedemption)
@@ -126,8 +142,8 @@ export async function accrueCommissions(tx: Tx, checkoutId: string) {
       line.kind === "service" ? policy.serviceBasisPoints : policy.productBasisPoints;
     const earnedCents = multiplyDivide(basisCents, rateBasisPoints, 10000);
     await tx.insert(commissionAccrual).values({
-      staffId: sale.staffId,
-      checkoutId,
+      staffId,
+      checkoutId: sale.id,
       checkoutLineId: line.id,
       basisCents,
       rateBasisPoints,
@@ -334,15 +350,16 @@ export async function salesReport(db: Database, query: SalesReportQuery, princip
       const scope = checkoutReportScope(query.staffId, client?.id);
       const movements = await tx.execute<{
         method: string;
+        label: string | null;
         collected: string | number;
         refunded: string | number;
       }>(sql`
-        select method::text,
+        select method::text, method_label as label,
           coalesce(sum(amount) filter (where not refund), 0)::bigint as collected,
           coalesce(sum(amount) filter (where refund), 0)::bigint as refunded
         from (${recordedCheckoutMovements(fromAt, toAt, scope)}) movements
-        group by method::text
-        order by method::text
+        group by method::text, method_label
+        order by method::text, method_label nulls first
       `);
       const sales = await settledSales(tx, fromAt, toAt, scope);
       const [costs] = await tx.execute<{ cost: string | number; unknown: number }>(
@@ -372,8 +389,9 @@ export async function salesReport(db: Database, query: SalesReportQuery, princip
               .from(cashSession)
               .where(and(gte(cashSession.openedAt, fromAt), lt(cashSession.openedAt, toAt)))
               .orderBy(desc(cashSession.openedAt));
-      const methods = movements.map(({ method, collected, refunded }) => ({
+      const methods = movements.map(({ method, label, collected, refunded }) => ({
         method,
+        ...(label ? { label } : {}),
         collectedCents: Number(collected),
         refundedCents: Number(refunded),
       }));

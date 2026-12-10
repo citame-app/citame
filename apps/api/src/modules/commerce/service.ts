@@ -84,6 +84,7 @@ import {
   importedPartialPayments,
 } from "./appointment-billing";
 import { checkoutServices, reviewedCatalogPrice } from "./catalog";
+import { resolveCounterTender } from "./counter-methods";
 import { checkoutGroupTotals } from "./history-totals";
 import { allocateDiscount, completedRefundStatus, recordedPaymentStatuses } from "./money";
 
@@ -262,10 +263,13 @@ async function snapshot(
       taxBasisPoints: line.taxBasisPoints,
       passPeriodId: line.passPeriodId,
       discountCents: line.discountCents,
+      staffId: line.staffId ?? row.staffId,
     })),
     payments: payments.map((payment) => ({
       id: payment.id,
       method: payment.method,
+      counterMethodId: payment.counterMethodId,
+      methodLabel: payment.methodLabel,
       merchantInitiated: payment.merchantInitiated,
       status: payment.status,
       amountCents: payment.amountCents,
@@ -473,6 +477,35 @@ export async function readAppointmentCheckout(
   return snapshot(tx, receipt, now);
 }
 
+/** Line professionals must be active; staff without all-sales access can only credit themselves. */
+async function assertLineStaff(tx: Tx, input: CreateCheckoutInput, principal: Principal) {
+  const ids = [...new Set(input.lines.flatMap((line) => (line.staffId ? [line.staffId] : [])))];
+  if (!ids.length) return;
+  if (principal.role === "client")
+    throw new DomainError("forbidden", "Clients cannot attribute sales");
+  if (
+    !permissionsFor(principal.role, principal.accessPreset).allSales &&
+    ids.some((id) => id !== principal.staffId)
+  )
+    throw new DomainError("forbidden", "Staff can only attribute sales to themselves");
+  await assertActiveStaff(tx, ids);
+}
+
+export async function assertActiveStaff(tx: Connection, ids: string[]) {
+  const found = await tx
+    .select({ id: staffProfile.id })
+    .from(staffProfile)
+    .where(
+      and(
+        inArray(staffProfile.id, ids),
+        eq(staffProfile.active, true),
+        isNull(staffProfile.deletedAt),
+      ),
+    );
+  if (found.length !== ids.length)
+    throw new DomainError("not_found", "Active staff member not found");
+}
+
 export async function createCheckoutInTransaction(
   tx: Tx,
   input: CreateCheckoutInput,
@@ -537,6 +570,9 @@ export async function createCheckoutInTransaction(
     input.staffId !== principal.staffId
   )
     throw new DomainError("forbidden", "Staff can only attribute sales to themselves");
+  if (input.tipCents > 0 && !(await getSalonSettings(tx)).tipsEnabled)
+    throw new DomainError("validation_error", "Tips are turned off for this salon");
+  await assertLineStaff(tx, input, principal);
   if (staffId && !input.appointmentId) {
     const [seller] = await tx
       .select()
@@ -553,6 +589,7 @@ export async function createCheckoutInTransaction(
   const lines: {
     id?: string;
     kind: string;
+    staffId?: string | null;
     productId?: string;
     giftCardId?: string;
     unitCostCents?: number | null;
@@ -639,6 +676,7 @@ export async function createCheckoutInTransaction(
       lines.push(
         ...booked.map((s) => ({
           kind: "service",
+          staffId: booking.staffId,
           serviceId: s.serviceId,
           description: s.name,
           quantity: 1,
@@ -649,7 +687,7 @@ export async function createCheckoutInTransaction(
         })),
       );
       const travel = travelFeeLine(booking, rates.fallback);
-      if (travel) lines.push(travel);
+      if (travel) lines.push({ ...travel, staffId: booking.staffId });
     }
   }
   const products = await loadCheckoutProducts(tx, input.lines);
@@ -673,6 +711,7 @@ export async function createCheckoutInTransaction(
       lines.push({
         id,
         kind: "service",
+        staffId: line.staffId ?? staffId,
         serviceId: item.id,
         description: item.name,
         quantity: line.quantity,
@@ -701,6 +740,7 @@ export async function createCheckoutInTransaction(
       lines.push({
         id,
         kind: "product",
+        staffId: line.staffId ?? staffId,
         productId: product.id,
         description: product.name,
         quantity: line.quantity,
@@ -714,6 +754,7 @@ export async function createCheckoutInTransaction(
       throw new DomainError("validation_error", "Custom items need a description and amount");
     lines.push({
       kind: "custom",
+      staffId: line.staffId ?? staffId,
       description: line.description,
       quantity: line.quantity,
       unitAmountCents: line.unitAmountCents,
@@ -919,7 +960,9 @@ export async function startPaymentInTransaction(
     const view = await snapshot(tx, sale);
     if (
       view.externalBalance &&
-      (!["cash", "external_card", "online_card", "online_bizum"].includes(input.method) ||
+      (!["cash", "external_card", "external_other", "online_card", "online_bizum"].includes(
+        input.method,
+      ) ||
         view.totalCents !== view.externalBalance.dueInCitameCents)
     )
       throw new DomainError("invalid_state", "Collect only the verified Booksy balance in money");
@@ -939,6 +982,7 @@ export async function startPaymentInTransaction(
         "invalid_state",
         "Payment exceeds the balance or another payment is unresolved",
       );
+    const tender = await resolveCounterTender(tx, input.method, input.counterMethodId);
     const session = input.method === "cash" ? await openSession(tx) : null;
     if (session && (await cashView(tx, session)).expectedCents + input.amountCents > 999999999)
       throw new DomainError(
@@ -958,6 +1002,7 @@ export async function startPaymentInTransaction(
           checkoutId: id,
           visitPaymentId,
           method: input.method,
+          ...tender,
           mandateRequested,
           amountCents: input.amountCents,
           status: bank ? "pending" : "succeeded",

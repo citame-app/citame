@@ -20,6 +20,7 @@ import {
   ScheduledRevenue,
 } from "./financial-breakdowns";
 import { centsInput, inputCents } from "./money";
+import { paymentMethodName } from "./payment-method";
 
 type MarginPaging = { page: number; setPage: (page: number) => void };
 
@@ -559,7 +560,7 @@ export function SalesReport({
                   [],
                   ["method", "tender_applied_cents", "tender_returned_cents", "currency"],
                   ...report.data.methods.map((method) => [
-                    method.method,
+                    method.label ?? method.method,
                     method.collectedCents,
                     method.refundedCents,
                     "EUR",
@@ -739,8 +740,11 @@ export function SalesReport({
           )}
           <ul className="divide-y divide-line">
             {report.data.methods.map((method) => (
-              <li key={method.method} className="flex flex-wrap justify-between gap-3 py-2">
-                <span>{t(`commerce.${method.method as "cash"}`)}</span>
+              <li
+                key={`${method.method}:${method.label ?? ""}`}
+                className="flex flex-wrap justify-between gap-3 py-2"
+              >
+                <span>{paymentMethodName(t, method.method, method.label)}</span>
                 <span>
                   {t(method.method === "gift_card" ? "gift.storedApplied" : "accounting.collected")}
                   : {money(method.collectedCents)} ·{" "}

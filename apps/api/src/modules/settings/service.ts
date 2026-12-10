@@ -57,6 +57,8 @@ export function toOwnerSettings(settings: Row): OwnerSalonSettings {
     reminderSecondLeadMinutes: settings.reminderSecondLeadMinutes,
     defaultServiceTaxBasisPoints: settings.defaultServiceTaxBasisPoints,
     defaultProductTaxBasisPoints: settings.defaultProductTaxBasisPoints,
+    tipsEnabled: settings.tipsEnabled,
+    receiptFooter: settings.receiptFooter,
   };
 }
 
@@ -82,6 +84,8 @@ const EDITABLE = [
   "reminderSecondLeadMinutes",
   "defaultServiceTaxBasisPoints",
   "defaultProductTaxBasisPoints",
+  "tipsEnabled",
+  "receiptFooter",
 ] as const;
 
 /** Edits the single settings row; a request that changes nothing writes nothing and audits nothing. */

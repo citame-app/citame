@@ -301,7 +301,12 @@ function baseNetwork(calls: Call[], start: { receipt: unknown | null }): Routes 
   };
 }
 
-async function openMore(calls: Call[], receipt: unknown | null = null, failures: Failures = {}) {
+async function openMore(
+  calls: Call[],
+  receipt: unknown | null = null,
+  failures: Failures = {},
+  extra: Routes = {},
+) {
   const app = await open("../../../App.tsx", {
     locale: "es-ES",
     platform: "macos" as const,
@@ -314,7 +319,7 @@ async function openMore(calls: Call[], receipt: unknown | null = null, failures:
         deviceId: "3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f",
       }),
     },
-    network: network(calls, { receipt }, failures),
+    network: { ...network(calls, { receipt }, failures), ...extra },
     modules: {
       "citame-native": { "DeviceKey.sign": () => "s".repeat(86) },
       "nsh-extra": { "Push.available": () => false },
@@ -329,7 +334,158 @@ async function openMore(calls: Call[], receipt: unknown | null = null, failures:
 const posted = (calls: Call[], path: string) =>
   calls.filter((call) => call.method === "POST" && call.url.endsWith(path));
 
+const bizumId = "1d2e3f4a-5b6c-4d7e-8f9a-0b1c2d3e4f5a";
+const feeId = "2e3f4a5b-6c7d-4e8f-9a0b-1c2d3e4f5a6b";
+
 describe("money", () => {
+  test("charges with the salon's own counter method, without tips, and shows the footer", async () => {
+    const calls: Call[] = [];
+    const app = await openMore(
+      calls,
+      null,
+      {},
+      {
+        [`GET ${api}/admin/commerce/capabilities`]: {
+          body: {
+            provider: "none",
+            environment: null,
+            card: false,
+            bizum: false,
+            giftCards: false,
+            currency: "EUR",
+            tipsEnabled: false,
+            receiptFooter: "Gracias por tu visita",
+            counterMethods: [
+              {
+                id: "01900000-0000-7000-8000-000000000001",
+                builtin: "cash",
+                name: null,
+                kind: "cash",
+                enabled: true,
+                position: 0,
+              },
+              {
+                id: "01900000-0000-7000-8000-000000000002",
+                builtin: "external_card",
+                name: null,
+                kind: "card",
+                enabled: false,
+                position: 1,
+              },
+              {
+                id: bizumId,
+                builtin: null,
+                name: "Bizum",
+                kind: "other",
+                enabled: true,
+                position: 2,
+              },
+            ],
+          },
+        },
+      },
+    );
+    await app.press("id:open-unpaid");
+    await app.waitFor(`id:money-unpaid-${appointmentId}`);
+    await app.press(`id:money-unpaid-${appointmentId}`);
+    await app.waitFor("id:money-sale-create");
+    expect(app.texts()).not.toContain("Propina");
+    await app.press("id:money-sale-create");
+
+    await app.waitFor("id:money-tender-amount");
+    expect(app.texts()).not.toContain("Tarjeta");
+    expect(app.texts()).toContain("Gracias por tu visita");
+    await app.press("role:radio[Bizum]");
+    app.onDialog((dialog) => {
+      expect(dialog.message).toContain("Bizum");
+      return "Cobrar";
+    });
+    await app.press("id:money-tender-pay");
+    await app.waitFor("text:Pagado");
+    const paid = posted(calls, `/checkouts/${receiptId}/payments`);
+    expect(paid[0]?.body).toMatchObject({
+      method: "external_other",
+      counterMethodId: bizumId,
+      amountCents: 2500,
+    });
+  });
+
+  test("waives a pending cancellation fee only with a reason", async () => {
+    const calls: Call[] = [];
+    let waived = false;
+    const app = await openMore(
+      calls,
+      null,
+      {},
+      {
+        [`GET ${api}/admin/commerce/cancellation-fees*`]: () => ({
+          body: {
+            fees: waived
+              ? []
+              : [
+                  {
+                    id: feeId,
+                    appointmentId,
+                    clientId,
+                    clientName: "Lucía Martín",
+                    staffId,
+                    startsAt: "2026-12-09T09:00:00.000Z",
+                    serviceNames: [service.name],
+                    kind: "no_show",
+                    feeCents: 1500,
+                    coveredCents: 500,
+                    amountCents: 1000,
+                    status: "pending",
+                    checkoutId: null,
+                    waiverReason: null,
+                    waivedAt: null,
+                    createdAt: "2026-12-09T10:00:00.000Z",
+                  },
+                ],
+          },
+        }),
+        [`POST ${api}/admin/commerce/cancellation-fees/${feeId}/waive`]: (request: StubRequest) => {
+          calls.push({ method: "POST", url: request.url, body: JSON.parse(request.body || "{}") });
+          waived = true;
+          return {
+            body: {
+              id: feeId,
+              appointmentId,
+              clientId,
+              clientName: "Lucía Martín",
+              staffId,
+              startsAt: "2026-12-09T09:00:00.000Z",
+              serviceNames: [service.name],
+              kind: "no_show",
+              feeCents: 1500,
+              coveredCents: 500,
+              amountCents: 1000,
+              status: "waived",
+              checkoutId: null,
+              waiverReason: "Cliente habitual",
+              waivedAt: "2026-12-09T11:00:00.000Z",
+              createdAt: "2026-12-09T10:00:00.000Z",
+            },
+          };
+        },
+      },
+    );
+    await app.press("id:open-unpaid");
+    await app.waitFor(`id:money-fee-charge-${feeId}`);
+    expect(app.texts()).toContain("TASAS DE CANCELACIÓN");
+    await app.press(`id:money-fee-waive-${feeId}`);
+    await app.waitFor("id:money-fee-reason");
+    await app.press("id:money-fee-waive-confirm");
+    await app.waitFor("text:Escribe por qué se omite la tasa.");
+    expect(posted(calls, `/cancellation-fees/${feeId}/waive`).length).toBe(0);
+    await app.type("id:money-fee-reason", "Cliente habitual");
+    await app.press("id:money-fee-waive-confirm");
+    await app.waitUntil(() => !app.texts().includes("Lucía Martín · Inasistencia"));
+    expect(posted(calls, `/cancellation-fees/${feeId}/waive`)[0]?.body).toEqual({
+      reason: "Cliente habitual",
+    });
+  });
+
   test("charges an appointment in cash and shows the change", async () => {
     const calls: Call[] = [];
     const app = await openMore(calls);

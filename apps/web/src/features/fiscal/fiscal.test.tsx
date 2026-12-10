@@ -191,3 +191,16 @@ test("the printed invoice carries the VERI*FACTU QR, tax breakdown and fingerpri
   expect(html.textContent).toContain("A".repeat(64));
   expect(html.querySelector("img")?.getAttribute("src")).toBe("data:image/png;base64,AAAA");
 });
+
+test("the printed invoice ends with the salon receipt footer", () => {
+  const t = (key: string) => key;
+  const html = printableInvoice(
+    document,
+    simplified,
+    "data:image/png;base64,AAAA",
+    "es-ES",
+    t as never,
+    "Gracias por tu visita",
+  );
+  expect(html.lastElementChild?.textContent).toBe("Gracias por tu visita");
+});

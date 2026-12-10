@@ -1069,6 +1069,7 @@ fn checkout_retries_the_exact_cash_registration_when_a_response_is_lost() {
     paid["status"] = json!("paid");
     paid["paidCents"] = json!(6500);
     paid["balanceCents"] = json!(0);
+    paid["payableCents"] = json!(0);
     paid["payments"] = json!([payment.clone()]);
     let (base, seen) = serve(vec![
         http("201 Created", &[], &open.to_string()),
@@ -2185,4 +2186,164 @@ fn an_offline_payment_replays_with_its_own_id_and_reports_what_is_left() {
     assert_eq!(body(3)["idempotencyKey"], payment.id);
     assert_eq!(body(3)["amountCents"], 4000);
     assert_eq!(body(3)["method"], "cash");
+}
+
+#[test]
+fn a_counter_method_payment_names_the_method_and_keeps_its_label_on_the_receipt() {
+    use crate::billing::counter::CounterChoice;
+    use serde_json::{Value, json};
+    use uuid::Uuid;
+
+    let id = Uuid::now_v7();
+    let bizum = Uuid::now_v7();
+    let open = json!({
+        "id": id, "currency": "EUR", "status": "open", "totalCents": 2000, "discountCents": 0,
+        "paidCents": 0, "balanceCents": 2000, "payableCents": 2000,
+        "lines": [{"id": Uuid::now_v7(), "description": "Corte", "quantity": 1,
+            "unitAmountCents": 2000}],
+        "payments": []
+    });
+    let mut paid = open.clone();
+    paid["status"] = json!("paid");
+    paid["paidCents"] = json!(2000);
+    paid["balanceCents"] = json!(0);
+    paid["payableCents"] = json!(0);
+    paid["payments"] = json!([{"id": Uuid::now_v7(), "method": "external_other",
+        "methodLabel": "Bizum", "counterMethodId": bizum, "status": "succeeded",
+        "amountCents": 2000}]);
+    let started = json!({"payment": {"id": Uuid::now_v7(), "method": "external_other",
+        "amountCents": 2000, "status": "succeeded"}});
+    let (base, requests) = serve(vec![
+        http("201 Created", &[], &started.to_string()),
+        http("200 OK", &[], &paid.to_string()),
+    ]);
+    let receipt: AppointmentCheckout = serde_json::from_value(open).unwrap();
+    let choice = CounterChoice {
+        id: Some(bizum),
+        tender: ReceiptTender::ExternalOther,
+        name: Some("Bizum".into()),
+    };
+    let attempt = PaymentAttempt::for_counter(&choice, 2000);
+    let refreshed = signed_in(&base)
+        .record_checkout_payment(&receipt, &attempt)
+        .unwrap();
+    assert_eq!(
+        refreshed.collected_payments().collect::<Vec<_>>(),
+        [("external_other", Some("Bizum"), 2000)]
+    );
+    let requests = requests.lock().unwrap();
+    let body: Value = serde_json::from_str(requests[0].split_once("\r\n\r\n").unwrap().1).unwrap();
+    assert_eq!(body["method"], "external_other");
+    assert_eq!(body["counterMethodId"], json!(bizum));
+}
+
+#[test]
+fn cancellation_fees_are_charged_on_their_own_receipt_and_waived_with_a_reason() {
+    use serde_json::{Value, json};
+    use uuid::Uuid;
+
+    let fee_id = Uuid::now_v7();
+    let appointment = Uuid::now_v7();
+    let fee = json!({
+        "id": fee_id, "appointmentId": appointment, "clientId": Uuid::now_v7(),
+        "clientName": "Ana", "staffId": null, "startsAt": "2026-03-02T10:00:00Z",
+        "serviceNames": ["Corte"], "kind": "late_cancellation", "feeCents": 1000,
+        "coveredCents": 0, "amountCents": 1000, "status": "pending", "checkoutId": null,
+        "waiverReason": null, "waivedAt": null, "createdAt": "2026-03-02T11:00:00Z"
+    });
+    let receipt = json!({
+        "id": Uuid::now_v7(), "currency": "EUR", "status": "open", "totalCents": 1000,
+        "discountCents": 0, "paidCents": 0, "balanceCents": 1000, "payableCents": 1000,
+        "lines": [{"id": Uuid::now_v7(), "kind": "cancellation_fee",
+            "description": "Tasa de cancelación", "quantity": 1, "unitAmountCents": 1000}],
+        "payments": []
+    });
+    let mut waived = fee.clone();
+    waived["status"] = json!("waived");
+    let (base, requests) = serve(vec![
+        http("200 OK", &[], &json!({"fees": [fee]}).to_string()),
+        http("201 Created", &[], &receipt.to_string()),
+        http("200 OK", &[], &waived.to_string()),
+    ]);
+    let transport = signed_in(&base);
+    let fees = transport.cancellation_fees(None).unwrap();
+    assert_eq!(fees.len(), 1);
+    let opened = transport.charge_cancellation_fee(&fees[0]).unwrap();
+    assert_eq!(opened.total_cents, 1000);
+    assert!(matches!(
+        transport.waive_cancellation_fee(fee_id, "no"),
+        Err(TransportError::BadRequest(_))
+    ));
+    let done = transport
+        .waive_cancellation_fee(fee_id, "Cliente habitual")
+        .unwrap();
+    assert_eq!(
+        done.status,
+        crate::billing::counter::CancellationFeeStatus::Waived
+    );
+    let requests = requests.lock().unwrap();
+    assert_eq!(requests.len(), 3);
+    assert!(requests[0].starts_with("GET /admin/commerce/cancellation-fees "));
+    assert!(requests[1].starts_with(&format!(
+        "POST /admin/commerce/cancellation-fees/{fee_id}/checkout "
+    )));
+    let body: Value = serde_json::from_str(requests[2].split_once("\r\n\r\n").unwrap().1).unwrap();
+    assert_eq!(body, json!({"reason": "Cliente habitual"}));
+}
+
+#[test]
+fn receipts_are_emailed_and_reassigned_without_changing_amounts() {
+    use crate::billing::counter::LineAttribution;
+    use serde_json::{Value, json};
+    use uuid::Uuid;
+
+    let id = Uuid::now_v7();
+    let line = Uuid::now_v7();
+    let staff = Uuid::now_v7();
+    let mut sale = json!({
+        "id": id, "currency": "EUR", "status": "paid", "totalCents": 3000,
+        "discountCents": 0, "paidCents": 3000, "balanceCents": 0,
+        "lines": [{"id": line, "description": "Color", "quantity": 1,
+            "unitAmountCents": 3000, "staffId": Uuid::now_v7()}],
+        "payments": []
+    });
+    let receipt: AppointmentCheckout = serde_json::from_value(sale.clone()).unwrap();
+    sale["lines"][0]["staffId"] = json!(staff);
+    let (base, requests) = serve(vec![
+        http("200 OK", &[], r#"{"email":"ana@example.com"}"#),
+        http(
+            "202 Accepted",
+            &[],
+            r#"{"status":"queued","email":"ana@example.com"}"#,
+        ),
+        http("200 OK", &[], &sale.to_string()),
+    ]);
+    let transport = signed_in(&base);
+    assert_eq!(
+        transport.receipt_recipient(id).unwrap().as_deref(),
+        Some("ana@example.com")
+    );
+    assert!(matches!(
+        transport.email_receipt(id, "not an email"),
+        Err(TransportError::BadRequest(_))
+    ));
+    assert_eq!(
+        transport.email_receipt(id, " ana@example.com ").unwrap(),
+        "ana@example.com"
+    );
+    let updated = transport
+        .reassign_checkout_lines(
+            &receipt,
+            &[LineAttribution {
+                id: line,
+                staff_id: staff,
+            }],
+        )
+        .unwrap();
+    assert_eq!(updated.lines[0].staff_id, Some(staff));
+    let requests = requests.lock().unwrap();
+    assert!(requests[1].starts_with(&format!("POST /admin/commerce/checkouts/{id}/email ")));
+    assert!(requests[2].starts_with(&format!("PUT /admin/commerce/checkouts/{id}/attribution ")));
+    let body: Value = serde_json::from_str(requests[2].split_once("\r\n\r\n").unwrap().1).unwrap();
+    assert_eq!(body, json!({"lines": [{"id": line, "staffId": staff}]}));
 }

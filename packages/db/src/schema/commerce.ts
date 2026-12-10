@@ -49,7 +49,37 @@ export const paymentMethod = pgEnum("payment_method", [
   "package",
   "membership",
   "chain",
+  /** A configured counter method of kind "other" (transfer, PayPal...). */
+  "external_other",
 ]);
+/** Counter methods the owner can enable, rename and add. Built-ins keep their payment method. */
+export const counterPaymentMethod = pgTable(
+  "counter_payment_method",
+  {
+    id: primaryId(),
+    builtin: text().$type<"cash" | "external_card">(),
+    /** Null for a built-in keeps its translated default label. */
+    name: text(),
+    kind: text().$type<"cash" | "card" | "other">().notNull(),
+    enabled: boolean().notNull().default(true),
+    position: integer().notNull().default(0),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    unique("counter_payment_method_builtin_unique").on(t.builtin),
+    check(
+      "counter_payment_method_builtin_valid",
+      sql`${t.builtin} is null or (${t.builtin} = 'cash' and ${t.kind} = 'cash') or (${t.builtin} = 'external_card' and ${t.kind} = 'card')`,
+    ),
+    check("counter_payment_method_kind_valid", sql`${t.kind} in ('cash', 'card', 'other')`),
+    check(
+      "counter_payment_method_name_valid",
+      sql`(${t.name} is null and ${t.builtin} is not null) or length(btrim(${t.name})) between 1 and 60`,
+    ),
+    check("counter_payment_method_position_valid", sql`${t.position} between 0 and 1000`),
+  ],
+);
 export const checkout = pgTable(
   "checkout",
   {
@@ -114,6 +144,8 @@ export const checkoutLine = pgTable(
       .unique(),
     membershipPeriodId: uuid().references(() => passPeriod.id),
     serviceId: uuid(),
+    /** Professional credited with the line; null keeps the receipt's seller. */
+    staffId: uuid().references(() => staffProfile.id),
     description: text().notNull(),
     quantity: integer().notNull(),
     unitAmountCents: integer().notNull(),
@@ -127,6 +159,7 @@ export const checkoutLine = pgTable(
   },
   (t) => [
     index("checkout_line_checkout_idx").on(t.checkoutId),
+    index("checkout_line_staff_idx").on(t.staffId).where(sql`${t.staffId} is not null`),
     check(
       "checkout_line_price_minimum",
       sql`${t.minimumUnitAmountCents} between 0 and ${t.unitAmountCents} and (not ${t.pricePending} or ${t.kind}='service')`,
@@ -184,6 +217,10 @@ export const checkoutPayment = pgTable(
       .references(() => checkout.id),
     visitPaymentId: uuid().references(() => visitPayment.id),
     method: paymentMethod().notNull(),
+    /** Configured counter method used, when the cashier picked one. */
+    counterMethodId: uuid().references(() => counterPaymentMethod.id),
+    /** The counter method's name when the payment was taken, for receipts and reports. */
+    methodLabel: text(),
     status: paymentStatus().notNull().default("pending"),
     amountCents: integer().notNull(),
     currency: text().notNull().default("EUR"),
@@ -212,6 +249,10 @@ export const checkoutPayment = pgTable(
     check(
       "checkout_payment_money_valid",
       sql`${t.amountCents} between 1 and 999999999 and ${t.currency} = 'EUR'`,
+    ),
+    check(
+      "checkout_payment_method_label_valid",
+      sql`${t.methodLabel} is null or length(${t.methodLabel}) between 1 and 60`,
     ),
     check(
       "checkout_payment_provider_valid",

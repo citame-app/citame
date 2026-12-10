@@ -122,6 +122,26 @@ export const settingsEn = {
   "settings.error.timezone": "Choose a valid timezone",
   "settings.error.minNotice": "Enter zero or more minutes (at most 43200)",
   "settings.error.maxDays": "Enter a number of days between 1 and 365",
+  "settings.counter.title": "Counter and receipts",
+  "settings.counter.tips": "Offer tips at the counter",
+  "settings.counter.tipsHelp": "When off, the tip field is hidden in every app.",
+  "settings.counter.footer": "Receipt footer",
+  "settings.counter.footerHelp":
+    "Printed at the end of receipts, invoices and receipt emails. Up to 500 characters.",
+  "settings.counter.saveSettings": "Save counter settings",
+  "settings.counter.saved": "Counter settings saved.",
+  "settings.counter.methods": "Counter payment methods",
+  "settings.counter.methodsHelp":
+    "Turn methods on or off, rename them or add new ones. The type decides how the cash register and the reports count them.",
+  "settings.counter.kind": "Type",
+  "settings.counter.kind.cash": "Cash (goes into the register)",
+  "settings.counter.kind.card": "Card",
+  "settings.counter.kind.other": "Other (transfer, Bizum, PayPal…)",
+  "settings.counter.name": "Name",
+  "settings.counter.enabled": "Enabled",
+  "settings.counter.add": "Add method",
+  "settings.counter.rename": "Save name",
+  "settings.counter.error": "The change could not be saved.",
 } as const;
 
 export const settingsEsES: Record<keyof typeof settingsEn, string> = {
@@ -251,4 +271,25 @@ export const settingsEsES: Record<keyof typeof settingsEn, string> = {
   "settings.error.timezone": "Elige una zona horaria válida",
   "settings.error.minNotice": "Introduce cero o más minutos (máximo 43200)",
   "settings.error.maxDays": "Introduce un número de días entre 1 y 365",
+  "settings.counter.title": "Mostrador y recibos",
+  "settings.counter.tips": "Ofrecer propina en el mostrador",
+  "settings.counter.tipsHelp":
+    "Si se desactiva, el campo de propina se oculta en todas las aplicaciones.",
+  "settings.counter.footer": "Pie del recibo",
+  "settings.counter.footerHelp":
+    "Se imprime al final de los recibos, las facturas y los correos de recibo. Hasta 500 caracteres.",
+  "settings.counter.saveSettings": "Guardar los ajustes del mostrador",
+  "settings.counter.saved": "Ajustes del mostrador guardados.",
+  "settings.counter.methods": "Métodos de pago en mostrador",
+  "settings.counter.methodsHelp":
+    "Activa o desactiva métodos, cámbiales el nombre o añade otros. El tipo decide cómo los cuentan la caja y los informes.",
+  "settings.counter.kind": "Tipo",
+  "settings.counter.kind.cash": "Efectivo (entra en la caja)",
+  "settings.counter.kind.card": "Tarjeta",
+  "settings.counter.kind.other": "Otro (transferencia, Bizum, PayPal…)",
+  "settings.counter.name": "Nombre",
+  "settings.counter.enabled": "Activo",
+  "settings.counter.add": "Añadir método",
+  "settings.counter.rename": "Guardar el nombre",
+  "settings.counter.error": "No se pudo guardar el cambio.",
 };

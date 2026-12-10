@@ -28,6 +28,7 @@ import { NewClient } from "../clients/new-client";
 import { UnsavedGuard } from "../unsaved-guard";
 import { useDebounced } from "../use-debounced";
 import { BillingReviewReasons } from "./billing-review-reasons";
+import { CancellationFees } from "./cancellation-fees";
 import { invalidateCommerce } from "./invalidate";
 import { inputCents } from "./money";
 import { extraIsEligible, type ReceiptItem, receiptInput, receiptUnitPrice } from "./pos-cart";
@@ -83,6 +84,11 @@ export function PointOfSale({
     enabled: tab === "quick" || tab === "products",
   });
   const staff = useQuery({ ...adminStaffQuery, enabled: permissions.allSales });
+  const capabilities = useQuery({
+    queryKey: ["commerce", "admin", "capabilities"],
+    queryFn: () => api().commerce.capabilities("admin"),
+  });
+  const tipsEnabled = capabilities.data?.tipsEnabled ?? true;
   const [seller, setSeller] = useState("");
   const [items, setItems] = useState<ReceiptItem[]>([]);
   const [editingPrice, setEditingPrice] = useState<string>();
@@ -94,7 +100,7 @@ export function PointOfSale({
   const [tip, setTip] = useState("0");
   const [uncertain, setUncertain] = useState(false);
   const [requestKey, setRequestKey] = useState(() => crypto.randomUUID());
-  const receipt = receiptInput(items, discount, discountType, tip);
+  const receipt = receiptInput(items, discount, discountType, tipsEnabled ? tip : "0");
   const create = useMutation({
     mutationFn: () => {
       if (!receipt.valid) throw new Error("Invalid receipt");
@@ -541,6 +547,27 @@ export function PointOfSale({
                         }}
                       />
                     )}
+                    {permissions.allSales && staff.isSuccess && (
+                      <SelectField
+                        label={t("commerce.lineStaff")}
+                        value={item.staffId ?? ""}
+                        options={[
+                          { value: "", label: t("commerce.lineStaffDefault") },
+                          ...staff.data
+                            .filter((member) => member.active)
+                            .map((member) => ({ value: member.id, label: member.displayName })),
+                        ]}
+                        onChange={(value) => {
+                          setItems((current) =>
+                            current.map((row) =>
+                              row.key === item.key ? { ...row, staffId: value || undefined } : row,
+                            ),
+                          );
+                          changed();
+                        }}
+                        disabled={draftLocked}
+                      />
+                    )}
                     {item.service && !extraIsEligible(item.service, items) && (
                       <p role="alert" className="text-xs text-danger-fg">
                         {t("pos.extraNeedsService")}
@@ -561,7 +588,9 @@ export function PointOfSale({
             {items.length > 0 && (
               <details>
                 <summary>
-                  {t("commerce.discount")} · {t("commerce.tip")}
+                  {tipsEnabled
+                    ? `${t("commerce.discount")} · ${t("commerce.tip")}`
+                    : t("commerce.discount")}
                 </summary>
                 <div className="grid grid-cols-2 gap-3 py-3">
                   <SelectField
@@ -589,16 +618,18 @@ export function PointOfSale({
                       changed();
                     }}
                   />
-                  <TextField
-                    label={`${t("commerce.tip")} (EUR)`}
-                    value={tip}
-                    inputMode="decimal"
-                    disabled={draftLocked}
-                    onChange={(e) => {
-                      setTip(e.target.value);
-                      changed();
-                    }}
-                  />
+                  {tipsEnabled && (
+                    <TextField
+                      label={`${t("commerce.tip")} (EUR)`}
+                      value={tip}
+                      inputMode="decimal"
+                      disabled={draftLocked}
+                      onChange={(e) => {
+                        setTip(e.target.value);
+                        changed();
+                      }}
+                    />
+                  )}
                 </div>
               </details>
             )}
@@ -999,6 +1030,7 @@ function DueAppointments({
           )}
         </>
       )}
+      <CancellationFees onCharged={onCreated} />
       {create.isError && (
         <p role="alert" className="text-danger-fg">
           {t("commerce.paymentError")}

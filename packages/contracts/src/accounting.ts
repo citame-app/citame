@@ -203,7 +203,13 @@ export const salesReportSchema = z.object({
   appointmentProfitability: z.literal(true).optional(),
   promotionCollections: z.array(promotionCollectionSchema).optional(),
   methods: z.array(
-    z.object({ method: z.string(), collectedCents: aggregateMoney, refundedCents: aggregateMoney }),
+    z.object({
+      method: z.string(),
+      /** Name of the counter method at payment time; null for built-in and online methods. */
+      label: z.string().nullable().optional(),
+      collectedCents: aggregateMoney,
+      refundedCents: aggregateMoney,
+    }),
   ),
   cashSessions: z.array(
     z.object({

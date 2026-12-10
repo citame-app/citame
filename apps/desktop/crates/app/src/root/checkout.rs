@@ -1,4 +1,5 @@
 use super::*;
+use sob_core::billing::counter::CounterChoice;
 use sob_core::billing::{
     AppointmentCheckout, CheckoutFinalPrice, PaymentAttempt, PaymentAttention, ReceiptTender,
     normalize_gift_card_code, parse_reviewed_amount,
@@ -20,6 +21,7 @@ mod cloud;
 mod invoices;
 mod passes;
 mod print;
+mod receipt_actions;
 mod reconciliation;
 mod refunds;
 mod rewards;
@@ -71,6 +73,9 @@ impl CheckoutReview {
             confirming_void: false,
             amount,
             print_opening: None,
+            counter: None,
+            email: None,
+            assign: None,
             cloud_opening: None,
             invoices: invoices::InvoiceDesk::default(),
             gift_code,
@@ -100,6 +105,10 @@ impl CheckoutReview {
 pub(super) struct ReceiptForm {
     receipt: Arc<AppointmentCheckout>,
     selected: Option<ReceiptTender>,
+    /// The counter method behind a cash, card or other selection.
+    counter: Option<CounterChoice>,
+    email: Option<receipt_actions::EmailEditor>,
+    assign: Option<receipt_actions::AssignEditor>,
     request: Option<PaymentAttempt>,
     pass_picker: Option<passes::PassPicker>,
     amount: Entity<TextField>,
@@ -136,6 +145,7 @@ fn tender_label(method: ReceiptTender) -> Key {
     match method {
         ReceiptTender::Cash => Key::CheckoutCash,
         ReceiptTender::ExternalCard => Key::CheckoutExternalCard,
+        ReceiptTender::ExternalOther => Key::CheckoutOtherMethod,
         ReceiptTender::OnlineCard => Key::SalesBankCard,
         ReceiptTender::OnlineBizum => Key::SalesBizum,
         ReceiptTender::GiftCard => Key::SalesGiftCard,
@@ -265,6 +275,7 @@ impl Root {
             .unwrap_or_default();
         let token = Arc::new(());
         let session = self.svc.session.clone();
+        self.refresh_counter_setup(cx);
         if let Overlay::Details(details) = &mut self.overlay {
             details.checkout = Some(CheckoutReview::Loading(token.clone()));
             details.checkout_access = Some(DetailsCheckoutAccess {
@@ -431,6 +442,12 @@ impl Root {
                     })
                 } else if selected == ReceiptTender::GiftCard {
                     PaymentAttempt::with_gift_card(amount, form.gift_code.read(cx).text())
+                } else if let Some(choice) = form
+                    .counter
+                    .as_ref()
+                    .filter(|choice| choice.tender == selected)
+                {
+                    Some(PaymentAttempt::for_counter(choice, amount))
                 } else {
                     Some(PaymentAttempt::new(selected, amount))
                 }
@@ -809,7 +826,13 @@ impl Root {
                             }),
                     )
                 });
-                if form.refund.is_some()
+                let actions = div()
+                    .flex()
+                    .flex_col()
+                    .gap_3()
+                    .child(self.render_receipt_email(form, cx))
+                    .child(self.render_assign_sale(form, cx));
+                let body = if form.refund.is_some()
                     || form.reconciliation.is_some()
                     || form.stock_return.is_some()
                     || form.confirming_void
@@ -852,46 +875,83 @@ impl Root {
                                 .child(self.t(Key::CheckoutAmount))
                                 .child(form.amount.clone()),
                         );
-                        view.child(self.label(Key::CheckoutMethod)).child(
-                            div().flex().flex_wrap().gap_2().children(
-                                [
-                                    (ReceiptTender::Cash, "checkout-cash"),
-                                    (ReceiptTender::ExternalCard, "checkout-card"),
-                                    (ReceiptTender::OnlineCard, "checkout-online-card"),
-                                    (ReceiptTender::OnlineBizum, "checkout-bizum"),
-                                    (ReceiptTender::GiftCard, "checkout-gift"),
-                                ]
-                                .into_iter()
-                                .filter(|(tender, _)| match tender {
-                                    ReceiptTender::GiftCard => receipt.allows_gift_card(),
-                                    tender if tender.is_bank() => {
-                                        receipt.bank_generation(*tender).is_some()
-                                    }
-                                    _ => true,
-                                })
-                                .map(|(tender, id)| {
+                        let counter_chips =
+                            self.counter_setup.choices().into_iter().enumerate().map(
+                                |(index, choice)| {
+                                    let id: SharedString = match (choice.id, choice.tender) {
+                                        (None, ReceiptTender::Cash) => "checkout-cash".into(),
+                                        (None, _) => "checkout-card".into(),
+                                        (Some(_), _) => format!("checkout-counter-{index}").into(),
+                                    };
+                                    let label = receipt_actions::choice_label(self, &choice);
+                                    let selected = form.counter.as_ref() == Some(&choice)
+                                        && form.selected == Some(choice.tender);
+                                    let selector = id.to_string();
                                     self.chip(
                                         id,
-                                        self.t(tender_label(tender)),
-                                        form.selected == Some(tender),
+                                        label,
+                                        selected,
                                         cx.listener(move |this, _, _, cx| {
                                             if let Some(CheckoutReview::Receipt(form)) =
                                                 this.checkout_review_mut()
                                                 && form.request.is_none()
                                             {
-                                                form.selected = Some(tender);
+                                                form.selected = Some(choice.tender);
+                                                form.counter = Some(choice.clone());
                                                 form.error = None;
-                                                if tender != ReceiptTender::GiftCard {
-                                                    form.gift_code.update(cx, |field, cx| {
-                                                        field.set_text("", cx)
-                                                    });
-                                                }
+                                                form.gift_code
+                                                    .update(cx, |field, cx| field.set_text("", cx));
                                                 cx.notify();
                                             }
                                         }),
                                     )
-                                }),
-                            ),
+                                    .debug_selector(move || selector.clone())
+                                },
+                            );
+                        view.child(self.label(Key::CheckoutMethod)).child(
+                            div()
+                                .flex()
+                                .flex_wrap()
+                                .gap_2()
+                                .children(counter_chips)
+                                .children(
+                                    [
+                                        (ReceiptTender::OnlineCard, "checkout-online-card"),
+                                        (ReceiptTender::OnlineBizum, "checkout-bizum"),
+                                        (ReceiptTender::GiftCard, "checkout-gift"),
+                                    ]
+                                    .into_iter()
+                                    .filter(|(tender, _)| match tender {
+                                        ReceiptTender::GiftCard => receipt.allows_gift_card(),
+                                        tender if tender.is_bank() => {
+                                            receipt.bank_generation(*tender).is_some()
+                                        }
+                                        _ => true,
+                                    })
+                                    .map(|(tender, id)| {
+                                        self.chip(
+                                            id,
+                                            self.t(tender_label(tender)),
+                                            form.selected == Some(tender),
+                                            cx.listener(move |this, _, _, cx| {
+                                                if let Some(CheckoutReview::Receipt(form)) =
+                                                    this.checkout_review_mut()
+                                                    && form.request.is_none()
+                                                {
+                                                    form.selected = Some(tender);
+                                                    form.counter = None;
+                                                    form.error = None;
+                                                    if tender != ReceiptTender::GiftCard {
+                                                        form.gift_code.update(cx, |field, cx| {
+                                                            field.set_text("", cx)
+                                                        });
+                                                    }
+                                                    cx.notify();
+                                                }
+                                            }),
+                                        )
+                                    }),
+                                ),
                         )
                     })
                     .when(
@@ -957,7 +1017,18 @@ impl Root {
                                     } else {
                                         Key::ConfirmCheckoutPayment
                                     }),
-                                    self.t(tender_label(method)),
+                                    form.counter
+                                        .as_ref()
+                                        .filter(|choice| {
+                                            choice.tender == method
+                                                && form.request.as_ref().is_none_or(|request| {
+                                                    request.counter_method() == choice.id
+                                                })
+                                        })
+                                        .map_or_else(
+                                            || self.t(tender_label(method)).to_owned(),
+                                            |choice| receipt_actions::choice_label(self, choice)
+                                        ),
                                     money(i64::from(amount))
                                 ),
                                 Kind::Primary,
@@ -967,7 +1038,8 @@ impl Root {
                             ))
                         },
                     )
-                }
+                };
+                body.child(actions)
             }
         };
         let scrollable = div().id("checkout-keyboard").tab_group().child(
@@ -1125,6 +1197,64 @@ mod tests {
     }
 
     #[gpui::test]
+    async fn the_counter_offers_the_salon_methods_and_names_the_chosen_one(
+        cx: &mut TestAppContext,
+    ) {
+        let (_dir, config) = crate::root::tests::desk();
+        let (root, cx) = cx.add_window_view(|window, cx| Root::new(config, window, cx));
+        cx.simulate_resize(gpui::size(px(1280.), px(800.)));
+        let bizum = Uuid::now_v7();
+        root.update(cx, |root, cx| {
+            root.svc.stop_sync();
+            root.status.connectivity = Connectivity::Online;
+            root.apply_counter_setup(
+                serde_json::from_value(json!({
+                    "permissions": {"manageCommissions": true},
+                    "tipsEnabled": false,
+                    "counterMethods": [
+                        {"id": Uuid::now_v7(), "builtin": "cash", "name": null, "kind": "cash",
+                         "enabled": true},
+                        {"id": Uuid::now_v7(), "builtin": "external_card", "name": null,
+                         "kind": "card", "enabled": false},
+                        {"id": bizum, "builtin": null, "name": "Bizum del salón",
+                         "kind": "other", "enabled": true}
+                    ]
+                }))
+                .unwrap(),
+                cx,
+            );
+            let receipt = serde_json::from_value::<AppointmentCheckout>(json!({
+                "id": Uuid::now_v7(), "currency": "EUR", "status": "open",
+                "totalCents": 2000, "paidCents": 0, "discountCents": 0, "balanceCents": 2000,
+                "lines": [{"id": Uuid::now_v7(), "description": "Corte", "quantity": 1,
+                    "unitAmountCents": 2000}],
+                "payments": []
+            }))
+            .unwrap();
+            root.overlay = Overlay::WalkInReceipt(CheckoutReview::from_receipt(receipt, 0, cx));
+        });
+        cx.run_until_parked();
+        assert!(cx.debug_bounds("checkout-card").is_none());
+        assert!(cx.debug_bounds("checkout-counter-0").is_some());
+        assert!(cx.debug_bounds("checkout-counter-2").is_none());
+        assert!(cx.debug_bounds("assign-sale").is_some());
+        assert!(cx.debug_bounds("receipt-email").is_some());
+        let other = cx.debug_bounds("checkout-counter-1").unwrap();
+        cx.simulate_click(other.center(), Default::default());
+        cx.run_until_parked();
+        root.update(cx, |root, cx| {
+            let Some(CheckoutReview::Receipt(form)) = root.checkout_review_mut() else {
+                panic!("missing receipt")
+            };
+            assert_eq!(form.selected, Some(ReceiptTender::ExternalOther));
+            let choice = form.counter.clone().unwrap();
+            assert_eq!(choice.id, Some(bizum));
+            let attempt = PaymentAttempt::for_counter(&choice, form.reviewed_amount(cx).unwrap());
+            assert_eq!(attempt.counter_method(), Some(bizum));
+        });
+    }
+
+    #[gpui::test]
     async fn a_final_price_requires_a_reviewed_amount_at_or_above_the_minimum(
         cx: &mut TestAppContext,
     ) {
@@ -1164,6 +1294,9 @@ mod tests {
                     confirming_void: false,
                     amount,
                     print_opening: None,
+                    counter: None,
+                    email: None,
+                    assign: None,
                     cloud_opening: None,
                     invoices: invoices::InvoiceDesk::default(),
                     gift_code,
@@ -1220,6 +1353,9 @@ mod tests {
                     confirming_void: false,
                     amount,
                     print_opening: None,
+                    counter: None,
+                    email: None,
+                    assign: None,
                     cloud_opening: None,
                     invoices: invoices::InvoiceDesk::default(),
                     gift_code,

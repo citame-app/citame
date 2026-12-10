@@ -5,6 +5,7 @@ import { TextField } from "~/components/ui/field";
 import { adminHead } from "~/features/admin/route-head";
 import { BookingPolicyForm } from "~/features/admin/settings/booking-policy-form";
 import { BusinessProfileForm } from "~/features/admin/settings/business-profile-form";
+import { CounterSettings } from "~/features/admin/settings/counter-settings";
 import { EmailDelivery } from "~/features/admin/settings/email-delivery-form";
 import { HomeVisitZonesPanel } from "~/features/admin/settings/home-visit-zones";
 import { Integrations } from "~/features/admin/settings/integrations";
@@ -67,6 +68,12 @@ const sections = {
     "settings.numbering.title",
     "settings.numbering.orders",
     "settings.numbering.receipts",
+  ],
+  counter: [
+    "settings.counter.title",
+    "settings.counter.tips",
+    "settings.counter.footer",
+    "settings.counter.methods",
   ],
   stockAlerts: ["inventory.alerts.title", "inventory.alerts.enabled"],
   homeVisits: [
@@ -226,6 +233,13 @@ function SettingsPage() {
             className="settings-section"
           >
             {visited.has("numbering") && <InventoryNumbering />}
+          </div>
+          <div
+            id="counter-settings-section"
+            hidden={section !== "counter"}
+            className="settings-section"
+          >
+            {visited.has("counter") && <CounterSettings />}
           </div>
           <div id="stock-alerts" hidden={section !== "stockAlerts"} className="settings-section">
             {visited.has("stockAlerts") && <LowStockAlertsPanel />}

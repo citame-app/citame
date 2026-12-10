@@ -1,6 +1,7 @@
 import type { CommerceMode } from "@sob/api-client";
 import {
   type Checkout,
+  COUNTER_KIND_METHOD,
   giftCardCodeSchema,
   type HostedPaymentForm,
   type StartPaymentInput,
@@ -22,7 +23,9 @@ import { CheckoutPricesForm } from "./checkout-prices";
 import { invalidateCommerce } from "./invalidate";
 import { centsInput, inputCents } from "./money";
 import { PassPurchaseRefund, PassTender } from "./pass-tender";
+import { paymentMethodName } from "./payment-method";
 import { printReceipt } from "./print-receipt";
+import { AssignSale, ReceiptEmail } from "./receipt-actions";
 import { RewardReceipt, RewardTender } from "./reward-tender";
 import { StockReturn } from "./stock-return";
 
@@ -57,9 +60,7 @@ export function CheckoutPanel({
     queryFn: () => api().commerce.capabilities(mode),
   });
   const [amount, setAmount] = useState<string | null>(null);
-  const [selectedMethod, setMethod] = useState<StartPaymentInput["method"]>(
-    mode === "client" ? "online_card" : "cash",
-  );
+  const [selectedMethod, setMethod] = useState<string>(mode === "client" ? "online_card" : "");
   const [giftCode, setGiftCode] = useState("");
   const [giftCodeError, setGiftCodeError] = useState(false);
   const [requestKey, setRequestKey] = useState(() => crypto.randomUUID());
@@ -69,13 +70,36 @@ export function CheckoutPanel({
   } | null>(null);
   const [error, setError] = useState(false);
   const [amountError, setAmountError] = useState(false);
+  // Counter methods configured in Settings; older servers only offer cash and card.
+  const counterMethods =
+    mode === "admin"
+      ? (capabilities.data?.counterMethods ?? [
+          {
+            id: "cash",
+            builtin: "cash" as const,
+            name: null,
+            kind: "cash" as const,
+            enabled: true,
+          },
+          {
+            id: "external_card",
+            builtin: "external_card" as const,
+            name: null,
+            kind: "card" as const,
+            enabled: true,
+          },
+        ])
+      : [];
+  const counterOptions = counterMethods
+    .filter((counter) => counter.enabled)
+    .map((counter) => ({
+      value: `counter:${counter.id}`,
+      label: counter.name ?? paymentMethodName(t, counter.builtin ?? "external_other"),
+      method: COUNTER_KIND_METHOD[counter.kind],
+      counterMethodId: capabilities.data?.counterMethods ? counter.id : undefined,
+    }));
   const options = [
-    ...(mode === "admin"
-      ? [
-          { value: "cash", label: t("commerce.cash") },
-          { value: "external_card", label: t("commerce.external_card") },
-        ]
-      : []),
+    ...counterOptions,
     ...(capabilities.data?.card
       ? [{ value: "online_card", label: t("commerce.online_card") }]
       : []),
@@ -88,17 +112,18 @@ export function CheckoutPanel({
       ? [{ value: "gift_card", label: t("commerce.gift_card") }]
       : []),
   ];
-  const method = (
-    options.some((option) => option.value === selectedMethod)
-      ? selectedMethod
-      : (options[0]?.value ?? selectedMethod)
-  ) as StartPaymentInput["method"];
+  const selected = options.some((option) => option.value === selectedMethod)
+    ? selectedMethod
+    : (options[0]?.value ?? selectedMethod);
+  const counter = counterOptions.find((option) => option.value === selected);
+  const method = (counter?.method ?? selected) as StartPaymentInput["method"];
   const pay = useMutation({
     mutationFn: (amountCents: number) =>
       api().commerce.pay(
         id,
         {
           method,
+          ...(counter?.counterMethodId ? { counterMethodId: counter.counterMethodId } : {}),
           amountCents,
           idempotencyKey: requestKey,
           ...(method === "gift_card" ? { giftCardCode: giftCardCodeSchema.parse(giftCode) } : {}),
@@ -408,10 +433,10 @@ export function CheckoutPanel({
               />
               <SelectField
                 label={t("commerce.method")}
-                value={method}
-                options={options}
+                value={selected}
+                options={options.map(({ value, label }) => ({ value, label }))}
                 onChange={(value) => {
-                  setMethod(value as StartPaymentInput["method"]);
+                  setMethod(value);
                   setRequestKey(crypto.randomUUID());
                   setError(false);
                 }}
@@ -459,7 +484,7 @@ export function CheckoutPanel({
               <p>
                 {payment.merchantInitiated
                   ? t("passes.automaticCharge")
-                  : t(`commerce.${payment.method}`)}
+                  : paymentMethodName(t, payment.method, payment.methodLabel)}
                 {payment.provider ? ` (${t(`commerce.provider.${payment.provider}`)})` : ""} ·{" "}
                 {money(payment.amountCents)}
               </p>
@@ -516,10 +541,22 @@ export function CheckoutPanel({
         <CheckoutInvoices
           checkoutId={order.id}
           mode={mode}
+          footer={capabilities.data?.receiptFooter ?? null}
           refundsKey={order.refunds.map((r) => `${r.id}:${r.status}`).join(",")}
         />
       )}
-      <Button variant="secondary" onClick={() => printReceipt(order, locale, t, timeZone)}>
+      {mode === "admin" &&
+        order.status !== "void" &&
+        (capabilities.data?.permissions?.manageCommissions ?? role === "owner") && (
+          <AssignSale order={order} />
+        )}
+      {mode === "admin" && order.status !== "void" && <ReceiptEmail checkoutId={order.id} />}
+      <Button
+        variant="secondary"
+        onClick={() =>
+          printReceipt(order, locale, t, timeZone, capabilities.data?.receiptFooter ?? null)
+        }
+      >
         {t("commerce.print")}
       </Button>
     </section>

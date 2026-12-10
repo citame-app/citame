@@ -8,7 +8,7 @@ use chrono_tz::Tz;
 use crate::billing::AppointmentCheckout;
 use crate::http::fiscal::FiscalInvoice;
 use crate::http::gift_cards::{GiftReveal, GiftStatus};
-use crate::i18n::{Key, Locale, amount_label, fill, receipt_status_label, t};
+use crate::i18n::{Key, Locale, amount_label, fill, payment_method_label, receipt_status_label, t};
 use crate::pkce::new_verifier;
 
 const PREVIEW_LIFETIME: Duration = Duration::from_secs(30);
@@ -29,7 +29,22 @@ impl ReceiptPreview {
         timezone: Tz,
         locale: Locale,
     ) -> io::Result<Self> {
-        Self::build(|nonce| document(receipt, salon, timezone, locale, nonce))
+        Self::with_footer(receipt, salon, timezone, locale, None)
+    }
+
+    /// The receipt with the salon's footer text at the end.
+    pub fn with_footer(
+        receipt: &AppointmentCheckout,
+        salon: &str,
+        timezone: Tz,
+        locale: Locale,
+        footer: Option<&str>,
+    ) -> io::Result<Self> {
+        Self::build(|nonce| {
+            let mut page = document(receipt, salon, timezone, locale, nonce);
+            insert_footer(&mut page, footer);
+            page
+        })
     }
 
     pub fn gift_voucher(
@@ -58,7 +73,19 @@ impl ReceiptPreview {
 
     /// A printable fiscal invoice with its AEAT verification code.
     pub fn invoice(invoice: &FiscalInvoice, locale: Locale) -> io::Result<Self> {
-        Self::build(|nonce| invoice_document(invoice, locale, nonce))
+        Self::invoice_with_footer(invoice, locale, None)
+    }
+
+    pub fn invoice_with_footer(
+        invoice: &FiscalInvoice,
+        locale: Locale,
+        footer: Option<&str>,
+    ) -> io::Result<Self> {
+        Self::build(|nonce| {
+            let mut page = invoice_document(invoice, locale, nonce);
+            insert_footer(&mut page, footer);
+            page
+        })
     }
 
     fn build(render: impl FnOnce(&str) -> String) -> io::Result<Self> {
@@ -167,6 +194,22 @@ impl ReceiptPreview {
             key.eq_ignore_ascii_case("host").then(|| value.trim())
         });
         hosts.next() == Some(self.host.as_str()) && hosts.next().is_none()
+    }
+}
+
+/// Puts the salon's footer just before the end of the printed content.
+fn insert_footer(page: &mut String, footer: Option<&str>) {
+    let Some(footer) = footer.map(str::trim).filter(|footer| !footer.is_empty()) else {
+        return;
+    };
+    if let Some(end) = page.rfind("</main>") {
+        page.insert_str(
+            end,
+            &format!(
+                "<footer style=\"white-space:pre-line;text-align:center;margin-top:1.5rem\">{}</footer>",
+                escaped(footer)
+            ),
+        );
     }
 }
 
@@ -301,6 +344,19 @@ tr,dl>div{{break-inside:avoid}}
         );
     }
     out.push_str("</dl>");
+    let payments: Vec<_> = sale.collected_payments().collect();
+    if !payments.is_empty() {
+        let _ = write!(out, "<h2>{}</h2><dl>", label(Key::PrintReceiptPayments));
+        for (method, name, cents) in payments {
+            let _ = write!(
+                out,
+                "<div><dt>{}</dt><dd>{}</dd></div>",
+                escaped(&payment_method_label(locale, method, name)),
+                money(i64::from(cents))
+            );
+        }
+        out.push_str("</dl>");
+    }
     if let Some(reward) = &sale.reward {
         let name = if reward.kind == crate::loyalty::checkout::RewardKind::Points {
             label(Key::PrintReceiptPoints)
@@ -594,6 +650,38 @@ mod tests {
         assert!(page.contains("<svg") && !page.contains("<img"));
         let preview = ReceiptPreview::invoice(&invoice, Locale::Es).unwrap();
         assert!(preview.url().starts_with("http://127.0.0.1:"));
+    }
+
+    #[test]
+    fn printed_receipts_list_counter_methods_by_name_and_end_with_the_footer() {
+        let receipt: AppointmentCheckout = serde_json::from_value(serde_json::json!({
+            "id":"0198f5a0-7b1c-7000-8000-000000000101", "currency":"EUR", "status":"paid",
+            "totalCents":2600, "discountCents":0, "paidCents":2600, "balanceCents":0,
+            "payments":[
+                {"method":"external_other", "methodLabel":"Bizum <salón>", "status":"succeeded",
+                 "amountCents":1600},
+                {"method":"cash", "status":"succeeded", "amountCents":1000},
+                {"method":"external_card", "status":"failed", "amountCents":2600}
+            ],
+            "lines":[{"id":"0198f5a0-7b1c-7000-8000-000000000102","quantity":1,
+                "unitAmountCents":2600, "description":"Corte"}]
+        }))
+        .unwrap();
+        let preview = ReceiptPreview::with_footer(
+            &receipt,
+            "Salón",
+            chrono_tz::Europe::Madrid,
+            Locale::Es,
+            Some("Gracias por tu visita <3"),
+        )
+        .unwrap();
+        assert!(preview.body.contains("<dt>Bizum &lt;salón&gt;</dt>"));
+        assert!(preview.body.contains("<dt>Efectivo</dt>"));
+        assert!(!preview.body.contains("<dt>Tarjeta</dt>"));
+        let footer = preview.body.find("Gracias por tu visita &lt;3").unwrap();
+        assert!(footer < preview.body.find("</main>").unwrap());
+        let plain = ReceiptPreview::new(&receipt, "Salón", chrono_tz::UTC, Locale::En).unwrap();
+        assert!(!plain.body.contains("<footer"));
     }
 
     #[test]

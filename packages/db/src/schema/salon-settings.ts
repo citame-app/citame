@@ -24,6 +24,10 @@ export const salonSettings = pgTable(
     defaultServiceTaxBasisPoints: integer().notNull().default(2100),
     /** VAT proposed for new products that do not state one. */
     defaultProductTaxBasisPoints: integer().notNull().default(2100),
+    /** Whether the counter offers a tip field. */
+    tipsEnabled: boolean().notNull().default(true),
+    /** Free text printed at the end of receipts, invoices and receipt emails. */
+    receiptFooter: text(),
     businessProfile: jsonb().$type<Record<string, unknown>>().notNull().default({}),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -35,6 +39,10 @@ export const salonSettings = pgTable(
     check("salon_settings_max_days_positive", sql`${t.maxDaysAhead} > 0`),
     check("salon_settings_reminder_first_positive", sql`${t.reminderFirstLeadMinutes} > 0`),
     check("salon_settings_reminder_second_positive", sql`${t.reminderSecondLeadMinutes} > 0`),
+    check(
+      "salon_settings_receipt_footer_valid",
+      sql`${t.receiptFooter} is null or length(${t.receiptFooter}) between 1 and 500`,
+    ),
     check(
       "salon_settings_default_tax_valid",
       sql`${t.defaultServiceTaxBasisPoints} between 0 and 10000 and ${t.defaultProductTaxBasisPoints} between 0 and 10000`,

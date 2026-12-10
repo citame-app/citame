@@ -23,6 +23,7 @@ import { processingRanges } from "~/lib/processing";
 import { salonQuery } from "~/lib/queries";
 import { AppointmentCheckout } from "../commerce/appointment-checkout";
 import { BillingReviewReasons } from "../commerce/billing-review-reasons";
+import { AppointmentCancellationFee } from "../commerce/cancellation-fees";
 import { ImportedPriceReview } from "../commerce/imported-price-review";
 import { ImportedSettlementForm } from "../commerce/imported-settlement";
 import { VisitCheckout } from "../commerce/visit-checkout";
@@ -549,6 +550,9 @@ function DrawerBody({
         appointment.services.every(
           (service) => service.currency === "EUR" && !service.sourceUnpriced,
         ) && <AppointmentCheckout appointmentId={appointment.id} mode="admin" role={billingRole} />}
+      {!readOnly && (appointment.status === "cancelled" || appointment.status === "no_show") && (
+        <AppointmentCancellationFee appointmentId={appointment.id} role={billingRole} />
+      )}
       {!readOnly && paymentActorId && appointment.hasVisitCheckout && (
         <VisitCheckout
           appointmentId={appointment.id}

@@ -3,6 +3,8 @@ use sob_core::billing::{UnpaidAppointments, UnpaidRow};
 use sob_core::sync::TransportError;
 use uuid::Uuid;
 
+mod fees;
+
 pub(super) struct Desk {
     date: NaiveDate,
     date_field: Entity<TextField>,
@@ -13,6 +15,7 @@ pub(super) struct Desk {
     invalid_date: bool,
     unavailable: Option<(String, Key)>,
     pub(super) needs_refresh: bool,
+    fees: fees::FeeDesk,
 }
 
 impl Desk {
@@ -53,7 +56,9 @@ impl Root {
             invalid_date: false,
             unavailable: None,
             needs_refresh: true,
+            fees: Default::default(),
         }));
+        self.refresh_counter_setup(cx);
         self.load_unpaid(cx);
     }
 
@@ -131,6 +136,8 @@ impl Root {
         let request = Arc::new(());
         desk.request = Some(request.clone());
         desk.error = None;
+        desk.fees = Default::default();
+        self.load_cancellation_fees(cx);
         cx.notify();
         cx.spawn(async move |root, cx| {
             let result = cx
@@ -299,6 +306,9 @@ impl Root {
             )
             .when(online && loading, |body| {
                 body.child(self.t(Key::DueLoading))
+            })
+            .when(online, |body| {
+                body.child(self.render_cancellation_fees(desk, cx))
             })
             .when_some(
                 desk.rows
@@ -474,6 +484,59 @@ mod tests {
     use super::super::tests::{EXISTING, desk};
     use super::*;
     use gpui::TestAppContext;
+
+    #[gpui::test]
+    async fn pending_cancellation_fees_can_be_waived_only_with_a_reason(cx: &mut TestAppContext) {
+        let (_directory, config) = desk();
+        let (root, cx) = cx.add_window_view(|window, cx| Root::new(config, window, cx));
+        cx.simulate_resize(gpui::size(px(1080.), px(820.)));
+        let fee = Uuid::now_v7();
+        root.update(cx, |root, cx| {
+            root.open_unpaid(cx);
+            root.svc.stop_sync();
+            root.status.connectivity = Connectivity::Online;
+            root.apply_counter_setup(
+                serde_json::from_value(serde_json::json!({"permissions": {"refunds": true}}))
+                    .unwrap(),
+                cx,
+            );
+            let Overlay::Unpaid(desk) = &mut root.overlay else {
+                panic!("expected unpaid appointments");
+            };
+            desk.request = None;
+            desk.needs_refresh = false;
+            desk.rows =
+                Some(serde_json::from_value(serde_json::json!({"appointments": []})).unwrap());
+            desk.fees.set_fees(vec![
+                serde_json::from_value(serde_json::json!({
+                    "id": fee, "appointmentId": Uuid::now_v7(), "clientName": "Ana",
+                    "startsAt": "2026-03-02T10:00:00Z", "serviceNames": ["Corte"],
+                    "kind": "no_show", "feeCents": 1500, "coveredCents": 500, "amountCents": 1000,
+                    "status": "pending", "checkoutId": null
+                }))
+                .unwrap(),
+            ]);
+        });
+        cx.run_until_parked();
+        assert!(cx.debug_bounds("cancellation-fees").is_some());
+        assert!(
+            cx.debug_bounds(format!("fee-charge-{fee}").leak())
+                .is_some()
+        );
+        let waive = cx.debug_bounds(format!("fee-waive-{fee}").leak()).unwrap();
+        cx.simulate_click(waive.center(), Default::default());
+        cx.run_until_parked();
+        assert!(
+            cx.debug_bounds(format!("fee-waive-confirm-{fee}").leak())
+                .is_none()
+        );
+        root.update(cx, |root, _| {
+            let Overlay::Unpaid(desk) = &root.overlay else {
+                panic!("expected unpaid appointments");
+            };
+            assert!(desk.fees.is_waiving(fee));
+        });
+    }
 
     #[gpui::test]
     async fn closing_an_appointment_restores_the_selected_day(cx: &mut TestAppContext) {

@@ -51,6 +51,8 @@ pub(super) struct SaleDesk {
     staff: Option<(Uuid, String)>,
     use_client_discount: bool,
     can_assign_staff: bool,
+    /// Off when the salon turned tips off: the field is hidden and the tip is zero.
+    tips_enabled: bool,
     access_request: Arc<()>,
     products: Option<ProductPage>,
     product_query: ProductQuery,
@@ -83,7 +85,12 @@ impl SaleDesk {
         } else {
             amount(&self.discount)?
         };
-        Some((discount, amount(&self.tip)?))
+        let tip = if self.tips_enabled {
+            amount(&self.tip)?
+        } else {
+            0
+        };
+        Some((discount, tip))
     }
 
     fn build_sale(&self, cx: &App) -> Option<WalkInSale> {
@@ -261,6 +268,7 @@ impl Root {
             staff: None,
             use_client_discount: false,
             can_assign_staff: false,
+            tips_enabled: self.counter_setup.tips_enabled,
             access_request: access_request.clone(),
             products: None,
             loading_products: None,
@@ -278,16 +286,25 @@ impl Root {
         cx.spawn(async move |root, cx| {
             let allowed = cx
                 .background_executor()
-                .spawn(async move { transport.can_assign_walk_in_sales().unwrap_or(false) })
+                .spawn(async move { transport.counter_setup() })
                 .await;
             let _ = root.update(cx, |root, cx| {
                 if !Arc::ptr_eq(&session, &root.svc.session) {
                     return;
                 }
+                let setup = allowed.ok();
+                let allowed = setup
+                    .as_ref()
+                    .is_some_and(|setup| setup.permissions.all_sales);
+                if let Some(setup) = setup {
+                    root.apply_counter_setup(setup, cx);
+                }
+                let tips_enabled = root.counter_setup.tips_enabled;
                 if let Overlay::WalkIn(sale) = &mut root.overlay
                     && Arc::ptr_eq(&sale.access_request, &access_request)
                 {
                     sale.can_assign_staff = allowed;
+                    sale.tips_enabled = tips_enabled;
                     cx.notify();
                 }
             });
@@ -675,8 +692,9 @@ impl Root {
                     view.child(self.label(Key::CheckoutDiscount))
                         .child(sale.discount.clone())
                 })
-                .child(self.label(Key::SaleTip))
-                .child(sale.tip.clone())
+                .when(sale.tips_enabled, |view| {
+                    view.child(self.label(Key::SaleTip)).child(sale.tip.clone())
+                })
             });
         let content = div()
             .flex()

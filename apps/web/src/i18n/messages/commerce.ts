@@ -127,6 +127,22 @@ export const commerceEn = {
   "commerce.reconcile": "Record verified bank result",
   "commerce.refundSucceeded": "Refund confirmed by bank",
   "commerce.refundNotSent": "Refund not completed by bank",
+  "commerce.otherMethod": "Other method",
+  "commerce.email.title": "Send by email",
+  "commerce.email.address": "Email address",
+  "commerce.email.send": "Send receipt",
+  "commerce.email.sent": "Receipt sent to {email}.",
+  "commerce.email.error":
+    "The receipt could not be sent. Check the address and try again in a minute.",
+  "commerce.email.noAddress": "The client has no email address. Type one to send the receipt.",
+  "commerce.lineStaff": "Professional",
+  "commerce.lineStaffDefault": "Same as the sale",
+  "commerce.assign.title": "Assign sale",
+  "commerce.assign.help":
+    "Changes who is credited with each line in commissions and reports. Amounts and the invoice do not change.",
+  "commerce.assign.save": "Save assignment",
+  "commerce.assign.saved": "Assignment saved.",
+  "commerce.assign.error": "The assignment could not be saved.",
 } as const;
 export const commerceEsES: Record<keyof typeof commerceEn, string> = {
   "admin.nav.commerce": "Ventas y caja",
@@ -259,4 +275,21 @@ export const commerceEsES: Record<keyof typeof commerceEn, string> = {
   "commerce.reconcile": "Registrar resultado bancario verificado",
   "commerce.refundSucceeded": "Devolución confirmada por el banco",
   "commerce.refundNotSent": "Devolución no realizada por el banco",
+  "commerce.otherMethod": "Otro método",
+  "commerce.email.title": "Enviar por correo",
+  "commerce.email.address": "Correo electrónico",
+  "commerce.email.send": "Enviar recibo",
+  "commerce.email.sent": "Recibo enviado a {email}.",
+  "commerce.email.error":
+    "No se pudo enviar el recibo. Revisa la dirección y vuelve a intentarlo en un minuto.",
+  "commerce.email.noAddress":
+    "La ficha del cliente no tiene correo. Escribe una dirección para enviar el recibo.",
+  "commerce.lineStaff": "Profesional",
+  "commerce.lineStaffDefault": "El de la venta",
+  "commerce.assign.title": "Asignar venta",
+  "commerce.assign.help":
+    "Cambia a quién se atribuye cada línea en comisiones e informes. Los importes y la factura no cambian.",
+  "commerce.assign.save": "Guardar asignación",
+  "commerce.assign.saved": "Asignación guardada.",
+  "commerce.assign.error": "No se pudo guardar la asignación.",
 };

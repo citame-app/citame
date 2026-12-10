@@ -189,10 +189,12 @@ impl Root {
                         .child(self.t(Key::FinancialMethods)),
                 )
                 .children(report.methods.iter().map(|method| {
-                    let label = super::super::transactions::METHODS
-                        .iter()
-                        .find(|(name, _)| *name == Some(method.method.as_str()))
-                        .map_or(method.method.as_str(), |(_, key)| self.t(*key));
+                    let label = method.label.as_deref().unwrap_or_else(|| {
+                        super::super::transactions::METHODS
+                            .iter()
+                            .find(|(name, _)| *name == Some(method.method.as_str()))
+                            .map_or(method.method.as_str(), |(_, key)| self.t(*key))
+                    });
                     self.financial_row(
                         label,
                         [

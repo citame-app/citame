@@ -11,6 +11,8 @@ export interface ReceiptItem {
   quantity: string;
   available?: number;
   service?: Service;
+  /** Professional credited with this line; empty keeps the sale's seller. */
+  staffId?: string;
 }
 
 export function extraIsEligible(extra: Service, items: ReceiptItem[]) {
@@ -70,7 +72,11 @@ export function receiptInput(
     subtotal - discountCents + tipCents <= 999999999;
   const lines: CreateCheckoutInput["lines"] = items.map((item) => {
     const quantity = Number(item.quantity);
-    const common = { quantity, taxBasisPoints: 0 };
+    const common = {
+      quantity,
+      taxBasisPoints: 0,
+      ...(item.staffId ? { staffId: item.staffId } : {}),
+    };
     if (item.kind === "custom")
       return {
         ...common,

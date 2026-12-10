@@ -77,3 +77,13 @@ test("an extra requires its compatible service or variant to remain in the baske
       .valid,
   ).toBe(true);
 });
+
+test("each line can credit its own professional; lines without one keep the seller", () => {
+  const receipt = receiptInput(
+    [base, { ...base, key: "custom:x", kind: "custom", id: undefined, staffId: "bea" }],
+    "0",
+    "fixed",
+    "0",
+  );
+  expect(receipt.lines.map((line) => line.staffId)).toEqual([undefined, "bea"]);
+});

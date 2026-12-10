@@ -20,7 +20,51 @@ export const paymentMethodSchema = z.enum([
   "membership",
   /** A balance of another centre of the chain: that centre owes this one. */
   "chain",
+  /** A configured counter method of kind "other", such as a transfer or PayPal. */
+  "external_other",
 ]);
+export type PaymentMethod = z.infer<typeof paymentMethodSchema>;
+/** How the cash drawer and the reports classify a counter method. */
+export const counterMethodKindSchema = z.enum(["cash", "card", "other"]);
+export type CounterMethodKind = z.infer<typeof counterMethodKindSchema>;
+/** The stored payment method of each counter method kind. */
+export const COUNTER_KIND_METHOD = {
+  cash: "cash",
+  card: "external_card",
+  other: "external_other",
+} as const satisfies Record<CounterMethodKind, PaymentMethod>;
+const counterMethodNameSchema = z.string().trim().min(1).max(60);
+export const counterPaymentMethodSchema = z.object({
+  id: idSchema,
+  /** Built-in rows keep their method; null for methods the salon added. */
+  builtin: z.enum(["cash", "external_card"]).nullable(),
+  /** Null keeps the translated default name of a built-in method. */
+  name: z.string().nullable(),
+  kind: counterMethodKindSchema,
+  enabled: z.boolean(),
+  position: z.number().int().min(0).max(1000),
+});
+export type CounterPaymentMethod = z.infer<typeof counterPaymentMethodSchema>;
+export const counterPaymentMethodListSchema = z.object({
+  methods: z.array(counterPaymentMethodSchema),
+});
+export const createCounterPaymentMethodSchema = z.strictObject({
+  name: counterMethodNameSchema,
+  kind: counterMethodKindSchema,
+});
+export type CreateCounterPaymentMethod = z.infer<typeof createCounterPaymentMethodSchema>;
+export const updateCounterPaymentMethodSchema = z
+  .strictObject({
+    /** Null restores the default name of a built-in method. */
+    name: counterMethodNameSchema.nullable(),
+    enabled: z.boolean(),
+    position: z.number().int().min(0).max(1000),
+  })
+  .partial()
+  .refine((value) => Object.values(value).some((field) => field !== undefined), {
+    message: "Provide at least one change",
+  });
+export type UpdateCounterPaymentMethod = z.infer<typeof updateCounterPaymentMethodSchema>;
 export const checkoutStatusSchema = z.enum([
   "open",
   "paid",
@@ -72,6 +116,8 @@ export const checkoutLineInputSchema = z
     unitAmountCents: moneyCentsSchema.optional(),
     catalogPriceReview: catalogPriceReviewSchema.optional(),
     taxBasisPoints: z.number().int().min(0).max(10000).default(0),
+    /** Professional credited with this line; defaults to the sale's seller. */
+    staffId: idSchema.optional(),
   })
   .strict()
   .superRefine((line, ctx) => {
@@ -141,10 +187,28 @@ export const startPaymentSchema = z
     passPeriodId: idSchema.optional(),
     checkoutLineId: idSchema.optional(),
     amountCents: moneyCentsSchema.refine((v) => v > 0),
+    /** Configured counter method; required for "external_other". */
+    counterMethodId: idSchema.optional(),
     idempotencyKey: idempotencyKeySchema,
   })
   .strict()
   .superRefine((input, ctx) => {
+    const counter =
+      input.method === "cash" ||
+      input.method === "external_card" ||
+      input.method === "external_other";
+    if (input.counterMethodId && !counter)
+      ctx.addIssue({
+        code: "custom",
+        path: ["counterMethodId"],
+        message: "Only counter payments name a counter method",
+      });
+    if (input.method === "external_other" && !input.counterMethodId)
+      ctx.addIssue({
+        code: "custom",
+        path: ["counterMethodId"],
+        message: "Choose the counter method",
+      });
     const pass = input.method === "package" || input.method === "membership";
     if (
       pass
@@ -286,6 +350,8 @@ export const checkoutLineSchema = z.object({
   taxBasisPoints: z.number().int(),
   passPeriodId: idSchema.nullable().optional(),
   discountCents: z.number().int().nonnegative().max(2_147_483_647).optional(),
+  /** Professional credited with the line; null or absent means the receipt's seller. */
+  staffId: idSchema.nullable().optional(),
 });
 export const checkoutPricesSchema = z
   .object({
@@ -304,6 +370,9 @@ export type CheckoutPrices = z.infer<typeof checkoutPricesSchema>;
 export const checkoutPaymentSchema = z.object({
   id: idSchema,
   method: paymentMethodSchema,
+  /** Counter method picked by the cashier and its name at the time, when there was one. */
+  counterMethodId: idSchema.nullable().optional(),
+  methodLabel: z.string().nullable().optional(),
   amountCents: moneyCentsSchema,
   status: z.enum(["pending", "succeeded", "failed", "reconciliation"]),
   order: z.string().nullable(),
@@ -428,6 +497,10 @@ export const paymentCapabilitiesSchema = z.object({
   recurring: z.boolean().optional(),
   bizum: z.boolean(),
   currency: z.literal("EUR"),
+  /** Counter settings; older servers omit them: tips on, no footer, the two built-in methods. */
+  tipsEnabled: z.boolean().optional(),
+  receiptFooter: z.string().nullable().optional(),
+  counterMethods: z.array(counterPaymentMethodSchema).optional(),
 });
 /** Hosted payment pages the browser may be sent to: nothing else is ever followed. */
 export const HOSTED_PAYMENT_POST_ACTIONS = [
@@ -495,3 +568,65 @@ export const cashSessionSchema = z.object({
 });
 export type CashSession = z.infer<typeof cashSessionSchema>;
 export type HostedPaymentForm = z.infer<typeof hostedPaymentFormSchema>;
+
+/** Reassigns the professional of paid lines. Amounts and the fiscal invoice stay as they are. */
+export const checkoutAttributionSchema = z
+  .strictObject({
+    lines: z
+      .array(z.strictObject({ id: idSchema, staffId: idSchema }))
+      .min(1)
+      .max(100),
+  })
+  .refine((input) => new Set(input.lines.map((line) => line.id)).size === input.lines.length, {
+    message: "Assign each line once",
+    path: ["lines"],
+  });
+export type CheckoutAttribution = z.infer<typeof checkoutAttributionSchema>;
+
+/** Sends the receipt by email; without an address it goes to the client's own email. */
+export const receiptEmailInputSchema = z.strictObject({
+  email: z.email().max(254).optional(),
+});
+export type ReceiptEmailInput = z.infer<typeof receiptEmailInputSchema>;
+export const receiptEmailRecipientSchema = z.object({ email: z.string().nullable() });
+export const receiptEmailResultSchema = z.object({
+  status: z.literal("queued"),
+  email: z.string(),
+});
+
+export const cancellationFeeKindSchema = z.enum(["late_cancellation", "no_show"]);
+export const cancellationFeeStatusSchema = z.enum(["pending", "paid", "waived"]);
+export const cancellationFeeSchema = z.object({
+  id: idSchema,
+  appointmentId: idSchema,
+  clientId: idSchema,
+  clientName: z.string(),
+  staffId: idSchema.nullable(),
+  startsAt: instantSchema,
+  serviceNames: z.array(z.string()),
+  kind: cancellationFeeKindSchema,
+  /** The whole fee, the part kept from the deposit and the part still owed. */
+  feeCents: moneyCentsSchema,
+  coveredCents: moneyCentsSchema,
+  amountCents: moneyCentsSchema,
+  status: cancellationFeeStatusSchema,
+  /** Counter receipt that collects it, once someone starts the charge. */
+  checkoutId: idSchema.nullable(),
+  waiverReason: z.string().nullable(),
+  waivedAt: instantSchema.nullable(),
+  createdAt: instantSchema,
+});
+export type CancellationFee = z.infer<typeof cancellationFeeSchema>;
+export const cancellationFeeListQuerySchema = z.object({
+  status: z.enum(["pending", "all"]).default("pending"),
+  appointmentId: idSchema.optional(),
+  clientId: idSchema.optional(),
+});
+export const cancellationFeeListSchema = z.object({ fees: z.array(cancellationFeeSchema) });
+export type CancellationFeeList = z.infer<typeof cancellationFeeListSchema>;
+export const cancellationFeeChargeSchema = z.strictObject({
+  idempotencyKey: idempotencyKeySchema,
+});
+export const cancellationFeeWaiverSchema = z.strictObject({
+  reason: z.string().trim().min(3).max(300),
+});

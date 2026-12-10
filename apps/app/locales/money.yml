@@ -215,6 +215,57 @@ money.method.membership:
 money.method.chain:
   en: Another centre's balance
   es: Saldo de otro centro
+money.method.other:
+  en: Other method
+  es: Otro método
+money.email.title:
+  en: Email receipt
+  es: Enviar por correo
+money.email.address:
+  en: Email address
+  es: Correo electrónico
+money.email.send:
+  en: Send receipt
+  es: Enviar recibo
+money.email.sent:
+  en: Receipt sent to %{email}.
+  es: Recibo enviado a %{email}.
+money.email.invalid:
+  en: Enter a valid email address.
+  es: Escribe un correo electrónico válido.
+money.email.error:
+  en: The receipt could not be sent. Check the address and try again in a minute.
+  es: No se pudo enviar el recibo. Revisa la dirección y vuelve a intentarlo en un minuto.
+money.fees.title:
+  en: Cancellation fees
+  es: Tasas de cancelación
+money.fees.late:
+  en: Late cancellation
+  es: Cancelación tardía
+money.fees.noShow:
+  en: No-show
+  es: Inasistencia
+money.fees.covered:
+  en: "Kept from the deposit: %{amount}"
+  es: "Retenido del depósito: %{amount}"
+money.fees.charge:
+  en: Charge fee
+  es: Cobrar tasa
+money.fees.waive:
+  en: Waive fee
+  es: Omitir tasa
+money.fees.waiveTitle:
+  en: Waive a fee of %{amount}
+  es: Omitir una tasa de %{amount}
+money.fees.reason:
+  en: Reason
+  es: Motivo
+money.fees.reasonHint:
+  en: Required. It is kept in the activity log.
+  es: Obligatorio. Queda en el registro de actividad.
+money.fees.reasonRequired:
+  en: Write why the fee is waived.
+  es: Escribe por qué se omite la tasa.
 
 money.receipt.title:
   en: Receipt

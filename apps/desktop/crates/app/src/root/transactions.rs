@@ -112,10 +112,11 @@ const STATUSES: [(Option<&str>, Key); 6] = [
         Key::SalesStatusPartiallyRefunded,
     ),
 ];
-pub(super) const METHODS: [(Option<&str>, Key); 9] = [
+pub(super) const METHODS: [(Option<&str>, Key); 10] = [
     (None, Key::SalesAllMethods),
     (Some("cash"), Key::CheckoutCash),
     (Some("external_card"), Key::CheckoutExternalCard),
+    (Some("external_other"), Key::CheckoutOtherMethod),
     (Some("online_card"), Key::SalesBankCard),
     (Some("online_bizum"), Key::SalesBizum),
     (Some("gift_card"), Key::SalesGiftCard),
@@ -357,6 +358,7 @@ impl Root {
         else {
             return;
         };
+        self.refresh_counter_setup(cx);
         let Some(history) = self.overlay.sales_history_mut() else {
             return;
         };

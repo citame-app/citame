@@ -3,6 +3,7 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+pub mod counter;
 pub mod visit_payment;
 
 #[derive(Debug, Deserialize)]
@@ -497,6 +498,20 @@ impl AppointmentCheckout {
         enabled.then_some(capability.generation.as_str())
     }
 
+    /// Succeeded payments with the stored method and, for counter methods, the name used then.
+    pub fn collected_payments(&self) -> impl Iterator<Item = (&str, Option<&str>, u32)> + '_ {
+        self.payments
+            .iter()
+            .filter(|payment| payment.status == "succeeded")
+            .filter_map(|payment| {
+                Some((
+                    payment.method.as_deref()?,
+                    payment.method_label.as_deref(),
+                    payment.amount_cents,
+                ))
+            })
+    }
+
     pub fn collectible_cents(&self) -> u32 {
         if self.status != "open" || self.has_unresolved_payment() {
             return 0;
@@ -531,6 +546,9 @@ pub struct CheckoutPriceLine {
     pub description: String,
     pub quantity: u32,
     pub unit_amount_cents: u32,
+    /// The professional credited with this line.
+    #[serde(default)]
+    pub staff_id: Option<Uuid>,
     #[serde(default)]
     pub price_pending: bool,
     #[serde(default)]
@@ -677,6 +695,9 @@ struct CheckoutProtection {
 struct CheckoutPayment {
     id: Option<Uuid>,
     method: Option<String>,
+    /// The counter method's name when it was taken, so renames never rewrite history.
+    #[serde(default)]
+    method_label: Option<String>,
     #[serde(default)]
     amount_cents: u32,
     status: String,
@@ -942,6 +963,8 @@ struct BankTenders {
 pub enum ReceiptTender {
     Cash,
     ExternalCard,
+    /// Transfer, Bizum on the salon's phone, PayPal… named by the salon.
+    ExternalOther,
     OnlineCard,
     OnlineBizum,
     GiftCard,
@@ -977,6 +1000,8 @@ pub struct PaymentAttempt {
     pass_period_id: Option<Uuid>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) checkout_line_id: Option<Uuid>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) counter_method_id: Option<Uuid>,
     #[serde(skip)]
     pub(crate) bank_generation: Option<String>,
 }
@@ -990,8 +1015,20 @@ impl PaymentAttempt {
             gift_card_code: None,
             pass_period_id: None,
             checkout_line_id: None,
+            counter_method_id: None,
             bank_generation: None,
         }
+    }
+
+    /// A payment taken with one of the salon's counter methods.
+    pub fn for_counter(choice: &counter::CounterChoice, amount_cents: u32) -> Self {
+        let mut attempt = Self::new(choice.tender, amount_cents);
+        attempt.counter_method_id = choice.id;
+        attempt
+    }
+
+    pub fn counter_method(&self) -> Option<Uuid> {
+        self.counter_method_id
     }
 
     pub fn for_bank(

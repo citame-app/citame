@@ -34,11 +34,11 @@ Revisión en solo lectura de todas las secciones de Booksy (salvo Boost y la sus
 - [x] IVA por servicio e IVA por defecto de servicios y productos; las líneas de servicio salían con tipo 0 (`N1`).
 - [ ] Régimen fiscal (IVA, IGIC, IPSI) y clave de régimen en VeriFactu.
 - [ ] Informe fiscal por tipo de IVA (base, cuota, total, CSV).
-- [ ] Enviar el recibo por correo.
-- [ ] Métodos de pago de mostrador configurables (Bizum, transferencia…).
-- [ ] Tasa de cancelación o inasistencia pendiente de cobro aunque no haya depósito, con «Omitir tasa».
-- [ ] Profesional por línea en el TPV y reasignación tras el cobro.
-- [ ] Propinas activables y pie del recibo.
+- [x] Enviar el recibo por correo.
+- [x] Métodos de pago de mostrador configurables (Bizum, transferencia…).
+- [x] Tasa de cancelación o inasistencia pendiente de cobro aunque no haya depósito, con «Omitir tasa».
+- [x] Profesional por línea en el TPV y reasignación tras el cobro.
+- [x] Propinas activables y pie del recibo.
 
 **Agenda**
 - [x] Motivo de cancelación y nota para el cliente; mensaje para el cliente al crear la cita.

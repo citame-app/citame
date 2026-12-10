@@ -25,6 +25,7 @@ import {
   Segmented,
 } from "../../ui/kit";
 import { salonToday } from "../booking/parts";
+import { CancellationFees } from "./Fees";
 import { euros, onMoneyChanged } from "./money";
 import { DayNav, MoneyPage } from "./parts";
 import { receiptStatusLabel, receiptStatusTone } from "./Receipt";
@@ -250,24 +251,27 @@ export function Unpaid() {
                 />
               )}
               footer={() => (
-                <If when={result().billingReview?.length}>
-                  <SectionTitle>{t("money.unpaid.review")}</SectionTitle>
-                  <Card>
-                    <Each of={result().billingReview ?? []}>
-                      {(item, index) => (
-                        <View>
-                          <If when={index() > 0}>
-                            <Divider />
-                          </If>
-                          <Row
-                            title={`${formatTime(item().startsAt, displayLocale(), timeZone())} · ${item().clientName}`}
-                            subtitle={t("money.unpaid.reviewHint")}
-                          />
-                        </View>
-                      )}
-                    </Each>
-                  </Card>
-                </If>
+                <View>
+                  <CancellationFees />
+                  <If when={result().billingReview?.length}>
+                    <SectionTitle>{t("money.unpaid.review")}</SectionTitle>
+                    <Card>
+                      <Each of={result().billingReview ?? []}>
+                        {(item, index) => (
+                          <View>
+                            <If when={index() > 0}>
+                              <Divider />
+                            </If>
+                            <Row
+                              title={`${formatTime(item().startsAt, displayLocale(), timeZone())} · ${item().clientName}`}
+                              subtitle={t("money.unpaid.reviewHint")}
+                            />
+                          </View>
+                        )}
+                      </Each>
+                    </Card>
+                  </If>
+                </View>
               )}
             >
               {(item) => (

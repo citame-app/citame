@@ -61,6 +61,24 @@ Cash payments require an open drawer. External-card records mean a payment alrea
 
 Printing uses an isolated receipt document. It excludes register balances, other sales, operator controls and bank forms. Product/service descriptions are inserted as text, never executable markup.
 
+### Counter methods, tips and receipt footer
+
+**Settings → Counter and receipts** (owner only) controls what the counter offers:
+
+- **Payment methods.** The built-in cash and card methods can be turned off or renamed. The owner can also add methods such as Bizum on the salon's phone, a bank transfer or PayPal. Each one has a type. Cash goes through the drawer and counts in the register. Card and other methods are recorded as already collected outside Citame, so they never charge anything. A payment keeps the method's name from the moment it was taken (`method_label`), so later renames never rewrite receipts. The sales report and its CSV group payments by that name. Older clients that send only `cash` or `external_card` still work, and the server assigns them to the built-in method. A disabled method is refused. Changes are audited.
+- **Tips.** When tips are off, the tip field is hidden in web, Desktop and mobile, and the server rejects a tip.
+- **Receipt footer.** Up to 500 characters, printed at the end of receipts and invoices and added to receipt emails.
+
+### Receipt email, per-line professional and "Assign sale"
+
+**Email receipt** on any receipt that is not void uses the transactional email outbox. It defaults to the client's email, and the operator can change it. The email lists the lines, totals, payments by name, the issued invoice number with its AEAT verification link, and the footer. Each send is audited, with a flag for whether it went to the client's own address. Sends are limited to 20 per operator every 10 minutes and one per recipient per minute.
+
+Each sale line carries the professional it is credited to. In the point of sale, the line defaults to the appointment's professional for booked services and to the seller for anything else. Staff who can see every sale can change it per line. Commissions and the staff reports use the line's professional. After checkout, **Assign sale** (needs *manage commissions*) reassigns lines without touching amounts, payments or the fiscal invoice. Commissions are recalculated and the change is audited with the previous and new professional per line.
+
+### Cancellation and no-show fees
+
+When a protected booking is cancelled late or marked as a no-show, the policy fee is calculated on the protected receipt total. Any deposit kept counts against it. Whatever the deposit did not cover, including when there was no deposit or it was waived, becomes a pending **cancellation fee**. A trusted-customer exemption or an expired hold records no fee. Pending fees appear under **Pending → Cancellation fees** in web, Desktop and mobile. The web also shows them on the appointment. **Charge fee** opens a counter receipt with a single 0 % VAT indemnity line, paid like any other receipt. A card is never charged automatically. **Waive fee** needs the refunds permission and a reason (3–300 characters). It voids an unpaid fee receipt if there is one and is audited. A fee counts as collected once its receipt is paid.
+
 In Citame Desktop, **Open receipt in Citame Cloud** opens the same receipt in the browser as the signed-in operator. Use that receipt to start a hosted card or Bizum payment when configured. Desktop refreshes the receipt from the server when the commerce event arrives. The bank callback determines the recorded payment status.
 
 ## Bank authority and recovery

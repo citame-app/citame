@@ -27,7 +27,10 @@ import { travelFeeLine } from "../home-visits/service";
 import { membershipDiscounts } from "../passes/value";
 import { releaseCheckoutReward } from "../rewards/value";
 import { includedTaxCents, serviceTaxRates } from "../services/tax";
+import { recordCancellationFee } from "./cancellation-fees";
 import { getBookingPolicy } from "./policy";
+
+const TRUSTED_WAIVER = "Trusted customer exemption";
 
 type Connection = Database | Tx;
 type Booking = typeof appointment.$inferSelect;
@@ -320,11 +323,7 @@ export async function createProtection(
     ),
     acceptedBy: !waived ? actor?.userId : null,
     acceptedAt: !waived ? now : null,
-    waiverReason: explicitWaiver
-      ? request.protectionWaiverReason
-      : trusted
-        ? "Trusted customer exemption"
-        : null,
+    waiverReason: explicitWaiver ? request.protectionWaiverReason : trusted ? TRUSTED_WAIVER : null,
   });
   await recordAudit(tx, {
     actorUserId: actor?.userId ?? null,
@@ -485,18 +484,22 @@ export async function finishProtection(
   if (!p || terminal(p.state)) return;
   const money = await funds(tx, p.checkoutId);
   const [sale] = await tx.select().from(checkout).where(eq(checkout.id, p.checkoutId));
+  // A deposit waived for a trusted client also exempts the fee. A deposit waived by the team
+  // (a phone or counter booking) still owes the fee: it stays pending in "Por cobrar".
+  const trustedExemption = p.state === "waived" && p.waiverReason === TRUSTED_WAIVER;
   const rate =
-    forceWaive || p.state === "waived" || target === "expired"
+    forceWaive || trustedExemption || target === "expired"
       ? 0
       : target === "no_show"
         ? p.terms.noShowBasisPoints
         : now >= p.cancellationCutoff
           ? p.terms.lateCancellationBasisPoints
           : 0;
+  const wholeFeeCents = Math.min(999999999, Math.floor(((sale?.totalCents ?? 0) * rate) / 10000));
   const feeCents = Math.min(
-    p.depositCents,
+    p.state === "waived" ? 0 : p.depositCents,
     Math.max(0, money.paid - money.refunded),
-    Math.floor(((sale?.totalCents ?? 0) * rate) / 10000),
+    wholeFeeCents,
   );
   await tx
     .update(bookingProtection)
@@ -518,6 +521,8 @@ export async function finishProtection(
     entityId: booking.id,
     metadata: { feeCents, policyVersion: p.policyVersion },
   });
+  if (target !== "expired")
+    await recordCancellationFee(tx, booking, target, wholeFeeCents, feeCents, actorUserId);
 }
 export async function updateProtection(
   tx: Tx,

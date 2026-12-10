@@ -74,6 +74,7 @@ mod booking_links;
 pub mod chain;
 mod checkout_rewards;
 pub mod client_controls;
+mod counter;
 pub mod email_delivery;
 pub mod fiscal;
 pub mod gift_cards;
@@ -2794,7 +2795,7 @@ fn read_response_with<T: serde::de::DeserializeOwned, E: From<TransportError>>(
         .body_mut()
         .read_to_string()
         .map_err(|e| TransportError::Offline(e.to_string()))?;
-    if status != 200 && status != 201 {
+    if !(200..=202).contains(&status) {
         return Err(classify(status, retry_after.as_deref(), &body));
     }
     serde_json::from_str(&body).map_err(|e| {

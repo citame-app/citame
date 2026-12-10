@@ -534,6 +534,8 @@ pub struct Root {
     review_generation: u64,
     desk: desk_lock::DeskLock,
     app_logo: app_logo::AppLogo,
+    /// Payment methods, tips switch and receipt footer, as last read from the server.
+    counter_setup: Arc<sob_core::billing::counter::CounterSetup>,
     _subs: Vec<Subscription>,
 }
 
@@ -650,6 +652,7 @@ impl Root {
             review_generation: 0,
             desk: Default::default(),
             app_logo: Default::default(),
+            counter_setup: Default::default(),
             _subs: subs,
         };
         if let Some(saved) = root.svc.load_saved_session() {

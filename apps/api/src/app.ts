@@ -455,7 +455,20 @@ export function createApp(input: AppDeps): App {
 
   app.use("/admin/*", authenticated);
   app.route("/admin", adminRoutes(deps, auth));
-  app.route("/admin/commerce", commerceAdminRoutes(deps));
+  // Receipt emails reach outside addresses: each operator may send a few per window.
+  app.post(
+    "/admin/commerce/checkouts/:id/email",
+    rateLimit<AppEnv>({
+      limiter,
+      scope: "receipt-email",
+      rule: { max: 20, windowSeconds: 600 },
+      identity: (c) => c.get("principal").userId,
+    }),
+  );
+  app.route(
+    "/admin/commerce",
+    commerceAdminRoutes(deps, () => auth.mailer.notifyQueued()),
+  );
   app.route("/admin/marketing", marketingAdminRoutes(deps, { deliveryTests: true }));
   app.route("/admin/peak-prices", peakPriceAdminRoutes(deps));
   app.route(

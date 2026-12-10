@@ -19,6 +19,7 @@ export function printableInvoice(
   qr: string,
   locale: string,
   t: Translator,
+  footer: string | null = null,
 ): HTMLElement {
   const money = (cents: number) => formatMoney(cents, "EUR", locale);
   const main = doc.createElement("main");
@@ -98,12 +99,19 @@ export function printableInvoice(
       "font-size:9px;word-break:break-all;color:#555",
     ),
   );
+  if (footer)
+    main.append(text("p", footer, "white-space:pre-line;text-align:center;margin-top:16px"));
   return main;
 }
 
-export async function printInvoice(invoice: FiscalInvoice, locale: string, t: Translator) {
+export async function printInvoice(
+  invoice: FiscalInvoice,
+  locale: string,
+  t: Translator,
+  footer: string | null = null,
+) {
   const qr = await invoiceQr(invoice.qrUrl);
   printDocument(`${t(`fiscal.kind.${invoice.kind}`)} ${invoice.number}`, locale, (doc) =>
-    printableInvoice(doc, invoice, qr, locale, t),
+    printableInvoice(doc, invoice, qr, locale, t, footer),
   );
 }

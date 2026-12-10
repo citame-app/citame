@@ -14,7 +14,8 @@ export type AuthEmailKind =
   | "new_message"
   | "low_stock"
   | "gift_card"
-  | "expiring_stock";
+  | "expiring_stock"
+  | "receipt";
 
 export interface AuthEmailData {
   kind: AuthEmailKind;
@@ -57,6 +58,7 @@ const COPY: Record<Locale, Copy> = {
       low_stock: (s) => `Low stock at ${s}`,
       expiring_stock: (s) => `Products about to expire at ${s}`,
       gift_card: (s) => `You have a gift from ${s}`,
+      receipt: (s) => `Your receipt from ${s}`,
     },
     heading: {
       verify_email: "Confirm your email address",
@@ -67,6 +69,7 @@ const COPY: Record<Locale, Copy> = {
       low_stock: "Some products are running low",
       expiring_stock: "Some lots are about to expire",
       gift_card: "You have a gift",
+      receipt: "Thank you for your visit",
     },
     body: {
       verify_email: "Thanks for signing up. Confirm this address to finish creating your account.",
@@ -84,6 +87,7 @@ const COPY: Record<Locale, Copy> = {
         "These lots expire within 30 days or have already expired. Use them first or write them off from Inventory → Expiry dates.",
       gift_card:
         "Someone has given you this gift. Show the code at the centre to use it, and keep this email: whoever has the code can spend it.",
+      receipt: "This is the summary of your payment.",
     },
     action: {
       verify_email: "Confirm email address",
@@ -94,6 +98,7 @@ const COPY: Record<Locale, Copy> = {
       low_stock: "Review stock",
       expiring_stock: "Review expiry dates",
       gift_card: "Book an appointment",
+      receipt: "Open my account",
     },
     expires: (when) => `This link works for ${when}.`,
     ignore: {
@@ -108,6 +113,7 @@ const COPY: Record<Locale, Copy> = {
       expiring_stock:
         "Each lot is announced once. These emails can be turned off in Settings → Stock alerts.",
       gift_card: "Do not forward this email: it contains your gift code.",
+      receipt: "If you do not recognise this payment, please contact the centre.",
     },
     minutes: (n) => `${n} ${n === 1 ? "minute" : "minutes"}`,
     hours: (n) => `${n} ${n === 1 ? "hour" : "hours"}`,
@@ -124,6 +130,7 @@ const COPY: Record<Locale, Copy> = {
       low_stock: (s) => `Stock bajo en ${s}`,
       expiring_stock: (s) => `Productos a punto de caducar en ${s}`,
       gift_card: (s) => `Tienes un regalo de ${s}`,
+      receipt: (s) => `Tu recibo de ${s}`,
     },
     heading: {
       verify_email: "Confirma tu correo",
@@ -134,6 +141,7 @@ const COPY: Record<Locale, Copy> = {
       low_stock: "Hay productos con poco stock",
       expiring_stock: "Hay lotes a punto de caducar",
       gift_card: "Tienes un regalo",
+      receipt: "Gracias por tu visita",
     },
     body: {
       verify_email:
@@ -152,6 +160,7 @@ const COPY: Record<Locale, Copy> = {
         "Estos lotes caducan en los próximos 30 días o ya han caducado. Úsalos primero o dalos de baja en Inventario → Caducidades.",
       gift_card:
         "Te han hecho este regalo. Enseña el código en el centro para usarlo y guarda este correo: quien tenga el código puede gastarlo.",
+      receipt: "Este es el resumen de tu pago.",
     },
     action: {
       verify_email: "Confirmar correo",
@@ -162,6 +171,7 @@ const COPY: Record<Locale, Copy> = {
       low_stock: "Revisar el stock",
       expiring_stock: "Revisar las caducidades",
       gift_card: "Pedir cita",
+      receipt: "Abrir mi cuenta",
     },
     expires: (when) => `Este enlace es válido durante ${when}.`,
     ignore: {
@@ -175,6 +185,7 @@ const COPY: Record<Locale, Copy> = {
       expiring_stock:
         "Cada lote se avisa una vez. Estos correos se pueden desactivar en Ajustes → Avisos de stock.",
       gift_card: "No reenvíes este correo: contiene el código de tu regalo.",
+      receipt: "Si no reconoces este pago, ponte en contacto con el centro.",
     },
     minutes: (n) => `${n} ${n === 1 ? "minuto" : "minutos"}`,
     hours: (n) => `${n} ${n === 1 ? "hora" : "horas"}`,
@@ -204,7 +215,8 @@ export function renderAuthEmail(d: AuthEmailData): RenderedAuthEmail {
     d.kind === "new_message" ||
     d.kind === "low_stock" ||
     d.kind === "expiring_stock" ||
-    d.kind === "gift_card"
+    d.kind === "gift_card" ||
+    d.kind === "receipt"
       ? ""
       : c.expires(duration(c, d.expiresInMinutes));
   const details = d.details ?? [];

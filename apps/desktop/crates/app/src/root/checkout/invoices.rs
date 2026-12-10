@@ -194,6 +194,7 @@ impl Root {
 
     fn print_invoice(&mut self, invoice: FiscalInvoice, cx: &mut Context<Self>) {
         let locale = self.locale;
+        let footer = self.counter_setup.footer().map(str::to_owned);
         let failure = self.t(Key::PrintReceiptFailed).to_owned();
         let Some(desk) = self.receipt_invoices_mut() else {
             return;
@@ -206,7 +207,9 @@ impl Root {
         cx.spawn(async move |root, cx| {
             let preview = cx
                 .background_executor()
-                .spawn(async move { ReceiptPreview::invoice(&invoice, locale) })
+                .spawn(async move {
+                    ReceiptPreview::invoice_with_footer(&invoice, locale, footer.as_deref())
+                })
                 .await;
             let preview = root
                 .update(cx, |root, cx| {
