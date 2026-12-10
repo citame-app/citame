@@ -518,6 +518,8 @@ export const CalendarGrid = memo(function CalendarGrid(props: CalendarGridProps)
                   );
                   const px = Math.max(block.durationMinutes * pxPerMinute, MIN_BLOCK_PX);
                   const compact = px < 42;
+                  // Four lines (time, client, service, price) need about 76px; shorter cards drop the amount.
+                  const short = !compact && px < 76;
                   const bill = props.billing ? cardBilling(appointment, now) : null;
                   const who = appointment.attendee?.name ?? appointment.clientName;
                   return (
@@ -546,6 +548,7 @@ export const CalendarGrid = memo(function CalendarGrid(props: CalendarGridProps)
                         data-approval={pending ? "pending" : undefined}
                         data-overbooked={appointment.overbooked || undefined}
                         data-compact={compact || undefined}
+                        data-short={short || undefined}
                         data-dragging={dragging || undefined}
                         style={
                           {

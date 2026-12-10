@@ -170,7 +170,7 @@ describe("ClientsView", () => {
     open({ ...base, q: "bea" }, onSearchChange);
     await screen.findByRole("alert");
     fireEvent.click(screen.getByRole("button", { name: "Client groups" }));
-    fireEvent.click(await screen.findByRole("button", { name: "vip 3" }));
+    fireEvent.click(await screen.findByRole("button", { name: "vip 3 clients" }));
     expect(onSearchChange).toHaveBeenCalledWith({ ...base, group: "vip", page: 1 });
     expect(screen.getByRole("searchbox", { name: "Search clients" })).toHaveValue("");
   });

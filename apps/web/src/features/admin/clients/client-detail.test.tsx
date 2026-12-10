@@ -135,7 +135,7 @@ describe("ClientDetail", () => {
     expect(screen.getByRole("link", { name: "WhatsApp" }).getAttribute("href")).toBe(
       "https://wa.me/5491155550000",
     );
-    expect(await screen.findByText("Lifetime revenue")).toBeInTheDocument();
+    expect(await screen.findByText("Total spent")).toBeInTheDocument();
     expect(screen.getByText("7")).toBeInTheDocument();
   });
 

@@ -232,9 +232,7 @@ test("a hosted payment shows the bank form without claiming the order is paid", 
   renderApp(<CheckoutPanel id={id} mode="client" role="client" />);
   await screen.findByText("Haircut");
   await waitFor(() =>
-    expect(
-      screen.getByRole("option", { name: "Card — secure online payment" }),
-    ).toBeInTheDocument(),
+    expect(screen.getByRole("radio", { name: "Card — secure online payment" })).toBeInTheDocument(),
   );
   fireEvent.click(screen.getByRole("button", { name: "Continue to payment" }));
   const button = await screen.findByRole("button", { name: "Continue to secure payment" });
@@ -252,9 +250,7 @@ test("a Stripe payment links to its hosted checkout page instead of posting a fo
   renderApp(<CheckoutPanel id={id} mode="client" role="client" />);
   await screen.findByText("Haircut");
   await waitFor(() =>
-    expect(
-      screen.getByRole("option", { name: "Card — secure online payment" }),
-    ).toBeInTheDocument(),
+    expect(screen.getByRole("radio", { name: "Card — secure online payment" })).toBeInTheDocument(),
   );
   fireEvent.click(screen.getByRole("button", { name: "Continue to payment" }));
   const link = await screen.findByRole("link", { name: "Continue to secure payment" });

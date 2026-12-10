@@ -218,7 +218,7 @@ export function BenefitPlanPurchase({
               (mode === "admin" && !buyer)
             }
           >
-            {t("passes.create")}
+            {t(mode === "admin" ? "passes.create" : "passes.confirmBuy")}
           </Button>
         </form>
       )}

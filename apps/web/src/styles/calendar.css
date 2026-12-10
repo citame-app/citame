@@ -232,7 +232,8 @@
   display: flex;
   align-items: center;
   gap: var(--space-xs);
-  padding-right: 3.5rem;
+  /* Clear of the fixed global search and account buttons. */
+  padding-right: 7rem;
 }
 .calendar-search {
   display: flex;
@@ -648,8 +649,12 @@
   flex-shrink: 0;
   margin-left: auto;
 }
-.calendar-card[data-compact] .calendar-card-billing > .tabular-nums {
+.calendar-card:is([data-compact], [data-short]) .calendar-card-billing > .tabular-nums {
   display: none;
+}
+.calendar-card[data-short] .calendar-card-services {
+  flex-shrink: 0;
+  -webkit-line-clamp: 1;
 }
 .calendar-card-due {
   border-radius: 999px;
@@ -1053,7 +1058,8 @@
 @media (max-width: 1023px) {
   .calendar-page-header {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 2.75rem 1rem 2.75rem 2.75rem;
+    /* The last two columns stay clear for the fixed global search and account buttons. */
+    grid-template-columns: minmax(0, 1fr) 2.75rem 1rem 2.75rem 2.75rem 2.75rem;
     gap: var(--space-xs);
     min-height: 7.5rem;
     padding: var(--space-sm);
@@ -1092,7 +1098,7 @@
     display: none;
   }
   .calendar-search {
-    grid-column: 1 / 5;
+    grid-column: 1 / 6;
     grid-row: 2;
     min-width: 0;
   }
@@ -1100,7 +1106,7 @@
     width: 100%;
   }
   .calendar-toolbar-actions > button[aria-busy] {
-    grid-column: 5;
+    grid-column: 6;
     grid-row: 2;
   }
   .calendar-account-trigger {

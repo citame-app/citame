@@ -106,6 +106,7 @@ test("inventory separates available and reserved stock and staff have no editing
 
 test("inventory readers can inspect receipt history and cannot open the editors", async () => {
   renderApp(<InventoryView role="staff" accessPreset="receptionist" userId="receipt-reader" />);
+  fireEvent.click(screen.getByRole("button", { name: "Purchasing" }));
   fireEvent.click(screen.getByRole("button", { name: /^Stock receipts$/ }));
   expect((await screen.findAllByText("Stock receipt #19")).length).toBeGreaterThan(0);
   expect(screen.queryByRole("button", { name: "New stock receipt" })).toBeNull();
