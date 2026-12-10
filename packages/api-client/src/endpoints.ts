@@ -78,6 +78,7 @@ import {
   type ProfileMediaWrite,
   peakPricePolicySchema,
   peakPriceQuoteSchema,
+  profileCompletenessSchema,
   profileMediaSnapshotSchema,
   publicBusinessProfileSchema,
   type ReportOutcomesQuery,
@@ -577,6 +578,10 @@ export function createEndpoints(client: ApiClient) {
           client.get("/admin/settings/brand", appBrandSchema, { signal }),
         profileImages: () =>
           client.get("/admin/settings/profile/images", profileMediaSnapshotSchema),
+        profileCompleteness: () =>
+          client.get("/admin/settings/profile/completeness", profileCompletenessSchema, {
+            cache: "no-store",
+          }),
         saveProfileImage: (request: ProfileMediaWrite) =>
           client.put("/admin/settings/profile/images", request, profileMediaSnapshotSchema),
         update: (request: UpdateSalonSettingsRequest) =>

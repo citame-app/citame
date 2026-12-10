@@ -10,7 +10,7 @@ import {
   type CreateServiceRequest,
   type ServicePriceType,
   type UpdateServiceRequest,
-  VAT_RATES,
+  taxRatesFor,
 } from "@sob/contracts";
 import { computed, resource, Scroll, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
@@ -213,6 +213,8 @@ export function ServiceEditor(props: {
         services: services.services,
         staff: staff.staff,
         defaultTax: settings?.defaultServiceTaxBasisPoints ?? null,
+        // IGIC in the Canary Islands, IPSI in Ceuta and Melilla.
+        taxRates: taxRatesFor(settings?.taxRegime ?? "iva"),
       };
       if (resetOnLoad) {
         resetOnLoad = false;
@@ -559,7 +561,7 @@ export function ServiceEditor(props: {
                     </If>
                     <Field label={t("catalog.service.tax")}>
                       <View class="flex-row flex-wrap gap-2">
-                        <Each of={[...VAT_RATES]}>
+                        <Each of={[...(data()?.taxRates ?? taxRatesFor("iva"))]}>
                           {(rate) => (
                             <Chip
                               testID={`service-tax-${rate()}`}

@@ -11,6 +11,7 @@ import { HomeVisitZonesPanel } from "~/features/admin/settings/home-visit-zones"
 import { Integrations } from "~/features/admin/settings/integrations";
 import { InventoryNumbering } from "~/features/admin/settings/inventory-numbering";
 import { LowStockAlertsPanel } from "~/features/admin/settings/low-stock-alerts";
+import { ProfileChecklist } from "~/features/admin/settings/profile-checklist";
 import { ProfileMediaEditor } from "~/features/admin/settings/profile-media-editor";
 import { SettingsView } from "~/features/admin/settings/settings-view";
 import { UnsavedGuard } from "~/features/admin/unsaved-guard";
@@ -216,6 +217,7 @@ function SettingsPage() {
           <div id="business-profile" hidden={section !== "profile"} className="settings-section">
             {visited.has("profile") && (
               <div className="space-y-8">
+                <ProfileChecklist />
                 <BusinessProfileForm />
                 <ProfileMediaEditor />
               </div>

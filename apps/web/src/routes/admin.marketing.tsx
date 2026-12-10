@@ -10,6 +10,7 @@ import { PeakPricesView } from "~/features/admin/commerce/peak-prices-view";
 import { PromotionsView } from "~/features/admin/commerce/promotions-view";
 import { adminHead } from "~/features/admin/route-head";
 import { CampaignsView, MarketingResults } from "~/features/marketing/campaigns";
+import { MessageUsage } from "~/features/marketing/message-usage";
 import { useI18n } from "~/i18n/react";
 
 export const Route = createFileRoute("/admin/marketing")({
@@ -62,6 +63,7 @@ function MarketingPage() {
       {section === "overview" && permissions.editCatalog && (
         <MarketingResults viewerId={session.user.id} />
       )}
+      {section === "overview" && permissions.editCatalog && <MessageUsage />}
       {section === "overview" && (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {items

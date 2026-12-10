@@ -1135,6 +1135,13 @@
       "when": 1797700000000,
       "tag": "0161_client_segments_marketing",
       "breakpoints": true
+    },
+    {
+      "idx": 165,
+      "version": "7",
+      "when": 1798100000000,
+      "tag": "0165_fiscal_regime_cash_drawers",
+      "breakpoints": true
     }
   ]
 }

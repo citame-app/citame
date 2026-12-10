@@ -59,6 +59,9 @@ export function toOwnerSettings(settings: Row): OwnerSalonSettings {
     defaultProductTaxBasisPoints: settings.defaultProductTaxBasisPoints,
     tipsEnabled: settings.tipsEnabled,
     receiptFooter: settings.receiptFooter,
+    taxRegime: settings.taxRegime,
+    maxOpenCashDrawers: settings.maxOpenCashDrawers,
+    cashDrawerPerStaff: settings.cashDrawerPerStaff,
   };
 }
 
@@ -86,6 +89,9 @@ const EDITABLE = [
   "defaultProductTaxBasisPoints",
   "tipsEnabled",
   "receiptFooter",
+  "taxRegime",
+  "maxOpenCashDrawers",
+  "cashDrawerPerStaff",
 ] as const;
 
 /** Edits the single settings row; a request that changes nothing writes nothing and audits nothing. */

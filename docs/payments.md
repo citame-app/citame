@@ -81,6 +81,23 @@ When a protected booking is cancelled late or marked as a no-show, the policy fe
 
 In Citame Desktop, **Open receipt in Citame Cloud** opens the same receipt in the browser as the signed-in operator. Use that receipt to start a hosted card or Bizum payment when configured. Desktop refreshes the receipt from the server when the commerce event arrives. The bank callback determines the recorded payment status.
 
+### Several cash drawers and reopening
+
+**Settings → Counter** sets how many cash drawers can be open at once (1–20, default 1) and whether each professional has their own drawer. With several drawers, each one has an optional name; cash sales, refunds and adjustments go to the operator's own drawer, then to a shared one. A closed drawer can be reopened by someone with the cash and refunds permissions, with a reason (3–300 characters); the reopening is audited with the previous count. Desktop shows the drawer name, its professional and how many times it was reopened.
+
+### Internal consumption
+
+**Internal use** in the point of sale takes the basket's products out of stock without a sale, with a reason and the professional who used them (`POST /admin/inventory/internal-use`, write-inventory permission). Each line is a stock movement with reason `internal_use`, audited as one operation.
+
+### Provider payouts and settlement
+
+**Commerce → Payouts** (financial reports permission) shows what the online payment provider pays to the bank:
+
+- **Stripe** lists its balance and payouts, and the charges, refunds and fees inside each payout, matched to Citame payments by provider reference or order number.
+- **Redsys and Addon Payments** settle through the acquiring bank, so they use **manual reconciliation**: import the bank or provider settlement CSV (semicolon, comma or tab; Spanish or English amounts). Rows are matched by order number; the result lists matched rows, amount differences, orders Citame does not know and Citame payments in the file's dates that the file does not include. The import is not stored.
+
+The provider stays the source of truth for settlement (see ADR 0032); Citame only reads it.
+
 ## Bank authority and recovery
 
 - Browser return/query parameters cannot mark an order paid. A signed server notification must match the persisted order, amount, currency, merchant, terminal and operation.

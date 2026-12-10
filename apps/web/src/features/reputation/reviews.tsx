@@ -1,5 +1,5 @@
 import { ApiError } from "@sob/api-client";
-import type { ReviewPrivate, ReviewPublic } from "@sob/contracts";
+import type { ReviewPrivate, ReviewPublic, ReviewSort } from "@sob/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "~/components/ui/button";
@@ -8,6 +8,7 @@ import { SelectField, TextAreaField } from "~/components/ui/select-field";
 import { Sheet } from "~/components/ui/sheet";
 import { EmptyState, ErrorState, Skeleton } from "~/components/ui/states";
 import { useToast } from "~/components/ui/toast";
+import { SocialCreative } from "~/features/acquisition/social-creative";
 import { UnsavedGuard } from "~/features/admin/unsaved-guard";
 import { useI18n } from "~/i18n/react";
 import { api } from "~/lib/api/instance";
@@ -342,13 +343,64 @@ export function OwnReviews({ appointmentId }: { appointmentId?: string }) {
     </div>
   );
 }
-export function ReviewModeration() {
+/** Published reviews by stars, 5 first, as horizontal bars. */
+export function ReviewDistribution() {
+  const { t, locale } = useI18n();
+  const query = useQuery({
+    queryKey: ["reviews", "summary"],
+    queryFn: () => api().reviews.summary(),
+  });
+  if (query.isPending) return <Skeleton className="h-32" />;
+  if (query.isError) return null;
+  const summary = query.data;
+  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+  const max = Math.max(1, ...summary.distribution.map((bucket) => bucket.count));
+  return (
+    <section
+      aria-labelledby="review-distribution"
+      className="flex flex-wrap items-center gap-6 rounded-xl border border-line bg-surface p-5"
+    >
+      <div className="min-w-28">
+        <h3 id="review-distribution" className="sr-only">
+          {t("reviews.distribution")}
+        </h3>
+        <p className="font-display text-4xl">
+          {summary.average === null ? "—" : number.format(summary.average)}
+        </p>
+        <p className="text-sm text-muted">
+          {t("reviews.totalPublished", { count: summary.total })}
+        </p>
+      </div>
+      <ul className="min-w-60 flex-1 space-y-1">
+        {summary.distribution.map((bucket) => (
+          <li key={bucket.rating} className="flex items-center gap-3 text-sm">
+            <span className="w-14 shrink-0 tabular-nums">
+              {t("reviews.stars", { count: bucket.rating })}
+            </span>
+            <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-line" aria-hidden>
+              <span
+                className="block h-full rounded-full bg-accent"
+                style={{ width: `${(bucket.count / max) * 100}%` }}
+              />
+            </span>
+            <span className="w-10 shrink-0 text-right tabular-nums">{bucket.count}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export function ReviewModeration({ salonName }: { salonName?: string } = {}) {
   const { t } = useI18n();
   const [status, setStatus] = useState("pending");
+  const [sort, setSort] = useState<ReviewSort>("recent");
   const [before, setBefore] = useState<string>();
+  const [offset, setOffset] = useState<number>();
+  const [sharing, setSharing] = useState<ReviewPrivate>();
   const query = useQuery({
-    queryKey: ["reviews", "admin", status, before],
-    queryFn: () => api().reviews.admin({ status: status || undefined, before }),
+    queryKey: ["reviews", "admin", status, sort, before, offset],
+    queryFn: () => api().reviews.admin({ status: status || undefined, sort, before, offset }),
     gcTime: 0,
   });
   const [selected, setSelected] = useState<ReviewPrivate>();
@@ -373,7 +425,8 @@ export function ReviewModeration() {
     <div className="space-y-5">
       <UnsavedGuard dirty={dirty} />
       <p className="text-muted">{t("reviews.lead")}</p>
-      <div className="max-w-sm">
+      <ReviewDistribution />
+      <div className="grid max-w-2xl gap-4 sm:grid-cols-2">
         <SelectField
           label={t("reviews.filter")}
           value={status}
@@ -387,6 +440,20 @@ export function ReviewModeration() {
           onChange={(value) => {
             setStatus(value);
             setBefore(undefined);
+            setOffset(undefined);
+          }}
+        />
+        <SelectField
+          label={t("reviews.sort")}
+          value={sort}
+          options={(["recent", "best", "worst"] as const).map((value) => ({
+            value,
+            label: t(`reviews.sort.${value}`),
+          }))}
+          onChange={(value) => {
+            setSort(value as ReviewSort);
+            setBefore(undefined);
+            setOffset(undefined);
           }}
         />
       </div>
@@ -406,10 +473,20 @@ export function ReviewModeration() {
             {!review.sourceEligible && (
               <p className="text-sm text-muted">{t("reviews.sourceInvalid")}</p>
             )}
-            {review.status !== "withdrawn" && (
-              <Button variant="secondary" onClick={() => setSelected(review)}>
-                {t("reviews.manage")}
-              </Button>
+            <div className="flex flex-wrap gap-2">
+              {review.status !== "withdrawn" && (
+                <Button variant="secondary" onClick={() => setSelected(review)}>
+                  {t("reviews.manage")}
+                </Button>
+              )}
+              {review.status === "published" && review.allowSocialUse && review.sourceEligible && (
+                <Button variant="ghost" onClick={() => setSharing(review)}>
+                  {t("reviews.share")}
+                </Button>
+              )}
+            </div>
+            {review.status === "published" && !review.allowSocialUse && (
+              <p className="text-xs text-muted">{t("reviews.shareNotAllowed")}</p>
             )}
           </li>
         ))}
@@ -419,6 +496,7 @@ export function ReviewModeration() {
           variant="ghost"
           onClick={() => {
             setBefore(undefined);
+            setOffset(undefined);
             void query.refetch();
           }}
         >
@@ -429,7 +507,24 @@ export function ReviewModeration() {
             {t("reviews.more")}
           </Button>
         )}
+        {data?.nextOffset != null && (
+          <Button variant="secondary" onClick={() => setOffset(data.nextOffset ?? undefined)}>
+            {t("reviews.more")}
+          </Button>
+        )}
       </div>
+      <Sheet
+        open={Boolean(sharing)}
+        onOpenChange={(open) => {
+          if (!open) setSharing(undefined);
+        }}
+        title={t("reviews.share")}
+        size="lg"
+      >
+        {sharing && (
+          <SocialCreative key={sharing.id} salonName={salonName ?? ""} initialReview={sharing} />
+        )}
+      </Sheet>
       <Sheet
         open={!accessDenied && Boolean(selected)}
         onOpenChange={(open) => {

@@ -1,6 +1,7 @@
 import {
   createProductSchema,
   idSchema,
+  internalUseSchema,
   inventoryBrandLogoInputSchema,
   inventoryClassificationInputSchema,
   inventoryClassificationReorderSchema,
@@ -44,6 +45,7 @@ import {
   saveInventoryClassification,
 } from "./classifications";
 import { productHistory } from "./history";
+import { recordInternalUse } from "./internal-use";
 import { exportStockLedger, inventoryFacets, stockLedger } from "./ledger";
 import { discardLot, listLots } from "./lots";
 import { getLowStockAlerts, setLowStockAlerts } from "./low-stock-alerts";
@@ -121,6 +123,17 @@ export function inventoryRoutes(deps: AppDeps) {
           parseOrThrow(stockLotDiscardSchema, await readJson(c)),
           c.get("principal"),
         ),
+      ),
+    )
+    .post("/internal-use", async (c) =>
+      c.json(
+        await recordInternalUse(
+          deps.db,
+          parseOrThrow(internalUseSchema, await readJson(c)),
+          c.get("principal"),
+          generation,
+        ),
+        201,
       ),
     )
     .get("/usage", async (c) => c.json(await listServiceUsage(deps.db, c.get("principal"))))

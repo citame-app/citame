@@ -181,9 +181,22 @@ export const cashSession = pgTable(
     closedAt: timestamptz(),
     countedCents: integer(),
     expectedCents: integer(),
+    /** Label of the drawer when several can be open ("Recepción", "Caja 2"). */
+    name: text(),
+    /** Professional who owns the drawer, when the salon counts one per professional. */
+    staffId: uuid().references(() => staffProfile.id),
+    reopenedAt: timestamptz(),
+    reopenedBy: text().references(() => user.id, { onDelete: "set null" }),
+    reopenCount: integer().notNull().default(0),
   },
   (t) => [
-    uniqueIndex("cash_session_one_open").on(sql`(true)`).where(sql`${t.closedAt} is null`),
+    uniqueIndex("cash_session_one_open_per_staff")
+      .on(t.staffId)
+      .where(sql`${t.closedAt} is null and ${t.staffId} is not null`),
+    check(
+      "cash_session_name_valid",
+      sql`${t.name} is null or length(btrim(${t.name})) between 1 and 60`,
+    ),
     check(
       "cash_session_nonnegative",
       sql`${t.openingCents} >= 0 and (${t.countedCents} is null or ${t.countedCents} >= 0)`,

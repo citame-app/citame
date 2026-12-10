@@ -7,6 +7,7 @@ import {
 } from "./service-options";
 import { servicePriceTypeSchema } from "./service-pricing";
 import { processingTimeSchema } from "./staff-capacity";
+import { taxExemptionSchema } from "./tax";
 
 export const SERVICE_CATEGORY_MAX_LENGTH = 100;
 
@@ -25,6 +26,8 @@ const presentationFields = {
   clientInstructions: z.string().trim().max(2000).nullable().optional(),
   /** VAT included in the price, in basis points (2100 = 21 %); null uses the salon default. */
   taxBasisPoints: taxBasisPointsSchema.nullable().optional(),
+  /** Exemption cause of a 0 % rate (E1–E6); null reports it as not subject (N1). */
+  taxExemption: taxExemptionSchema.nullable().optional(),
 };
 
 /** A professional who charges their own price for a service. */

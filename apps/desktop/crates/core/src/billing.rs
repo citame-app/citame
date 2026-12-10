@@ -1104,6 +1104,14 @@ pub struct CashSession {
     pub counted_cents: Option<u32>,
     pub difference_cents: Option<i64>,
     pub movements: Vec<CashMovement>,
+    /// The drawer's name when the salon runs several at once.
+    #[serde(default)]
+    pub name: Option<String>,
+    /// The professional the drawer belongs to, when drawers are per professional.
+    #[serde(default)]
+    pub staff_name: Option<String>,
+    #[serde(default)]
+    pub reopen_count: u32,
 }
 
 #[derive(Debug, Deserialize)]

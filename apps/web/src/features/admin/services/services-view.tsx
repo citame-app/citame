@@ -6,7 +6,8 @@ import {
   serviceCatalogUpdateSchema,
   servicePriceTypeSchema,
   serviceProcessingInputSchema,
-  VAT_RATES,
+  TAX_EXEMPTIONS,
+  taxRatesFor,
 } from "@sob/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createColumnHelper, type SortingState } from "@tanstack/react-table";
@@ -450,8 +451,16 @@ export function ServiceSheet({
           ? draft.parent.taxBasisPoints
           : null) ?? "",
     ),
+    /** E1–E6 for an exempt 0 % rate; empty reports it as not subject (N1). */
+    taxExemption:
+      (service
+        ? service.taxExemption
+        : draft?.kind === "variant"
+          ? draft.parent.taxExemption
+          : null) ?? "",
   };
   const salonSettings = useQuery(adminSettingsQuery).data;
+  const regime = salonSettings?.taxRegime ?? "iva";
   const [priceType, setPriceType] = useState<ServicePriceType>(
     service?.priceType ?? draft?.parent.priceType ?? "fixed",
   );
@@ -557,6 +566,14 @@ export function ServiceSheet({
               taxBasisPoints: presentation.taxBasisPoints
                 ? Number(presentation.taxBasisPoints)
                 : null,
+            }
+          : {}),
+        ...(presentation.taxExemption || service?.taxExemption
+          ? {
+              taxExemption:
+                presentation.taxBasisPoints === "0" && presentation.taxExemption
+                  ? (presentation.taxExemption as (typeof TAX_EXEMPTIONS)[number])
+                  : null,
             }
           : {}),
       };
@@ -1059,18 +1076,15 @@ export function ServiceSheet({
             />
             <p className="text-sm text-muted">{t("services.price.help")}</p>
             <SelectField
-              label={t("services.tax")}
+              label={t(`services.tax.${regime}`)}
               hint={t("services.tax.help")}
               value={presentation.taxBasisPoints}
               onChange={(value) => setPresentation((p) => ({ ...p, taxBasisPoints: value }))}
               options={[
-                ...[
-                  ...VAT_RATES.map(String),
-                  ...(defaults.taxBasisPoints &&
-                  !VAT_RATES.map(String).includes(defaults.taxBasisPoints)
-                    ? [defaults.taxBasisPoints]
-                    : []),
-                ].map((rate) => ({ value: rate, label: formatTaxRate(Number(rate), locale) })),
+                ...taxRatesFor(
+                  regime,
+                  defaults.taxBasisPoints ? Number(defaults.taxBasisPoints) : null,
+                ).map((rate) => ({ value: String(rate), label: formatTaxRate(rate, locale) })),
                 {
                   value: "",
                   label: t("services.tax.default", {
@@ -1081,6 +1095,21 @@ export function ServiceSheet({
                 },
               ]}
             />
+            {presentation.taxBasisPoints === "0" && (
+              <SelectField
+                label={t("tax.exemption")}
+                hint={t("tax.exemption.help")}
+                value={presentation.taxExemption}
+                onChange={(value) => setPresentation((p) => ({ ...p, taxExemption: value }))}
+                options={[
+                  { value: "", label: t("tax.exemption.N1") },
+                  ...TAX_EXEMPTIONS.map((code) => ({
+                    value: code,
+                    label: t(`tax.exemption.${code}`),
+                  })),
+                ]}
+              />
+            )}
             <TextField
               label={t("services.bookingInterval")}
               hint={t("services.bookingIntervalHelp")}

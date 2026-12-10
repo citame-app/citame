@@ -13,6 +13,7 @@ import {
   inventoryClassificationPatchSchema,
 } from "./inventory-classification";
 import { stockLotInputSchema } from "./inventory-receipts";
+import { taxExemptionSchema } from "./tax";
 
 const quantity = z.number().int().min(0).max(999999999);
 const recordedPackageContent = z.strictObject({
@@ -64,6 +65,8 @@ const fields = {
   costCents: moneyCentsSchema.nullable().optional(),
   /** Omitted on creation, the salon's default product VAT applies. */
   taxBasisPoints: z.number().int().min(0).max(10000).optional(),
+  /** Exemption cause of a 0 % rate (E1–E6); null reports it as not subject (N1). */
+  taxExemption: taxExemptionSchema.nullable().optional(),
   unitLabel: z.string().trim().min(1).max(20).default("unit"),
   packageContent: packageContentSchema.nullable().optional(),
   storageLocation: z.string().trim().max(80).nullable().optional(),
@@ -247,6 +250,7 @@ export const productSchema = z.object({
     })
     .optional(),
   taxBasisPoints: z.number().int(),
+  taxExemption: taxExemptionSchema.nullable().optional(),
   unitLabel: z.string(),
   packageContent: recordedPackageContent.nullable().optional(),
   canManage: z.boolean().optional(),
@@ -440,3 +444,34 @@ export const productHistorySchema = z.object({
   pagination: pageInfoSchema,
 });
 export type ProductHistory = z.infer<typeof productHistorySchema>;
+
+/**
+ * Products the salon uses itself, recorded from the counter without a sale ("Consumo interno").
+ * Each line becomes a stock consumption with the `internal_use` reason.
+ */
+export const internalUseSchema = z.strictObject({
+  lines: z
+    .array(
+      z.strictObject({
+        productId: idSchema.transform((id) => id.toLowerCase()),
+        quantity: quantity.positive(),
+      }),
+    )
+    .min(1)
+    .max(50)
+    .refine((lines) => new Set(lines.map((line) => line.productId)).size === lines.length, {
+      message: "List each product once",
+    }),
+  /** Optional note; the typed reason already explains the movement. */
+  reason: z.string().trim().max(300).default(""),
+  /** Professional who used the products. */
+  staffId: idSchema.transform((id) => id.toLowerCase()).optional(),
+  /** Client the products were used on, if any. */
+  clientId: idSchema.transform((id) => id.toLowerCase()).optional(),
+  idempotencyKey: idempotencyKeySchema,
+});
+export type InternalUseInput = z.infer<typeof internalUseSchema>;
+export const internalUseResultSchema = z.object({
+  products: z.array(z.object({ id: idSchema, name: z.string(), available: quantity })),
+});
+export type InternalUseResult = z.infer<typeof internalUseResultSchema>;

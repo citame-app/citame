@@ -6,7 +6,10 @@ import {
   InvalidBankNotificationError,
   type NotificationRequest,
   type PaymentGateway,
+  type PayoutReader,
+  type ProviderBalanceTransaction,
   type ProviderNotification,
+  type ProviderPayout,
   paymentOrigin,
   validAmount,
   validOrder,
@@ -63,6 +66,56 @@ export class StripeGateway implements PaymentGateway {
       throw new Error("Invalid Stripe webhook secret");
     this.origin = paymentOrigin(config.publicURL, this.environment, "Stripe");
   }
+
+  /** Payouts to the salon's bank and what each one settles; read only. */
+  readonly payoutReader: PayoutReader = {
+    balance: async () => {
+      const body = await this.call("/balance", null);
+      const sum = (key: string) =>
+        (Array.isArray(body[key]) ? (body[key] as unknown[]) : [])
+          .map(record)
+          .filter((entry) => entry?.currency === "eur")
+          .reduce(
+            (total, entry) => total + (typeof entry?.amount === "number" ? entry.amount : 0),
+            0,
+          );
+      return { availableCents: sum("available"), pendingCents: sum("pending") };
+    },
+    payouts: async ({ limit, after }) => {
+      const query = new URLSearchParams({ limit: String(Math.min(Math.max(limit, 1), 100)) });
+      if (after) query.set("starting_after", after);
+      const body = await this.call(`/payouts?${query.toString()}`, null);
+      const data = Array.isArray(body.data) ? body.data : [];
+      return {
+        payouts: data.flatMap((item) => {
+          const payout = stripePayout(record(item));
+          return payout ? [payout] : [];
+        }),
+        hasMore: body.has_more === true,
+      };
+    },
+    payoutTransactions: async (payoutId) => {
+      if (!/^po_[A-Za-z0-9]{6,}$/.test(payoutId)) throw new Error("Invalid Stripe payout id");
+      const transactions: ProviderBalanceTransaction[] = [];
+      let after: string | undefined;
+      // A payout rarely settles more than a few hundred movements; stop at 1,000.
+      for (let page = 0; page < 10; page++) {
+        const query = new URLSearchParams({ payout: payoutId, limit: "100" });
+        query.append("expand[]", "data.source");
+        if (after) query.set("starting_after", after);
+        const body = await this.call(`/balance_transactions?${query.toString()}`, null);
+        const data = Array.isArray(body.data) ? body.data : [];
+        for (const item of data) {
+          const transaction = stripeBalanceTransaction(record(item));
+          if (transaction) transactions.push(transaction);
+        }
+        const last = record(data.at(-1));
+        if (body.has_more !== true || typeof last?.id !== "string") break;
+        after = last.id;
+      }
+      return transactions;
+    },
+  };
 
   private async call(path: string, params: URLSearchParams | null, idempotencyKey?: string) {
     const response = await this.transport(`${API}${path}`, {
@@ -241,4 +294,66 @@ export class StripeGateway implements PaymentGateway {
       throw new Error("Bank refund requires reconciliation");
     }
   }
+}
+
+const isoDateOf = (seconds: unknown) =>
+  typeof seconds === "number" ? new Date(seconds * 1000).toISOString().slice(0, 10) : null;
+
+/** A Stripe payout object as Citame shows it; null for anything unexpected. */
+export function stripePayout(payout: Record<string, unknown> | null): ProviderPayout | null {
+  if (
+    !payout ||
+    payout.object !== "payout" ||
+    typeof payout.id !== "string" ||
+    typeof payout.amount !== "number" ||
+    typeof payout.created !== "number"
+  )
+    return null;
+  return {
+    id: payout.id,
+    amountCents: payout.amount,
+    currency: typeof payout.currency === "string" ? payout.currency.toUpperCase() : "EUR",
+    status: typeof payout.status === "string" ? payout.status : "unknown",
+    arrivalDate: isoDateOf(payout.arrival_date),
+    createdAt: new Date(payout.created * 1000),
+    description:
+      typeof payout.statement_descriptor === "string"
+        ? payout.statement_descriptor
+        : typeof payout.description === "string"
+          ? payout.description
+          : null,
+  };
+}
+
+/** A balance transaction with its expanded source (charge or refund) reduced to what matches. */
+export function stripeBalanceTransaction(
+  item: Record<string, unknown> | null,
+): ProviderBalanceTransaction | null {
+  if (
+    !item ||
+    item.object !== "balance_transaction" ||
+    typeof item.id !== "string" ||
+    typeof item.amount !== "number" ||
+    typeof item.created !== "number"
+  )
+    return null;
+  const source = record(item.source);
+  const intent =
+    typeof source?.payment_intent === "string"
+      ? source.payment_intent
+      : typeof record(source?.payment_intent)?.id === "string"
+        ? (record(source?.payment_intent)?.id as string)
+        : null;
+  const order = record(source?.metadata)?.order;
+  return {
+    id: item.id,
+    type: typeof item.type === "string" ? item.type : "unknown",
+    amountCents: item.amount,
+    feeCents: typeof item.fee === "number" ? item.fee : 0,
+    netCents: typeof item.net === "number" ? item.net : item.amount,
+    createdAt: new Date(item.created * 1000),
+    description: typeof item.description === "string" ? item.description : null,
+    providerReference: intent,
+    order: typeof order === "string" && validOrder(order) ? order : null,
+  };
 }

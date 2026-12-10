@@ -6,6 +6,7 @@ import {
   cashAdjustmentSchema,
   cashCloseSchema,
   cashOpenSchema,
+  cashReopenSchema,
   checkoutAttributionSchema,
   checkoutListQuerySchema,
   checkoutPricesSchema,
@@ -17,10 +18,13 @@ import {
   importedSettlementSchema,
   importedUnpaidReviewResponseSchema,
   importedUnpaidReviewSchema,
+  payoutIdSchema,
+  payoutQuerySchema,
   permissionsFor,
   receiptEmailInputSchema,
   reconcileRefundSchema,
   refundRequestSchema,
+  settlementImportSchema,
   startPaymentSchema,
   updateCounterPaymentMethodSchema,
   visitPaymentInputSchema,
@@ -56,6 +60,7 @@ import { reassignCheckoutLines } from "./attribution";
 import { checkoutCatalogPrice } from "./catalog";
 import { createCounterMethod, listCounterMethods, updateCounterMethod } from "./counter-methods";
 import { bizumAvailable, checkoutBankTenders, gatewayFor, gatewaysFor } from "./hosted-tenders";
+import { payoutTransactions, providerPayouts, reconcileSettlement } from "./payouts";
 import { finalizeCheckoutPrices } from "./prices";
 import { receiptRecipient, sendReceiptEmail } from "./receipt-email";
 import {
@@ -66,12 +71,14 @@ import {
   currentCashSession,
   executeRefund,
   getCheckout,
+  listCashDrawers,
   listCheckouts,
   manualRefund,
   openCashSession,
   receiveBankNotification,
   reconcilePayment,
   reconcileRefund,
+  reopenCashSession,
   requireOperator,
   resumeHostedPayment,
   startPayment,
@@ -478,11 +485,55 @@ export function commerceAdminRoutes(deps: AppDeps, onEmailQueued: () => void = (
     .get("/cash-sessions/current", async (c) =>
       c.json({ session: await currentCashSession(deps.db, c.get("principal")) }),
     )
+    .get("/payouts", async (c) => {
+      const { after } = parseOrThrow(payoutQuerySchema, c.req.query());
+      return c.json(await providerPayouts(gateway, c.get("principal"), after), 200, {
+        "Cache-Control": "private, no-store",
+      });
+    })
+    .get("/payouts/:id/transactions", async (c) =>
+      c.json(
+        await payoutTransactions(
+          deps.db,
+          gateway,
+          parseOrThrow(payoutIdSchema, c.req.param("id")),
+          c.get("principal"),
+        ),
+        200,
+        { "Cache-Control": "private, no-store" },
+      ),
+    )
+    .post("/payouts/reconciliation", async (c) =>
+      c.json(
+        await reconcileSettlement(
+          deps.db,
+          parseOrThrow(settlementImportSchema, await readJson(c)).csv,
+          c.get("principal"),
+        ),
+      ),
+    )
+    .get("/cash-sessions/drawers", async (c) =>
+      c.json(await listCashDrawers(deps.db, c.get("principal")), 200, {
+        "Cache-Control": "private, no-store",
+      }),
+    )
     .post("/cash-sessions", async (c) => {
-      const { openingCents, sessionId } = parseOrThrow(cashOpenSchema, await readJson(c));
+      const { openingCents, sessionId, name, staffId } = parseOrThrow(
+        cashOpenSchema,
+        await readJson(c),
+      );
       return c.json(
-        await openCashSession(deps.db, openingCents, c.get("principal"), sessionId),
+        await openCashSession(deps.db, openingCents, c.get("principal"), sessionId, {
+          name,
+          staffId,
+        }),
         201,
+      );
+    })
+    .post("/cash-sessions/:id/reopen", async (c) => {
+      const { reason } = parseOrThrow(cashReopenSchema, await readJson(c));
+      return c.json(
+        await reopenCashSession(deps.db, checkoutId(c.req.param("id")), reason, c.get("principal")),
       );
     })
     .post("/cash-sessions/:id/close", async (c) => {

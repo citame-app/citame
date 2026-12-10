@@ -3,6 +3,8 @@ import {
   type InventoryBrandLogoInput,
   type InventoryClassificationInput,
   type InventoryClassificationReorder,
+  internalUseResultSchema,
+  type internalUseSchema,
   inventoryBrandLogoResultSchema,
   inventoryClassificationListSchema,
   inventoryClassificationOrderResultSchema,
@@ -172,6 +174,8 @@ export function inventoryEndpoints(client: ApiClient) {
       client.post("/admin/inventory/products", body, reviewedInventoryProductSchema),
     update: (id: string, body: UpdateProductInput) =>
       client.patch(`/admin/inventory/products/${id}`, body, reviewedInventoryProductSchema),
+    internalUse: (input: z.input<typeof internalUseSchema>) =>
+      client.post("/admin/inventory/internal-use", input, internalUseResultSchema),
     move: (id: string, body: StockMovementInput) =>
       client.post(
         `/admin/inventory/products/${id}/movements`,

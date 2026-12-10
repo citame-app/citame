@@ -60,6 +60,8 @@ export interface PaymentGateway {
   readonly environment: "test" | "live";
   readonly supportsBizum: boolean;
   readonly supportsRecurring?: boolean;
+  /** Present when the provider exposes its payouts (Stripe). */
+  readonly payoutReader?: PayoutReader;
   chargeRecurring?(input: {
     order: string;
     amountCents: number;
@@ -83,6 +85,45 @@ export interface PaymentGateway {
     providerReference: string | null;
     authorizationCode: string | null;
   }): Promise<BankNotification>;
+}
+
+/** A transfer from the provider to the salon's bank. */
+export interface ProviderPayout {
+  id: string;
+  amountCents: number;
+  currency: string;
+  status: string;
+  arrivalDate: string | null;
+  createdAt: Date;
+  description: string | null;
+}
+
+/** One movement settled in a payout: a charge, a refund, a fee… */
+export interface ProviderBalanceTransaction {
+  id: string;
+  type: string;
+  amountCents: number;
+  feeCents: number;
+  netCents: number;
+  createdAt: Date;
+  description: string | null;
+  /** Provider capture reference (Stripe payment intent) to match the Citame payment. */
+  providerReference: string | null;
+  /** Citame order, when the provider kept it in the metadata. */
+  order: string | null;
+}
+
+/**
+ * Optional capability: providers with a payouts API (Stripe). Redsys and Addon settle through
+ * the acquiring bank and have no such API, so their settlements are reconciled from a file.
+ */
+export interface PayoutReader {
+  balance(): Promise<{ availableCents: number; pendingCents: number }>;
+  payouts(input: {
+    limit: number;
+    after?: string;
+  }): Promise<{ payouts: ProviderPayout[]; hasMore: boolean }>;
+  payoutTransactions(payoutId: string): Promise<ProviderBalanceTransaction[]>;
 }
 
 export interface RecurringPaymentSettings {

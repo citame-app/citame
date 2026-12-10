@@ -1,8 +1,11 @@
 import {
+  generalTaxRate,
   type OwnerSalonSettings,
   SLOT_GRANULARITIES,
+  TAX_REGIMES,
+  type TaxRegime,
+  taxRatesFor,
   updateSalonSettingsRequestSchema,
-  VAT_RATES,
 } from "@sob/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
@@ -33,6 +36,7 @@ interface Form {
   /** VAT rates in basis points. */
   defaultServiceTaxBasisPoints: string;
   defaultProductTaxBasisPoints: string;
+  taxRegime: TaxRegime;
 }
 
 const toForm = (s: OwnerSalonSettings): Form => ({
@@ -46,11 +50,12 @@ const toForm = (s: OwnerSalonSettings): Form => ({
   reminderSecondLeadMinutes: s.reminderSecondLeadMinutes?.toString() ?? "",
   defaultServiceTaxBasisPoints: String(s.defaultServiceTaxBasisPoints),
   defaultProductTaxBasisPoints: String(s.defaultProductTaxBasisPoints),
+  taxRegime: s.taxRegime,
 });
 
-/** The standard Spanish VAT rates, plus the saved one when it is not among them. */
-const taxRates = (saved: string) =>
-  VAT_RATES.map(String).includes(saved) ? VAT_RATES.map(String) : [...VAT_RATES.map(String), saved];
+/** The rates of the chosen regime, plus the saved one when it is not among them. */
+const taxRates = (regime: TaxRegime, saved: string) =>
+  taxRatesFor(regime, Number(saved)).map(String);
 
 const leadValue = (value: string) => (value.trim() === "" ? null : Number(value));
 
@@ -124,6 +129,7 @@ export function SettingsView({
       changes.reminderSecondLeadMinutes = leadValue(form.reminderSecondLeadMinutes);
     for (const key of ["defaultServiceTaxBasisPoints", "defaultProductTaxBasisPoints"] as const)
       if (form[key] !== initial[key]) changes[key] = Number(form[key]);
+    if (form.taxRegime !== initial.taxRegime) changes.taxRegime = form.taxRegime;
     const parsed = updateSalonSettingsRequestSchema.safeParse(changes);
     const found: typeof errors = {};
     if (!parsed.success) {
@@ -277,6 +283,27 @@ export function SettingsView({
           {t("settings.section.tax")}
         </h2>
         <p className="text-sm text-muted">{t("settings.tax.lead")}</p>
+        <SelectField
+          label={t("settings.tax.regime")}
+          hint={t("settings.tax.regimeHint")}
+          value={form.taxRegime}
+          options={TAX_REGIMES.map((regime) => ({
+            value: regime,
+            label: t(`settings.tax.regime.${regime}`),
+          }))}
+          onChange={(value) => {
+            const regime = value as TaxRegime;
+            set("taxRegime", regime);
+            // Defaults follow the regime: its general rate unless the saved one belongs to it.
+            for (const key of [
+              "defaultServiceTaxBasisPoints",
+              "defaultProductTaxBasisPoints",
+            ] as const) {
+              const current = Number(form[key]);
+              if (!taxRatesFor(regime).includes(current)) set(key, String(generalTaxRate(regime)));
+            }
+          }}
+        />
         {(
           [
             ["defaultServiceTaxBasisPoints", "settings.tax.service"],
@@ -287,7 +314,7 @@ export function SettingsView({
             key={key}
             label={t(label)}
             value={form[key]}
-            options={taxRates(initial[key]).map((rate) => ({
+            options={taxRates(form.taxRegime, form[key]).map((rate) => ({
               value: rate,
               label: formatTaxRate(Number(rate), locale),
             }))}

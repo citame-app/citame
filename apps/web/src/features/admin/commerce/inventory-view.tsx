@@ -10,6 +10,7 @@ import {
   type StaffAccessPreset,
   type StockLedgerQuery,
   stockMovementReasonCodeSchema,
+  TAX_EXEMPTIONS,
   type UserRole,
 } from "@sob/contracts";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -787,6 +788,9 @@ function ProductEditor({
       : "",
   );
   const [resellable, setResellable] = useState(product?.resellable ?? true);
+  /** E1–E6 for an exempt 0 % rate; empty reports it as not subject (N1). */
+  const [exemption, setExemption] = useState<string>(product?.taxExemption ?? "");
+  const exemptable = inputCents(values.tax) === 0 && values.tax.trim() !== "";
   const catalogue = useInventoryClassifications();
   const [catalogueMode, setCatalogueMode] = useState(
     Boolean(product?.classification?.subcategoryId),
@@ -853,6 +857,12 @@ function ProductEditor({
         priceCents,
         costCents,
         ...(taxBasisPoints === undefined ? {} : { taxBasisPoints }),
+        ...(exemption || product?.taxExemption
+          ? {
+              taxExemption:
+                exemptable && exemption ? (exemption as (typeof TAX_EXEMPTIONS)[number]) : null,
+            }
+          : {}),
         unitLabel: values.unit.trim(),
         ...(packageContent || product?.packageContent ? { packageContent } : {}),
         storageLocation: values.location.trim() || null,
@@ -1038,6 +1048,26 @@ function ProductEditor({
             }
           }}
         />
+        {exemptable && (
+          <SelectField
+            label={t("tax.exemption")}
+            hint={t("tax.exemption.help")}
+            value={exemption}
+            onChange={(value) => {
+              setExemption(value);
+              markCatalogDirty();
+              setKey(crypto.randomUUID());
+              save.reset();
+            }}
+            options={[
+              { value: "", label: t("tax.exemption.N1") },
+              ...TAX_EXEMPTIONS.map((code) => ({
+                value: code,
+                label: t(`tax.exemption.${code}`),
+              })),
+            ]}
+          />
+        )}
         <TextAreaField
           label={t("pos.description")}
           maxLength={1000}

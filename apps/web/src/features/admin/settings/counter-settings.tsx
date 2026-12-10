@@ -15,6 +15,13 @@ import { paymentMethodName } from "../commerce/payment-method";
 
 const methodsKey = ["commerce", "counter-methods"] as const;
 
+interface CounterDraft {
+  tipsEnabled: boolean;
+  receiptFooter: string;
+  maxOpenCashDrawers: string;
+  cashDrawerPerStaff: boolean;
+}
+
 /** Tips switch, receipt footer and the counter payment methods of the salon. */
 export function CounterSettings() {
   return (
@@ -31,10 +38,15 @@ function TipsAndFooter() {
   const toast = useToast();
   const client = useQueryClient();
   const query = useQuery(adminSettingsQuery);
-  const [draft, setDraft] = useState<{ tipsEnabled: boolean; receiptFooter: string } | null>(null);
+  const [draft, setDraft] = useState<CounterDraft | null>(null);
   const save = useMutation({
-    mutationFn: (changes: { tipsEnabled: boolean; receiptFooter: string }) =>
-      api().admin.settings.update(changes),
+    mutationFn: (changes: CounterDraft) =>
+      api().admin.settings.update({
+        tipsEnabled: changes.tipsEnabled,
+        receiptFooter: changes.receiptFooter,
+        maxOpenCashDrawers: Number(changes.maxOpenCashDrawers),
+        cashDrawerPerStaff: changes.cashDrawerPerStaff,
+      }),
     onSuccess: (result) => {
       client.setQueryData(adminSettingsQuery.queryKey, result);
       void client.invalidateQueries({ queryKey: ["commerce"] });
@@ -44,9 +56,11 @@ function TipsAndFooter() {
   });
   if (query.isPending) return <Skeleton className="h-40" />;
   if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
-  const value = draft ?? {
+  const value: CounterDraft = draft ?? {
     tipsEnabled: query.data.tipsEnabled ?? true,
     receiptFooter: query.data.receiptFooter ?? "",
+    maxOpenCashDrawers: String(query.data.maxOpenCashDrawers ?? 1),
+    cashDrawerPerStaff: query.data.cashDrawerPerStaff ?? false,
   };
   return (
     <form
@@ -84,6 +98,36 @@ function TipsAndFooter() {
         value={value.receiptFooter}
         onChange={(event) => setDraft({ ...value, receiptFooter: event.currentTarget.value })}
       />
+      <h3 className="font-semibold">{t("settings.counter.drawers")}</h3>
+      <SelectField
+        label={t("settings.counter.maxDrawers")}
+        hint={t("settings.counter.maxDrawersHelp")}
+        value={value.maxOpenCashDrawers}
+        onChange={(next) => setDraft({ ...value, maxOpenCashDrawers: next })}
+        options={Array.from({ length: 20 }, (_, index) => ({
+          value: String(index + 1),
+          label: String(index + 1),
+        }))}
+      />
+      <label className="flex min-h-11 items-start gap-3">
+        <Checkbox
+          role="switch"
+          {...{ switch: "" }}
+          checked={value.cashDrawerPerStaff}
+          aria-checked={value.cashDrawerPerStaff}
+          onChange={(event) =>
+            setDraft({ ...value, cashDrawerPerStaff: event.currentTarget.checked })
+          }
+          aria-describedby="counter-drawer-staff-hint"
+          className="mt-1 size-5 shrink-0 accent-accent"
+        />
+        <span>
+          <span className="block font-medium">{t("settings.counter.drawerPerStaff")}</span>
+          <span id="counter-drawer-staff-hint" className="block text-sm text-muted">
+            {t("settings.counter.drawerPerStaffHelp")}
+          </span>
+        </span>
+      </label>
       {save.isError && <ErrorState error={save.error} />}
       <Button type="submit" loading={save.isPending} disabled={!online || !draft}>
         {t("settings.counter.saveSettings")}

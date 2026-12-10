@@ -3,6 +3,7 @@ import { instantSchema, localDateSchema, syncGenerationSchema } from "./common";
 import { dateShiftRangesSchema } from "./date-shifts";
 import { reminderLeadSchema } from "./notifications";
 import { publicProfileImagesSchema } from "./salon-media";
+import { taxRegimeSchema } from "./tax";
 
 export const phoneSchema = z
   .string()
@@ -31,10 +32,13 @@ export const BUSINESS_AMENITIES = [
   "wifi",
   "parking",
   "accessibleEntrance",
+  "airConditioning",
   "cardPayments",
+  "bizum",
   "childrenWelcome",
   "petsWelcome",
 ] as const;
+export type BusinessAmenity = (typeof BUSINESS_AMENITIES)[number];
 export const OPENING_EXCEPTION_LIMIT = 366;
 const openingRanges = dateShiftRangesSchema.transform((ranges) =>
   [...ranges].sort((a, b) => a.startTime.localeCompare(b.startTime)),
@@ -235,6 +239,12 @@ export const ownerSalonSettingsSchema = salonResponseSchema.extend({
   /** Whether the counter offers a tip field. Older servers omit it: tips stay on. */
   tipsEnabled: z.boolean().default(true),
   receiptFooter: receiptFooterSchema.default(null),
+  /** Older servers omit it: IVA. */
+  taxRegime: taxRegimeSchema.default("iva"),
+  /** Cash drawers that may be open at the same time (1 keeps a single register). */
+  maxOpenCashDrawers: z.number().int().min(1).max(20).default(1),
+  /** Each professional opens and counts their own drawer. */
+  cashDrawerPerStaff: z.boolean().default(false),
 });
 export type OwnerSalonSettings = z.infer<typeof ownerSalonSettingsSchema>;
 
@@ -291,6 +301,9 @@ const salonSettingsChanges = z.object({
   defaultProductTaxBasisPoints: taxRateSchema,
   tipsEnabled: z.boolean(),
   receiptFooter: receiptFooterInputSchema,
+  taxRegime: taxRegimeSchema,
+  maxOpenCashDrawers: z.number().int().min(1).max(20),
+  cashDrawerPerStaff: z.boolean(),
 });
 const hasChange = (value: object) => Object.values(value).some((field) => field !== undefined);
 const missingChange = { message: "Provide at least one change", path: ["name"] };
@@ -325,3 +338,87 @@ export const reviewedSalonSettingsRequestSchema = z.strictObject({
   expectedRevision: instantSchema,
   changes: reviewedSalonChangesSchema,
 });
+
+/** What a complete public profile has, in the order the checklist shows it. */
+export const PROFILE_CHECKS = [
+  "photos",
+  "description",
+  "hours",
+  "servicePrices",
+  "staffPhotos",
+  "address",
+  "socialLinks",
+  "amenities",
+] as const;
+export const profileCheckSchema = z.enum(PROFILE_CHECKS);
+export type ProfileCheck = z.infer<typeof profileCheckSchema>;
+/** Published cover and gallery images a profile needs to count as illustrated. */
+export const PROFILE_PHOTO_TARGET = 3;
+export const profileCompletenessSchema = z.object({
+  items: z.array(
+    z.object({
+      key: profileCheckSchema,
+      done: z.boolean(),
+      /** What is there, or what is missing: photos published, services without a price… */
+      count: z.number().int().nonnegative().nullable(),
+      target: z.number().int().nonnegative().nullable(),
+    }),
+  ),
+  done: z.number().int().nonnegative(),
+  total: z.number().int().positive(),
+  /** 0–100. */
+  percent: z.number().int().min(0).max(100),
+  published: z.boolean(),
+});
+export type ProfileCompleteness = z.infer<typeof profileCompletenessSchema>;
+
+export interface ProfileCompletenessFacts {
+  publishedPhotos: number;
+  description: string | null;
+  weeklyHours: boolean;
+  bookableServices: number;
+  servicesWithoutPrice: number;
+  activeStaff: number;
+  staffWithoutPhoto: number;
+  address: string | null;
+  socialLinks: number;
+  amenities: number;
+  published: boolean;
+}
+
+/** The checklist from what the salon has; shared by the API and its tests. */
+export function profileCompleteness(f: ProfileCompletenessFacts): ProfileCompleteness {
+  const items: ProfileCompleteness["items"] = [
+    {
+      key: "photos",
+      done: f.publishedPhotos >= PROFILE_PHOTO_TARGET,
+      count: f.publishedPhotos,
+      target: PROFILE_PHOTO_TARGET,
+    },
+    { key: "description", done: Boolean(f.description?.trim()), count: null, target: null },
+    { key: "hours", done: f.weeklyHours, count: null, target: null },
+    {
+      key: "servicePrices",
+      done: f.bookableServices > 0 && f.servicesWithoutPrice === 0,
+      count: f.bookableServices - f.servicesWithoutPrice,
+      target: f.bookableServices,
+    },
+    {
+      key: "staffPhotos",
+      done: f.activeStaff > 0 && f.staffWithoutPhoto === 0,
+      count: f.activeStaff - f.staffWithoutPhoto,
+      target: f.activeStaff,
+    },
+    { key: "address", done: Boolean(f.address?.trim()), count: null, target: null },
+    { key: "socialLinks", done: f.socialLinks > 0, count: f.socialLinks, target: null },
+    { key: "amenities", done: f.amenities > 0, count: f.amenities, target: null },
+  ];
+  const done = items.filter((item) => item.done).length;
+  return {
+    items,
+    done,
+    total: items.length,
+    percent: Math.round((done / items.length) * 100),
+    published: f.published,
+  };
+}

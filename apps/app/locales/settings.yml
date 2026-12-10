@@ -54,6 +54,36 @@ settings.hoursMinutes:
 settings.profile.title:
   en: "Salon profile"
   es: "Perfil del salón"
+settings.profile.check.title:
+  en: "Profile %{percent}% complete"
+  es: "Perfil completo al %{percent} %"
+settings.profile.check.count:
+  en: "%{count}/%{target}"
+  es: "%{count}/%{target}"
+settings.profile.check.photos:
+  en: "Photos of the salon"
+  es: "Fotos del centro"
+settings.profile.check.description:
+  en: "Description"
+  es: "Descripción"
+settings.profile.check.hours:
+  en: "Opening hours"
+  es: "Horario de apertura"
+settings.profile.check.servicePrices:
+  en: "Prices on every service"
+  es: "Precio en todos los servicios"
+settings.profile.check.staffPhotos:
+  en: "Team photos"
+  es: "Fotos del equipo"
+settings.profile.check.address:
+  en: "Address"
+  es: "Dirección"
+settings.profile.check.socialLinks:
+  en: "Website or social media"
+  es: "Web o redes sociales"
+settings.profile.check.amenities:
+  en: "Amenities"
+  es: "Comodidades"
 settings.profile.row:
   en: "Name, contact details and opening hours"
   es: "Nombre, contacto y horario"

@@ -6,10 +6,12 @@ import {
   type ReviewEdit,
   type ReviewModeration,
   type ReviewRequestQuery,
+  type ReviewSort,
   reviewEmailRequestSchema,
   reviewPrivateSchema,
   reviewRequestsSchema,
   reviewSocialSchema,
+  reviewSummarySchema,
 } from "@sob/contracts";
 import type { ApiClient } from "./client";
 
@@ -30,8 +32,9 @@ export function reviewEndpoints(client: ApiClient) {
       client.post(`/me/reviews/${id}/revoke-social`, { version }, reviewPrivateSchema),
     social: (id: string) =>
       client.get(`/admin/reviews/${id}/social`, reviewSocialSchema, { cache: "no-store" }),
-    admin: (query: { before?: string; status?: string } = {}) =>
+    admin: (query: { before?: string; status?: string; sort?: ReviewSort; offset?: number } = {}) =>
       client.get("/admin/reviews", adminReviewsSchema, { query }),
+    summary: () => client.get("/admin/reviews/summary", reviewSummarySchema, { cache: "no-store" }),
     requests: (query: ReviewRequestQuery) =>
       client.get("/admin/reviews/requests", reviewRequestsSchema, { query, cache: "no-store" }),
     requestEmail: (appointmentId: string) =>

@@ -32,7 +32,10 @@ Revisión en solo lectura de todas las secciones de Booksy (salvo Boost y la sus
 
 **Fiscalidad y cobro**
 - [x] IVA por servicio e IVA por defecto de servicios y productos; las líneas de servicio salían con tipo 0 (`N1`).
-- [ ] Régimen fiscal (IVA, IGIC, IPSI) y clave de régimen en VeriFactu.
+- [x] Régimen fiscal (IVA, IGIC, IPSI) y clave de régimen en VeriFactu; causa de exención E1–E6 en las líneas al 0 %.
+- [x] Varias cajas abiertas a la vez (máximo configurable), caja por profesional y reapertura auditada de una caja cerrada.
+- [x] Consumo interno desde el TPV con motivo y profesional.
+- [x] Liquidaciones del proveedor: pagos de Stripe con sus movimientos y conciliación manual de Redsys y Addon con el fichero CSV del banco.
 - [ ] Informe fiscal por tipo de IVA (base, cuota, total, CSV).
 - [x] Enviar el recibo por correo.
 - [x] Métodos de pago de mostrador configurables (Bizum, transferencia…).
@@ -58,6 +61,10 @@ Revisión en solo lectura de todas las secciones de Booksy (salvo Boost y la sus
 - [x] Citas e ingresos atribuidos a cada campaña.
 - [x] Biblioteca de plantillas y campañas en fechas fijas.
 - [x] Happy Hours semanal en una sola promoción.
+- [x] Contador de mensajes del mes por canal (correo, SMS, WhatsApp) y por campaña o automatización.
+- [x] Reseñas: reparto de 1 a 5 estrellas, orden (recientes, mejores, peores) y «Compartir reseña» como pieza social.
+- [x] Lista de comprobación del perfil público (web y móvil).
+- [x] Comodidades estructuradas (wifi, aparcamiento, accesible, aire acondicionado, mascotas, tarjeta, Bizum) en el perfil público y en `amenityFeature` de schema.org.
 
 **Inventario**
 - [x] Precio de compra por línea de entrega, último coste y coste medio.

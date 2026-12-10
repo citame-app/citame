@@ -40,6 +40,8 @@ export const retailProduct = pgTable(
     /** Weighted average of the stated purchase prices, over the units on hand at each delivery. */
     averageCostCents: integer(),
     taxBasisPoints: integer().notNull().default(0),
+    /** Exemption cause (E1–E6) of a 0 % rate; null reports it as not subject (N1). */
+    taxExemption: text(),
     unitLabel: text().notNull().default("unit"),
     packageContentQuantity: numeric(),
     packageContentUnit: text(),
@@ -80,6 +82,10 @@ export const retailProduct = pgTable(
     check(
       "retail_product_money_valid",
       sql`${t.currency} = 'EUR' and ${t.priceCents} between 0 and 999999999 and (${t.costCents} is null or ${t.costCents} between 0 and 999999999) and ${t.taxBasisPoints} between 0 and 10000`,
+    ),
+    check(
+      "retail_product_tax_exemption_valid",
+      sql`${t.taxExemption} is null or ${t.taxExemption} in ('E1','E2','E3','E4','E5','E6')`,
     ),
     check(
       "retail_product_purchase_cost_valid",

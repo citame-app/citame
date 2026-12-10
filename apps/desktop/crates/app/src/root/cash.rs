@@ -377,6 +377,19 @@ impl Root {
                 self.t(Key::CashOpened),
                 self.date_time_label(session.opened_at)
             ))
+            .when_some(session.name.as_deref(), |view, name| {
+                view.child(format!("{}: {name}", self.t(Key::CashDrawerName)))
+            })
+            .when_some(session.staff_name.as_deref(), |view, name| {
+                view.child(format!("{}: {name}", self.t(Key::CashDrawerStaff)))
+            })
+            .when(session.reopen_count > 0, |view| {
+                view.child(format!(
+                    "{}: {}",
+                    self.t(Key::CashReopened),
+                    session.reopen_count
+                ))
+            })
             .child(amount(Key::CashOpening, i64::from(session.opening_cents)))
             .child(amount(Key::CashExpected, session.expected_cents))
             .when_some(session.closed_at, |view, at| {

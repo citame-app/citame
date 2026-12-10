@@ -28,6 +28,7 @@ import { loyaltyEn } from "./loyalty";
 import { marketingEn } from "./marketing";
 import { messagesEn } from "./messages";
 import { notificationsEn } from "./notifications";
+import { operationsEn } from "./operations";
 import { passesEn } from "./passes";
 import { portfolioEn } from "./portfolio";
 import { posEn } from "./pos";
@@ -361,6 +362,7 @@ export const en = {
   ...inventoryEn,
   ...commerceEn,
   ...notificationsEn,
+  ...operationsEn,
   ...accountSecurityEn,
 } as const;
 
