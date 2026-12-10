@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { Service } from "@sob/contracts";
-import { extraIsEligible, type ReceiptItem, receiptInput } from "./pos-cart";
+import { extraIsEligible, internalUseItems, type ReceiptItem, receiptInput } from "./pos-cart";
 
 const base: ReceiptItem = {
   key: "product:a",
@@ -86,4 +86,13 @@ test("each line can credit its own professional; lines without one keep the sell
     "0",
   );
   expect(receipt.lines.map((line) => line.staffId)).toEqual([undefined, "bea"]);
+});
+
+test("internal use keeps only the basket's products", () => {
+  const items: ReceiptItem[] = [
+    { ...base, quantity: "2" },
+    { ...base, key: "service:s", kind: "service", id: "s" },
+    { ...base, key: "product:b", id: "b", quantity: "0" },
+  ];
+  expect(internalUseItems(items)).toEqual([{ productId: "a", name: "Item", quantity: 2 }]);
 });

@@ -469,6 +469,17 @@ export async function adminReviews(
   now: Date,
 ) {
   requirePermission(p, "editCatalog");
+  const sort = query.sort ?? "recent";
+  const byRating = sort !== "recent";
+  const offset = byRating ? (query.offset ?? 0) : 0;
+  // Unrated drafts go last in rating sorts.
+  const order = byRating
+    ? [
+        sql`${review.rating} is null`,
+        sort === "best" ? desc(review.rating) : asc(review.rating),
+        desc(review.id),
+      ]
+    : [desc(review.id)];
   const rows = await db
     .select({ r: review, a: appointment })
     .from(review)
@@ -476,15 +487,46 @@ export async function adminReviews(
     .where(
       and(
         query.status ? eq(review.status, query.status) : undefined,
-        query.before ? lt(review.id, query.before) : undefined,
+        !byRating && query.before ? lt(review.id, query.before) : undefined,
       ),
     )
-    .orderBy(desc(review.id))
-    .limit(query.limit + 1);
+    .orderBy(...order)
+    .limit(query.limit + 1)
+    .offset(offset);
+  const more = rows.length > query.limit;
   return {
     reviews: rows.slice(0, query.limit).map(({ r, a }) => privateView(r, a, now)),
-    nextBefore: rows.length > query.limit ? (rows[query.limit - 1]?.r.id ?? null) : null,
+    nextBefore: !byRating && more ? (rows[query.limit - 1]?.r.id ?? null) : null,
+    nextOffset: byRating && more ? offset + query.limit : null,
   };
+}
+
+/** Published reviews by stars: what the public profile shows, for the distribution chart. */
+export async function reviewSummary(db: Database, p: Principal, now: Date) {
+  requirePermission(p, "editCatalog");
+  const rows = await db
+    .select({ rating: review.rating, n: count() })
+    .from(review)
+    .innerJoin(appointment, eq(appointment.id, review.appointmentId))
+    .innerJoin(clientProfile, eq(clientProfile.id, review.clientId))
+    .where(and(eq(review.status, "published"), eligibleSql(now)))
+    .groupBy(review.rating);
+  return reviewSummaryOf(rows);
+}
+
+/** Five buckets (5 stars first), the total and the average of rated reviews. */
+export function reviewSummaryOf(rows: { rating: number | null; n: number }[]) {
+  const distribution = [5, 4, 3, 2, 1].map((rating) => ({
+    rating,
+    count: rows.filter((row) => row.rating === rating).reduce((sum, row) => sum + row.n, 0),
+  }));
+  const total = distribution.reduce((sum, bucket) => sum + bucket.count, 0);
+  const average = total
+    ? Math.round(
+        (distribution.reduce((sum, bucket) => sum + bucket.rating * bucket.count, 0) / total) * 100,
+      ) / 100
+    : null;
+  return { total, average, distribution };
 }
 export async function publicReviews(
   db: Database,

@@ -10,6 +10,41 @@ const PATH: &str = "/admin/settings/desktop";
 pub const SALON_SLOT_STEPS: [u32; 6] = [5, 10, 15, 20, 30, 60];
 /// The Spanish VAT rates offered in the editors, in basis points (2100 = 21 %).
 pub const VAT_RATES: [u32; 4] = [2100, 1000, 400, 0];
+/// The Canary Islands IGIC rates, in basis points.
+pub const IGIC_RATES: [u32; 7] = [700, 300, 0, 500, 950, 1500, 2000];
+/// The Ceuta and Melilla IPSI rates, in basis points.
+pub const IPSI_RATES: [u32; 10] = [400, 1000, 800, 600, 500, 300, 200, 100, 50, 0];
+
+/// The indirect tax the salon charges: VAT on the peninsula and the Balearic Islands, IGIC in the
+/// Canary Islands and IPSI in Ceuta and Melilla. Read-only here; it is chosen on the web.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum TaxRegime {
+    #[default]
+    Iva,
+    Igic,
+    Ipsi,
+}
+
+impl TaxRegime {
+    /// The rates the editors offer, in basis points.
+    pub fn rates(self) -> &'static [u32] {
+        match self {
+            Self::Iva => &VAT_RATES,
+            Self::Igic => &IGIC_RATES,
+            Self::Ipsi => &IPSI_RATES,
+        }
+    }
+
+    /// The tax's short name printed next to a rate ("IVA 21 %").
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Iva => "IVA",
+            Self::Igic => "IGIC",
+            Self::Ipsi => "IPSI",
+        }
+    }
+}
 
 fn general_vat() -> u32 {
     2100
@@ -132,7 +167,9 @@ pub enum BusinessAmenity {
     Wifi,
     Parking,
     AccessibleEntrance,
+    AirConditioning,
     CardPayments,
+    Bizum,
     ChildrenWelcome,
     PetsWelcome,
 }
@@ -160,6 +197,9 @@ pub struct SalonConfiguration {
     /// Free text printed at the end of receipts and invoices.
     #[serde(default)]
     pub receipt_footer: Option<String>,
+    /// Chosen on the web; the desktop only reads it to offer the right rates.
+    #[serde(default)]
+    pub tax_regime: TaxRegime,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub business_profile: Option<BusinessProfile>,
 }
@@ -253,6 +293,7 @@ impl SalonConfigurationDraft<'_> {
             default_product_tax_basis_points: self.product_tax,
             tips_enabled: self.tips_enabled,
             receipt_footer: (!footer.is_empty()).then(|| footer.to_owned()),
+            tax_regime: TaxRegime::default(),
             business_profile: None,
         })
     }
@@ -275,6 +316,8 @@ impl SalonConfigurationWrite {
             .filter(|(key, value)| original.get(*key) != Some(*value))
             .map(|(key, value)| (key.clone(), value.clone()))
             .collect();
+        // Read-only here: the regime is chosen on the web.
+        changes.remove("taxRegime");
         if let Some(profile) = changes
             .get_mut("businessProfile")
             .and_then(Value::as_object_mut)
@@ -459,6 +502,7 @@ mod tests {
             default_product_tax_basis_points: 2100,
             tips_enabled: true,
             receipt_footer: None,
+            tax_regime: TaxRegime::Iva,
             business_profile: None,
         };
 
@@ -565,5 +609,33 @@ mod tests {
         );
         let long = "x".repeat(RECEIPT_FOOTER_MAX + 1);
         assert!(draft(true, &long).validated().is_none());
+    }
+}
+
+#[cfg(test)]
+mod tax_regime_tests {
+    use super::*;
+
+    #[test]
+    fn reads_the_regime_and_defaults_to_vat() {
+        let regime: TaxRegime = serde_json::from_str("\"igic\"").unwrap();
+        assert_eq!(regime, TaxRegime::Igic);
+        assert_eq!(regime.rates()[0], 700);
+        assert_eq!(regime.name(), "IGIC");
+        assert_eq!(TaxRegime::default().rates(), &VAT_RATES);
+    }
+
+    #[test]
+    fn reads_every_amenity_the_server_sends() {
+        let amenities: Vec<BusinessAmenity> =
+            serde_json::from_str("[\"airConditioning\",\"bizum\",\"petsWelcome\"]").unwrap();
+        assert_eq!(
+            amenities,
+            [
+                BusinessAmenity::AirConditioning,
+                BusinessAmenity::Bizum,
+                BusinessAmenity::PetsWelcome
+            ]
+        );
     }
 }

@@ -23,6 +23,7 @@ import {
   checkoutRefund,
   clientProfile,
   type Database,
+  salonSettings,
   staffProfile,
 } from "@sob/db";
 import { and, asc, desc, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
@@ -859,13 +860,32 @@ export async function createCheckoutInTransaction(
 async function lockCashRegister(tx: Tx) {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended('sob.cash-session', 0))`);
 }
-async function openSession(tx: Tx) {
+type CashSessionRow = typeof cashSession.$inferSelect;
+/**
+ * The drawer a payment or movement uses when several are open: the caller's own drawer as a
+ * professional, then one they opened, then a shared one, then the most recent.
+ */
+export function pickCashDrawer<T extends Pick<CashSessionRow, "staffId" | "openedBy">>(
+  open: readonly T[],
+  principal?: Pick<Principal, "userId" | "staffId">,
+): T | undefined {
+  if (!principal) return open[0];
+  return (
+    (principal.staffId ? open.find((s) => s.staffId === principal.staffId) : undefined) ??
+    open.find((s) => !s.staffId && s.openedBy === principal.userId) ??
+    open.find((s) => !s.staffId) ??
+    open[0]
+  );
+}
+async function openSession(tx: Tx, principal?: Pick<Principal, "userId" | "staffId">) {
   await lockCashRegister(tx);
-  const [session] = await tx
+  const open = await tx
     .select()
     .from(cashSession)
     .where(isNull(cashSession.closedAt))
+    .orderBy(desc(cashSession.openedAt), desc(cashSession.id))
     .for("update");
+  const session = pickCashDrawer(open, principal);
   if (!session)
     throw new DomainError(
       "invalid_state",
@@ -873,8 +893,12 @@ async function openSession(tx: Tx) {
     );
   return session;
 }
-async function cashSessionForMovement(tx: Tx, id: string | undefined) {
-  if (!id) return openSession(tx);
+async function cashSessionForMovement(
+  tx: Tx,
+  id: string | undefined,
+  principal?: Pick<Principal, "userId" | "staffId">,
+) {
+  if (!id) return openSession(tx, principal);
   await lockCashRegister(tx);
   const [session] = await tx.select().from(cashSession).where(eq(cashSession.id, id)).for("update");
   if (!session) throw new DomainError("not_found", "Cash session not found");
@@ -983,7 +1007,7 @@ export async function startPaymentInTransaction(
         "Payment exceeds the balance or another payment is unresolved",
       );
     const tender = await resolveCounterTender(tx, input.method, input.counterMethodId);
-    const session = input.method === "cash" ? await openSession(tx) : null;
+    const session = input.method === "cash" ? await openSession(tx, principal) : null;
     if (session && (await cashView(tx, session)).expectedCents + input.amountCents > 999999999)
       throw new DomainError(
         "invalid_state",
@@ -1320,7 +1344,7 @@ export async function manualRefund(
     if (refunds.reduce((a, b) => a + b.amountCents, 0) + input.amountCents > payment.amountCents)
       throw new DomainError("invalid_state", "Refund exceeds the captured amount");
     await queueChainReversal(tx, payment, input.amountCents);
-    const session = payment.method === "cash" ? await openSession(tx) : null;
+    const session = payment.method === "cash" ? await openSession(tx, principal) : null;
     if (session && (await cashView(tx, session)).expectedCents < input.amountCents)
       throw new DomainError(
         "invalid_state",
@@ -1363,6 +1387,12 @@ export async function manualRefund(
   });
 }
 async function cashView(tx: Connection, row: typeof cashSession.$inferSelect) {
+  const [owner] = row.staffId
+    ? await tx
+        .select({ name: staffProfile.displayName })
+        .from(staffProfile)
+        .where(eq(staffProfile.id, row.staffId))
+    : [];
   const movements = await tx
     .select()
     .from(cashMovement)
@@ -1372,6 +1402,7 @@ async function cashView(tx: Connection, row: typeof cashSession.$inferSelect) {
     row.expectedCents ?? row.openingCents + movements.reduce((a, b) => a + b.amountCents, 0);
   return {
     ...row,
+    staffName: owner?.name ?? null,
     expectedCents,
     differenceCents: row.countedCents === null ? null : row.countedCents - expectedCents,
     movements,
@@ -1381,21 +1412,131 @@ export async function currentCashSession(db: Database, principal: Principal) {
   requirePermission(principal, "manageCash");
   return db.transaction(
     async (tx) => {
-      const [row] = await tx
+      const open = await tx
         .select()
         .from(cashSession)
-        .orderBy(desc(cashSession.openedAt))
-        .limit(1);
+        .where(isNull(cashSession.closedAt))
+        .orderBy(desc(cashSession.openedAt), desc(cashSession.id));
+      const [row] = open.length
+        ? [pickCashDrawer(open, principal)]
+        : await tx.select().from(cashSession).orderBy(desc(cashSession.openedAt)).limit(1);
       return row ? cashView(tx, row) : null;
     },
     { isolationLevel: "repeatable read", accessMode: "read only" },
   );
+}
+
+async function drawerRules(tx: Connection) {
+  const [row] = await tx
+    .select({
+      maxOpen: salonSettings.maxOpenCashDrawers,
+      perStaff: salonSettings.cashDrawerPerStaff,
+    })
+    .from(salonSettings)
+    .limit(1);
+  return { maxOpen: row?.maxOpen ?? 1, perStaff: row?.perStaff ?? false };
+}
+
+/** Whether another drawer (optionally a professional's) can be opened now. */
+async function assertDrawerAvailable(tx: Tx, staffId: string | null) {
+  const rules = await drawerRules(tx);
+  const open = await tx
+    .select({ id: cashSession.id, staffId: cashSession.staffId })
+    .from(cashSession)
+    .where(isNull(cashSession.closedAt));
+  if (open.length >= rules.maxOpen)
+    throw new DomainError(
+      "invalid_state",
+      rules.maxOpen === 1
+        ? "The cash register is already open"
+        : "The maximum number of open cash drawers has been reached",
+    );
+  if (staffId && open.some((s) => s.staffId === staffId))
+    throw new DomainError("invalid_state", "This professional already has an open cash drawer");
+  return rules;
+}
+
+/** Open drawers, recently closed ones that can be reopened, and the salon's drawer rules. */
+export async function listCashDrawers(db: Database, principal: Principal) {
+  requirePermission(principal, "manageCash");
+  return db.transaction(
+    async (tx) => {
+      const rules = await drawerRules(tx);
+      const open = await tx
+        .select()
+        .from(cashSession)
+        .where(isNull(cashSession.closedAt))
+        .orderBy(desc(cashSession.openedAt), desc(cashSession.id));
+      const closed = await tx
+        .select()
+        .from(cashSession)
+        .where(isNotNull(cashSession.closedAt))
+        .orderBy(desc(cashSession.closedAt), desc(cashSession.id))
+        .limit(10);
+      return {
+        sessions: await Promise.all(open.map((row) => cashView(tx, row))),
+        closed: await Promise.all(closed.map((row) => cashView(tx, row))),
+        ...rules,
+        canReopen: permissionsFor(principal.role, principal.accessPreset ?? null).refunds,
+      };
+    },
+    { isolationLevel: "repeatable read", accessMode: "read only" },
+  );
+}
+
+/**
+ * Reopens a counted drawer so a missed movement can be recorded; it must be counted again.
+ * Needs the refunds permission on top of cash, keeps the reason and audits the previous count.
+ */
+export async function reopenCashSession(
+  db: Database,
+  id: string,
+  reason: string,
+  principal: Principal,
+) {
+  requirePermission(principal, "manageCash");
+  requirePermission(principal, "refunds");
+  return db.transaction(async (tx) => {
+    await lockCashRegister(tx);
+    const [row] = await tx.select().from(cashSession).where(eq(cashSession.id, id)).for("update");
+    if (!row) throw new DomainError("not_found", "Cash session not found");
+    if (!row.closedAt) return cashView(tx, row);
+    await assertDrawerAvailable(tx, row.staffId);
+    const [reopened] = await tx
+      .update(cashSession)
+      .set({
+        closedAt: null,
+        closedBy: null,
+        countedCents: null,
+        expectedCents: null,
+        reopenedAt: new Date(),
+        reopenedBy: principal.userId,
+        reopenCount: sql`${cashSession.reopenCount} + 1`,
+      })
+      .where(eq(cashSession.id, id))
+      .returning();
+    if (!reopened) throw new Error("Cash session update failed");
+    await recordAudit(tx, {
+      actorUserId: principal.userId,
+      action: "commerce.cash_reopened",
+      entity: "cash_session",
+      entityId: id,
+      metadata: {
+        reason,
+        closedAt: row.closedAt.toISOString(),
+        countedCents: row.countedCents,
+        expectedCents: row.expectedCents,
+      },
+    });
+    return cashView(tx, reopened);
+  });
 }
 export async function openCashSession(
   db: Database,
   openingCents: number,
   principal: Principal,
   id?: string,
+  drawer: { name?: string | undefined; staffId?: string | undefined } = {},
 ) {
   requirePermission(principal, "manageCash");
   return db.transaction(async (tx) => {
@@ -1408,11 +1549,19 @@ export async function openCashSession(
         return cashView(tx, previous);
       }
     }
-    if ((await tx.select().from(cashSession).where(isNull(cashSession.closedAt))).length)
-      throw new DomainError("invalid_state", "The cash register is already open");
+    const { perStaff } = await drawerRules(tx);
+    const staffId = perStaff ? (drawer.staffId ?? principal.staffId ?? null) : null;
+    if (staffId) {
+      const [owner] = await tx
+        .select({ id: staffProfile.id })
+        .from(staffProfile)
+        .where(and(eq(staffProfile.id, staffId), eq(staffProfile.active, true)));
+      if (!owner) throw new DomainError("not_found", "Professional not found");
+    }
+    await assertDrawerAvailable(tx, staffId);
     const [row] = await tx
       .insert(cashSession)
-      .values({ id, openingCents, openedBy: principal.userId })
+      .values({ id, openingCents, openedBy: principal.userId, name: drawer.name ?? null, staffId })
       .returning();
     if (!row) throw new Error("Cash session insert failed");
     await recordAudit(tx, {
@@ -1420,7 +1569,7 @@ export async function openCashSession(
       action: "commerce.cash_opened",
       entity: "cash_session",
       entityId: row.id,
-      metadata: { openingCents },
+      metadata: { openingCents, name: row.name, staffId },
     });
     return cashView(tx, row);
   });
@@ -1482,7 +1631,7 @@ export async function adjustCash(
 ) {
   requirePermission(principal, "manageCash");
   return db.transaction(async (tx) => {
-    const session = await cashSessionForMovement(tx, input.sessionId);
+    const session = await cashSessionForMovement(tx, input.sessionId, principal);
     const requestHash = idemHash(input);
     const [previous] = await tx
       .select()

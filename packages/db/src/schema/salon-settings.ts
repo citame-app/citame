@@ -24,6 +24,12 @@ export const salonSettings = pgTable(
     defaultServiceTaxBasisPoints: integer().notNull().default(2100),
     /** VAT proposed for new products that do not state one. */
     defaultProductTaxBasisPoints: integer().notNull().default(2100),
+    /** Indirect tax of the salon's territory: IVA (peninsula and Balearics), IGIC (Canaries) or IPSI (Ceuta and Melilla). */
+    taxRegime: text().$type<"iva" | "igic" | "ipsi">().notNull().default("iva"),
+    /** Cash drawers that may be open at the same time. */
+    maxOpenCashDrawers: integer().notNull().default(1),
+    /** Each professional counts their own drawer. */
+    cashDrawerPerStaff: boolean().notNull().default(false),
     /** Whether the counter offers a tip field. */
     tipsEnabled: boolean().notNull().default(true),
     /** Free text printed at the end of receipts, invoices and receipt emails. */
@@ -43,6 +49,8 @@ export const salonSettings = pgTable(
       "salon_settings_receipt_footer_valid",
       sql`${t.receiptFooter} is null or length(${t.receiptFooter}) between 1 and 500`,
     ),
+    check("salon_settings_tax_regime_valid", sql`${t.taxRegime} in ('iva', 'igic', 'ipsi')`),
+    check("salon_settings_cash_drawers_valid", sql`${t.maxOpenCashDrawers} between 1 and 20`),
     check(
       "salon_settings_default_tax_valid",
       sql`${t.defaultServiceTaxBasisPoints} between 0 and 10000 and ${t.defaultProductTaxBasisPoints} between 0 and 10000`,

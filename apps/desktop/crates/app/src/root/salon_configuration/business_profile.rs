@@ -62,14 +62,19 @@ const FIELDS: [TextSpec; 8] = [
         write: |profile, value| profile.rules = value,
     },
 ];
-const AMENITIES: [(BusinessAmenity, Key); 6] = [
+const AMENITIES: [(BusinessAmenity, Key); 8] = [
     (BusinessAmenity::Wifi, Key::BusinessWifi),
     (BusinessAmenity::Parking, Key::BusinessParking),
     (
         BusinessAmenity::AccessibleEntrance,
         Key::BusinessAccessibleEntrance,
     ),
+    (
+        BusinessAmenity::AirConditioning,
+        Key::BusinessAirConditioning,
+    ),
     (BusinessAmenity::CardPayments, Key::BusinessCardPayments),
+    (BusinessAmenity::Bizum, Key::BusinessBizum),
     (
         BusinessAmenity::ChildrenWelcome,
         Key::BusinessChildrenWelcome,

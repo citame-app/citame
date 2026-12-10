@@ -8,6 +8,7 @@ import {
   type CreateCounterPaymentMethod,
   cancellationFeeListSchema,
   cancellationFeeSchema,
+  cashDrawersSchema,
   cashSessionSchema,
   checkoutCatalogPriceSchema,
   checkoutListSchema,
@@ -23,9 +24,12 @@ import {
   importedSettlementResponseSchema,
   importedUnpaidReviewResponseSchema,
   paymentCapabilitiesSchema,
+  payoutTransactionsSchema,
+  providerPayoutsSchema,
   receiptEmailRecipientSchema,
   receiptEmailResultSchema,
   type StartPaymentInput,
+  settlementReconciliationSchema,
   startedPaymentSchema,
   type UpdateCounterPaymentMethod,
   unpaidAppointmentsSchema,
@@ -106,8 +110,37 @@ export function commerceEndpoints(client: ApiClient) {
         "/admin/commerce/cash-sessions/current",
         z.object({ session: cashSessionSchema.nullable() }),
       ),
-    openCash: (openingCents: number, sessionId: string) =>
-      client.post("/admin/commerce/cash-sessions", { openingCents, sessionId }, cashSessionSchema),
+    openCash: (
+      openingCents: number,
+      sessionId: string,
+      drawer: { name?: string; staffId?: string } = {},
+    ) =>
+      client.post(
+        "/admin/commerce/cash-sessions",
+        { openingCents, sessionId, ...drawer },
+        cashSessionSchema,
+      ),
+    cashDrawers: () =>
+      client.get("/admin/commerce/cash-sessions/drawers", cashDrawersSchema, {
+        cache: "no-store",
+      }),
+    reopenCash: (id: string, reason: string) =>
+      client.post(`/admin/commerce/cash-sessions/${id}/reopen`, { reason }, cashSessionSchema),
+    payouts: (after?: string) =>
+      client.get("/admin/commerce/payouts", providerPayoutsSchema, {
+        query: { after },
+        cache: "no-store",
+      }),
+    payoutTransactions: (id: string) =>
+      client.get(`/admin/commerce/payouts/${id}/transactions`, payoutTransactionsSchema, {
+        cache: "no-store",
+      }),
+    reconcileSettlement: (csv: string) =>
+      client.post(
+        "/admin/commerce/payouts/reconciliation",
+        { csv },
+        settlementReconciliationSchema,
+      ),
     closeCash: (id: string, countedCents: number, reviewedExpectedCents: number) =>
       client.post(
         `/admin/commerce/cash-sessions/${id}/close`,

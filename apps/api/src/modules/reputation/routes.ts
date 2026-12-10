@@ -23,6 +23,7 @@ import {
   publicReviews,
   reviewForSocial,
   reviewRequests,
+  reviewSummary,
 } from "./reviews";
 
 const router = () =>
@@ -120,6 +121,7 @@ export function reviewAdminRoutes({ db, config, now = () => new Date() }: AppDep
         ),
       ),
     )
+    .get("/summary", async (c) => c.json(await reviewSummary(db, c.get("principal"), now())))
     .get("/:id/social", async (c) =>
       c.json(
         await reviewForSocial(

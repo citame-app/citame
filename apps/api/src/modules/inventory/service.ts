@@ -10,6 +10,7 @@ import type {
   ProductSort,
   StockMovementInput,
   StockReturnInput,
+  TaxExemption,
   UpdateProductInput,
 } from "@sob/contracts";
 import { permissionsFor } from "@sob/contracts";
@@ -101,6 +102,7 @@ export function productView(
     priceCents: row.priceCents,
     ...(permissions.readCosts ? { costCents: row.costCents, costing: costing(row) } : {}),
     taxBasisPoints: row.taxBasisPoints,
+    taxExemption: (row.taxExemption as TaxExemption | null) ?? null,
     unitLabel: row.unitLabel,
     packageContent:
       row.packageContentQuantity !== null && row.packageContentUnit !== null

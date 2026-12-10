@@ -86,12 +86,18 @@ export interface FiscalInvoiceLine {
   amountCents: number;
   taxBasisPoints: number;
   taxCents: number;
+  /** Exemption cause of a 0 % line (E1–E6); absent means not subject (N1). */
+  exemption?: FiscalTaxExemption;
 }
+
+export type FiscalTaxExemption = "E1" | "E2" | "E3" | "E4" | "E5" | "E6";
+export type FiscalTaxRegime = "iva" | "igic" | "ipsi";
 
 export interface FiscalTaxBreakdown {
   taxBasisPoints: number;
   baseCents: number;
   taxCents: number;
+  exemption?: FiscalTaxExemption;
 }
 
 export interface FiscalRecipient {
@@ -124,6 +130,8 @@ export const fiscalInvoice = pgTable(
     issuerName: text().notNull(),
     issuerTaxId: text().notNull(),
     issuerAddress: text().notNull(),
+    /** Tax the invoice charges, from the salon's regime when it was issued. */
+    taxRegime: text().$type<FiscalTaxRegime>().notNull().default("iva"),
     recipient: jsonb().$type<FiscalRecipient>(),
     lines: jsonb().$type<FiscalInvoiceLine[]>().notNull(),
     breakdown: jsonb().$type<FiscalTaxBreakdown[]>().notNull(),

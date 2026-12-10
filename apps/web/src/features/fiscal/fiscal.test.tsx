@@ -23,6 +23,7 @@ const simplified: FiscalInvoice = {
   issuedAt: "2026-12-06T10:00:00.000Z",
   issueDate: "2026-12-06",
   issuer: { name: "Peluquería Prueba SL", taxId: "12345678Z", address: "Calle Mayor 1, Madrid" },
+  taxRegime: "iva",
   recipient: null,
   lines: [
     {

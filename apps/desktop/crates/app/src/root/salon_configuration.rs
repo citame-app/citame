@@ -1,7 +1,6 @@
 use super::*;
 use sob_core::http::{
     ReviewedSalonConfiguration, SALON_SLOT_STEPS, SalonConfiguration, SalonConfigurationDraft,
-    VAT_RATES,
 };
 use sob_core::store::SalonConfigurationWork;
 
@@ -841,7 +840,7 @@ impl Root {
                         editor.saved.settings.default_service_tax_basis_points,
                     )
                 };
-                let mut rates = VAT_RATES.to_vec();
+                let mut rates = editor.saved.settings.tax_regime.rates().to_vec();
                 if !rates.contains(&saved) {
                     rates.push(saved);
                 }

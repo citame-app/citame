@@ -1,4 +1,5 @@
 import { ApiError } from "@sob/api-client";
+import type { ReviewPrivate } from "@sob/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "~/components/ui/button";
@@ -33,19 +34,22 @@ export function SocialCreative({
   salonName,
   origin,
   renderer = renderCreative,
+  initialReview,
 }: {
   salonName: string;
   origin?: string;
   renderer?: CreativeRenderer;
+  /** "Compartir reseña": opens on this review instead of a service. */
+  initialReview?: ReviewPrivate;
 }) {
   const { t, locale, timeZone } = useI18n();
   const client = useQueryClient();
   const services = useQuery(servicesQuery);
   const staff = useQuery(staffQuery);
-  const [kind, setKind] = useState<CreativeSource["kind"]>("service");
+  const [kind, setKind] = useState<CreativeSource["kind"]>(initialReview ? "review" : "service");
   const [serviceId, setServiceId] = useState("");
   const [promotionId, setPromotionId] = useState("");
-  const [reviewId, setReviewId] = useState("");
+  const [reviewId, setReviewId] = useState(initialReview?.id ?? "");
   const [promotionPage, setPromotionPage] = useState(1);
   const [promotionSearch, setPromotionSearch] = useState("");
   const [reviewBefore, setReviewBefore] = useState<string>();
@@ -83,7 +87,9 @@ export function SocialCreative({
   });
   const service = services.data?.find((row) => row.id === serviceId);
   const promotion = promotions.data?.promotions.find((row) => row.id === promotionId);
-  const review = reviews.data?.reviews.find((row) => row.id === reviewId);
+  const review =
+    reviews.data?.reviews.find((row) => row.id === reviewId) ??
+    (initialReview?.id === reviewId ? initialReview : undefined);
   const publicServices = (services.data ?? []).filter(
     (row) =>
       row.catalog?.kind !== "addon" &&

@@ -3,6 +3,8 @@ import {
   type InventoryBrandLogoInput,
   type InventoryClassificationInput,
   type InventoryClassificationReorder,
+  internalUseResultSchema,
+  type internalUseSchema,
   inventoryBrandLogoResultSchema,
   inventoryClassificationListSchema,
   inventoryClassificationOrderResultSchema,
@@ -177,6 +179,8 @@ export function inventoryEndpoints(client: ApiClient) {
     /** One change ("acciones en bloque") applied to up to 100 products, all or nothing. */
     bulk: (body: ProductBulkInput) =>
       client.post("/admin/inventory/products/bulk", body, productBulkResultSchema),
+    internalUse: (input: z.input<typeof internalUseSchema>) =>
+      client.post("/admin/inventory/internal-use", input, internalUseResultSchema),
     move: (id: string, body: StockMovementInput) =>
       client.post(
         `/admin/inventory/products/${id}/movements`,

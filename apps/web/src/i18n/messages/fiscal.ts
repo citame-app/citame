@@ -40,7 +40,8 @@ export const fiscalEn = {
   "fiscal.recipient": "Customer",
   "fiscal.total": "Total",
   "fiscal.base": "Taxable base",
-  "fiscal.taxRate": "VAT {rate}",
+  "fiscal.taxRate": "{tax} {rate}",
+  "fiscal.exempt": "Exempt ({code})",
   "fiscal.corrects": "Corrects {number}",
   "fiscal.replacedBy": "Replaced by {number}",
   "fiscal.pending":
@@ -103,7 +104,8 @@ export const fiscalEsES: Record<keyof typeof fiscalEn, string> = {
   "fiscal.recipient": "Cliente",
   "fiscal.total": "Total",
   "fiscal.base": "Base imponible",
-  "fiscal.taxRate": "IVA {rate}",
+  "fiscal.taxRate": "{tax} {rate}",
+  "fiscal.exempt": "Exenta ({code})",
   "fiscal.corrects": "Rectifica {number}",
   "fiscal.replacedBy": "Sustituida por {number}",
   "fiscal.pending":

@@ -83,6 +83,7 @@ pub mod fiscal;
 pub mod gift_cards;
 mod inventory_documents;
 mod inventory_numbering;
+pub mod operations;
 pub use inventory_numbering::{
     INVENTORY_NUMBER_MAX, InventoryNumberingSeries, InventoryNumberingSnapshot,
     InventoryNumberingState, ReviewedInventorySeries,
@@ -134,7 +135,7 @@ pub use profile_media::{
 pub use salon_configuration::{
     BusinessAmenity, BusinessProfile, OPENING_EXCEPTION_LIMIT, OpeningException, OpeningSchedule,
     ReviewedSalonConfiguration, SALON_SLOT_STEPS, SalonConfiguration, SalonConfigurationDraft,
-    SalonConfigurationWrite, VAT_RATES,
+    SalonConfigurationWrite, TaxRegime, VAT_RATES,
 };
 
 /// The stream is reconnected at least this often. ureq bounds the whole body, not each read,

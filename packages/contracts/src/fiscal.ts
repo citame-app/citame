@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { idSchema, instantSchema, localDateSchema, pageInfoSchema } from "./common";
+import { taxExemptionSchema, taxRegimeSchema } from "./tax";
 
 /**
  * Fiscal invoices with VeriFactu records (Spain). Every settled receipt gets a simplified
@@ -116,11 +117,14 @@ export const fiscalInvoiceLineSchema = z.object({
   amountCents: z.number().int(),
   taxBasisPoints: z.number().int(),
   taxCents: z.number().int(),
+  /** Exemption cause of a 0 % line; absent means not subject (N1). */
+  exemption: taxExemptionSchema.optional(),
 });
 export const fiscalTaxBreakdownSchema = z.object({
   taxBasisPoints: z.number().int(),
   baseCents: z.number().int(),
   taxCents: z.number().int(),
+  exemption: taxExemptionSchema.optional(),
 });
 
 export const fiscalInvoiceSchema = z.object({
@@ -136,6 +140,8 @@ export const fiscalInvoiceSchema = z.object({
   issuedAt: instantSchema,
   issueDate: localDateSchema,
   issuer: z.object({ name: z.string(), taxId: z.string(), address: z.string() }),
+  /** Tax the invoice charges (IVA, IGIC or IPSI). Older servers omit it: IVA. */
+  taxRegime: taxRegimeSchema.default("iva"),
   recipient: z.object({ name: z.string(), taxId: z.string(), address: z.string() }).nullable(),
   lines: z.array(fiscalInvoiceLineSchema),
   breakdown: z.array(fiscalTaxBreakdownSchema),

@@ -57,6 +57,12 @@ Cada factura guarda:
 
 La base de datos impide modificar o borrar una factura (disparador `fiscal_invoice_immutable`); solo puede cambiar su estado de envío y la respuesta de la AEAT. El registro comprueba la cadena entera y avisa si algún registro ya no coincide con su huella.
 
+## Régimen fiscal y exenciones
+
+En **Ajustes → Impuestos** se elige el impuesto indirecto del centro: **IVA** (península y Baleares), **IGIC** (Canarias) o **IPSI** (Ceuta y Melilla). Los tipos que ofrecen los editores de servicios y productos cambian con el régimen (IGIC 7 %, 3 %, 0 %…; IPSI 4 %, 10 %…), y los tipos por defecto pasan al general del régimen elegido. Cada factura guarda el régimen con el que se emitió; las rectificativas y las sustitutivas conservan el de la original.
+
+En el XML `RegistroAlta`, cada `DetalleDesglose` lleva `Impuesto` 01 (IVA), 02 (IPSI) o 03 (IGIC) y `ClaveRegimen` 01 (régimen general) salvo en IPSI, que no la usa. Las bases gravadas son `S1`. Un servicio o producto al 0 % puede indicar su causa de exención (E1–E6, art. 20 LIVA, exportaciones…): esas líneas van con `OperacionExenta` y el resto de bases al 0 % como no sujetas (`N1`). La factura impresa nombra el impuesto («IGIC 7 %») y la causa de exención.
+
 ## Qué falta para cumplir del todo
 
 Esto deja preparada la facturación, pero **no es todavía un sistema VeriFactu completo**:

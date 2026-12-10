@@ -30,9 +30,16 @@ import { UnsavedGuard } from "../unsaved-guard";
 import { useDebounced } from "../use-debounced";
 import { BillingReviewReasons } from "./billing-review-reasons";
 import { CancellationFees } from "./cancellation-fees";
+import { InternalUseForm } from "./internal-use";
 import { invalidateCommerce } from "./invalidate";
 import { inputCents } from "./money";
-import { extraIsEligible, type ReceiptItem, receiptInput, receiptUnitPrice } from "./pos-cart";
+import {
+  extraIsEligible,
+  internalUseItems,
+  type ReceiptItem,
+  receiptInput,
+  receiptUnitPrice,
+} from "./pos-cart";
 import { SalePriceEditor } from "./sale-price-editor";
 
 type CatalogTab = "quick" | "due" | "services" | "extras" | "products" | "custom";
@@ -101,6 +108,8 @@ export function PointOfSale({
   const [tip, setTip] = useState("0");
   const [uncertain, setUncertain] = useState(false);
   const [requestKey, setRequestKey] = useState(() => crypto.randomUUID());
+  const [internalUse, setInternalUse] = useState(false);
+  const usedProducts = internalUseItems(items);
   const receipt = receiptInput(items, discount, discountType, tipsEnabled ? tip : "0");
   const create = useMutation({
     mutationFn: () => {
@@ -705,9 +714,33 @@ export function PointOfSale({
                 {t(uncertain ? "pos.retrySale" : "pos.pay")}
               </Button>
             </div>
+            {permissions.writeInventory && (
+              <Button
+                variant="ghost"
+                className="w-full"
+                disabled={!usedProducts.length || draftLocked || !online}
+                onClick={() => setInternalUse(true)}
+              >
+                {t("internalUse.action")}
+              </Button>
+            )}
           </form>
         </aside>
       </div>
+      <Sheet open={internalUse} onOpenChange={setInternalUse} title={t("internalUse.title")}>
+        {internalUse && (
+          <InternalUseForm
+            items={usedProducts}
+            {...(customer ? { clientId: customer.id } : {})}
+            {...(seller ? { defaultStaffId: seller } : {})}
+            onDone={() => {
+              setInternalUse(false);
+              setItems((current) => current.filter((item) => item.kind !== "product"));
+              changed();
+            }}
+          />
+        )}
+      </Sheet>
       <Sheet
         open={pickingCustomer}
         onOpenChange={setPickingCustomer}

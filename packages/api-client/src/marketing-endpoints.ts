@@ -19,6 +19,7 @@ import {
   type MarketingConsentInput,
   marketingConsentSchema,
   marketingOverviewSchema,
+  messageUsageSchema,
 } from "@sob/contracts";
 import { z } from "zod";
 import type { ApiClient } from "./client";
@@ -27,6 +28,11 @@ const base = "/admin/marketing/campaigns";
 export function marketingEndpoints(client: ApiClient) {
   return {
     capabilities: () => client.get("/admin/marketing/capabilities", campaignCapabilitySchema),
+    usage: (month?: string) =>
+      client.get("/admin/marketing/usage", messageUsageSchema, {
+        query: { month },
+        cache: "no-store",
+      }),
     list: (query: Partial<CampaignQuery> = {}) => client.get(base, campaignListSchema, { query }),
     compare: (ids: string[]) =>
       client.get(`${base}/comparison`, campaignComparisonSchema, { query: { ids: ids.join(",") } }),

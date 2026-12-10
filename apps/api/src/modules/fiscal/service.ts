@@ -16,11 +16,16 @@ import {
   type FiscalInvoiceKind,
   type FiscalInvoiceLine,
   type FiscalTaxBreakdown,
+  type FiscalTaxExemption,
+  type FiscalTaxRegime,
   fiscalChain,
   fiscalCounter,
   fiscalInvoice,
   fiscalSettings,
   pgErrorCode,
+  retailProduct,
+  salonSettings,
+  service,
 } from "@sob/db";
 import { and, asc, eq, gte, inArray, isNotNull, lte, sql } from "drizzle-orm";
 import { recordAudit } from "../../audit";
@@ -146,19 +151,31 @@ export async function updateFiscalSettings(
 
 /* Issuing ---------------------------------------------------------------------------------- */
 
-function breakdownOf(lines: FiscalInvoiceLine[]): FiscalTaxBreakdown[] {
-  const byRate = new Map<number, FiscalTaxBreakdown>();
+/** One entry per rate; 0 % bases are split further by exemption cause (none means N1). */
+export function breakdownOf(lines: FiscalInvoiceLine[]): FiscalTaxBreakdown[] {
+  const byRate = new Map<string, FiscalTaxBreakdown>();
   for (const line of lines) {
-    const entry = byRate.get(line.taxBasisPoints) ?? {
+    const exemption = line.taxBasisPoints === 0 ? line.exemption : undefined;
+    const key = `${line.taxBasisPoints}:${exemption ?? ""}`;
+    const entry = byRate.get(key) ?? {
       taxBasisPoints: line.taxBasisPoints,
       baseCents: 0,
       taxCents: 0,
+      ...(exemption ? { exemption } : {}),
     };
     entry.baseCents += line.amountCents - line.taxCents;
     entry.taxCents += line.taxCents;
-    byRate.set(line.taxBasisPoints, entry);
+    byRate.set(key, entry);
   }
-  return [...byRate.values()].sort((a, b) => b.taxBasisPoints - a.taxBasisPoints);
+  return [...byRate.values()].sort(
+    (a, b) =>
+      b.taxBasisPoints - a.taxBasisPoints || (a.exemption ?? "").localeCompare(b.exemption ?? ""),
+  );
+}
+
+async function salonTaxRegime(db: Db): Promise<FiscalTaxRegime> {
+  const [row] = await db.select({ regime: salonSettings.taxRegime }).from(salonSettings).limit(1);
+  return row?.regime ?? "iva";
 }
 
 interface IssueSpec {
@@ -170,6 +187,8 @@ interface IssueSpec {
   lines: FiscalInvoiceLine[];
   description: string;
   createdBy: string | null;
+  /** Rectifying invoices keep the regime of the invoice they correct. */
+  taxRegime?: FiscalTaxRegime;
 }
 
 async function issue(tx: Tx, settings: SettingsRow, now: Date, spec: IssueSpec) {
@@ -200,6 +219,7 @@ async function issue(tx: Tx, settings: SettingsRow, now: Date, spec: IssueSpec) 
         .where(eq(fiscalInvoice.id, chain.lastInvoiceId))
     : [];
   const breakdown = breakdownOf(spec.lines);
+  const taxRegime = spec.taxRegime ?? (await salonTaxRegime(tx));
   const totalCents = spec.lines.reduce((sum, line) => sum + line.amountCents, 0);
   const taxCents = spec.lines.reduce((sum, line) => sum + line.taxCents, 0);
   const timestamp = recordTimestamp(now);
@@ -219,6 +239,7 @@ async function issue(tx: Tx, settings: SettingsRow, now: Date, spec: IssueSpec) 
     issuerName: settings.legalName,
     description: spec.description,
     recipient: spec.recipient,
+    taxRegime,
     breakdown,
     corrects: spec.corrects
       ? { number: spec.corrects.fullNumber, issueDate: spec.corrects.issueDate }
@@ -248,6 +269,7 @@ async function issue(tx: Tx, settings: SettingsRow, now: Date, spec: IssueSpec) 
       issuerName: settings.legalName,
       issuerTaxId: settings.taxId,
       issuerAddress: settings.address,
+      taxRegime,
       recipient: spec.recipient,
       lines: spec.lines,
       breakdown,
@@ -284,15 +306,54 @@ async function receiptLines(db: Db, checkoutId: string): Promise<FiscalInvoiceLi
     .from(checkoutLine)
     .where(eq(checkoutLine.checkoutId, checkoutId))
     .orderBy(asc(checkoutLine.createdAt), asc(checkoutLine.id));
-  return rows.map((line) => ({
-    description: line.description,
-    quantity: line.quantity,
-    unitAmountCents: line.unitAmountCents,
-    discountCents: line.discountCents,
-    amountCents: line.quantity * line.unitAmountCents - line.discountCents,
-    taxBasisPoints: line.taxBasisPoints,
-    taxCents: line.taxCents,
-  }));
+  const exemptions = await exemptionsOf(db, rows);
+  return rows.map((line) => {
+    const exemption =
+      line.taxBasisPoints === 0
+        ? ((line.productId ? exemptions.products.get(line.productId) : undefined) ??
+          (line.serviceId ? exemptions.services.get(line.serviceId) : undefined))
+        : undefined;
+    return {
+      description: line.description,
+      quantity: line.quantity,
+      unitAmountCents: line.unitAmountCents,
+      discountCents: line.discountCents,
+      amountCents: line.quantity * line.unitAmountCents - line.discountCents,
+      taxBasisPoints: line.taxBasisPoints,
+      taxCents: line.taxCents,
+      ...(exemption ? { exemption } : {}),
+    };
+  });
+}
+
+const isExemption = (value: string | null): value is FiscalTaxExemption =>
+  value !== null && /^E[1-6]$/.test(value);
+
+/** Exemption causes of the services and products behind 0 % lines, read when invoicing. */
+async function exemptionsOf(
+  db: Db,
+  rows: { taxBasisPoints: number; productId: string | null; serviceId: string | null }[],
+) {
+  const zero = rows.filter((row) => row.taxBasisPoints === 0);
+  const productIds = [...new Set(zero.flatMap((row) => (row.productId ? [row.productId] : [])))];
+  const serviceIds = [...new Set(zero.flatMap((row) => (row.serviceId ? [row.serviceId] : [])))];
+  const products = productIds.length
+    ? await db
+        .select({ id: retailProduct.id, exemption: retailProduct.taxExemption })
+        .from(retailProduct)
+        .where(inArray(retailProduct.id, productIds))
+    : [];
+  const services = serviceIds.length
+    ? await db
+        .select({ id: service.id, exemption: service.taxExemption })
+        .from(service)
+        .where(inArray(service.id, serviceIds))
+    : [];
+  const map = (list: { id: string; exemption: string | null }[]) =>
+    new Map(
+      list.flatMap((row) => (isExemption(row.exemption) ? [[row.id, row.exemption] as const] : [])),
+    );
+  return { products: map(products), services: map(services) };
 }
 
 const invoiceable = (row: typeof checkout.$inferSelect, settings: SettingsRow) =>
@@ -416,6 +477,7 @@ async function issueRefund(deps: FiscalDeps, refundId: string, createdBy: string
             amountCents: -value,
             taxBasisPoints: b.taxBasisPoints,
             taxCents: -tax,
+            ...(b.exemption ? { exemption: b.exemption } : {}),
           };
         })
         .filter((line) => line.amountCents !== 0);
@@ -426,6 +488,7 @@ async function issueRefund(deps: FiscalDeps, refundId: string, createdBy: string
         corrects: target,
         recipient: target.recipient,
         lines,
+        taxRegime: target.taxRegime,
         description: `Devolución de la factura ${target.fullNumber}`,
         createdBy,
       });
@@ -511,6 +574,7 @@ async function present(db: Db, rows: InvoiceRow[]): Promise<FiscalInvoice[]> {
     issuedAt: row.issuedAt.toISOString(),
     issueDate: row.issueDate,
     issuer: { name: row.issuerName, taxId: row.issuerTaxId, address: row.issuerAddress },
+    taxRegime: row.taxRegime,
     recipient: row.recipient,
     lines: row.lines,
     breakdown: row.breakdown,
@@ -595,7 +659,7 @@ export async function issueFullInvoice(
       await issue(tx, settings, deps.now(), {
         kind: original ? "F3" : "F1",
         checkoutId,
-        ...(original ? { corrects: original } : {}),
+        ...(original ? { corrects: original, taxRegime: original.taxRegime } : {}),
         recipient,
         lines: original ? original.lines : await receiptLines(tx, checkoutId),
         description: original

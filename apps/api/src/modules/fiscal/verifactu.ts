@@ -82,11 +82,54 @@ export function verificationUrl(
 const xml = (value: string) =>
   value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
+export interface BreakdownDetail {
+  taxBasisPoints: number;
+  baseCents: number;
+  taxCents: number;
+  /** Exemption cause of a 0 % rate (E1–E6); absent reports the base as not subject (N1). */
+  exemption?: string;
+}
+
+/** VeriFactu `Impuesto`: 01 IVA, 02 IPSI (Ceuta and Melilla), 03 IGIC (Canary Islands). */
+export const TAX_CODES = { iva: "01", ipsi: "02", igic: "03" } as const;
+export type TaxRegimeCode = keyof typeof TAX_CODES;
+
+/**
+ * One `DetalleDesglose`. `ClaveRegimen` 01 (general regime) applies to IVA and IGIC; IPSI has no
+ * regime key. Taxed bases are S1; exempt ones carry `OperacionExenta` instead of a
+ * qualification; other 0 % bases are not subject (N1).
+ */
+export function breakdownDetail(regime: TaxRegimeCode, b: BreakdownDetail) {
+  const lines = [
+    "<sum1:DetalleDesglose>",
+    `<sum1:Impuesto>${TAX_CODES[regime]}</sum1:Impuesto>`,
+    ...(regime === "ipsi" ? [] : ["<sum1:ClaveRegimen>01</sum1:ClaveRegimen>"]),
+  ];
+  if (b.taxBasisPoints > 0)
+    lines.push(
+      "<sum1:CalificacionOperacion>S1</sum1:CalificacionOperacion>",
+      `<sum1:TipoImpositivo>${formatAmount(b.taxBasisPoints)}</sum1:TipoImpositivo>`,
+      `<sum1:BaseImponibleOimporteNoSujeto>${formatAmount(b.baseCents)}</sum1:BaseImponibleOimporteNoSujeto>`,
+      `<sum1:CuotaRepercutida>${formatAmount(b.taxCents)}</sum1:CuotaRepercutida>`,
+    );
+  else
+    lines.push(
+      b.exemption && /^E[1-6]$/.test(b.exemption)
+        ? `<sum1:OperacionExenta>${b.exemption}</sum1:OperacionExenta>`
+        : "<sum1:CalificacionOperacion>N1</sum1:CalificacionOperacion>",
+      `<sum1:BaseImponibleOimporteNoSujeto>${formatAmount(b.baseCents)}</sum1:BaseImponibleOimporteNoSujeto>`,
+    );
+  lines.push("</sum1:DetalleDesglose>");
+  return lines.join("");
+}
+
 export interface PayloadInput extends RecordFields {
   issuerName: string;
   description: string;
   recipient: { name: string; taxId: string } | null;
-  breakdown: { taxBasisPoints: number; baseCents: number; taxCents: number }[];
+  /** Older callers omit it: IVA. */
+  taxRegime?: TaxRegimeCode;
+  breakdown: BreakdownDetail[];
   corrects: { number: string; issueDate: string } | null;
   previous: { number: string; issueDate: string } | null;
   software: { name: string; id: string; version: string; vendorTaxId: string; vendorName: string };
@@ -98,7 +141,6 @@ export interface PayloadInput extends RecordFields {
  * AEAT schema before submission is switched on.
  */
 export function registrationPayload(p: PayloadInput) {
-  const rate = (bp: number) => formatAmount(bp);
   const lines = [
     "<sum1:RegistroAlta>",
     "<sum1:IDVersion>1.0</sum1:IDVersion>",
@@ -131,21 +173,7 @@ export function registrationPayload(p: PayloadInput) {
       "</sum1:IDDestinatario></sum1:Destinatarios>",
     );
   lines.push("<sum1:Desglose>");
-  for (const b of p.breakdown)
-    lines.push(
-      "<sum1:DetalleDesglose>",
-      "<sum1:Impuesto>01</sum1:Impuesto>",
-      "<sum1:ClaveRegimen>01</sum1:ClaveRegimen>",
-      `<sum1:CalificacionOperacion>${b.taxBasisPoints > 0 ? "S1" : "N1"}</sum1:CalificacionOperacion>`,
-      ...(b.taxBasisPoints > 0
-        ? [`<sum1:TipoImpositivo>${rate(b.taxBasisPoints)}</sum1:TipoImpositivo>`]
-        : []),
-      `<sum1:BaseImponibleOimporteNoSujeto>${formatAmount(b.baseCents)}</sum1:BaseImponibleOimporteNoSujeto>`,
-      ...(b.taxBasisPoints > 0
-        ? [`<sum1:CuotaRepercutida>${formatAmount(b.taxCents)}</sum1:CuotaRepercutida>`]
-        : []),
-      "</sum1:DetalleDesglose>",
-    );
+  for (const b of p.breakdown) lines.push(breakdownDetail(p.taxRegime ?? "iva", b));
   lines.push(
     "</sum1:Desglose>",
     `<sum1:CuotaTotal>${formatAmount(p.taxCents)}</sum1:CuotaTotal>`,

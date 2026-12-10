@@ -467,3 +467,39 @@ export function bookingInviteChannels(input: {
   if (!allowed.length) return { channels: [], reason: "no_consent" };
   return { channels: allowed, reason: null };
 }
+
+/** Channels the salon sends messages through. */
+export const messageUsageChannelSchema = z.enum(["email", "sms", "whatsapp"]);
+export type MessageUsageChannel = z.infer<typeof messageUsageChannelSchema>;
+export const messageUsageQuerySchema = z.strictObject({
+  month: z
+    .string()
+    .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+    .optional(),
+});
+/**
+ * Messages sent this month and last month by channel, and this month's split by source.
+ * `appointment` sources are named by notification kind (confirmation, reminder_24h…),
+ * `account` covers account and receipt emails, and campaigns and automations carry their name.
+ */
+export const messageUsageSchema = z.object({
+  month: z.string(),
+  previousMonth: z.string(),
+  channels: z.array(
+    z.object({
+      channel: messageUsageChannelSchema,
+      current: z.number().int().nonnegative(),
+      previous: z.number().int().nonnegative(),
+    }),
+  ),
+  sources: z.array(
+    z.object({
+      kind: z.enum(["appointment", "account", "campaign", "automation"]),
+      id: idSchema.nullable(),
+      name: z.string().nullable(),
+      channel: messageUsageChannelSchema,
+      count: z.number().int().nonnegative(),
+    }),
+  ),
+});
+export type MessageUsage = z.infer<typeof messageUsageSchema>;

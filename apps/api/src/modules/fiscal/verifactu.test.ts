@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   aeatDate,
+  breakdownDetail,
   fiscalDate,
   formatAmount,
   recordHash,
@@ -78,5 +79,36 @@ describe("VeriFactu records", () => {
     expect(payload).toContain("<sum1:Huella>ABC</sum1:Huella>");
     expect(payload).toContain("<sum1:TipoImpositivo>21.00</sum1:TipoImpositivo>");
     expect(payload).not.toContain("PrimerRegistro");
+  });
+});
+
+describe("VeriFactu tax breakdown", () => {
+  test("IVA and IGIC carry their tax code and the general regime key", () => {
+    const vat = breakdownDetail("iva", { taxBasisPoints: 2100, baseCents: 1000, taxCents: 210 });
+    expect(vat).toContain("<sum1:Impuesto>01</sum1:Impuesto>");
+    expect(vat).toContain("<sum1:ClaveRegimen>01</sum1:ClaveRegimen>");
+    expect(vat).toContain("<sum1:CalificacionOperacion>S1</sum1:CalificacionOperacion>");
+    const igic = breakdownDetail("igic", { taxBasisPoints: 700, baseCents: 1000, taxCents: 70 });
+    expect(igic).toContain("<sum1:Impuesto>03</sum1:Impuesto>");
+  });
+
+  test("IPSI has no regime key", () => {
+    const ipsi = breakdownDetail("ipsi", { taxBasisPoints: 400, baseCents: 1000, taxCents: 40 });
+    expect(ipsi).toContain("<sum1:Impuesto>02</sum1:Impuesto>");
+    expect(ipsi).not.toContain("ClaveRegimen");
+  });
+
+  test("exempt bases name their cause and other 0 % bases are not subject", () => {
+    const exempt = breakdownDetail("iva", {
+      taxBasisPoints: 0,
+      baseCents: 1000,
+      taxCents: 0,
+      exemption: "E1",
+    });
+    expect(exempt).toContain("<sum1:OperacionExenta>E1</sum1:OperacionExenta>");
+    expect(exempt).not.toContain("CalificacionOperacion");
+    const plain = breakdownDetail("iva", { taxBasisPoints: 0, baseCents: 1000, taxCents: 0 });
+    expect(plain).toContain("<sum1:CalificacionOperacion>N1</sum1:CalificacionOperacion>");
+    expect(plain).not.toContain("CuotaRepercutida");
   });
 });

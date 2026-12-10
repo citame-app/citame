@@ -18,6 +18,7 @@ import { displayLocale } from "../../data/preferences";
 import { Card, failureText, SectionTitle } from "../../ui/kit";
 import { Toggle } from "../../ui/Toggle";
 import { Body, Fact, Field, Loaded, type Message, SaveBar, SettingsPage, WebOnly } from "./parts";
+import { ProfileChecklist } from "./ProfileChecklist";
 import { loadSalonSettings, saveSalonSettings } from "./salon";
 
 type Settings = Awaited<ReturnType<typeof loadSalonSettings>>;
@@ -226,6 +227,7 @@ export function Profile() {
       <Loaded value={settings()} error={settings.error()} onRetry={settings.refetch}>
         {(data) => (
           <Body>
+            <ProfileChecklist />
             <View>
               <SectionTitle>{t("settings.profile.salon")}</SectionTitle>
               <Card class="gap-4 p-4">

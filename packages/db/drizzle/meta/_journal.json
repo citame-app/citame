@@ -1142,6 +1142,13 @@
       "when": 1797800000000,
       "tag": "0162_package_lines_commissions_staff_profile",
       "breakpoints": true
+    },
+    {
+      "idx": 165,
+      "version": "7",
+      "when": 1798100000000,
+      "tag": "0165_fiscal_regime_cash_drawers",
+      "breakpoints": true
     }
   ]
 }

@@ -98,3 +98,13 @@ export function receiptInput(
     lines,
   };
 }
+
+/** The basket's products as internal use lines; services and custom amounts are left out. */
+export function internalUseItems(items: ReceiptItem[]) {
+  return items.flatMap((item) => {
+    const quantity = Number(item.quantity);
+    return item.kind === "product" && item.id && Number.isInteger(quantity) && quantity > 0
+      ? [{ productId: item.id, name: item.name, quantity }]
+      : [];
+  });
+}

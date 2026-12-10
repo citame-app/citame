@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { jsonLd, salonStructuredData } from "./structured-data";
+import { amenityFeatures, jsonLd, salonStructuredData } from "./structured-data";
 
 const profile = {
   description: "Estética </script><script>alert(1)</script>",
@@ -90,5 +90,13 @@ test("an unpublished profile still exposes the name and booking action only", ()
     "name",
     "potentialAction",
     "url",
+  ]);
+});
+
+test("amenities become schema.org amenity features", () => {
+  expect(amenityFeatures(["wifi", "bizum", "airConditioning"])).toEqual([
+    { "@type": "LocationFeatureSpecification", name: "Wi-Fi", value: true },
+    { "@type": "LocationFeatureSpecification", name: "Bizum", value: true },
+    { "@type": "LocationFeatureSpecification", name: "Aire acondicionado", value: true },
   ]);
 });

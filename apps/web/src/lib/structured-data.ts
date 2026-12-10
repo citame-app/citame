@@ -1,4 +1,9 @@
-import type { OpeningSchedule, PublicBusinessProfile, PublicProfileImage } from "@sob/contracts";
+import type {
+  BusinessAmenity,
+  OpeningSchedule,
+  PublicBusinessProfile,
+  PublicProfileImage,
+} from "@sob/contracts";
 import { publicOrigin } from "./public-origin";
 
 const DAYS = [
@@ -10,6 +15,27 @@ const DAYS = [
   "Friday",
   "Saturday",
 ] as const;
+
+/** Amenity names as the public page (in Spanish) states them, for `amenityFeature`. */
+export const AMENITY_FEATURE_NAMES: Record<BusinessAmenity, string> = {
+  wifi: "Wi-Fi",
+  parking: "Aparcamiento",
+  accessibleEntrance: "Entrada accesible",
+  airConditioning: "Aire acondicionado",
+  cardPayments: "Pago con tarjeta",
+  bizum: "Bizum",
+  childrenWelcome: "Se admiten niños",
+  petsWelcome: "Se admiten mascotas",
+};
+
+/** schema.org `amenityFeature` entries for the salon's amenities. */
+export function amenityFeatures(amenities: readonly BusinessAmenity[]) {
+  return amenities.map((amenity) => ({
+    "@type": "LocationFeatureSpecification",
+    name: AMENITY_FEATURE_NAMES[amenity],
+    value: true,
+  }));
+}
 
 /**
  * schema.org description of the salon for search engines: business details, opening hours
@@ -73,6 +99,14 @@ export function salonStructuredData({
   if (profile?.category) data.knowsAbout = profile.category;
   if (sameAs.length) data.sameAs = sameAs;
   if (hours.length) data.openingHoursSpecification = hours;
+  if (profile?.amenities.length) {
+    data.amenityFeature = amenityFeatures(profile.amenities);
+    const payments = [
+      ...(profile.amenities.includes("cardPayments") ? ["Tarjeta de crédito o débito"] : []),
+      ...(profile.amenities.includes("bizum") ? ["Bizum"] : []),
+    ];
+    if (payments.length) data.paymentAccepted = ["Efectivo", ...payments].join(", ");
+  }
   const [logo] = image("logo");
   if (logo) data.logo = logo;
   if (pictures.length) data.image = pictures;

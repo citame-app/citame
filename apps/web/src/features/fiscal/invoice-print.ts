@@ -1,4 +1,4 @@
-import type { FiscalInvoice } from "@sob/contracts";
+import { type FiscalInvoice, TAX_NAMES } from "@sob/contracts";
 import { printDocument } from "~/features/admin/commerce/print-receipt";
 import type { Translator } from "~/i18n";
 import { formatMoney, formatTaxRate } from "~/lib/format";
@@ -82,7 +82,7 @@ export function printableInvoice(
     main.append(
       text(
         "p",
-        `${t("fiscal.base")} ${money(part.baseCents)} · ${t("fiscal.taxRate", { rate: percent(part.taxBasisPoints, locale) })} ${money(part.taxCents)}`,
+        `${t("fiscal.base")} ${money(part.baseCents)} · ${t("fiscal.taxRate", { tax: TAX_NAMES[invoice.taxRegime], rate: percent(part.taxBasisPoints, locale) })} ${money(part.taxCents)}${part.exemption ? ` · ${t("fiscal.exempt", { code: part.exemption })}` : ""}`,
         "margin:8px 0 0;text-align:right",
       ),
     );

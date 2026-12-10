@@ -14,6 +14,7 @@ import {
   clientBookingInviteSchema,
   idSchema,
   marketingConsentInputSchema,
+  messageUsageQuerySchema,
   optOutRequestSchema,
 } from "@sob/contracts";
 import { Hono } from "hono";
@@ -41,6 +42,7 @@ import {
 } from "./service";
 import { canTestCampaignEmail, requestCampaignTest, reviewCampaignTestSms } from "./test-delivery";
 import { verifyMarketingOptOut } from "./tokens";
+import { messageUsage } from "./usage";
 
 const id = (value: string) => parseOrThrow(idSchema, value);
 
@@ -69,6 +71,15 @@ export function marketingAdminRoutes(deps: AppDeps, { deliveryTests = false } = 
         canTestEmail: deliveryTests && (await canTestCampaignEmail(deps, c.get("principal"))),
       });
     })
+    .get("/usage", async (c) =>
+      c.json(
+        await messageUsage(
+          deps.db,
+          now(),
+          parseOrThrow(messageUsageQuerySchema, c.req.query()).month,
+        ),
+      ),
+    )
     .get("/campaigns", async (c) =>
       c.json(
         await listCampaigns(

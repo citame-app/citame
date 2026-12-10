@@ -266,8 +266,17 @@ export const bankPaymentReconciliationResponseSchema = z.object({
   status: z.enum(["succeeded", "failed", "reconciliation"]),
 });
 export const cashOpenSchema = z
-  .object({ openingCents: moneyCentsSchema, sessionId: idSchema.optional() })
+  .object({
+    openingCents: moneyCentsSchema,
+    sessionId: idSchema.optional(),
+    /** Label of the drawer when several can be open. */
+    name: z.string().trim().min(1).max(60).optional(),
+    /** Owner of the drawer; with one drawer per professional it defaults to the caller. */
+    staffId: idSchema.optional(),
+  })
   .strict();
+/** Reopening a counted drawer: audited, and the reason is kept. */
+export const cashReopenSchema = z.strictObject({ reason: z.string().trim().min(3).max(300) });
 export const importedPriceReviewSchema = z
   .strictObject({
     appointmentVersion: z.number().int().positive(),
@@ -550,6 +559,12 @@ export const checkoutRefundSchema = z.object({
 });
 export const cashSessionSchema = z.object({
   id: idSchema,
+  /** Older servers omit the drawer fields. */
+  name: z.string().nullable().default(null),
+  staffId: idSchema.nullable().default(null),
+  staffName: z.string().nullable().default(null),
+  reopenedAt: instantSchema.nullable().default(null),
+  reopenCount: z.number().int().nonnegative().default(0),
   openingCents: moneyCentsSchema,
   openedAt: instantSchema,
   closedAt: instantSchema.nullable(),
@@ -567,6 +582,16 @@ export const cashSessionSchema = z.object({
   ),
 });
 export type CashSession = z.infer<typeof cashSessionSchema>;
+/** Open drawers and the rules that apply to opening more. */
+export const cashDrawersSchema = z.object({
+  sessions: z.array(cashSessionSchema),
+  /** Recently closed drawers, newest first, that can be reopened. */
+  closed: z.array(cashSessionSchema),
+  maxOpen: z.number().int().min(1),
+  perStaff: z.boolean(),
+  canReopen: z.boolean(),
+});
+export type CashDrawers = z.infer<typeof cashDrawersSchema>;
 export type HostedPaymentForm = z.infer<typeof hostedPaymentFormSchema>;
 
 /** Reassigns the professional of paid lines. Amounts and the fiscal invoice stay as they are. */

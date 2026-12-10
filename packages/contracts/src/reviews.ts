@@ -51,9 +51,28 @@ export const reviewPublicQuerySchema = z
 export const reviewPrivateQuerySchema = z
   .object({ ...paging, appointmentId: idSchema.optional() })
   .strict();
+/** Recent first (the default), best rated first or worst rated first. */
+export const reviewSortSchema = z.enum(["recent", "best", "worst"]);
+export type ReviewSort = z.infer<typeof reviewSortSchema>;
 export const reviewAdminQuerySchema = z
-  .object({ ...paging, status: reviewStatusSchema.optional() })
+  .object({
+    ...paging,
+    status: reviewStatusSchema.optional(),
+    sort: reviewSortSchema.default("recent"),
+    /** Rating sorts page by position instead of `before`. */
+    offset: z.coerce.number().int().min(0).max(100000).optional(),
+  })
   .strict();
+/** Published reviews by stars, for the distribution chart. */
+export const reviewSummarySchema = z.object({
+  total: z.number().int().nonnegative(),
+  average: z.number().min(1).max(5).nullable(),
+  /** Five entries, 5 stars first. */
+  distribution: z.array(
+    z.object({ rating: z.number().int().min(1).max(5), count: z.number().int().nonnegative() }),
+  ),
+});
+export type ReviewSummary = z.infer<typeof reviewSummarySchema>;
 export const reviewServicesSchema = z
   .array(z.object({ id: idSchema.nullable(), name: z.string() }))
   .max(24);
@@ -108,6 +127,8 @@ export const ownReviewsSchema = z.object({
 export const adminReviewsSchema = z.object({
   reviews: z.array(reviewPrivateSchema),
   nextBefore: idSchema.nullable(),
+  /** Next page of a rating sort. Older servers omit it. */
+  nextOffset: z.number().int().nonnegative().nullable().default(null),
 });
 export const REVIEW_REQUEST_MAX_PAGE = 10000;
 export const REVIEW_REQUEST_SEARCH_LENGTH = 100;

@@ -7,6 +7,7 @@ import type {
   ServiceConfiguration,
   SetServiceStaffRequest,
   StaffPrice,
+  TaxExemption,
   UpdateServiceRequest,
 } from "@sob/contracts";
 import {
@@ -51,6 +52,7 @@ function toAdminService(
     clientInstructions: row.clientInstructions,
     bookingIntervalMinutes: row.bookingIntervalMinutes,
     taxBasisPoints: row.taxBasisPoints,
+    taxExemption: (row.taxExemption as TaxExemption | null) ?? null,
     durationMinutes: row.durationMinutes,
     bufferMinutes: row.bufferMinutes,
     ...(row.processingStartMinutes !== null && row.processingMinutes !== null
@@ -190,6 +192,8 @@ export async function createService(
           input.taxBasisPoints === undefined
             ? (parent?.taxBasisPoints ?? null)
             : input.taxBasisPoints,
+        taxExemption:
+          input.taxExemption === undefined ? (parent?.taxExemption ?? null) : input.taxExemption,
         processingStartMinutes: input.processing?.startsAfterMinutes ?? null,
         processingMinutes: input.processing?.minutes ?? null,
         color: input.color ?? parent?.color ?? null,
@@ -260,6 +264,7 @@ export async function createService(
 const EDITABLE = [
   "bookingIntervalMinutes",
   "taxBasisPoints",
+  "taxExemption",
   "priceType",
   "category",
   "sortOrder",

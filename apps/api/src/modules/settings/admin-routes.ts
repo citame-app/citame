@@ -17,6 +17,7 @@ import type { AppEnv } from "../../auth/principal";
 import { DomainError } from "../../errors";
 import { parseOrThrow, readJson } from "../../http";
 import { getBookingPolicy, publishBookingPolicy } from "../booking-protection/policy";
+import { readProfileCompleteness } from "./completeness";
 import { advanceInventoryNumbering, reviewInventoryNumbering } from "./inventory-numbering";
 import {
   readAppBrand,
@@ -106,6 +107,11 @@ export function settingsAdminRoutes({ db, config }: AppDeps) {
     .get("/brand/logo/:version", (c) => {
       requireRole(c.get("principal"), "owner", "staff");
       return readAppLogo(db, parseOrThrow(idSchema, c.req.param("version")));
+    })
+    .get("/profile/completeness", async (c) => {
+      requireRole(c.get("principal"), "owner");
+      c.header("Cache-Control", "private, no-store");
+      return c.json(await readProfileCompleteness(db));
     })
     .get("/profile/images", async (c) => {
       requireRole(c.get("principal"), "owner");
