@@ -275,9 +275,9 @@ test.describe("reports", () => {
     const topScope = (await top.isVisible())
       ? top
       : page.getByRole("list", { name: "Top services" });
-    await expect(topScope).toContainText("Haircut");
+    await expect(topScope).toContainText("Corte de pelo");
     await expect(topScope).toContainText("€50");
-    await expect(topScope).toContainText("Blow dry");
+    await expect(topScope).toContainText("Secado");
     await expect(topScope).toContainText("€18");
 
     const figure = page.getByRole("figure", { name: "Revenue per day" });
@@ -293,8 +293,8 @@ test.describe("reports", () => {
       "date,appointments,booked,completed,cancelled,no_show,revenue,currency",
     );
     expect(csv).toContain(`${past},3,0,2,0,1,68.00,EUR`);
-    expect(csv).toContain("Haircut,2,50.00,EUR");
-    expect(csv).toContain("Blow dry,1,18.00,EUR");
+    expect(csv).toContain("Corte de pelo,2,50.00,EUR");
+    expect(csv).toContain("Secado,1,18.00,EUR");
     expect(csv).toContain("Stylist A,3,2,1,0.3333,68.00,EUR");
   });
 

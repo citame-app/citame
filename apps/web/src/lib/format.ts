@@ -143,3 +143,16 @@ export function formatTaxRate(basisPoints: number, locale: string): string {
     basisPoints / 10000,
   );
 }
+
+/**
+ * A time zone as clients read it: "hora peninsular" instead of "Europe/Madrid". Known Spanish
+ * zones get their everyday name; any other zone shows its city.
+ */
+export function friendlyTimeZone(timeZone: string, locale: string): string {
+  const english = locale.startsWith("en");
+  if (timeZone === "Europe/Madrid") return english ? "mainland Spain time" : "hora peninsular";
+  if (timeZone === "Atlantic/Canary") return english ? "Canary Islands time" : "hora de Canarias";
+  if (timeZone === "Africa/Ceuta") return english ? "Ceuta time" : "hora de Ceuta";
+  const city = timeZone.split("/").at(-1)?.replaceAll("_", " ") ?? timeZone;
+  return english ? `${city} time` : `hora de ${city}`;
+}

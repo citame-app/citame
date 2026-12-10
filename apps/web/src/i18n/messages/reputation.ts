@@ -119,7 +119,7 @@ export const reputationEsES: Record<keyof typeof reputationEn, string> = {
   "reviews.ownEmpty": "Completa una visita para compartir tu experiencia",
   "reviews.request.title": "Solicitar reseñas",
   "reviews.request.lead":
-    "Copia un enlace para compartirlo con el cliente. El enlace abre su cita realizada cuando inicia sesión.",
+    "Copia un enlace para compartirlo con la persona. El enlace abre su cita realizada cuando inicia sesión.",
   "reviews.request.search": "Nombre del cliente",
   "reviews.request.find": "Buscar",
   "reviews.request.empty": "No hay citas realizadas pendientes de reseña en esta lista",
@@ -181,7 +181,7 @@ export const reputationEsES: Record<keyof typeof reputationEn, string> = {
   "reviews.manage": "Revisar y moderar",
   "reviews.reply": "Respuesta pública del salón",
   "reviews.replyHint":
-    "No reveles datos privados de la clienta ni de la cita. Déjala vacía para borrar tu respuesta.",
+    "No reveles datos privados de la persona ni de la cita. Déjala vacía para borrar tu respuesta.",
   "reviews.replySave": "Guardar respuesta pública",
   "reviews.replyBy": "Respuesta del salón",
   "reviews.filter": "Estado de la reseña",

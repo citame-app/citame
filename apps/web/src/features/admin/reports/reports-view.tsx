@@ -12,15 +12,13 @@ import { createColumnHelper, type SortingState } from "@tanstack/react-table";
 import { lazy, type ReactNode, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "~/components/ui/button";
 import { ChartFrame } from "~/components/ui/chart-frame";
-import { Radio } from "~/components/ui/checkbox";
 import { DataTable, type DataTableFeatures } from "~/components/ui/data-table";
-import { TextField } from "~/components/ui/field";
 import { DownloadIcon } from "~/components/ui/icons";
 import { SelectField } from "~/components/ui/select-field";
 import { EmptyState, ErrorState, Skeleton } from "~/components/ui/states";
 import { useToast } from "~/components/ui/toast";
 import { useI18n } from "~/i18n/react";
-import { adminStaffQuery, reportQuery } from "~/lib/admin-queries";
+import { reportQuery } from "~/lib/admin-queries";
 import { api } from "~/lib/api/instance";
 import { formatDateWithYear, formatMoney, localDateOf, monthShort } from "~/lib/format";
 import { useNow } from "../use-now";
@@ -34,8 +32,9 @@ import {
   clientReportCsv,
 } from "./client-report";
 import { ClientsAtRisk } from "./clients-at-risk";
+import { ReportFilterBar } from "./filter-bar";
 import { formatChange, percentChange, previousRange, trendPoints } from "./finance-logic";
-import { formatRate, hasOccupancyMinutes, REPORT_PRESETS, reportToCsv, sortBy } from "./logic";
+import { formatRate, hasOccupancyMinutes, reportToCsv, sortBy } from "./logic";
 import { type ReportsSearch, rangeError, resolveRange } from "./range";
 import { StaffOccupancy } from "./staff-occupancy";
 import { StaffWorkReport } from "./staff-work";
@@ -110,7 +109,6 @@ export function ReportsView({
   const today = localDateOf(now.toISOString(), timeZone);
   const range = resolveRange(search, today);
   const problem = rangeError(range);
-  const staff = useQuery({ ...adminStaffQuery, enabled: role === "owner" });
   const scoped = { ...range, ...(search.staff ? { staffId: search.staff } : {}) };
   const query = useQuery({
     ...reportQuery(
@@ -271,27 +269,25 @@ export function ReportsView({
     toast.success(t("reports.export.done"));
   }
 
-  const setPreset = (preset: ReportsSearch["preset"]) => {
-    const keep = search.staff ? { staff: search.staff } : {};
-    onSearchChange(
-      preset === "custom"
-        ? { preset, from: range.from, to: range.to, ...keep }
-        : { preset, ...keep },
-    );
-  };
-
   const totals = report?.totals;
   const before = previous.data;
   const overviewBefore = before?.businessOverview;
   /** Change against the previous period of the same length, once it has loaded. */
   const change = (current: number | null, prior: number | null | undefined) =>
     prior === undefined ? undefined : formatChange(percentChange(current, prior), locale);
-  const tiles: { label: string; value: string; hint?: string; change?: string | null }[] = totals
+  const tiles: {
+    label: string;
+    value: string;
+    hint?: string;
+    change?: string | null;
+    primary?: boolean;
+  }[] = totals
     ? [
         {
           label: t("reports.tile.appointments"),
           value: String(totals.appointments),
           change: change(totals.appointments, before?.totals.appointments),
+          primary: true,
         },
         {
           label: t("reports.tile.completed"),
@@ -303,8 +299,9 @@ export function ReportsView({
           value: money(totals.revenueCents),
           hint: totals.unpricedServices
             ? t("reports.revenue.pending", { count: totals.unpricedServices })
-            : undefined,
+            : t("reportsUx.revenueHint"),
           change: change(totals.revenueCents, before?.totals.revenueCents),
+          primary: true,
         },
         {
           label: t("reports.tile.noShowRate"),
@@ -317,7 +314,6 @@ export function ReportsView({
               {
                 label: t("reports.overview.visitingClients"),
                 value: String(report.businessOverview.visitingClients),
-                hint: t("reports.overview.allServiceCurrencies"),
                 change: change(
                   report.businessOverview.visitingClients,
                   overviewBefore?.visitingClients,
@@ -326,11 +322,11 @@ export function ReportsView({
               {
                 label: t("reports.overview.occupancy"),
                 value: formatRate(report.businessOverview.occupancyRate, locale),
-                hint: t("reports.overview.allServiceCurrencies"),
                 change: change(
                   report.businessOverview.occupancyRate,
                   overviewBefore ? overviewBefore.occupancyRate : undefined,
                 ),
+                primary: true,
               },
               {
                 label: t("reports.overview.netCollections"),
@@ -340,6 +336,7 @@ export function ReportsView({
                   report.businessOverview.netCollectedCents,
                   overviewBefore?.netCollectedCents,
                 ),
+                primary: true,
               },
               {
                 label: t("reports.overview.lowStock"),
@@ -353,59 +350,17 @@ export function ReportsView({
 
   return (
     <div className="space-y-6">
-      <div className="reports-toolbar flex flex-wrap items-end gap-3">
-        <fieldset className="inline-flex flex-wrap rounded-md border border-line p-0.5">
-          <legend className="sr-only">{t("reports.preset.label")}</legend>
-          {[...REPORT_PRESETS, "custom" as const].map((preset) => (
-            <span key={preset} className="relative">
-              <Radio
-                name="report-preset"
-                aria-label={t(`reports.preset.${preset}`)}
-                className="peer absolute inset-0 z-10 m-0 size-full cursor-pointer opacity-0"
-                checked={search.preset === preset}
-                onChange={() => setPreset(preset)}
-              />
-              <span className="flex min-h-11 items-center justify-center rounded px-3 text-sm font-medium text-muted peer-checked:bg-surface peer-checked:text-fg peer-checked:shadow-sm peer-focus-visible:outline-3 peer-focus-visible:outline-ring">
-                {t(`reports.preset.${preset}`)}
-              </span>
-            </span>
-          ))}
-        </fieldset>
-        {search.preset === "custom" && (
-          <>
-            <TextField
-              label={t("reports.from")}
-              type="date"
-              value={search.from ?? range.from}
-              onChange={(e) => onSearchChange({ ...search, from: e.target.value })}
-            />
-            <TextField
-              label={t("reports.to")}
-              type="date"
-              value={search.to ?? range.to}
-              onChange={(e) => onSearchChange({ ...search, to: e.target.value })}
-            />
-          </>
-        )}
-        {role === "owner" && (
-          <SelectField
-            className="w-52 max-w-full"
-            label={t("reports.staff")}
-            value={search.staff ?? ""}
-            options={[
-              { value: "", label: t("reports.staff.all") },
-              ...(staff.data ?? []).map((m) => ({ value: m.id, label: m.displayName })),
-            ]}
-            onChange={(value) => {
-              const { staff: _drop, ...rest } = search;
-              onSearchChange(value ? { ...rest, staff: value } : rest);
-            }}
-          />
-        )}
-        {!showClients && (
+      <ReportFilterBar
+        search={search}
+        onSearchChange={onSearchChange}
+        range={range}
+        showStaff={role === "owner"}
+      >
+        {/* Only worth a control when the salon sells in more than one currency. */}
+        {!showClients && (report?.currencies?.length ?? 0) > 1 && (
           <SelectField
             className="w-28 max-w-full"
-            label={t("services.field.currency")}
+            label={t("reportsUx.currency")}
             value={report ? currency : ""}
             disabled={!report?.currencies?.length}
             options={
@@ -430,7 +385,7 @@ export function ReportsView({
           <DownloadIcon />
           {t("reports.export")}
         </Button>
-      </div>
+      </ReportFilterBar>
 
       {problem && (
         <p
@@ -450,6 +405,7 @@ export function ReportsView({
         ) : (
           <>
             <ClientReportView
+              key="client-report"
               report={clients.data}
               onExportGroups={() => {
                 const groups = clients.data?.groups;
@@ -465,8 +421,12 @@ export function ReportsView({
                   downloadCsv(clientCollectionsReportCsv(collections), "client-net-collections");
               }}
             />
-            <ClientRanking filters={scoped} />
-            <ClientsAtRisk />
+            <div id="report-ranking">
+              <ClientRanking filters={scoped} />
+            </div>
+            <div id="report-at-risk">
+              <ClientsAtRisk />
+            </div>
           </>
         ))}
       {!showClients && !problem && query.isPending && (
@@ -487,22 +447,37 @@ export function ReportsView({
       {report && !problem && (
         <>
           {/* biome-ignore lint/a11y/useSemanticElements: a labelled group of figures, not a form fieldset */}
-          <div role="group" aria-label={t("reports.tiles")}>
+          <div id="report-kpis" role="group" aria-label={t("reports.tiles")}>
+            {/* The main figures first and larger; the rest in a compact row. */}
             <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              {tiles.map((tile) => (
-                <div key={tile.label} className="rounded-xl border border-line bg-surface p-4">
+              {[
+                ...tiles.filter((tile) => tile.primary),
+                ...tiles.filter((tile) => !tile.primary),
+              ].map((tile) => (
+                <div
+                  key={tile.label}
+                  className={
+                    tile.primary
+                      ? "rounded-xl border border-line bg-surface p-4"
+                      : "rounded-xl border border-line bg-sunken p-3"
+                  }
+                >
                   <dt className="text-sm text-muted">{tile.label}</dt>
-                  <dd className="mt-1 font-display text-2xl font-semibold tabular-nums">
+                  <dd
+                    className={
+                      tile.primary
+                        ? "mt-1 font-display text-3xl font-semibold tabular-nums"
+                        : "mt-1 font-display text-xl font-semibold tabular-nums"
+                    }
+                  >
                     {tile.value}
                   </dd>
                   {tile.hint && (
                     <dd className="mt-0.5 font-sans text-xs text-muted">{tile.hint}</dd>
                   )}
                   {tile.change !== undefined && (
-                    <dd className="mt-0.5 font-sans text-xs text-muted tabular-nums">
-                      {tile.change === null
-                        ? t("reports.change.none")
-                        : t("reports.change.vsPrevious", { change: tile.change })}
+                    <dd className="mt-1 font-sans text-xs">
+                      <ChangePill change={tile.change} />
                     </dd>
                   )}
                 </div>
@@ -510,13 +485,17 @@ export function ReportsView({
             </dl>
           </div>
 
-          {trend.data && <TrendSection trend={trend.data} />}
+          {trend.data && (
+            <div id="report-trend">
+              <TrendSection trend={trend.data} />
+            </div>
+          )}
 
           {report.totals.appointments === 0 ? (
             <EmptyState title={t("reports.empty.title")} description={t("reports.empty.body")} />
           ) : (
             <>
-              <div className="grid gap-4 xl:grid-cols-2">
+              <div id="report-daily" className="grid gap-4 xl:grid-cols-2">
                 <ChartFrame
                   title={t("reports.chart.revenue")}
                   summary={t("reports.chart.revenue.summary", {
@@ -584,9 +563,11 @@ export function ReportsView({
                 />
               )}
 
-              <AppointmentOutcomes
-                filters={{ ...range, staffId: search.staff, currency: report.currency }}
-              />
+              <div id="report-outcomes">
+                <AppointmentOutcomes
+                  filters={{ ...range, staffId: search.staff, currency: report.currency }}
+                />
+              </div>
 
               <section className="space-y-2" aria-labelledby="top-services">
                 <h2 id="top-services" className="text-heading">
@@ -642,6 +623,39 @@ export function ReportsView({
         </>
       )}
     </div>
+  );
+}
+
+/**
+ * One format for every comparison with the previous period of the same length: an arrow and a
+ * percentage, or a dash (with its explanation for assistive tech and on hover) when there is
+ * nothing to compare with.
+ */
+function ChangePill({ change }: { change: string | null }) {
+  const { t } = useI18n();
+  if (change === null) {
+    return (
+      <span title={t("reports.change.none")} className="text-muted">
+        <span aria-hidden="true">—</span>
+        <span className="sr-only">{t("reports.change.none")}</span>
+      </span>
+    );
+  }
+  const down = change.startsWith("-") || change.startsWith("−");
+  const flat = !down && !change.startsWith("+");
+  return (
+    <span
+      className={
+        flat
+          ? "inline-flex rounded-full bg-sunken px-2 py-0.5 tabular-nums text-muted"
+          : down
+            ? "inline-flex rounded-full bg-danger-soft px-2 py-0.5 tabular-nums text-danger-fg"
+            : "inline-flex rounded-full bg-success-soft px-2 py-0.5 tabular-nums text-success-fg"
+      }
+    >
+      <span aria-hidden="true">{flat ? "" : down ? "▼ " : "▲ "}</span>
+      {t("reports.change.vsPrevious", { change })}
+    </span>
   );
 }
 

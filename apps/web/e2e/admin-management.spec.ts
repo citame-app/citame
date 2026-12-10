@@ -67,7 +67,7 @@ test("the owner can draft, publish, revise and withdraw the public business prof
     await expect(description).toHaveValue(overlong);
     await description.fill(longDescription);
     await form.getByLabel("Public address").fill("9 Synthetic Street");
-    await form.getByLabel("Website (HTTPS)").fill("https://example.test/studio");
+    await form.getByLabel("Website").fill("https://example.test/studio");
     await form.getByRole("checkbox", { name: "Wi-Fi", exact: true }).check();
     const monday = form.getByRole("group", { name: "Monday", exact: true });
     await form.getByRole("checkbox", { name: "Set regular opening hours" }).check();
@@ -268,11 +268,11 @@ test("settings search finds fields and linked pages without discarding drafts", 
   await expect(directory.getByRole("link")).toHaveCount(1);
   await directory.getByRole("link", { name: "Online booking", exact: true }).click();
   await expect(page).toHaveURL(/section=booking/);
-  await expect(page.getByLabel("Minimum notice (minutes)", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Minimum notice to book", { exact: true })).toBeVisible();
 
   await search.fill("nonexistent option");
   await expect(page.getByText("No settings match your search.")).toBeVisible();
-  await expect(page.getByLabel("Minimum notice (minutes)", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Minimum notice to book", { exact: true })).toBeVisible();
 
   for (const provider of ["SMTP", "Google Workspace", "Resend"]) {
     await search.fill(provider);
@@ -284,7 +284,7 @@ test("settings search finds fields and linked pages without discarding drafts", 
   await search.fill("FIRST REMINDER");
   await expect(directory.getByRole("link")).toHaveCount(1);
   await directory.getByRole("link").click();
-  await expect(page.getByLabel("First reminder (minutes before)", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("First reminder (before the appointment)", { exact: true })).toBeVisible();
 
   await search.fill("no-show fee");
   await expect(directory.getByRole("link")).toHaveCount(1);
@@ -453,7 +453,7 @@ for (const scheme of ["light", "dark"] as const) {
       const bookingLink = page.getByRole("link", { name: "Online booking", exact: true });
       await expect(bookingLink).toHaveAttribute("aria-current", "page");
       await page.reload();
-      const notice = page.getByLabel("Minimum notice (minutes)", { exact: true });
+      const notice = page.getByLabel("Minimum notice to book", { exact: true });
       await notice.fill("180");
       await page.getByRole("link", { name: "Reminders", exact: true }).click();
       await expect(page).toHaveURL(/section=reminders/);

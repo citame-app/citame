@@ -45,7 +45,17 @@ function ServicesStep() {
               (Boolean(search.combinationId) ||
                 !canPlanVisit(search.services, catalog, booking.staff)))
           }
-          onCta={() => booking.go("professional", search)}
+          onCta={() =>
+            booking.eligible.length > 0 && !search.combinationId
+              ? booking.go("time", {
+                  ...search,
+                  staff:
+                    search.staff && booking.eligible.some(({ id }) => id === search.staff)
+                      ? search.staff
+                      : "any",
+                })
+              : booking.go("professional", search)
+          }
           onRemoveService={(id) =>
             booking.go(
               "services",

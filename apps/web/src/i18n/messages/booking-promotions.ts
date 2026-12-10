@@ -40,8 +40,7 @@ export const bookingPromotionsEn = {
   "bookingPromotion.leave": "Leave this page",
   "bookingPromotion.stay": "Stay and recover",
   "bookingPromotion.title": "Promotion for this booking",
-  "bookingPromotion.help":
-    "Optional. Enter a code using letters, numbers, hyphens or underscores, then review its current saving and conditions. The final booking checks the remaining uses again.",
+  "bookingPromotion.help": "Enter your code and check the saving before confirming.",
   "bookingPromotion.code": "Promotion code (optional)",
   "bookingPromotion.review": "Review offer",
   "bookingPromotion.remove": "Remove code",
@@ -71,7 +70,7 @@ export const bookingPromotionsEs: Record<keyof typeof bookingPromotionsEn, strin
   "flashOffers.lowestPrice": "precio más bajo en los 30 días anteriores a la oferta: {price}",
   "peakPrices.title": "Precios en horas punta",
   "peakPrices.help":
-    "Configura un recargo en horas de alta demanda. El cliente ve el precio antes de confirmar.",
+    "Configura un recargo en horas de alta demanda. La clientela ve el precio antes de confirmar.",
   "peakPrices.timezone":
     "Horario de {zone}. Si coinciden varias reglas, se aplica el recargo más alto.",
   "peakPrices.rule": "Franja {number}",
@@ -100,8 +99,7 @@ export const bookingPromotionsEs: Record<keyof typeof bookingPromotionsEn, strin
   "bookingPromotion.leave": "Salir de esta página",
   "bookingPromotion.stay": "Quedarme y recuperar",
   "bookingPromotion.title": "Promoción para esta reserva",
-  "bookingPromotion.help":
-    "Opcional. Introduce un código con letras, números, guiones o guiones bajos y revisa su ahorro y condiciones actuales. Al confirmar se vuelven a comprobar los usos disponibles.",
+  "bookingPromotion.help": "Escribe tu código y comprueba el descuento antes de confirmar.",
   "bookingPromotion.code": "Código promocional (opcional)",
   "bookingPromotion.review": "Revisar oferta",
   "bookingPromotion.remove": "Quitar código",

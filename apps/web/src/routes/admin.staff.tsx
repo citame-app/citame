@@ -72,7 +72,7 @@ function StaffPage() {
           >
             {t(
               value === "employees"
-                ? "pos.employees"
+                ? "staffUx.section.members"
                 : value === "shifts"
                   ? "shifts.title"
                   : value === "time"
@@ -91,6 +91,7 @@ function StaffPage() {
           week={search.week}
           onWeekChange={(week) => void navigate({ search: { ...search, week } })}
           onOpenMember={(member, week) => void navigate({ search: { member, week, tab: "dates" } })}
+          onAddAbsence={(member) => void navigate({ search: { member, tab: "timeoff" } })}
         />
       )}
       {(section === "employees" || (section === "shifts" && own)) && (
@@ -103,6 +104,11 @@ function StaffPage() {
           accessPreset={session.accessPreset}
           ownStaffId={session.staffId}
           actorUserId={session.user.id}
+          onOpenCommissions={
+            permissions.commerce
+              ? () => void navigate({ search: { section: "commissions", tab: "hours" } })
+              : undefined
+          }
         />
       )}
       {section === "time" && <TimeClock />}
@@ -110,7 +116,7 @@ function StaffPage() {
         <DeskMode owner={session.user.role === "owner"} />
       )}
       {section === "resources" && permissions.editCatalog && (
-        <ResourcesPanel services={services.data ?? []} />
+        <ResourcesPanel inline services={services.data ?? []} />
       )}
       {section === "commissions" && permissions.commerce && (
         <AccountingView

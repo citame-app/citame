@@ -28,13 +28,13 @@ test.describe("calendar", () => {
     await dialog.getByRole("radio", { name: "New client" }).check();
     await dialog.getByLabel("Full name").fill(`Walk In ${stamp}`);
     await dialog.getByLabel("Team member").selectOption({ label: "Stylist A" });
-    await dialog.getByRole("checkbox", { name: /Haircut/ }).check();
+    await dialog.getByRole("checkbox", { name: /Corte de pelo/ }).check();
     await dialog.getByLabel("Start time").fill(hh(h));
     await dialog.getByRole("button", { name: "Create appointment" }).click();
     await expect(page.getByText("Appointment created")).toBeVisible();
     await expect(
       page.getByRole("button", {
-        name: new RegExp(`${label(h)}.* Walk In ${stamp} Haircut Booked`),
+        name: new RegExp(`${label(h)}.* Walk In ${stamp} Corte de pelo Booked`),
       }),
     ).toBeVisible();
   });
@@ -60,14 +60,14 @@ test.describe("calendar", () => {
     await page.getByRole("dialog").getByRole("button", { name: "Mark completed" }).click();
     await expect(page.getByText("Marked as completed")).toBeVisible();
     await expect(
-      page.getByRole("button", { name: new RegExp(`Past One ${stamp} Haircut.*Completed`) }),
+      page.getByRole("button", { name: new RegExp(`Past One ${stamp} Corte de pelo.*Completed`) }),
     ).toBeVisible();
     await page.getByRole("button", { name: new RegExp(`Past Two ${stamp}`) }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Mark no-show" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Confirm no-show" }).click();
     await expect(page.getByText("Marked as no-show")).toBeVisible();
     await expect(
-      page.getByRole("button", { name: new RegExp(`Past Two ${stamp} Haircut.*No-show`) }),
+      page.getByRole("button", { name: new RegExp(`Past Two ${stamp} Corte de pelo.*No-show`) }),
     ).toBeVisible();
   });
 

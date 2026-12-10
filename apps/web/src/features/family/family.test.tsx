@@ -78,13 +78,15 @@ function PickerHarness() {
 
 test("while booking, the client picks someone saved or adds a new person and selects them", async () => {
   renderApp(<PickerHarness />, { locale: "es-ES" });
-  const select = (await screen.findByLabelText("¿Para quién es la cita?")) as HTMLSelectElement;
-  await waitFor(() => expect(select.options.length).toBe(2));
-  expect([...select.options].map((o) => o.text)).toEqual(["Para mí", "Marta"]);
-  fireEvent.change(select, { target: { value: MARTA } });
-  expect(screen.getByText(MARTA)).toBeTruthy();
+  expect(screen.getByText("self")).toBeTruthy();
+  fireEvent.click(await screen.findByRole("button", { name: "Para otra persona" }));
+  const select = (await screen.findByLabelText("¿Para quién es la cita?", {
+    selector: "select",
+  })) as HTMLSelectElement;
+  expect([...select.options].map((o) => o.text)).toEqual(["Marta"]);
+  await waitFor(() => expect(screen.getByText(MARTA)).toBeTruthy());
 
-  fireEvent.click(screen.getByRole("button", { name: "Para otra persona" }));
+  fireEvent.click(screen.getByRole("button", { name: "Añadir una persona" }));
   fireEvent.change(screen.getByLabelText("Nombre"), { target: { value: "Jorge" } });
   fireEvent.click(screen.getByRole("button", { name: "Añadir persona" }));
   expect(await screen.findByText(JORGE)).toBeTruthy();

@@ -265,7 +265,7 @@ export function DateStrip({
     <div
       role="radiogroup"
       aria-label={label}
-      className="-mx-4 flex gap-2 overflow-x-auto px-4 pt-3 pb-2 snap-x sm:mx-0 sm:px-0"
+      className="-mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 pt-3 pb-2 [scrollbar-width:none] sm:mx-0 sm:scroll-px-0 sm:px-0 [&::-webkit-scrollbar]:hidden"
     >
       {dates.map((date, index) => {
         const count = slotCounts[date];

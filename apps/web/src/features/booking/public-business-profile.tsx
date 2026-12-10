@@ -8,6 +8,17 @@ import { useEffect, useState } from "react";
 import { useI18n } from "~/i18n/react";
 import { formatDateWithYear, formatWallTime, localDateOf, WEEKDAY_ORDER } from "~/lib/format";
 
+/** Opening ranges of `localDate`: a dated exception wins over the weekly pattern. */
+export function openingRangesOn(
+  openingSchedule: OpeningSchedule | undefined,
+  localDate: string,
+): DateShiftRange[] | undefined {
+  return (
+    openingSchedule?.exceptions.find((entry) => entry.date === localDate)?.ranges ??
+    openingSchedule?.weekly?.[new Date(`${localDate}T12:00:00Z`).getUTCDay()]
+  );
+}
+
 export function publicProfileImageUrl(image: Pick<PublicProfileImage, "id" | "version">) {
   return `/api/salon/profile/images/${image.id}/${image.version}`;
 }

@@ -29,7 +29,7 @@ import {
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError } from "better-auth/api";
-import { jwt } from "better-auth/plugins";
+import { emailOTP, jwt } from "better-auth/plugins";
 import type { RedisClient } from "bun";
 import { eq } from "drizzle-orm";
 import type { AppConfig } from "../config";
@@ -59,6 +59,9 @@ export interface AuthDeps {
 export const VERIFY_LINK_SECONDS = 60 * 60;
 export const RESET_LINK_SECONDS = 60 * 60;
 export const INVITE_LINK_SECONDS = 72 * 60 * 60;
+/** One-time sign-in codes (booking without a password): short-lived and attempt-limited. */
+export const SIGN_IN_CODE_SECONDS = 10 * 60;
+export const SIGN_IN_CODE_ATTEMPTS = 3;
 export const OAUTH_JWKS_GRACE_SECONDS = 30 * 24 * 60 * 60;
 
 const tokenDigest = (token: string) =>
@@ -193,6 +196,36 @@ export function createAuth({
     },
     plugins: [
       desktopBrowserSession,
+      // Low-friction booking: a 6-digit code emailed to the client signs them in (creating a
+      // verified client account the first time) without leaving the booking page. Codes are
+      // stored encrypted, expire in 10 minutes, allow 3 attempts and a re-request resends the
+      // same code (the outbox throttles one email per address per minute). Only `sign-in` codes
+      // are ever emailed, and only for client accounts: team accounts keep their password
+      // (app.ts also refuses the other email-otp endpoints and team sign-ins by code).
+      emailOTP({
+        otpLength: 6,
+        expiresIn: SIGN_IN_CODE_SECONDS,
+        allowedAttempts: SIGN_IN_CODE_ATTEMPTS,
+        storeOTP: "encrypted",
+        resendStrategy: "reuse",
+        sendVerificationOTP: async ({ email, otp, type }, ctx) => {
+          if (type !== "sign-in") return;
+          const [existing] = await db
+            .select({ role: user.role })
+            .from(user)
+            .where(eq(user.email, email.toLowerCase()));
+          if (existing && existing.role !== "client") return;
+          await mailer.send({
+            kind: "sign_in_code",
+            to: email,
+            url: `${config.notifications.publicUrl}/book`,
+            code: otp,
+            locale: localeFromRequest(ctx?.request, defaultLocale),
+            expiresInMinutes: SIGN_IN_CODE_SECONDS / 60,
+            idempotencyKey: `sign_in_code:${tokenDigest(`${email}:${otp}:${Date.now()}`)}`,
+          });
+        },
+      }),
       // Signs the JWT access tokens (ES256). Keys live in the `jwks` table, private half encrypted.
       jwt({ jwks: { keyPairConfig: { alg: "ES256" }, gracePeriod: OAUTH_JWKS_GRACE_SECONDS } }),
       oauthProvider({

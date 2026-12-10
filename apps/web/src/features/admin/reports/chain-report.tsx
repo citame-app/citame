@@ -26,9 +26,12 @@ type Range = { from: string; to: string };
 export function ChainReport({
   range,
   onRangeChange,
+  hideRange = false,
 }: {
   range: Range;
   onRangeChange: (range: Range) => void;
+  /** The Reports page's shared filter bar sets the period. */
+  hideRange?: boolean;
 }) {
   const { t, locale } = useI18n();
   const problem = rangeError(range);
@@ -48,7 +51,7 @@ export function ChainReport({
         </h2>
         <p className="max-w-prose text-sm text-muted">{t("chain.lead")}</p>
       </div>
-      <div className="flex flex-wrap items-end gap-3">
+      <div hidden={hideRange} className="flex flex-wrap items-end gap-3">
         <TextField
           label={t("reports.from")}
           type="date"

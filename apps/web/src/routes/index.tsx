@@ -7,10 +7,13 @@ import { ChevronRightIcon, ClockIcon } from "~/components/ui/icons";
 import { Skeleton } from "~/components/ui/states";
 import { FlashStorefront } from "~/features/booking/flash-storefront";
 import { GiftStorefront } from "~/features/booking/gift-storefront";
+import { eligibleStaff } from "~/features/booking/logic";
 import {
+  openingRangesOn,
   PublicBusinessProfile,
   publicProfileImageUrl,
 } from "~/features/booking/public-business-profile";
+import { SalonFacts, serviceGroups } from "~/features/booking/salon-facts";
 import { priceLabel } from "~/features/booking/service-price";
 import { createTranslator } from "~/i18n";
 import { useI18n } from "~/i18n/react";
@@ -25,7 +28,7 @@ export const Route = createFileRoute("/")({
   loader: {
     staleReloadMode: "blocking",
     handler: async ({ context }) => {
-      const [, , salon, published, gifts, flash] = await Promise.all([
+      const [, , salon, published, gifts, flash, reviews] = await Promise.all([
         context.queryClient.ensureQueryData(servicesQuery),
         context.queryClient.ensureQueryData(staffQuery),
         context.queryClient.ensureQueryData(salonQuery),
@@ -38,9 +41,14 @@ export const Route = createFileRoute("/")({
         api()
           .rewards.flashOffers()
           .catch(() => ({ offers: [] })),
+        api()
+          .reviews.public()
+          .then(({ total, average }) => ({ total, average }))
+          .catch(() => null),
       ]);
       return {
         ...published,
+        reviewSummary: reviews,
         giftOffers: gifts.offers,
         flashOffers: flash.offers,
         localDate: localDateOf(new Date().toISOString(), salon.timezone),
@@ -95,7 +103,7 @@ function HomeSkeleton() {
 }
 
 function Home() {
-  const { profile, openingSchedule, images, localDate, giftOffers, flashOffers } =
+  const { profile, openingSchedule, images, localDate, giftOffers, flashOffers, reviewSummary } =
     Route.useLoaderData();
   const logo = images?.find(({ kind }) => kind === "logo");
   const cover = images?.find(({ kind }) => kind === "cover");
@@ -142,12 +150,13 @@ function Home() {
                 {t("home.cta")}
                 <ChevronRightIcon />
               </Link>
-              <p className="hero-fact">
-                {t("home.window", {
-                  days: salon.maxDaysAhead,
-                  timezone: salon.timezone.replaceAll("_", " "),
-                })}
-              </p>
+              <SalonFacts
+                address={profile?.address ?? null}
+                reviews={reviewSummary}
+                today={openingRangesOn(openingSchedule, localDate)}
+                hasSchedule={Boolean(openingSchedule?.weekly)}
+              />
+              <p className="hero-fact">{t("home.window", { days: salon.maxDaysAhead })}</p>
             </div>
             <div className="salon-hero-byline">
               {logo && (
@@ -223,35 +232,47 @@ function Home() {
               />
             </figure>
           </div>
-          <ul className="service-menu">
-            {services.map((service) => (
-              <li key={service.id}>
-                <Link
-                  to="/book"
-                  search={{ services: service.id }}
-                  className="service-menu-row group"
-                >
-                  <span className="min-w-0">
-                    <span className="service-menu-name">{service.name}</span>
-                    {service.description && (
-                      <span className="service-menu-description">{service.description}</span>
-                    )}
-                    <span className="service-menu-meta">
-                      <ClockIcon width={16} height={16} />
-                      {formatDuration(service.durationMinutes, locale)}
-                    </span>
-                  </span>
-                  <span className="service-menu-price">
-                    {priceLabel(t, locale, service)}
-                    <span className="service-menu-book">
-                      {t("home.services.book")}
-                      <ChevronRightIcon width={16} height={16} />
-                    </span>
-                  </span>
-                </Link>
-              </li>
+          <div className="min-w-0">
+            {serviceGroups(services, t("bookingUx.home.otherServices"), locale).map((group) => (
+              <section key={group.name} aria-label={group.name} className="service-group">
+                {group.name && <h3 className="service-group-title">{group.name}</h3>}
+                <ul className="service-menu">
+                  {group.services.map((service) => (
+                    <li key={service.id}>
+                      <Link
+                        // Straight to the day and time when someone can do it: the service is chosen.
+                        to={eligibleStaff(staff, [service.id]).length > 0 ? "/book/time" : "/book"}
+                        search={
+                          eligibleStaff(staff, [service.id]).length > 0
+                            ? { services: service.id, staff: "any" }
+                            : { services: service.id }
+                        }
+                        className="service-menu-row group"
+                      >
+                        <span className="min-w-0">
+                          <span className="service-menu-name">{service.name}</span>
+                          {service.description && (
+                            <span className="service-menu-description">{service.description}</span>
+                          )}
+                          <span className="service-menu-meta">
+                            <ClockIcon width={16} height={16} />
+                            {formatDuration(service.durationMinutes, locale)}
+                          </span>
+                        </span>
+                        <span className="service-menu-price">
+                          {priceLabel(t, locale, service)}
+                          <span className="service-menu-book">
+                            {t("home.services.book")}
+                            <ChevronRightIcon width={16} height={16} />
+                          </span>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             ))}
-          </ul>
+          </div>
         </div>
       </section>
 

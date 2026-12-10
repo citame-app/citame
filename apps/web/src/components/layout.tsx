@@ -2,10 +2,13 @@ import { Popover } from "@base-ui/react/popover";
 import { type MeResponse, permissionsFor } from "@sob/contracts";
 import { Link } from "@tanstack/react-router";
 import { CalendarInbox } from "~/features/admin/calendar/inbox";
+import { GlobalSearch } from "~/features/admin/global-search";
+import { useAuth } from "~/features/auth/use-auth";
 import { useStampNoticeCount } from "~/features/notifications/stamp-notices";
 import type { Locale } from "~/i18n";
 import { useI18n } from "~/i18n/react";
 import { calendarScope } from "~/lib/admin-queries";
+import { friendlyTimeZone } from "~/lib/format";
 import type { Theme } from "~/lib/theme";
 import { LocaleSwitch, ThemeToggle } from "./shell";
 import { buttonClasses } from "./ui/button";
@@ -48,6 +51,7 @@ export function Header({
   onThemeChange: (theme: Theme) => void;
 }) {
   const { t } = useI18n();
+  const auth = useAuth();
   const staff = session && session.user.role !== "client";
   const customer = session?.user.role === "client" && Boolean(session.clientId);
   const rewards = useStampNoticeCount(
@@ -61,6 +65,7 @@ export function Header({
       <>
         <SkipLink />
         <div className="admin-account-tools" data-calendar={calendarMode || undefined}>
+          {staff && <GlobalSearch access={access} />}
           {!calendarMode && staff && (
             <CalendarInbox
               userId={session.user.id}
@@ -94,6 +99,13 @@ export function Header({
                     </Link>
                     {!fixedTheme && <ThemeToggle initial={theme} onChange={onThemeChange} />}
                   </div>
+                  <button
+                    type="button"
+                    className="border-t border-line pt-3 text-left text-sm font-medium"
+                    onClick={() => void auth.signOut()}
+                  >
+                    {t("nav.signOut")}
+                  </button>
                 </Popover.Popup>
               </Popover.Positioner>
             </Popover.Portal>
@@ -190,7 +202,7 @@ export function Footer({ salonName, timeZone }: { salonName: string; timeZone: s
         <div className="footer-columns">
           <div className="footer-about">
             <p>{t("footer.tagline")}</p>
-            <p>{t("footer.timezone", { timezone: timeZone.replaceAll("_", " ") })}</p>
+            <p>{t("footer.timezone", { timezone: friendlyTimeZone(timeZone, locale) })}</p>
           </div>
           <nav aria-label={t("home.services.title")} className="footer-links">
             <Link to="/book">{t("nav.book")}</Link>

@@ -67,11 +67,11 @@ export const clientsEsES: Record<keyof typeof clientsEn, string> = {
   "clients.never": "Sin visitas todavía",
   "clients.empty.title": "Todavía no hay clientes",
   "clients.empty.body":
-    "Los clientes aparecen aquí cuando reservan online o cuando los añades desde la agenda.",
+    "Las fichas aparecen aquí cuando alguien reserva online o cuando las añades desde la agenda.",
   "clients.noMatch.title": 'Ningún cliente coincide con "{query}"',
   "clients.noMatch.body": "Revisa la ortografía o busca por número de teléfono.",
   "clients.noMatch.clear": "Borrar búsqueda",
-  "clients.detail.back": "Todos los clientes",
+  "clients.detail.back": "Toda la clientela",
   "clients.detail.contact": "Contacto",
   "clients.detail.name": "Nombre completo",
   "clients.detail.phone": "Teléfono",
@@ -87,7 +87,7 @@ export const clientsEsES: Record<keyof typeof clientsEn, string> = {
   "clients.detail.notes.hint":
     "Solo las ve el equipo. Alergias, preferencias, cualquier cosa que valga la pena recordar.",
   "clients.detail.saved": "Cliente actualizado",
-  "clients.detail.saveFailed": "No se ha podido guardar el cliente",
+  "clients.detail.saveFailed": "No se ha podido guardar la ficha",
   "clients.detail.history": "Historial",
   "clients.detail.history.empty": "Todavía no hay citas.",
   "clients.detail.upcoming": "Próximas",
@@ -97,7 +97,7 @@ export const clientsEsES: Record<keyof typeof clientsEn, string> = {
   "clients.delete": "Eliminar cliente",
   "clients.delete.title": "¿Eliminar a {name}?",
   "clients.delete.body":
-    "El cliente se quita del directorio. Sus citas pasadas siguen en los informes. No se puede deshacer desde el panel.",
+    "La ficha se quita del directorio. Sus citas pasadas siguen en los informes. No se puede deshacer desde el panel.",
   "clients.delete.confirm": "Eliminar cliente",
   "clients.delete.done": "Cliente eliminado",
   "clients.delete.blocked.title": "Este cliente tiene citas próximas",

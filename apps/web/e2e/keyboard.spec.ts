@@ -19,7 +19,7 @@ test("the whole booking flow can be completed with the keyboard alone", async ({
   await page.goto("/book");
 
   // Services: reach the checkbox, toggle with Space.
-  const haircut = page.getByRole("checkbox", { name: /Haircut/ });
+  const haircut = page.getByRole("checkbox", { name: /Corte de pelo/ });
   await tabTo(page, haircut);
   await page.keyboard.press("Space");
   await expect(haircut).toBeChecked();

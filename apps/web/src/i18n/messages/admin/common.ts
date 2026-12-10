@@ -83,7 +83,7 @@ export const commonEsES: Record<keyof typeof commonEn, string> = {
   "admin.nav.more": "Más",
   "admin.nav.backToSite": "Volver al sitio",
   "admin.notice.forbidden": "No tienes acceso a esa página. Te llevamos de vuelta a la agenda.",
-  "admin.role.owner": "Propietario",
+  "admin.role.owner": "Titular",
   "admin.role.staff": "Personal",
   "admin.save": "Guardar cambios",
   "admin.saving": "Guardando...",

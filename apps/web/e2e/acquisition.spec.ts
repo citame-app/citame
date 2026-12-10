@@ -60,7 +60,7 @@ for (const scheme of ["light", "dark"] as const)
       const denied = await visitor.newPage();
       try {
         await signInThroughUi(page, fixture.ownerEmail, "/admin/reputation?tab=entry");
-        await page.getByRole("checkbox", { name: "Haircut", exact: true }).check();
+        await page.getByRole("checkbox", { name: "Corte de pelo", exact: true }).check();
         await page
           .getByLabel("Professional (optional)", { exact: true })
           .selectOption({ label: "Stylist A" });
@@ -133,7 +133,9 @@ for (const scheme of ["light", "dark"] as const)
         await expect(
           widget.getByRole("heading", { name: "Book at Sisters of Beauty", exact: true }),
         ).toBeVisible();
-        await expect(widget.getByRole("checkbox", { name: "Haircut", exact: true })).toBeChecked();
+        await expect(
+          widget.getByRole("checkbox", { name: "Corte de pelo", exact: true }),
+        ).toBeChecked();
         await expect(widget.getByLabel("Professional (optional)", { exact: true })).toHaveValue(
           staffId,
         );

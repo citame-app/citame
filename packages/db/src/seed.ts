@@ -10,38 +10,44 @@ import { salonSettings, service, serviceStaff, staffProfile, workingHours } from
 const id = (n: number) => `0198f5a0-7b1c-7000-8000-${n.toString(16).padStart(12, "0")}`;
 
 const SERVICES = [
-  { id: id(0x101), name: "Haircut", durationMinutes: 45, bufferMinutes: 15, priceCents: 2_500 },
+  {
+    id: id(0x101),
+    name: "Corte de pelo",
+    durationMinutes: 45,
+    bufferMinutes: 15,
+    priceCents: 2_500,
+  },
   {
     id: id(0x102),
-    name: "Blow dry",
+    name: "Secado",
     durationMinutes: 30,
     bufferMinutes: 10,
     priceCents: 1_800,
   },
   {
     id: id(0x103),
-    name: "Hair color",
+    name: "Coloración",
     durationMinutes: 90,
     bufferMinutes: 15,
     priceCents: 5_500,
   },
   {
     id: id(0x104),
-    name: "Manicure",
+    name: "Manicura",
     durationMinutes: 45,
     bufferMinutes: 10,
     priceCents: 1_800,
   },
   {
     id: id(0x105),
-    name: "Pedicure",
+    name: "Pedicura",
     durationMinutes: 60,
     bufferMinutes: 10,
     priceCents: 2_800,
   },
   {
     id: id(0x106),
-    name: "Eyebrow shaping",
+    name: "Diseño de cejas",
     durationMinutes: 20,
     bufferMinutes: 5,
     priceCents: 1_000,

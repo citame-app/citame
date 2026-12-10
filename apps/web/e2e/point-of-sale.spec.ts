@@ -31,7 +31,7 @@ for (const scheme of ["light", "dark"] as const) {
       const basket = page.getByRole("complementary", { name: "Current receipt", exact: true });
       // Choosing catalog items is a local draft; no sale is created until payment review.
       await page.getByRole("button", { name: "Services", exact: true }).click();
-      await page.getByRole("button", { name: /^Haircut / }).click();
+      await page.getByRole("button", { name: /^Corte de pelo / }).click();
       await basket.getByLabel("Quantity", { exact: true }).fill("2");
       await page.getByRole("button", { name: "Transactions", exact: true }).click();
       await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -99,11 +99,11 @@ test("reviews a catalog line price and retries the same receipt after a lost res
 }) => {
   await signInThroughUi(page, fixture.ownerEmail, "/admin/commerce");
   const basket = page.getByRole("complementary", { name: "Current receipt", exact: true });
-  const edit = basket.getByRole("button", { name: "Change price for Haircut" });
+  const edit = basket.getByRole("button", { name: "Change price for Corte de pelo" });
   await page.getByRole("button", { name: "Services", exact: true }).click();
-  await page.getByRole("button", { name: /^Haircut / }).click();
+  await page.getByRole("button", { name: /^Corte de pelo / }).click();
   await edit.click();
-  const editor = basket.getByRole("form", { name: "Change price for Haircut" });
+  const editor = basket.getByRole("form", { name: "Change price for Corte de pelo" });
   const amount = editor.getByLabel("Unit price for this sale");
   await expect(amount).toHaveValue("20.00");
   await amount.fill("18,90");

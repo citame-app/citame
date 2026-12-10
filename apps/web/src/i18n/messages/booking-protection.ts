@@ -101,7 +101,7 @@ export const bookingProtectionEsES: Record<keyof typeof bookingProtectionEn, str
   "protection.notDue": "No hay ningún pago pendiente antes de tu visita.",
   "protection.waiver": "Motivo de exención de señal (solo responsables)",
   "protection.waiverHelp":
-    "Si las señales están activadas, un responsable debe eximirlas expresamente en una reserva creada por el salón. Los clientes aceptan y pagan online. Los clientes de confianza pueden estar exentos.",
+    "Si las señales están activadas, una persona responsable debe eximirlas expresamente en una reserva creada por el salón. La clientela acepta y paga online. Las personas de confianza pueden estar exentos.",
   "protection.cancelWarning":
     "Se aplica la política de señal aceptada. La cancelación gratuita termina el {date}; después se puede retener hasta un {percent}% del servicio, limitado a la señal pagada. El salón tramita la devolución.",
   "protection.feesReport": "Penalizaciones de reservas (neto reconocido en el periodo)",

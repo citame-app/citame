@@ -57,7 +57,7 @@ export const clientMergeEs: Record<keyof typeof clientMergeEn, string> = {
   "merge.title": "Fichas de clientes duplicadas",
   "merge.open": "Revisar fichas duplicadas",
   "merge.help":
-    "Comprueba la identidad con la clienta. Un teléfono, correo o nombre compartido puede pertenecer a familiares distintos. Las sugerencias nunca unen fichas automáticamente.",
+    "Comprueba la identidad con la persona. Un teléfono, correo o nombre compartido puede pertenecer a familiares distintos. Las sugerencias nunca unen fichas automáticamente.",
   "merge.saveDraft": "Guarda o descarta los demás cambios antes de revisar un duplicado.",
   "merge.search": "Buscar otra ficha",
   "merge.empty":

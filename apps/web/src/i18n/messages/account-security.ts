@@ -73,7 +73,7 @@ export const accountSecurityEsES: Record<keyof typeof accountSecurityEn, string>
   "auth.reset.invalidAction": "Pedir un enlace nuevo",
   "auth.verify.title": "Revisa tu bandeja de entrada",
   "auth.verify.body":
-    "Enviamos un enlace de confirmación a {email}. Abrilo para terminar de crear tu cuenta. Funciona durante una hora.",
+    "Enviamos un enlace de confirmación a {email}. Ábrelo para terminar de crear tu cuenta. El enlace caduca en una hora.",
   "auth.verify.resend": "Enviar el email de nuevo",
   "auth.verify.resent": "Lo enviamos otra vez. Puede tardar un minuto en llegar.",
   "auth.verify.wait": "Puedes pedir otro en {count} segundos.",

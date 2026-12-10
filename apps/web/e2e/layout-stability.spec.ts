@@ -62,7 +62,7 @@ test("public and booking pages do not jump", async ({ page }) => {
   await page.getByRole("link", { name: /book/i }).filter({ visible: true }).first().click();
   await expectStable(page, "home to booking");
   await page
-    .getByRole("checkbox", { name: /Haircut/ })
+    .getByRole("checkbox", { name: /Corte de pelo/ })
     .first()
     .check();
   await expectStable(page, "pick a service");

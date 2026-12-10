@@ -497,7 +497,7 @@ for (const scheme of ["light", "dark"] as const)
         await overviewEs.screenshot({ path: info.outputPath("business-overview-es.png") });
         await switchLocale(page, "English");
         const overviewEn = page.getByRole("group", { name: "Summary", exact: true });
-        await expect(overviewEn.getByText("Net collections", { exact: true })).toBeVisible();
+        await expect(overviewEn.getByText("Net collected", { exact: true })).toBeVisible();
         await expect(overviewEn.getByText("Planned occupancy", { exact: true })).toBeVisible();
         await expectNoHorizontalScroll(page);
         await expectNoSeriousA11yViolations(page, `business overview EN ${scheme}`);

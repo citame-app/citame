@@ -22,7 +22,7 @@ describe("presetRange", () => {
 
 describe("formatRate", () => {
   test("a null rate has no basis", () => {
-    expect(formatRate(null, "en")).toBe("-");
+    expect(formatRate(null, "en")).toBe("—");
     expect(formatRate(0.25, "en")).toBe("25%");
     expect(formatRate(0.3333, "es-ES")).toBe("33\u00a0%");
   });

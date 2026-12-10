@@ -43,7 +43,7 @@ export function VisitTime({ booking }: { booking: BookingContext }) {
       step="time"
       search={search}
       title={t("booking.time.title")}
-      lead={t("booking.time.lead", { timezone: salon.timezone.replaceAll("_", " ") })}
+      lead={t("booking.time.lead")}
       summary={
         <BookingSummary
           services={selectedServices}

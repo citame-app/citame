@@ -102,7 +102,7 @@ export const waitlistEsES: Record<keyof typeof waitlistEn, string> = {
   "waitlist.importedPaused":
     "Puedes completar las solicitudes importadas mientras las ofertas automáticas están pausadas.",
   "waitlist.importedRequiresPause":
-    "La persona propietaria debe pausar las ofertas automáticas para poder guardar esta solicitud importada.",
+    "La persona titular debe pausar las ofertas automáticas para poder guardar esta solicitud importada.",
   "waitlist.importedPast": "La fecha solicitada ya ha pasado.",
   "waitlist.importedChooseStaff": "Confirma la preferencia de profesional",
   "waitlist.help":
@@ -115,7 +115,7 @@ export const waitlistEsES: Record<keyof typeof waitlistEn, string> = {
   "waitlist.importedTitle": "Solicitudes de Booksy por revisar",
   "waitlist.importedHistory": "Solicitudes anteriores de Booksy",
   "waitlist.importedHelp":
-    "Confirma con el cliente el servicio y la franja horaria antes de añadir la solicitud a la lista activa.",
+    "Confirma con la persona el servicio y la franja horaria antes de añadir la solicitud a la lista activa.",
   "waitlist.importedWindow": "{date} · {minutes} min solicitados",
   "waitlist.importedFlexible": "Flexible",
   "waitlist.importedReview": "Completar solicitud",
@@ -186,6 +186,6 @@ export const waitlistEsES: Record<keyof typeof waitlistEn, string> = {
   "waitlist.page_one": "Página {page} · {count} solicitud",
   "waitlist.page_other": "Página {page} · {count} solicitudes",
   "waitlist.askCustomer":
-    "El cliente debe aceptar la política de señal desde su cuenta, o un responsable debe registrar una exención explícita.",
+    "La persona debe aceptar la política de señal desde su cuenta, o alguien responsable debe registrar una exención explícita.",
   "waitlist.refresh": "Actualizar solicitudes",
 };

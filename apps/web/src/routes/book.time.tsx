@@ -6,6 +6,7 @@ import { AlertIcon, ClockIcon } from "~/components/ui/icons";
 import { BookingFrame } from "~/features/booking/frame";
 import { PlacePicker } from "~/features/booking/home-visit";
 import { buildDateStrip, timezoneDifference } from "~/features/booking/logic";
+import { ProfessionalInline } from "~/features/booking/professional-inline";
 import {
   canEnterStep,
   parseBookingSearch,
@@ -17,7 +18,7 @@ import { BookingSummary } from "~/features/booking/summary";
 import { useBooking } from "~/features/booking/use-booking";
 import { VisitTime } from "~/features/booking/visit-time";
 import { useI18n } from "~/i18n/react";
-import { localDateOf } from "~/lib/format";
+import { friendlyTimeZone, localDateOf } from "~/lib/format";
 import { availabilityQuery } from "~/lib/queries";
 
 const PAGE = 10;
@@ -71,7 +72,7 @@ function TimeStep() {
 }
 
 function SingleTimeStep() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { session } = Route.useRouteContext();
   const booking = useBooking();
   const { search, selectedServices, totals, salon } = booking;
@@ -97,7 +98,7 @@ function SingleTimeStep() {
       step="time"
       search={search}
       title={t("booking.time.title")}
-      lead={t("booking.time.lead", { timezone: salon.timezone.replaceAll("_", " ") })}
+      lead={t("booking.time.lead")}
       summary={
         <BookingSummary
           services={selectedServices}
@@ -122,6 +123,7 @@ function SingleTimeStep() {
             <span>{t("booking.time.taken")}</span>
           </p>
         )}
+        <ProfessionalInline booking={booking} />
         {!search.combinationId && (
           <PlacePicker
             services={selectedServices}
@@ -186,8 +188,8 @@ function SingleTimeStep() {
             <ClockIcon width={16} height={16} className="mt-0.5 shrink-0" />
             <span>
               {t("booking.time.tzDifference", {
-                zone: difference.visitorTimeZone.replaceAll("_", " "),
-                salonZone: salon.timezone.replaceAll("_", " "),
+                zone: friendlyTimeZone(difference.visitorTimeZone, locale),
+                salonZone: friendlyTimeZone(salon.timezone, locale),
               })}
             </span>
           </p>
