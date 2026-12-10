@@ -33,7 +33,7 @@ Revisión en solo lectura de todas las secciones de Booksy (salvo Boost y la sus
 **Fiscalidad y cobro**
 - [x] IVA por servicio e IVA por defecto de servicios y productos; las líneas de servicio salían con tipo 0 (`N1`).
 - [ ] Régimen fiscal (IVA, IGIC, IPSI) y clave de régimen en VeriFactu.
-- [ ] Informe fiscal por tipo de IVA (base, cuota, total, CSV).
+- [x] Informe fiscal por tipo de IVA (base, cuota, total, CSV).
 - [x] Enviar el recibo por correo.
 - [x] Métodos de pago de mostrador configurables (Bizum, transferencia…).
 - [x] Tasa de cancelación o inasistencia pendiente de cobro aunque no haya depósito, con «Omitir tasa».
@@ -71,8 +71,8 @@ Revisión en solo lectura de todas las secciones de Booksy (salvo Boost y la sus
 - [ ] Comisiones de tarjetas regalo, bonos y suscripciones, con valor por defecto del equipo.
 - [ ] Ficha de profesional: puesto, descripción pública, visible en agenda, reservable online.
 - [ ] Horario propio de los recursos.
-- [ ] Panel con variación frente al periodo anterior y tendencia de 12 meses.
-- [ ] Informes de propinas por profesional, clientes en riesgo, descuentos y pendientes de cobro.
+- [x] Panel con variación frente al periodo anterior y tendencia de 12 meses.
+- [x] Informes de propinas por profesional, clientes en riesgo, descuentos y pendientes de cobro.
 
 Donde Citame ya va por delante: pedidos a proveedor con entregas parciales, lotes y caducidades, consumo por servicio, almacenes y traspasos, VeriFactu, calendarios externos por suscripción, lista de espera con ofertas, ficha técnica del cliente, editor de correo con prueba, precio mínimo de 30 días, tarjetas regalo sin conexión, turnos por fecha, fichaje y rango libre de fechas en informes.
 

@@ -176,6 +176,16 @@ function CalendarItem(props: { item: CalendarEntry }) {
 }
 
 /** "9 dic" for the calendar date `2026-12-09`. */
+/** "dic 26" for a "2026-12" month. */
+export function shortMonth(month: string, locale: string): string {
+  const [year, number] = month.split("-").map(Number) as [number, number];
+  return new Intl.DateTimeFormat(locale, {
+    timeZone: "UTC",
+    month: "short",
+    year: "2-digit",
+  }).format(new Date(Date.UTC(year, number - 1, 1)));
+}
+
 export function shortDay(date: string, locale: string): string {
   const [year, month, day] = date.split("-").map(Number) as [number, number, number];
   return new Intl.DateTimeFormat(locale, {

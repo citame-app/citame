@@ -4,6 +4,7 @@ import { useState } from "react";
 import { PageHeading } from "~/components/pages";
 import { AccountingView, SalesReport } from "~/features/admin/commerce/accounting-view";
 import { ChainReport } from "~/features/admin/reports/chain-report";
+import { FinancialReports } from "~/features/admin/reports/financial-reports";
 import {
   type ReportSection,
   resolveRange,
@@ -145,6 +146,10 @@ function ReportsPage() {
             salesFilters={{ ...financialRange, staffId: search.staff }}
             onApplySalesFilters={applyFinancialFilters}
             marginPaging={marginPaging}
+          />
+          <FinancialReports
+            key={JSON.stringify([financialRange.from, financialRange.to, search.staff])}
+            initial={{ ...financialRange, staffId: search.staff }}
           />
         </div>
       )}

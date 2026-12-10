@@ -60,6 +60,7 @@ export * from "./portfolio";
 export * from "./promotion-timing";
 export * from "./push";
 export * from "./reports";
+export * from "./reports-finance";
 export * from "./resources";
 export * from "./reviews";
 export * from "./rewards";

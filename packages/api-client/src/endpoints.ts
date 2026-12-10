@@ -79,16 +79,23 @@ import {
   type ReportOutcomesQuery,
   type ReportStaffWorkQuery,
   type ReportSummaryQuery,
+  type ReportTrendQuery,
   type ReviewedBusinessProfileRequest,
   type ReviewedSalonChanges,
   type ReviewedStaffAccessInput,
   type ReviewedStaffRoleInput,
   type ReviewedUnlinkedRoleInput,
   reportClientRankingSchema,
+  reportClientsAtRiskSchema,
   reportClientsSchema,
+  reportDiscountsSchema,
+  reportFiscalSchema,
   reportOutcomesPageSchema,
+  reportReceivablesSchema,
   reportStaffWorkSchema,
   reportSummarySchema,
+  reportTipsSchema,
+  reportTrendSchema,
   reviewedSalonSettingsSchema,
   reviewedStaffAccessSchema,
   type ServiceConfiguration,
@@ -538,6 +545,17 @@ export function createEndpoints(client: ApiClient) {
       }) => client.get("/admin/reports/client-ranking", reportClientRankingSchema, { query }),
       reportOutcomes: (query: ReportOutcomesQuery) =>
         client.get("/admin/reports/outcomes", reportOutcomesPageSchema, { query }),
+      reportTrend: (query: ReportTrendQuery, signal?: AbortSignal) =>
+        client.get("/admin/reports/trend", reportTrendSchema, { query, signal }),
+      fiscalReport: (query: { from: string; to: string }) =>
+        client.get("/admin/reports/fiscal", reportFiscalSchema, { query }),
+      tipsReport: (query: { from: string; to: string; staffId?: string }) =>
+        client.get("/admin/reports/tips", reportTipsSchema, { query }),
+      discountsReport: (query: { from: string; to: string; staffId?: string }) =>
+        client.get("/admin/reports/discounts", reportDiscountsSchema, { query }),
+      receivablesReport: (query: { from: string; to: string; staffId?: string }) =>
+        client.get("/admin/reports/receivables", reportReceivablesSchema, { query }),
+      clientsAtRisk: () => client.get("/admin/reports/clients-at-risk", reportClientsAtRiskSchema),
       settings: {
         get: () => client.get("/admin/settings", ownerSalonSettingsSchema),
         reviewed: () => client.get("/admin/settings/desktop", desktopSalonSettingsSchema),
