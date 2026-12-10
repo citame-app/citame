@@ -18,13 +18,14 @@ import { ErrorState, useOnline } from "~/components/ui/states";
 import { useToast } from "~/components/ui/toast";
 import { useI18n } from "~/i18n/react";
 import { api } from "~/lib/api/instance";
-import { formatDateWithYear } from "~/lib/format";
+import { formatDateWithYear, formatMoney } from "~/lib/format";
 import { useInventoryLiveRevision } from "../calendar/live-provider";
 import { UnsavedGuard } from "../unsaved-guard";
 import { useDebounced } from "../use-debounced";
 import type { InventoryNavigation } from "./inventory-navigation";
 import { InventoryPickerPager, OrderReceiptEditor, orderReceiptKey } from "./inventory-receipts";
 import { orderRequests, type PendingOrder, receiptRequests } from "./inventory-requests";
+import { centsInput, inputCents, prefillUnitCost } from "./money";
 import { reorderQuantity } from "./reorder";
 
 type Editor = { id: string; generation: string; order?: PurchaseOrder };
@@ -237,6 +238,9 @@ export function InventoryOrders({
                   <p className="text-muted tabular-nums">
                     {t("inventory.orders.requested", { count: line.quantity })} ·{" "}
                     {t("inventory.orders.received", { count: line.receivedQuantity })}
+                    {line.unitCostCents != null && (
+                      <> · {formatMoney(line.unitCostCents, "EUR", locale)}</>
+                    )}
                     {order.status !== "cancelled" && (
                       <>
                         {" "}
@@ -446,6 +450,8 @@ export function InventoryOrders({
 
 type DraftLine = Pick<PurchaseOrder["lines"][number], "productId" | "name" | "sku"> & {
   quantity: string;
+  /** Agreed net unit cost as typed; it prefills the delivery. */
+  unitCost: string;
 };
 
 function OrderEditor({
@@ -472,7 +478,13 @@ function OrderEditor({
     initial ? { id: initial.supplierId, name: initial.supplierName } : null,
   );
   const [lines, setLines] = useState<DraftLine[]>(
-    initial?.lines.map((line) => ({ ...line, quantity: String(line.quantity) })) ?? [],
+    initial?.lines.map((line) => ({
+      productId: line.productId,
+      name: line.name,
+      sku: line.sku,
+      quantity: String(line.quantity),
+      unitCost: line.unitCostCents == null ? "" : centsInput(line.unitCostCents),
+    })) ?? [],
   );
   const [reference, setReference] = useState(initial?.supplierReference ?? "");
   const [expected, setExpected] = useState(initial?.expectedOn ?? "");
@@ -509,6 +521,7 @@ function OrderEditor({
           name: item.name,
           sku: item.sku,
           quantity: String(reorderQuantity(item)),
+          unitCost: prefillUnitCost(null, item),
         }));
       if (added.length) {
         setLines((current) => [...current, ...added]);
@@ -546,6 +559,7 @@ function OrderEditor({
             lines: lines.map((line) => ({
               productId: line.productId,
               quantity: Number(line.quantity),
+              ...(line.unitCost.trim() ? { unitCostCents: inputCents(line.unitCost) ?? -1 } : {}),
             })),
           });
           setInvalid(!command.success);
@@ -657,6 +671,7 @@ function OrderEditor({
                         name: product.name,
                         sku: product.sku,
                         quantity: "1",
+                        unitCost: prefillUnitCost(null, product),
                       },
                     ]);
                     setProductSearch("");
@@ -689,6 +704,25 @@ function OrderEditor({
                     current.map((item) =>
                       item.productId === line.productId
                         ? { ...item, quantity: event.target.value }
+                        : item,
+                    ),
+                  )
+                }
+              />
+              <TextField
+                label={t("inventory.unitCost")}
+                inputMode="decimal"
+                value={line.unitCost}
+                error={
+                  line.unitCost.trim() && inputCents(line.unitCost) === null
+                    ? t("inventory.unitCostError")
+                    : undefined
+                }
+                onChange={(event) =>
+                  setLines((current) =>
+                    current.map((item) =>
+                      item.productId === line.productId
+                        ? { ...item, unitCost: event.target.value }
                         : item,
                     ),
                   )

@@ -1703,6 +1703,22 @@ impl HttpTransport {
         self.write_csv(&query.export_path(), output)
     }
 
+    /// Field-by-field changes of a product, newest first.
+    pub fn inventory_product_history(
+        &self,
+        id: ProductId,
+        page: u32,
+    ) -> Result<crate::inventory::ProductHistory, TransportError> {
+        let response: crate::inventory::ProductHistory = read_response(
+            self.get(&self.agent, &crate::inventory::history_path(id, page), None)?,
+            false,
+        )?;
+        if response.pagination.page != page {
+            return Err(TransportError::Server("Unexpected product history".into()));
+        }
+        Ok(response)
+    }
+
     pub fn inventory_movements(
         &self,
         id: ProductId,

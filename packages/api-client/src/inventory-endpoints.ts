@@ -15,6 +15,7 @@ import {
   type ProductQuery,
   type PurchaseOrderCommand,
   type PurchaseOrderQuery,
+  productHistorySchema,
   productListSchema,
   productPhotoVersionSchema,
   productSchema,
@@ -179,6 +180,10 @@ export function inventoryEndpoints(client: ApiClient) {
       ),
     movements: (id: string, page = 1) =>
       client.get(`/admin/inventory/products/${id}/movements`, reviewedInventoryMovementsSchema, {
+        query: { page },
+      }),
+    history: (id: string, page = 1) =>
+      client.get(`/admin/inventory/products/${id}/history`, productHistorySchema, {
         query: { page },
       }),
     stockTakes: (query: Partial<StockTakeQuery> = {}, signal?: AbortSignal) =>

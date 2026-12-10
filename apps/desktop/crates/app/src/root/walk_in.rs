@@ -295,6 +295,34 @@ impl Root {
         .detach();
     }
 
+    /// Opens a new sale with one unit of the product already in the cart, as Booksy's
+    /// "Sell" on the product detail does.
+    pub(super) fn sell_product(
+        &mut self,
+        product: &sob_core::inventory::Product,
+        window: Option<&mut Window>,
+        cx: &mut Context<Self>,
+    ) {
+        let limit = product
+            .sellable_available
+            .unwrap_or(product.available)
+            .min(1000);
+        if !product.active || product.currency != "EUR" || limit == 0 {
+            return;
+        }
+        self.open_walk_in(window, cx);
+        if let Overlay::WalkIn(sale) = &mut self.overlay {
+            sale.tab = CatalogTab::Products;
+            sale.add(
+                CatalogItem::Product(product.id),
+                product.name.clone(),
+                limit,
+                u32::try_from(product.price_cents).ok(),
+            );
+        }
+        cx.notify();
+    }
+
     fn search_sale_products(&mut self, page: u32, cx: &mut Context<Self>) {
         let Some(transport) = self.svc.transport() else {
             return;
@@ -1035,6 +1063,33 @@ impl Root {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[gpui::test]
+    async fn selling_from_the_product_detail_starts_a_sale_with_the_product(
+        cx: &mut gpui::TestAppContext,
+    ) {
+        let (_dir, config) = crate::root::tests::desk();
+        let (root, cx) = cx.add_window_view(|window, cx| Root::new(config, window, cx));
+        root.update(cx, |root, cx| {
+            root.svc.stop_sync();
+            let product: sob_core::inventory::Product = serde_json::from_value(serde_json::json!({
+                "id": Uuid::now_v7(), "name": "Repair shampoo", "sku": "SELL",
+                "stockOnHand": 3, "stockReserved": 0, "available": 3, "unitLabel": "unit",
+                "priceCents": 1500, "currency": "EUR", "active": true, "version": 1,
+            }))
+            .unwrap();
+            root.sell_product(&product, None, cx);
+            let Overlay::WalkIn(sale) = &root.overlay else {
+                panic!("the sale did not open")
+            };
+            assert!(sale.tab == CatalogTab::Products);
+            assert!(matches!(
+                sale.lines.as_slice(),
+                [Line { item: CatalogItem::Product(id), quantity: 1, limit: 3, catalog_price: Some(1500), .. }]
+                    if *id == product.id
+            ));
+        });
+    }
 
     #[gpui::test]
     async fn cart_respects_available_stock_and_freezes_reviewed_adjustments(

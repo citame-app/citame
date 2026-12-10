@@ -13,6 +13,7 @@ mod count;
 mod documents;
 mod image;
 mod ledger;
+mod product_extras;
 mod product_form;
 mod product_photo;
 mod stock;
@@ -36,6 +37,8 @@ pub(super) struct Desk {
     classifications: Option<Box<classifications::Panel>>,
     classification_load: classifications::Load,
     stock: Option<stock::Panel>,
+    history: product_extras::History,
+    quick: Option<product_extras::QuickAdjust>,
     request: Option<Arc<()>>,
     saving: bool,
     discard: bool,
@@ -67,12 +70,17 @@ impl Desk {
         self.catalogue_tools.report = None;
         if let Some(page) = &mut self.catalog {
             for product in &mut page.products {
-                product.cost_cents = None;
+                product.redact_costs();
             }
         }
         if let Some(product) = &mut self.product {
-            product.cost_cents = None;
+            product.redact_costs();
         }
+        if let Some(quick) = &mut self.quick {
+            quick.product.redact_costs();
+        }
+        // Cost changes in the history follow the same permission.
+        self.history = product_extras::History::default();
     }
 
     fn retry_after(&mut self, action: Action, error: &TransportError) -> bool {
@@ -260,6 +268,8 @@ impl Root {
             classifications: None,
             classification_load: classifications::Load::default(),
             stock: None,
+            history: product_extras::History::default(),
+            quick: None,
             request: None,
             saving: false,
             discard: false,
@@ -500,7 +510,7 @@ impl Root {
                 match result {
                     Ok(Loaded::Stock(pending, mut outcome)) => {
                         if stale_access && let Ok(product) = &mut outcome {
-                            product.cost_cents = None;
+                            product.redact_costs();
                         }
                         root.finish_stock_movement(pending, outcome, cx);
                         return;
@@ -554,7 +564,7 @@ impl Root {
                     }
                     Ok(Loaded::Product(mut product)) => {
                         if stale_access {
-                            product.cost_cents = None;
+                            product.redact_costs();
                         } else if product.can_manage {
                             let _ = root.svc.store.remember_reviewed_product(&product);
                         }
@@ -569,7 +579,14 @@ impl Root {
                         }
                         let id = product.id;
                         desk.product = Some(*product);
+                        desk.quick = None;
                         desk.conflict = false;
+                        if desk.history.product != Some(id) || !keeping_stock {
+                            root.load_product_history(id, cx);
+                        }
+                        let Overlay::Inventory(desk) = &mut root.overlay else {
+                            return;
+                        };
                         if keeping_stock && let Some(stock) = &mut desk.stock {
                             stock.needs_refresh = false;
                             stock.history = None;
@@ -886,6 +903,9 @@ impl Root {
                     }),
             )
             .child(self.render_product_writes(desk, cx))
+            .when_some(desk.quick.as_ref(), |body, quick| {
+                body.child(self.render_quick_adjust(quick, cx))
+            })
             .when_some(desk.catalog.as_ref(), |body, page| {
                 body.when(page.products.is_empty(), |body| {
                     body.child(self.t(Key::InventoryEmpty))
@@ -919,6 +939,20 @@ impl Root {
                                             .child(self.t(Key::InventoryLowStock)),
                                     )
                                 }),
+                        )
+                        .when(
+                            desk.quick.is_none() && self.can_quick_adjust(product),
+                            |row| {
+                                let listed = product.clone();
+                                row.child(self.button(
+                                    SharedString::from(format!("inventory-quick-{id}")),
+                                    self.t(Key::InventoryQuickAdjust),
+                                    Kind::Ghost,
+                                    cx.listener(move |root, _, _, cx| {
+                                        root.open_quick_adjust(listed.clone(), cx)
+                                    }),
+                                ))
+                            },
                         )
                         .when(ready, |row| {
                             row.child(self.button(
@@ -1017,6 +1051,7 @@ impl Root {
                     self.amount_label(cents, &product.currency)
                 ))
             })
+            .children(self.render_product_costing(product))
             .child(amount(Key::InventoryOnHand, product.stock_on_hand))
             .child(amount(Key::InventoryReserved, product.stock_reserved))
             .child(amount(Key::InventoryAvailable, product.available))
@@ -1099,79 +1134,99 @@ impl Root {
                     }
                 });
         }
-        details.when(desk.request.is_none(), |body| {
-            body.child(
-                div()
-                    .flex()
-                    .flex_wrap()
-                    .gap_2()
-                    .when(ready, |row| {
-                        row.child(self.button(
-                            "inventory-back",
-                            self.t(if desk.ledger.is_some() {
-                                Key::InventoryBackToLedger
-                            } else {
-                                Key::InventoryProductList
-                            }),
-                            Kind::Ghost,
-                            cx.listener(|root, _, _, cx| {
-                                if let Overlay::Inventory(desk) = &root.overlay {
-                                    root.request_inventory(desk.navigation_action(), cx);
-                                }
-                            }),
-                        ))
-                    })
-                    .child(self.button(
-                        "inventory-stock",
-                        self.t(Key::InventoryStockHistory),
-                        Kind::Ghost,
-                        cx.listener(|root, _, _, cx| root.open_stock_panel(cx)),
-                    ))
-                    .when(
-                        product.photo_version.is_some() || self.svc.store.can_queue_product_edits(),
-                        |row| {
+        let sellable = ready
+            && product.active
+            && product.currency == "EUR"
+            && product.sellable_available.unwrap_or(product.available) > 0;
+        details
+            .when(desk.request.is_none(), |body| {
+                body.child(
+                    div()
+                        .flex()
+                        .flex_wrap()
+                        .gap_2()
+                        .when(sellable, |row| {
+                            let sold = product.clone();
                             row.child(self.button(
-                                "inventory-open-product-photo",
-                                self.t(Key::InventoryProductPhoto),
-                                Kind::Ghost,
-                                cx.listener(|root, _, _, cx| root.open_product_photo(cx)),
-                            ))
-                        },
-                    )
-                    .when(
-                        product.can_manage && self.svc.store.can_queue_product_edits(),
-                        |row| {
-                            row.child(self.button(
-                                "inventory-edit-product",
-                                self.t(Key::InventoryEditProduct),
+                                "inventory-sell",
+                                self.t(Key::InventorySell),
                                 Kind::Primary,
-                                cx.listener(|root, _, _, cx| root.begin_product_form(true, cx)),
+                                cx.listener(move |root, _, window, cx| {
+                                    root.sell_product(&sold, Some(window), cx)
+                                }),
                             ))
-                            .child(self.button(
-                                "inventory-product-status",
-                                self.t(if product.active {
-                                    Key::InventoryArchiveProduct
+                        })
+                        .when(ready, |row| {
+                            row.child(self.button(
+                                "inventory-back",
+                                self.t(if desk.ledger.is_some() {
+                                    Key::InventoryBackToLedger
                                 } else {
-                                    Key::InventoryReactivateProduct
+                                    Key::InventoryProductList
                                 }),
                                 Kind::Ghost,
-                                cx.listener(|root, _, _, cx| root.queue_product_status(cx)),
+                                cx.listener(|root, _, _, cx| {
+                                    if let Overlay::Inventory(desk) = &root.overlay {
+                                        root.request_inventory(desk.navigation_action(), cx);
+                                    }
+                                }),
                             ))
-                        },
-                    )
-                    .when(
-                        ready && product.can_manage && !self.svc.store.can_queue_product_edits(),
-                        |row| {
-                            row.child(self.button(
-                                "inventory-edit-pack",
-                                self.t(Key::InventoryEditContent),
-                                Kind::Primary,
-                                cx.listener(|root, _, _, cx| root.edit_package_content(cx)),
-                            ))
-                        },
-                    ),
-            )
-        })
+                        })
+                        .child(self.button(
+                            "inventory-stock",
+                            self.t(Key::InventoryStockHistory),
+                            Kind::Ghost,
+                            cx.listener(|root, _, _, cx| root.open_stock_panel(cx)),
+                        ))
+                        .when(
+                            product.photo_version.is_some()
+                                || self.svc.store.can_queue_product_edits(),
+                            |row| {
+                                row.child(self.button(
+                                    "inventory-open-product-photo",
+                                    self.t(Key::InventoryProductPhoto),
+                                    Kind::Ghost,
+                                    cx.listener(|root, _, _, cx| root.open_product_photo(cx)),
+                                ))
+                            },
+                        )
+                        .when(
+                            product.can_manage && self.svc.store.can_queue_product_edits(),
+                            |row| {
+                                row.child(self.button(
+                                    "inventory-edit-product",
+                                    self.t(Key::InventoryEditProduct),
+                                    Kind::Primary,
+                                    cx.listener(|root, _, _, cx| root.begin_product_form(true, cx)),
+                                ))
+                                .child(self.button(
+                                    "inventory-product-status",
+                                    self.t(if product.active {
+                                        Key::InventoryArchiveProduct
+                                    } else {
+                                        Key::InventoryReactivateProduct
+                                    }),
+                                    Kind::Ghost,
+                                    cx.listener(|root, _, _, cx| root.queue_product_status(cx)),
+                                ))
+                            },
+                        )
+                        .when(
+                            ready
+                                && product.can_manage
+                                && !self.svc.store.can_queue_product_edits(),
+                            |row| {
+                                row.child(self.button(
+                                    "inventory-edit-pack",
+                                    self.t(Key::InventoryEditContent),
+                                    Kind::Primary,
+                                    cx.listener(|root, _, _, cx| root.edit_package_content(cx)),
+                                ))
+                            },
+                        ),
+                )
+            })
+            .child(self.render_product_history(desk, product))
     }
 }
 

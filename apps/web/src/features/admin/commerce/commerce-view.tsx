@@ -16,7 +16,7 @@ import { invalidateCommerce } from "./invalidate";
 import type { InventoryNavigation } from "./inventory-navigation";
 import { InventoryView } from "./inventory-view";
 import { inputCents } from "./money";
-import { PointOfSale } from "./point-of-sale";
+import { PointOfSale, type PosPreset } from "./point-of-sale";
 import { RewardsView } from "./rewards-view";
 import { Transactions } from "./transactions";
 
@@ -65,6 +65,7 @@ export function CommerceView({
   const [benefitsTab, setBenefitsTab] = useState<"gift" | "packages" | "memberships" | "loyalty">(
     "gift",
   );
+  const [salePreset, setSalePreset] = useState<PosPreset>();
   const active = view ?? localView;
   const selected = checkoutId ?? localSelected;
   const navigate = (next: CommerceViewName) => {
@@ -118,6 +119,7 @@ export function CommerceView({
           viewerScope={viewerScope}
           sales={sales.data?.checkouts ?? []}
           onCreated={(id) => open(id)}
+          preset={salePreset}
           onBenefits={(tab) => {
             setBenefitsTab(tab);
             navigate("rewards");
@@ -133,6 +135,10 @@ export function CommerceView({
           userId={userId}
           navigation={inventoryNavigation}
           onNavigation={onInventoryNavigation}
+          onSell={(product) => {
+            setSalePreset({ key: crypto.randomUUID(), product });
+            navigate("sale");
+          }}
         />
       )}
       {active === "accounting" && (

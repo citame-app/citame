@@ -127,31 +127,68 @@ export const inventoryReportSchema = z.object({
     .optional(),
 });
 const movementLocation = z.union([z.literal("main"), idSchema.transform((id) => id.toLowerCase())]);
+/** Typed reason of a manual adjustment; the free-text `reason` stays as its note. */
+export const stockMovementReasonCodeSchema = z.enum([
+  "receipt",
+  "internal_use",
+  "breakage",
+  "expired",
+  "gift",
+  "count_correction",
+  "other",
+]);
+export type StockMovementReasonCode = z.infer<typeof stockMovementReasonCodeSchema>;
 const movementFields = z.strictObject({
   warehouseId: movementLocation.optional(),
   quantity,
+  /** Free text; at least three characters unless a typed `reasonCode` explains the movement. */
   reason: z
     .string()
     .trim()
-    .min(3)
     .max(300)
     .refine((value) => !value.includes("\u0000")),
+  reasonCode: stockMovementReasonCodeSchema.optional(),
   version: z.number().int().positive().max(2147483646),
 });
+/** Who a salon use was for and who used it; both optional. */
+const usagePeople = {
+  clientId: idSchema.transform((id) => id.toLowerCase()).optional(),
+  staffId: idSchema.transform((id) => id.toLowerCase()).optional(),
+};
+function requireReason(
+  value: { reason: string; reasonCode?: StockMovementReasonCode | undefined },
+  ctx: z.RefinementCtx,
+) {
+  if (value.reasonCode === undefined && value.reason.length < 3)
+    ctx.addIssue({
+      code: "too_small",
+      origin: "string",
+      minimum: 3,
+      inclusive: true,
+      path: ["reason"],
+      message: "Explain the movement or choose a reason",
+    });
+}
 const movementReviewFields = movementFields.extend({
   idempotencyKey: idempotencyKeySchema,
   generation: syncGenerationSchema,
   actorUserId: z.string().min(1).max(200).optional(),
 });
-export const stockMovementInputSchema = z.discriminatedUnion("kind", [
-  movementReviewFields.extend({
-    kind: z.literal("receive"),
-    quantity: quantity.positive(),
-    lot: stockLotInputSchema.optional(),
-  }),
-  movementReviewFields.extend({ kind: z.literal("consume"), quantity: quantity.positive() }),
-  movementReviewFields.extend({ kind: z.literal("count") }),
-]);
+export const stockMovementInputSchema = z
+  .discriminatedUnion("kind", [
+    movementReviewFields.extend({
+      kind: z.literal("receive"),
+      quantity: quantity.positive(),
+      lot: stockLotInputSchema.optional(),
+    }),
+    movementReviewFields.extend({
+      kind: z.literal("consume"),
+      quantity: quantity.positive(),
+      ...usagePeople,
+    }),
+    movementReviewFields.extend({ kind: z.literal("count") }),
+  ])
+  .superRefine(requireReason);
 
 const movementProposalFields = movementFields.extend({
   id: idSchema.transform((id) => id.toLowerCase()),
@@ -159,11 +196,17 @@ const movementProposalFields = movementFields.extend({
   warehouseId: movementLocation,
   reviewedOnHand: quantity,
 });
-export const stockMovementSyncPayloadSchema = z.discriminatedUnion("kind", [
-  movementProposalFields.extend({ kind: z.literal("receive"), quantity: quantity.positive() }),
-  movementProposalFields.extend({ kind: z.literal("consume"), quantity: quantity.positive() }),
-  movementProposalFields.extend({ kind: z.literal("count") }),
-]);
+export const stockMovementSyncPayloadSchema = z
+  .discriminatedUnion("kind", [
+    movementProposalFields.extend({ kind: z.literal("receive"), quantity: quantity.positive() }),
+    movementProposalFields.extend({
+      kind: z.literal("consume"),
+      quantity: quantity.positive(),
+      ...usagePeople,
+    }),
+    movementProposalFields.extend({ kind: z.literal("count") }),
+  ])
+  .superRefine(requireReason);
 
 export const stockReturnSchema = z
   .object({
@@ -190,6 +233,18 @@ export const productSchema = z.object({
   priceCents: moneyCentsSchema,
   currency: z.literal("EUR"),
   costCents: moneyCentsSchema.nullable().optional(),
+  /** Purchase costs; only for people who can read costs. */
+  costing: z
+    .object({
+      lastCostCents: moneyCentsSchema.nullable(),
+      lastCostAt: instantSchema.nullable(),
+      averageCostCents: moneyCentsSchema.nullable(),
+      /** On-hand units at the average cost, or at the reference cost without purchase prices. */
+      stockValueCents: z.string().regex(/^\d+$/).nullable(),
+      /** Sale price net of tax minus the average (or reference) cost; can be negative. */
+      unitMarginCents: z.number().int().nullable(),
+    })
+    .optional(),
   taxBasisPoints: z.number().int(),
   unitLabel: z.string(),
   packageContent: recordedPackageContent.nullable().optional(),
@@ -223,6 +278,11 @@ export const stockMovementSchema = z.object({
   kind: z.enum(["opening", "receive", "consume", "count", "sale", "return"]),
   quantityDelta: z.number().int(),
   reason: z.string(),
+  reasonCode: stockMovementReasonCodeSchema.optional(),
+  clientId: idSchema.optional(),
+  clientName: z.string().optional(),
+  staffId: idSchema.optional(),
+  staffName: z.string().optional(),
   unitCostCents: moneyCentsSchema.nullable().optional(),
   checkoutLineId: idSchema.nullable(),
   receiptId: idSchema.optional(),
@@ -231,6 +291,7 @@ export const stockMovementSchema = z.object({
   transferId: idSchema.optional(),
   createdAt: instantSchema,
 });
+export type StockMovement = z.infer<typeof stockMovementSchema>;
 export const stockMovementListSchema = z.object({
   movements: z.array(stockMovementSchema),
   pagination: pageInfoSchema,
@@ -261,6 +322,7 @@ export const stockLedgerFiltersSchema = z.object({
   warehouseId: z
     .union([z.literal("main"), idSchema.transform((id) => id.toLowerCase())])
     .optional(),
+  reasonCode: stockMovementReasonCodeSchema.optional(),
   search: z.string().trim().max(100).default(""),
   anchor: stockLedgerAnchorSchema.optional(),
 });
@@ -350,3 +412,30 @@ export const stockLotDiscardSchema = z.strictObject({
   idempotencyKey: idempotencyKeySchema,
 });
 export type StockLotDiscard = z.infer<typeof stockLotDiscardSchema>;
+
+/** One field of a product change, with the values before and after it, ready to format. */
+export const productChangeValueSchema = z.union([z.string(), z.number(), z.boolean(), z.null()]);
+export const productChangeSchema = z.object({
+  field: z.string(),
+  /** Absent on changes recorded before values were kept. */
+  before: productChangeValueSchema.optional(),
+  after: productChangeValueSchema.optional(),
+});
+export type ProductChange = z.infer<typeof productChangeSchema>;
+export const productHistoryEntrySchema = z.object({
+  id: idSchema,
+  action: z.enum(["created", "updated"]),
+  at: instantSchema,
+  actorName: z.string().nullable(),
+  changes: z.array(productChangeSchema),
+});
+export type ProductHistoryEntry = z.infer<typeof productHistoryEntrySchema>;
+export const productHistoryQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).max(100000).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(20),
+});
+export const productHistorySchema = z.object({
+  entries: z.array(productHistoryEntrySchema),
+  pagination: pageInfoSchema,
+});
+export type ProductHistory = z.infer<typeof productHistorySchema>;

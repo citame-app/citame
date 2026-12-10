@@ -147,6 +147,7 @@ describe("route mapping", () => {
       "/admin/inventory/warehouses",
       "/admin/inventory/warehouse-stock?warehouseId=main",
       "/admin/inventory/stock-takes?status=draft",
+      "/admin/inventory/products/aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa/history?page=2",
       "/admin/inventory/stock-takes/aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa",
       "/admin/inventory/stock-takes/aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa/finish",
       "/admin/inventory/stock-takes/aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa/delete",

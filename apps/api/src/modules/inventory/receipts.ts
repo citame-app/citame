@@ -252,7 +252,8 @@ export async function receiveStockDocument(
         name: product.name,
         sku: product.sku,
         quantity: line.quantity,
-        unitCostCents: product.costCents,
+        // A stated purchase price wins; otherwise the reference cost is kept, as before.
+        unitCostCents: line.unitCostCents ?? product.costCents,
         ...(line.lot ? { lot: line.lot } : {}),
       });
     }
@@ -295,7 +296,7 @@ export async function receiveStockDocument(
         },
         current,
         generation,
-        { receiptId: receipt.id },
+        { receiptId: receipt.id, unitCostCents: line.unitCostCents ?? null },
       );
     }
     if (delivery) await recordOrderDelivery(tx, delivery, new Date());

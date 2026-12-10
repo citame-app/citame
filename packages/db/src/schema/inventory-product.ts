@@ -34,6 +34,11 @@ export const retailProduct = pgTable(
     priceCents: integer().notNull(),
     currency: text().notNull().default("EUR"),
     costCents: integer(),
+    /** Unit price of the latest delivery line that stated one, net of tax. */
+    lastCostCents: integer(),
+    lastCostAt: timestamp({ withTimezone: true }),
+    /** Weighted average of the stated purchase prices, over the units on hand at each delivery. */
+    averageCostCents: integer(),
     taxBasisPoints: integer().notNull().default(0),
     unitLabel: text().notNull().default("unit"),
     packageContentQuantity: numeric(),
@@ -75,6 +80,10 @@ export const retailProduct = pgTable(
     check(
       "retail_product_money_valid",
       sql`${t.currency} = 'EUR' and ${t.priceCents} between 0 and 999999999 and (${t.costCents} is null or ${t.costCents} between 0 and 999999999) and ${t.taxBasisPoints} between 0 and 10000`,
+    ),
+    check(
+      "retail_product_purchase_cost_valid",
+      sql`(${t.lastCostCents} is null) = (${t.lastCostAt} is null) and (${t.lastCostCents} is null or ${t.lastCostCents} between 0 and 999999999) and (${t.averageCostCents} is null or ${t.averageCostCents} between 0 and 999999999)`,
     ),
     check(
       "retail_product_target_valid",

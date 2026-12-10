@@ -44,12 +44,33 @@ import {
   useSave,
 } from "./parts";
 import { parseQuantity } from "./period";
+import { formatCentsString, formatMargin, movementNote } from "./product-costs";
 
 type Reviewed = Awaited<ReturnType<Api["inventory"]["get"]>>;
 type MovementKind = "receive" | "consume" | "count";
 type Filter = "all" | "low";
 
 const SEARCH_DELAY_MS = 300;
+
+/** Typed reason of a manual adjustment, as the web and desktop name it. */
+export const reasonLabel = (code: string) => {
+  switch (code) {
+    case "receipt":
+      return t("business.inventory.reason.receipt");
+    case "internal_use":
+      return t("business.inventory.reason.internalUse");
+    case "breakage":
+      return t("business.inventory.reason.breakage");
+    case "expired":
+      return t("business.inventory.reason.expired");
+    case "gift":
+      return t("business.inventory.reason.gift");
+    case "count_correction":
+      return t("business.inventory.reason.countCorrection");
+    default:
+      return t("business.inventory.reason.other");
+  }
+};
 
 export const movementLabel = (kind: string) => {
   switch (kind) {
@@ -362,6 +383,69 @@ export function ProductDetail(props: { id: string }) {
                 />
               </If>
             </Card>
+            <If when={current().costing}>
+              {(costing) => (
+                <Card>
+                  <Row
+                    testID="product-last-cost"
+                    title={t("business.inventory.lastCost")}
+                    subtitle={
+                      costing().lastCostAt
+                        ? formatDateTime(costing().lastCostAt ?? "", locale(), timeZone())
+                        : undefined
+                    }
+                    trailing={
+                      <Value
+                        text={
+                          costing().lastCostCents === null
+                            ? "–"
+                            : money(costing().lastCostCents ?? 0)
+                        }
+                      />
+                    }
+                  />
+                  <Divider />
+                  <Row
+                    title={t("business.inventory.averageCost")}
+                    trailing={
+                      <Value
+                        text={
+                          costing().averageCostCents === null
+                            ? "–"
+                            : money(costing().averageCostCents ?? 0)
+                        }
+                      />
+                    }
+                  />
+                  <Divider />
+                  <Row
+                    title={t("business.inventory.stockValue")}
+                    trailing={
+                      <Value
+                        text={
+                          costing().stockValueCents === null
+                            ? "–"
+                            : formatCentsString(costing().stockValueCents ?? "0", locale())
+                        }
+                      />
+                    }
+                  />
+                  <Divider />
+                  <Row
+                    title={t("business.inventory.margin")}
+                    trailing={
+                      <Value
+                        text={
+                          costing().unitMarginCents === null
+                            ? "–"
+                            : formatMargin(costing().unitMarginCents ?? 0, money)
+                        }
+                      />
+                    }
+                  />
+                </Card>
+              )}
+            </If>
 
             <If when={canWrite() && current().canManage !== false}>
               <View class="gap-2">
@@ -414,7 +498,12 @@ export function ProductDetail(props: { id: string }) {
                             title={movementLabel(movement().kind)}
                             subtitle={[
                               formatDateTime(movement().createdAt, locale(), timeZone()),
-                              movement().reason,
+                              movement().reasonCode
+                                ? reasonLabel(movement().reasonCode ?? "")
+                                : null,
+                              movementNote(movement()),
+                              movement().clientName,
+                              movement().staffName,
                               movement().warehouseName,
                             ]
                               .filter(Boolean)
