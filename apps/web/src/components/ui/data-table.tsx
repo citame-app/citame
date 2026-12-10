@@ -35,6 +35,8 @@ export interface DataTableColumnMeta {
   cardTitle?: boolean;
   /** Keep the column off the phone card layout. */
   hideOnCard?: boolean;
+  /** Render the cell before the title on the phone card layout (a selection checkbox). */
+  cardLead?: boolean;
   /** Right-align numbers. */
   numeric?: boolean;
 }
@@ -61,6 +63,8 @@ export interface DataTableProps<T extends RowData> {
   paginate?: boolean;
   /** Primary actions shown beside the column menu (for example "New"). */
   actions?: ReactNode;
+  /** Phone rows of one line: the title and the other card cells joined, without labels. */
+  compactCards?: boolean;
 }
 
 const metaOf = (meta: unknown): DataTableColumnMeta => (meta ?? {}) as DataTableColumnMeta;
@@ -82,6 +86,7 @@ export function DataTable<T extends RowData>({
   toolbar,
   paginate = true,
   actions,
+  compactCards = false,
 }: DataTableProps<T>) {
   const { t } = useI18n();
   const table = useTable({
@@ -218,40 +223,79 @@ export function DataTable<T extends RowData>({
             {table.getRowModel().rows.map((row) => {
               const cells = row.getAllCells().filter((cell) => cell.column.getIsVisible());
               const title = cells.find((cell) => cell.column.id === titleColumn?.id);
+              const lead = cells.filter((cell) => metaOf(cell.column.columnDef.meta).cardLead);
+              const details = cells.filter(
+                (cell) =>
+                  cell.column.id !== titleColumn?.id &&
+                  !metaOf(cell.column.columnDef.meta).hideOnCard &&
+                  !metaOf(cell.column.columnDef.meta).cardLead,
+              );
+              const heading = (
+                <div className="min-w-0 font-medium">
+                  {title && onRowOpen ? (
+                    <button
+                      type="button"
+                      onClick={() => onRowOpen(row.original)}
+                      className="-mx-2 inline-flex min-h-11 max-w-full items-center rounded-md px-2 text-left hover:text-accent-text"
+                    >
+                      {flexRender(title.column.columnDef.cell, title.getContext())}
+                    </button>
+                  ) : (
+                    title && flexRender(title.column.columnDef.cell, title.getContext())
+                  )}
+                </div>
+              );
+              if (compactCards)
+                return (
+                  <li
+                    key={row.id}
+                    className="flex items-center gap-2 rounded-xl border border-line bg-surface px-3 py-1"
+                  >
+                    {lead.map((cell) => (
+                      <div key={cell.id} className="shrink-0">
+                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                      </div>
+                    ))}
+                    <div className="min-w-0 flex-1 pb-1">
+                      {heading}
+                      <p className="-mt-2 flex min-w-0 flex-wrap gap-x-2 text-sm text-muted">
+                        {details.map((cell, index) => (
+                          <span key={cell.id} className="min-w-0 truncate">
+                            {index > 0 && <span aria-hidden="true">· </span>}
+                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                          </span>
+                        ))}
+                      </p>
+                    </div>
+                  </li>
+                );
               return (
                 <li key={row.id} className="rounded-xl border border-line bg-surface p-4">
-                  <div className="font-medium">
-                    {title && onRowOpen ? (
-                      <button
-                        type="button"
-                        onClick={() => onRowOpen(row.original)}
-                        className="-mx-2 inline-flex min-h-11 items-center rounded-md px-2 text-left hover:text-accent-text"
-                      >
-                        {flexRender(title.column.columnDef.cell, title.getContext())}
-                      </button>
-                    ) : (
-                      title && flexRender(title.column.columnDef.cell, title.getContext())
-                    )}
-                  </div>
-                  <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-                    {cells
-                      .filter(
-                        (cell) =>
-                          cell.column.id !== titleColumn?.id &&
-                          !metaOf(cell.column.columnDef.meta).hideOnCard,
-                      )
-                      .map((cell) => (
-                        <div key={cell.id} className="contents">
-                          <dt className="text-muted">
-                            {typeof cell.column.columnDef.header === "string"
-                              ? cell.column.columnDef.header
-                              : cell.column.id}
-                          </dt>
-                          <dd className="min-w-0 break-words">
-                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                          </dd>
+                  {lead.length ? (
+                    <div className="flex items-center gap-2">
+                      {lead.map((cell) => (
+                        <div key={cell.id} className="shrink-0">
+                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
                         </div>
                       ))}
+                      {heading}
+                    </div>
+                  ) : (
+                    heading
+                  )}
+                  <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+                    {details.map((cell) => (
+                      <div key={cell.id} className="contents">
+                        <dt className="text-muted">
+                          {typeof cell.column.columnDef.header === "string"
+                            ? cell.column.columnDef.header
+                            : cell.column.id}
+                        </dt>
+                        <dd className="min-w-0 break-words">
+                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                        </dd>
+                      </div>
+                    ))}
                   </dl>
                 </li>
               );

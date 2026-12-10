@@ -393,6 +393,7 @@ export async function previewCampaign(
         email: audience.recipients.filter((row) => row.channel === "email").length,
         sms: audience.recipients.filter((row) => row.channel === "sms").length,
         excluded: audience.excluded,
+        exclusions: audience.exclusions,
         sample: audience.recipients
           .slice(0, row.purpose === "booking_invitation" ? BOOKING_INVITATION_MAX_CONTACTS : 10)
           .map(({ clientId, name, channel }) => ({ clientId, name, channel })),

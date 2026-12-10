@@ -28,12 +28,78 @@ const serviceOptions = {
 };
 
 type Programme = Awaited<ReturnType<ReturnType<typeof api>["rewards"]["stampProgram"]>>;
-const editable = (terms: StampProgramTerms) => ({
+const editable = (terms: StampProgramTerms, locale?: string) => ({
   terms,
-  minimum: centsInput(terms.minimumSpendCents),
+  minimum: centsInput(terms.minimumSpendCents, locale),
   discount:
-    terms.reward.discountBasisPoints === null ? "" : centsInput(terms.reward.discountBasisPoints),
+    terms.reward.discountBasisPoints === null
+      ? ""
+      : centsInput(terms.reward.discountBasisPoints, locale),
 });
+
+/** Names the server starts an unsaved programme with, in either language. */
+const DEFAULT_CARD_NAMES = new Set(["Loyalty card", "Tarjeta de fidelidad"]);
+const DEFAULT_REWARD_NAMES = new Set(["Loyalty reward", "Recompensa"]);
+
+/** An untouched programme shows its default names in the reader's language. */
+function localizedDefaults(
+  programme: Programme,
+  t: ReturnType<typeof useI18n>["t"],
+): StampProgramTerms {
+  const terms = programme.program;
+  if (programme.version !== 1 || terms.enabled) return terms;
+  return {
+    ...terms,
+    name: DEFAULT_CARD_NAMES.has(terms.name) ? t("stamps.defaultName") : terms.name,
+    reward: {
+      ...terms.reward,
+      name: DEFAULT_REWARD_NAMES.has(terms.reward.name)
+        ? t("stamps.defaultReward")
+        : terms.reward.name,
+    },
+  };
+}
+
+const APPEARANCE_COLORS: Record<StampProgramTerms["appearance"], { bg: string; fg: string }> = {
+  neutral: { bg: "var(--surface-sunken)", fg: "var(--fg)" },
+  rose: { bg: "#f7dbe3", fg: "#7a1f3d" },
+  mint: { bg: "#d5f0e3", fg: "#1d5e45" },
+};
+
+/** What the client's card looks like: its colour, name, goal and reward. */
+function StampCardPreview({ terms }: { terms: StampProgramTerms }) {
+  const { t } = useI18n();
+  const colors = APPEARANCE_COLORS[terms.appearance];
+  const goal = Math.min(Math.max(terms.goal || 0, 0), 15);
+  return (
+    <figure
+      className="space-y-3 rounded-xl border border-line p-4 sm:col-span-2"
+      style={{ background: colors.bg, color: colors.fg }}
+      aria-label={t("stamps.preview")}
+    >
+      <figcaption className="flex flex-wrap items-baseline justify-between gap-2">
+        <strong>{terms.name || t("stamps.defaultName")}</strong>
+        <span className="text-sm">{t("stamps.previewGoal", { count: goal })}</span>
+      </figcaption>
+      <ol className="flex flex-wrap gap-2" aria-hidden="true">
+        {Array.from({ length: goal }, (_, index) => (
+          <li
+            // biome-ignore lint/suspicious/noArrayIndexKey: static preview slots.
+            key={index}
+            className="size-7 rounded-full border-2"
+            style={{
+              borderColor: colors.fg,
+              background: index < terms.welcomeStamps ? colors.fg : "transparent",
+            }}
+          />
+        ))}
+      </ol>
+      <p className="text-sm">
+        {t("stamps.previewReward", { reward: terms.reward.name || t("stamps.defaultReward") })}
+      </p>
+    </figure>
+  );
+}
 
 export function StampProgramForm() {
   const base = useQuery(query);
@@ -43,7 +109,7 @@ export function StampProgramForm() {
 }
 
 function ProgrammeEditor({ current }: { current: Programme }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const online = useOnline();
   const heading = useId();
   const client = useQueryClient();
@@ -56,7 +122,7 @@ function ProgrammeEditor({ current }: { current: Programme }) {
   const [productSearch, setProductSearch] = useState("");
   const productName = useDebounced(productSearch.trim());
   const base = draft?.base ?? current;
-  const form = draft?.form ?? editable(current.program);
+  const form = draft?.form ?? editable(localizedDefaults(current, t), locale);
   const terms = form.terms;
   const sameGeneration = base.generation === current.generation;
   const possibleReplay =
@@ -194,6 +260,7 @@ function ProgrammeEditor({ current }: { current: Programme }) {
           }))}
           onChange={(value) => setTerms({ appearance: value as StampProgramTerms["appearance"] })}
         />
+        <StampCardPreview terms={terms} />
       </fieldset>
       <fieldset
         disabled={busy || Boolean(review)}
@@ -244,7 +311,7 @@ function ProgrammeEditor({ current }: { current: Programme }) {
           <TextField
             name="serviceSearch"
             type="search"
-            label={t("stamps.services")}
+            label={t("stamps.serviceSearch")}
             value={serviceSearch}
             onChange={(e) => setServiceSearch(e.target.value)}
           />
@@ -262,7 +329,7 @@ function ProgrammeEditor({ current }: { current: Programme }) {
           )}
           <div className="grid max-h-44 gap-1 overflow-auto rounded-md border border-line p-2 sm:grid-cols-2">
             {filteredServices.map((item) => (
-              <label key={item.id} className="flex min-h-9 items-center gap-2 text-sm">
+              <label key={item.id} className="flex min-h-11 items-center gap-2 text-sm">
                 <Checkbox
                   name="qualifyingServiceIds"
                   value={item.id}

@@ -112,7 +112,7 @@ export const portfolioEsES: Record<keyof typeof portfolioEn, string> = {
   "portfolio.confirm":
     "Tengo el permiso de todas las personas que aparecen y los derechos para publicar esta foto y su texto en la web pública del salón.",
   "portfolio.rights":
-    "El permiso para guardar fotos privadas de clientas no autoriza su publicación. Revisa la imagen, el pie y la descripción. Los visitantes pueden copiar los trabajos publicados; retirarlos no borra esas copias.",
+    "El permiso para guardar fotos privadas de la clientela no autoriza su publicación. Revisa la imagen, el pie y la descripción. Los visitantes pueden copiar los trabajos publicados; retirarlos no borra esas copias.",
   "portfolio.edits":
     "Guardar cambios en los textos retira la publicación actual. Guarda el borrador antes de confirmar la publicación del contenido nuevo.",
   "portfolio.remove": "Borrar foto del portfolio",

@@ -36,8 +36,8 @@ export const timingEn = {
 export const timingEs = {
   "timing.capacityTitle": "Capacidad del profesional",
   "timing.capacityHelp":
-    "El valor inicial es una clienta durante el trabajo activo. Un límite mayor permite citas simultáneas con atención activa. Las salas y los equipos mantienen sus propios límites. Reducir este valor no mueve citas y se rechaza si el trabajo activo futuro o las ofertas reservadas superan el nuevo límite.",
-  "timing.capacity": "Clientas simultáneas durante el trabajo activo",
+    "El valor inicial es una persona durante el trabajo activo. Un límite mayor permite citas simultáneas con atención activa. Las salas y los equipos mantienen sus propios límites. Reducir este valor no mueve citas y se rechaza si el trabajo activo futuro o las ofertas reservadas superan el nuevo límite.",
+  "timing.capacity": "Personas atendidas a la vez durante el trabajo activo",
   "timing.capacityConfirm": "He revisado este límite y puedo supervisar estas citas simultáneas.",
   "timing.saveCapacity": "Guardar capacidad",
   "timing.occupied":

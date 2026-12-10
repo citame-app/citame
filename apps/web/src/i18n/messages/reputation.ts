@@ -19,7 +19,7 @@ export const reputationEn = {
   "reviews.ownEmpty": "Complete a visit to share your experience",
   "reviews.request.title": "Request reviews",
   "reviews.request.lead":
-    "Copy a link to share with the client. The link opens their completed visit after they sign in.",
+    "Copy a link to share with your clients. The link opens their completed visit after they sign in.",
   "reviews.request.search": "Client name",
   "reviews.request.find": "Search",
   "reviews.request.empty": "No completed visits awaiting a review in this list",
@@ -119,8 +119,8 @@ export const reputationEsES: Record<keyof typeof reputationEn, string> = {
   "reviews.ownEmpty": "Completa una visita para compartir tu experiencia",
   "reviews.request.title": "Solicitar reseñas",
   "reviews.request.lead":
-    "Copia un enlace para compartirlo con el cliente. El enlace abre su cita realizada cuando inicia sesión.",
-  "reviews.request.search": "Nombre del cliente",
+    "Copia un enlace para compartirlo con tu clientela. El enlace abre la cita realizada cuando la persona inicia sesión.",
+  "reviews.request.search": "Nombre de la persona",
   "reviews.request.find": "Buscar",
   "reviews.request.empty": "No hay citas realizadas pendientes de reseña en esta lista",
   "reviews.request.copy": "Copiar enlace de reseña",
@@ -131,7 +131,7 @@ export const reputationEsES: Record<keyof typeof reputationEn, string> = {
   "reviews.request.emailTitle": "¿Enviar una solicitud de reseña?",
   "reviews.request.emailConfirm": "Enviaremos a {client} una invitación para valorar esta cita.",
   "reviews.request.emailEligibility":
-    "El envío está disponible para clientes con correo verificado y permiso para recibir mensajes comerciales.",
+    "El envío está disponible para la clientela con correo verificado y permiso para recibir mensajes comerciales.",
   "reviews.request.emailSaving": "Poniendo el correo en cola…",
   "reviews.request.emailError":
     "No se ha podido poner el correo en cola. Comprueba los requisitos o inténtalo de nuevo.",
@@ -181,7 +181,7 @@ export const reputationEsES: Record<keyof typeof reputationEn, string> = {
   "reviews.manage": "Revisar y moderar",
   "reviews.reply": "Respuesta pública del salón",
   "reviews.replyHint":
-    "No reveles datos privados de la clienta ni de la cita. Déjala vacía para borrar tu respuesta.",
+    "No reveles datos privados de la persona ni de la cita. Déjala vacía para borrar tu respuesta.",
   "reviews.replySave": "Guardar respuesta pública",
   "reviews.replyBy": "Respuesta del salón",
   "reviews.filter": "Estado de la reseña",

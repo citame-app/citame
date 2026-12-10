@@ -26,6 +26,11 @@ export const calendarUiEn = {
   "calendar.live.rescheduled": "Appointment rescheduled",
   "calendar.live.cancelled": "Appointment cancelled",
   "calendar.live.open": "View appointment",
+  "calendar.live.groupNew_one": "{count} new appointment",
+  "calendar.live.groupNew_other": "{count} new appointments",
+  "calendar.live.group_one": "{count} calendar update",
+  "calendar.live.group_other": "{count} calendar updates",
+  "calendar.live.openAgenda": "Open the calendar",
   "calendar.live.connected": "Live updates connected",
   "calendar.live.reconnecting": "Reconnecting live updates",
 
@@ -138,6 +143,11 @@ export const calendarUiEsES: Record<keyof typeof calendarUiEn, string> = {
   "calendar.live.rescheduled": "Cita cambiada de hora",
   "calendar.live.cancelled": "Cita cancelada",
   "calendar.live.open": "Ver cita",
+  "calendar.live.groupNew_one": "{count} cita nueva",
+  "calendar.live.groupNew_other": "{count} citas nuevas",
+  "calendar.live.group_one": "{count} cambio en la agenda",
+  "calendar.live.group_other": "{count} cambios en la agenda",
+  "calendar.live.openAgenda": "Abrir la agenda",
   "calendar.live.connected": "Actualizaciones en directo conectadas",
   "calendar.live.reconnecting": "Reconectando actualizaciones en directo",
 

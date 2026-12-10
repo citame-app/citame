@@ -144,7 +144,7 @@ test("booking invitations require selected contacts before opening the recipient
   expect(drafts).toHaveLength(0);
   fireEvent.click(await screen.findByRole("checkbox", { name: /Synthetic contact/ }));
   expect(screen.getByRole("button", { name: "Remove Synthetic contact" })).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "Review recipients" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save and review recipients" }));
   await screen.findByText("0 eligible recipients now");
   expect(drafts).toHaveLength(1);
   expect(drafts[0]).toMatchObject({
@@ -242,7 +242,7 @@ test.each(["email", "sms"] as const)(
     }) as unknown as typeof fetch;
     const view = renderApp(<CampaignsView viewerId="owner" isOwner />);
     fireEvent.click(await screen.findByRole("button", { name: /Salon news/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Review recipients" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save and review recipients" }));
     const label = sms ? "Send test SMS" : "Send test to my email";
     fireEvent.click(await screen.findByRole("button", { name: label }));
     if (sms) {
@@ -294,7 +294,7 @@ test.each(["email", "sms"] as const)(
     view.unmount();
     renderApp(<CampaignsView viewerId="manager" isOwner={false} />);
     fireEvent.click(await screen.findByRole("button", { name: /Salon news/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Review recipients" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save and review recipients" }));
     expect(await screen.findByText("0 eligible recipients now")).toBeVisible();
     expect(screen.queryByRole("button", { name: label })).toBeNull();
   },
@@ -439,7 +439,7 @@ test("a formatted email validates its blocks, saves their order and reopens with
   });
   fireEvent.change(screen.getByLabelText("Paragraph style"), { target: { value: "strong" } });
   fireEvent.click(screen.getAllByRole("button", { name: "Move up" })[1] as HTMLElement);
-  expect(screen.getByRole("heading", { name: "Hello Ana" })).toBeVisible();
+  expect(screen.getByRole("heading", { name: "Hello Alex" })).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
   await screen.findByText("Draft saved");
   expect(saved).toMatchObject({

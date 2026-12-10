@@ -12,6 +12,7 @@ import {
   MenuIcon,
   ScissorsIcon,
   SettingsIcon,
+  StarIcon,
   UserIcon,
   UsersIcon,
 } from "~/components/ui/icons";
@@ -33,7 +34,7 @@ const ICONS: Record<AdminSection, ComponentType<{ width?: number; height?: numbe
   services: ScissorsIcon,
   staff: UsersIcon,
   reports: ChartIcon,
-  reputation: ChartIcon,
+  reputation: StarIcon,
   marketing: MegaphoneIcon,
   settings: SettingsIcon,
 };

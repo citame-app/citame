@@ -9,6 +9,7 @@ import {
   type CampaignQueue,
   type CampaignSmsTestReview,
   type CampaignTestRequest,
+  type ClientSegment,
   campaignDraftSchema,
   campaignEmailHasBookingLink,
   campaignEmailLayoutSchema,
@@ -17,6 +18,7 @@ import {
   campaignTemplateDraft,
 } from "@sob/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
@@ -25,18 +27,23 @@ import { TextField } from "~/components/ui/field";
 import { SelectField, TextAreaField } from "~/components/ui/select-field";
 import { Sheet } from "~/components/ui/sheet";
 import { EmptyState, ErrorState, Skeleton, useOnline } from "~/components/ui/states";
+import { segmentLabel } from "~/features/admin/clients/clients-view";
 import { usePolicySubmission } from "~/features/admin/policy-submission";
 import { UnsavedGuard } from "~/features/admin/unsaved-guard";
 import { useDebounced } from "~/features/admin/use-debounced";
-import type { Translator } from "~/i18n";
+import type { TranslationKey, Translator } from "~/i18n";
 import { useI18n } from "~/i18n/react";
 import { api } from "~/lib/api/instance";
-import { formatMoney, localDateOf } from "~/lib/format";
+import { formatMoney, formatNumber, localDateOf } from "~/lib/format";
 import { zonedInstant } from "~/lib/zoned";
 import {
   CampaignEmailEditor,
   CampaignEmailPreview,
+  insertVariable,
   SavedCampaignEmailPreview,
+  smsSegments,
+  usePreviewText,
+  VariableButtons,
 } from "./campaign-email-editor";
 import { InvitationContacts } from "./invitation-contacts";
 
@@ -87,7 +94,7 @@ function template(t: Translator, trigger: CampaignDraft["trigger"]): CampaignDra
           : "marketing.customBody",
   );
   return {
-    name: t(trigger === "manual" ? "marketing.custom" : `marketing.${trigger}`),
+    name: t(trigger === "manual" ? "marketing.defaultName" : `marketing.${trigger}`),
     channel: "email",
     subject,
     emailBody: body,
@@ -105,6 +112,8 @@ function template(t: Translator, trigger: CampaignDraft["trigger"]): CampaignDra
   };
 }
 const TRIGGERS = ["manual", "first_visit", "inactive", "birthday", "annual"] as const;
+/** Basic starting points, listed first in the single template picker. */
+const BASIC_TEMPLATES = ["manual", "first_visit", "inactive", "birthday"] as const;
 const SEND_WINDOWS = ["morning", "afternoon", "evening"] as const;
 const DEFAULT_ANNUAL_RULE: CampaignAnnualRule = { kind: "date", month: 12, day: 1 };
 
@@ -297,7 +306,34 @@ export function CampaignsView({
       ) : (
         <>
           {!query.data.campaigns.length ? (
-            <EmptyState title={t("marketing.empty")} />
+            term || status ? (
+              <EmptyState title={t("marketing.noMatch")} />
+            ) : (
+              <EmptyState title={t("marketing.empty")} description={t("marketing.emptyHelp")}>
+                <Button
+                  disabled={openDraft.isPending}
+                  onClick={() => {
+                    setSaved(false);
+                    setEditing({ initial: null });
+                  }}
+                >
+                  {t("marketing.createFirst")}
+                </Button>
+                {(["first_visit", "inactive", "birthday"] as const).map((trigger) => (
+                  <Button
+                    key={trigger}
+                    variant="secondary"
+                    disabled={openDraft.isPending}
+                    onClick={() => {
+                      setSaved(false);
+                      setEditing({ initial: null, copy: template(t, trigger) });
+                    }}
+                  >
+                    {t(`marketing.recommended.${trigger}`)}
+                  </Button>
+                ))}
+              </EmptyState>
+            )
           ) : (
             <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
               {query.data.campaigns.map((c) => (
@@ -358,19 +394,21 @@ export function CampaignsView({
               ))}
             </ul>
           )}
-          <div className="flex items-center justify-end gap-3">
-            <Button variant="secondary" disabled={page === 1} onClick={() => setPage(page - 1)}>
-              {t("inventory.previous")}
-            </Button>
-            <span className="text-sm">{page}</span>
-            <Button
-              variant="secondary"
-              disabled={page * 20 >= query.data.pagination.total}
-              onClick={() => setPage(page + 1)}
-            >
-              {t("inventory.next")}
-            </Button>
-          </div>
+          {(page > 1 || query.data.pagination.total > 20) && (
+            <div className="flex items-center justify-end gap-3">
+              <Button variant="secondary" disabled={page === 1} onClick={() => setPage(page - 1)}>
+                {t("inventory.previous")}
+              </Button>
+              <span className="text-sm">{page}</span>
+              <Button
+                variant="secondary"
+                disabled={page * 20 >= query.data.pagination.total}
+                onClick={() => setPage(page + 1)}
+              >
+                {t("inventory.next")}
+              </Button>
+            </div>
+          )}
         </>
       )}
       {comparing && (
@@ -543,7 +581,9 @@ function CampaignEditor({
   ).current;
   const [draft, setDraft] = useState(baseline);
   const selected = draft.audience.selectedClientIds;
-  const [tags, setTags] = useState(baseline.audience.tags.join(", "));
+  const [tags, setTags] = useState<string[]>(baseline.audience.tags);
+  const smsField = useRef<HTMLTextAreaElement>(null);
+  const previewText = usePreviewText();
   const [inactive, setInactive] = useState(baseline.audience.inactiveDays?.toString() ?? "");
   const [id] = useState(() => crypto.randomUUID());
   const [invalid, setInvalid] = useState(false);
@@ -557,10 +597,7 @@ function CampaignEditor({
     ...(draft.channel === "sms" && draft.emailLayout && { emailLayout: null }),
     audience: {
       ...draft.audience,
-      tags: tags
-        .split(",")
-        .map((v) => v.trim())
-        .filter(Boolean),
+      tags,
       inactiveDays: inactive.trim() ? Number(inactive) : null,
     },
   });
@@ -664,7 +701,7 @@ function CampaignEditor({
               loading={save.isPending}
               onClick={() => submit(true)}
             >
-              {t(uncertain ? "timing.retry" : "marketing.review")}
+              {t(uncertain ? "timing.retry" : "marketing.saveAndReview")}
             </Button>
           </div>
         }
@@ -683,15 +720,25 @@ function CampaignEditor({
                 value=""
                 options={[
                   { value: "", label: t("marketing.library.choose") },
+                  ...BASIC_TEMPLATES.map((trigger) => ({
+                    value: `basic:${trigger}`,
+                    label: `${t("marketing.library.basic")} · ${t(
+                      trigger === "manual" ? "marketing.custom" : `marketing.${trigger}`,
+                    )}`,
+                  })),
                   ...CAMPAIGN_TEMPLATES.map((item) => ({
                     value: item.id,
                     label: `${t(`marketing.library.${item.category}`)} · ${item.copy[locale === "en" ? "en" : "es"].name}`,
                   })),
                 ]}
+                hint={t("marketing.library.hint")}
                 onChange={(value) => {
+                  const basic = BASIC_TEMPLATES.find((trigger) => value === `basic:${trigger}`);
                   const chosen = CAMPAIGN_TEMPLATES.find((item) => item.id === value);
-                  if (!chosen) return;
-                  const next = campaignTemplateDraft(chosen, locale === "en" ? "en" : "es");
+                  if (!basic && !chosen) return;
+                  const next = basic
+                    ? template(t, basic)
+                    : campaignTemplateDraft(chosen!, locale === "en" ? "en" : "es");
                   // A draft from the client list keeps its selected audience.
                   const { filter, clientIds } = draft.audience;
                   setDraft({
@@ -704,34 +751,12 @@ function CampaignEditor({
                       ...(clientIds ? { clientIds } : {}),
                     },
                   });
-                  setTags("");
+                  setTags([]);
                   setInactive(next.audience.inactiveDays?.toString() ?? "");
                   changed();
                   setInvalid(false);
                 }}
               />
-            )}
-            {!initial && !copy && (
-              <fieldset>
-                <legend className="mb-2 text-sm font-medium">{t("marketing.templates")}</legend>
-                <div className="flex flex-wrap gap-2">
-                  {(["manual", "first_visit", "inactive", "birthday"] as const).map((trigger) => (
-                    <Button
-                      key={trigger}
-                      variant="secondary"
-                      onClick={() => {
-                        const next = template(t, trigger);
-                        setDraft(next);
-                        setTags("");
-                        setInactive(next.audience.inactiveDays?.toString() ?? "");
-                        changed();
-                      }}
-                    >
-                      {t(trigger === "manual" ? "marketing.custom" : `marketing.${trigger}`)}
-                    </Button>
-                  ))}
-                </div>
-              </fieldset>
             )}
             <TextField
               label={t("marketing.name")}
@@ -760,6 +785,7 @@ function CampaignEditor({
                   label={t("marketing.trigger")}
                   value={draft.trigger}
                   options={TRIGGERS.map((value) => ({ value, label: t(`marketing.${value}`) }))}
+                  hint={t(`marketing.triggerHint.${draft.trigger}`)}
                   onChange={(v) => {
                     const trigger = v as CampaignDraft["trigger"];
                     setDraft({
@@ -821,13 +847,20 @@ function CampaignEditor({
             )}
             {draft.channel !== "sms" && (
               <>
-                <TextField
-                  label={t("marketing.subject")}
-                  value={draft.subject}
-                  maxLength={200}
-                  onChange={(e) => set("subject", e.target.value)}
-                  error={error("subject")}
-                />
+                <div className="space-y-2">
+                  <TextField
+                    label={t("marketing.subject")}
+                    value={draft.subject}
+                    maxLength={200}
+                    onChange={(e) => set("subject", e.target.value)}
+                    error={error("subject")}
+                  />
+                  <VariableButtons
+                    onInsert={(variable) =>
+                      set("subject", `${draft.subject}{{${variable}}}`.slice(0, 200))
+                    }
+                  />
+                </div>
                 <CampaignEmailEditor
                   body={draft.emailBody}
                   layout={draft.emailLayout}
@@ -853,15 +886,29 @@ function CampaignEditor({
               </>
             )}
             {draft.channel !== "email" && (
-              <TextAreaField
-                label={t("marketing.smsBody")}
-                value={draft.smsBody}
-                rows={4}
-                maxLength={304}
-                onChange={(e) => set("smsBody", e.target.value)}
-                hint={`${draft.smsBody.length}/304`}
-                error={error("smsBody")}
-              />
+              <div className="space-y-2">
+                <TextAreaField
+                  ref={smsField}
+                  label={t("marketing.smsBody")}
+                  value={draft.smsBody}
+                  rows={4}
+                  maxLength={304}
+                  onChange={(e) => set("smsBody", e.target.value)}
+                  hint={t("marketing.smsCounter", {
+                    length: draft.smsBody.length,
+                    max: 304,
+                    segments: smsSegments(previewText(draft.smsBody)).segments,
+                  })}
+                  error={error("smsBody")}
+                />
+                <VariableButtons
+                  onInsert={(variable) =>
+                    insertVariable(smsField.current, draft.smsBody, variable, (value) =>
+                      set("smsBody", value.slice(0, 304)),
+                    )
+                  }
+                />
+              </div>
             )}
             <p className="text-xs text-muted">{t("marketing.variables")}</p>
             {selected ? (
@@ -901,16 +948,30 @@ function CampaignEditor({
                     </Button>
                   </div>
                 )}
-                <TextField
-                  label={t("marketing.tags")}
-                  value={tags}
-                  onChange={(e) => {
-                    setTags(e.target.value);
-                    changed();
-                  }}
-                  hint={t("marketing.tagsHelp")}
-                  error={error("audience.tags")}
-                />
+                {!draft.audience.clientIds && (
+                  <AudiencePicker
+                    viewerId={viewerId}
+                    segment={draft.audience.filter?.segment}
+                    lockedFilter={Boolean(
+                      draft.audience.filter &&
+                        Object.keys(draft.audience.filter).some(
+                          (key) => key !== "segment" && key !== "lapsedDays",
+                        ),
+                    )}
+                    tags={tags}
+                    onSegmentChange={(segment) => {
+                      const { filter, ...rest } = draft.audience;
+                      const { segment: _s, lapsedDays: _l, ...others } = filter ?? {};
+                      const next = segment ? { ...others, segment } : others;
+                      set("audience", Object.keys(next).length ? { ...rest, filter: next } : rest);
+                    }}
+                    onTagsChange={(next) => {
+                      setTags(next);
+                      changed();
+                    }}
+                    error={error("audience.tags")}
+                  />
+                )}
                 <TextField
                   label={t("marketing.inactiveDays")}
                   type="number"
@@ -939,9 +1000,19 @@ function CampaignEditor({
               className="rounded-xl border border-line bg-sunken p-5"
               aria-label={t("marketing.preview")}
             >
-              <h3 className="mb-3 text-sm font-semibold">{t("marketing.preview")}</h3>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold">{t("marketing.preview")}</h3>
+                <Button
+                  variant="secondary"
+                  disabled={!online || save.isPending || uncertain || imagePreparing}
+                  onClick={() => submit(true)}
+                >
+                  {t("marketing.sendTest")}
+                </Button>
+              </div>
+              <p className="mb-3 text-xs text-muted">{t("marketing.previewHelp")}</p>
               {draft.channel !== "sms" && (
-                <strong className="block break-words">{draft.subject}</strong>
+                <strong className="block break-words">{previewText(draft.subject)}</strong>
               )}
               <CampaignEmailPreview
                 body={draft.channel === "sms" ? draft.smsBody : draft.emailBody}
@@ -1109,7 +1180,7 @@ function CampaignReview({
   onClose: () => void;
   onQueued: (c: Campaign) => void;
 }) {
-  const { t, timeZone } = useI18n();
+  const { t, locale, timeZone } = useI18n();
   const online = useOnline();
   const [later, setLater] = useState(false);
   const [date, setDate] = useState("");
@@ -1208,8 +1279,12 @@ function CampaignReview({
                 uncertain
                   ? "timing.retry"
                   : campaign.trigger === "manual"
-                    ? "marketing.schedule"
-                    : "marketing.activate",
+                    ? later
+                      ? "marketing.scheduleLater"
+                      : "marketing.schedule"
+                    : campaign.trigger === "annual"
+                      ? "marketing.activateAnnual"
+                      : "marketing.activate",
               )}
             </Button>
           </div>
@@ -1233,9 +1308,13 @@ function CampaignReview({
                 {t("marketing.email")}: {audience.data.email} · {t("marketing.sms")}:{" "}
                 {audience.data.sms}
               </p>
-              <p className="text-sm text-muted">
-                {t("marketing.excluded", { count: audience.data.excluded })}
-              </p>
+              {audience.data.excluded > 0 && (
+                <ExclusionBreakdown
+                  excluded={audience.data.excluded}
+                  exclusions={audience.data.exclusions}
+                  trigger={campaign.trigger}
+                />
+              )}
               {!!audience.data.sample.length && (
                 <ul className="divide-y divide-line">
                   {audience.data.sample.map((c) => (
@@ -1249,7 +1328,13 @@ function CampaignReview({
             </>
           )}
           {campaign.trigger !== "manual" && (
-            <p className="text-sm text-muted">{t("marketing.automaticHelp")}</p>
+            <p className="text-sm text-muted">
+              {campaign.trigger === "annual" && campaign.annualRule
+                ? t("marketing.automaticHelp.annual", {
+                    date: annualRuleLabel(t, locale, campaign.annualRule),
+                  })
+                : t(`marketing.automaticHelp.${campaign.trigger}`)}
+            </p>
           )}
           {isOwner && reviewMatches && !audience.isError && (
             <>
@@ -1282,10 +1367,17 @@ function CampaignReview({
           )}
           <fieldset disabled={disabled} className="space-y-4">
             <SelectField
-              label={t("marketing.timing")}
+              label={t(
+                campaign.trigger === "manual" ? "marketing.timing.manual" : "marketing.timing",
+              )}
               value={later ? "later" : "now"}
               options={[
-                { value: "now", label: t("marketing.now") },
+                {
+                  value: "now",
+                  label: t(
+                    campaign.trigger === "manual" ? "marketing.now.manual" : "marketing.now",
+                  ),
+                },
                 { value: "later", label: t("marketing.later") },
               ]}
               onChange={(v) => {
@@ -1406,7 +1498,7 @@ function CampaignHistory({
                 <dt className="text-sm text-muted">
                   {t(`marketing.${key as keyof Campaign["counts"]}`)}
                 </dt>
-                <dd className="mt-2 text-xl font-semibold">{value}</dd>
+                <dd className="mt-2 text-xl font-semibold">{formatNumber(value, locale)}</dd>
               </div>
             ))}
           </dl>
@@ -1705,5 +1797,195 @@ export function MarketingResults({ viewerId }: { viewerId: string }) {
         <p className="text-sm text-muted">{t("marketing.overview.empty")}</p>
       )}
     </section>
+  );
+}
+
+/** "the last Friday of November" / "1 December": the yearly date in words. */
+function annualRuleLabel(t: Translator, locale: string, rule: CampaignAnnualRule) {
+  const month = new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" }).format(
+    new Date(Date.UTC(2026, rule.month - 1, 1)),
+  );
+  if (rule.kind === "date") return t("marketing.annualDate", { day: rule.day, month });
+  const weekday = new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: "UTC" }).format(
+    // 2026-06-01 is a Monday.
+    new Date(Date.UTC(2026, 5, rule.weekday)),
+  );
+  return t("marketing.annualWeekdayDate", {
+    nth: t(`marketing.nth.${rule.nth}` as TranslationKey).toLowerCase(),
+    weekday,
+    month,
+  });
+}
+
+/** Why clients were left out of the audience, each reason with a way to resolve it. */
+function ExclusionBreakdown({
+  excluded,
+  exclusions,
+  trigger,
+}: {
+  excluded: number;
+  exclusions?: {
+    notDue: number;
+    noPermission: number;
+    noContact: number;
+    duplicate: number;
+    unavailable: number;
+  };
+  trigger: Campaign["trigger"];
+}) {
+  const { t } = useI18n();
+  const reasons = exclusions
+    ? (["noPermission", "noContact", "notDue", "duplicate", "unavailable"] as const).filter(
+        (key) => exclusions[key] > 0,
+      )
+    : [];
+  return (
+    <div className="space-y-2 rounded-lg border border-line p-3 text-sm">
+      <p className="font-medium">{t("marketing.excluded", { count: excluded })}</p>
+      {reasons.length > 0 && (
+        <ul className="space-y-1.5">
+          {reasons.map((key) => (
+            <li key={key} className="flex flex-wrap items-baseline justify-between gap-2">
+              <span>
+                {t(
+                  key === "notDue"
+                    ? trigger === "manual"
+                      ? "marketing.exclusion.filters"
+                      : "marketing.exclusion.notDue"
+                    : `marketing.exclusion.${key}`,
+                  { count: exclusions?.[key] ?? 0 },
+                )}
+              </span>
+              {(key === "noPermission" || key === "noContact") && (
+                <Link
+                  to="/admin/clients"
+                  search={{ page: 1, sort: "name", order: "asc" }}
+                  className="text-accent-text underline underline-offset-2"
+                >
+                  {t(`marketing.exclusion.${key}.fix`)}
+                </Link>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** Automatic groups and tag groups with their sizes, instead of typing group names. */
+function AudiencePicker({
+  viewerId,
+  segment,
+  lockedFilter,
+  tags,
+  onSegmentChange,
+  onTagsChange,
+  error,
+}: {
+  viewerId: string;
+  segment?: ClientSegment;
+  /** A booking or search filter from the client list stays as it is. */
+  lockedFilter: boolean;
+  tags: string[];
+  onSegmentChange: (segment: ClientSegment | undefined) => void;
+  onTagsChange: (tags: string[]) => void;
+  error?: string;
+}) {
+  const { t, locale } = useI18n();
+  const segments = useQuery({
+    queryKey: ["admin", "clients", "segments", viewerId],
+    queryFn: () => api().admin.clients.segments(),
+    retry: false,
+  });
+  const groups = useQuery({
+    queryKey: ["admin", "clients", "groups", viewerId],
+    queryFn: () => api().admin.clients.groups(),
+    retry: false,
+  });
+  const tag = tags.length === 1 ? tags[0] : undefined;
+  const count = useQuery({
+    queryKey: ["admin", "clients", "audience-count", viewerId, segment ?? "", tag ?? ""],
+    queryFn: () =>
+      api().admin.clients.list({
+        page: 1,
+        pageSize: 1,
+        sort: "name",
+        order: "asc",
+        ...(segment ? { segment } : {}),
+        ...(tag ? { tag } : {}),
+      }),
+    enabled: tags.length <= 1,
+    retry: false,
+  });
+  const groupNames = [
+    ...new Set([...(groups.data?.groups ?? []).map((group) => group.name), ...tags]),
+  ];
+  const number = (value: number) => formatNumber(value, locale);
+  const upperBound = (groups.data?.groups ?? [])
+    .filter((group) => tags.includes(group.name))
+    .reduce((sum, group) => sum + group.count, 0);
+  return (
+    <div className="space-y-4">
+      {!lockedFilter && (
+        <SelectField
+          label={t("marketing.audience.segment")}
+          value={segment ?? ""}
+          options={[
+            { value: "", label: t("marketing.audience.everyone") },
+            ...(segments.data?.segments ?? []).map((entry) => ({
+              value: entry.segment,
+              label: `${segmentLabel(t, entry.segment, segments.data?.lapsedDays)} (${number(entry.count)})`,
+            })),
+          ]}
+          onChange={(value) => onSegmentChange((value || undefined) as ClientSegment | undefined)}
+        />
+      )}
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium">{t("marketing.tags")}</legend>
+        {groupNames.length ? (
+          <div className="flex flex-wrap gap-2">
+            {groupNames.map((name) => {
+              const checked = tags.includes(name);
+              const size = groups.data?.groups.find((group) => group.name === name)?.count;
+              return (
+                <label
+                  key={name}
+                  className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-line bg-surface px-3 text-sm has-[:checked]:border-accent has-[:checked]:bg-sunken"
+                >
+                  <Checkbox
+                    className="size-4"
+                    checked={checked}
+                    onChange={(event) =>
+                      onTagsChange(
+                        event.currentTarget.checked
+                          ? [...tags, name]
+                          : tags.filter((item) => item !== name),
+                      )
+                    }
+                  />
+                  <span>{name}</span>
+                  {size !== undefined && <span className="text-muted">{number(size)}</span>}
+                </label>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="text-sm text-muted">{t("marketing.tags.none")}</p>
+        )}
+        <p className="text-sm text-muted">{t("marketing.tagsHelp")}</p>
+        {error && <p className="text-sm text-danger-fg">{error}</p>}
+      </fieldset>
+      <p role="status" className="rounded-lg bg-sunken p-3 text-sm">
+        {tags.length > 1
+          ? t("marketing.audience.upTo", { count: upperBound, value: number(upperBound) })
+          : count.data
+            ? t("marketing.audience.count", {
+                count: count.data.total,
+                value: number(count.data.total),
+              })
+            : t("marketing.audience.counting")}
+      </p>
+    </div>
   );
 }

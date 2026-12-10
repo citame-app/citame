@@ -133,6 +133,14 @@ export async function campaignAudience(
     );
   const recipients: AudienceRecipient[] = [];
   const destinations = new Set<string>();
+  /** Why each candidate was left out, so the review can say how to fix it. */
+  const exclusions = {
+    notDue: 0,
+    noPermission: 0,
+    noContact: 0,
+    duplicate: 0,
+    unavailable: selectedIds ? Math.max(0, selectedIds.length - rows.length) : 0,
+  };
   // The injected clock owns the local birthday calculation; no host-timezone dependency.
   const today = settings
     ? Temporal.Instant.fromEpochMilliseconds(now.getTime())
@@ -153,29 +161,45 @@ export async function campaignAudience(
   for (const row of rows) {
     let occurrence = "once";
     if (campaign.trigger === "first_visit") {
-      if (row.visits !== 1 || !row.first_id || !row.first_at) continue;
+      if (row.visits !== 1 || !row.first_id || !row.first_at) {
+        exclusions.notDue++;
+        continue;
+      }
       const at = new Date(row.first_at).getTime();
-      if (at + campaign.delayMinutes * 60000 > now.getTime()) continue;
-      if (campaign.activatedAt && at < campaign.activatedAt.getTime()) continue;
+      if (at + campaign.delayMinutes * 60000 > now.getTime()) {
+        exclusions.notDue++;
+        continue;
+      }
+      if (campaign.activatedAt && at < campaign.activatedAt.getTime()) {
+        exclusions.notDue++;
+        continue;
+      }
       occurrence = `first:${row.first_id}`;
     } else if (campaign.trigger === "inactive") {
       if (
         !row.last_id ||
         !row.last_at ||
         new Date(row.last_at).getTime() + campaign.delayMinutes * 60000 > now.getTime()
-      )
+      ) {
+        exclusions.notDue++;
         continue;
+      }
       occurrence = `inactive:${row.last_id}`;
     } else if (campaign.trigger === "birthday") {
       if (
         !birthdayTarget ||
         row.birthday?.month !== birthdayTarget.month ||
         row.birthday?.day !== birthdayTarget.day
-      )
+      ) {
+        exclusions.notDue++;
         continue;
+      }
       occurrence = `birthday:${birthdayTarget.year}`;
     } else if (campaign.trigger === "annual") {
-      if (!annualToday || !today) continue;
+      if (!annualToday || !today) {
+        exclusions.notDue++;
+        continue;
+      }
       occurrence = `annual:${today.year}`;
     }
     const email =
@@ -196,11 +220,26 @@ export async function campaignAudience(
           : sms
             ? "sms"
             : null;
+    if (!channel) {
+      const emailContact = capabilities.email && validEmail.safeParse(row.email).success;
+      const smsContact = capabilities.sms && /^\+[1-9]\d{7,14}$/.test(normalizedPhone(row.phone));
+      const contact =
+        campaign.channel === "optimized"
+          ? emailContact || smsContact
+          : campaign.channel === "email"
+            ? emailContact
+            : smsContact;
+      if (contact) exclusions.noPermission++;
+      else exclusions.noContact++;
+    }
     if (channel) {
       const address =
         channel === "email" ? row.email!.trim().toLowerCase() : normalizedPhone(row.phone);
       const key = `${channel}:${address}:${occurrence}`;
-      if (destinations.has(key)) continue;
+      if (destinations.has(key)) {
+        exclusions.duplicate++;
+        continue;
+      }
       destinations.add(key);
       recipients.push({ clientId: row.id, name: row.name, channel, occurrence });
     }
@@ -221,6 +260,7 @@ export async function campaignAudience(
   return {
     recipients,
     excluded: (selectedIds?.length ?? rows.length) - recipients.length,
+    exclusions,
     audienceHash,
   };
 }

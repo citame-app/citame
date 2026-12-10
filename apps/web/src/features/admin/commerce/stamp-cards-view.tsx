@@ -77,7 +77,7 @@ export function StampCardsView({
       {permissions.clients && !clientId && (
         <div className="grid gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-2">
           <TextField
-            label={t("loyalty.searchClient")}
+            label={t("stamps.searchClient")}
             type="search"
             value={search}
             disabled={editing}

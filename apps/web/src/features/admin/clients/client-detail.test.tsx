@@ -199,7 +199,7 @@ describe("ClientDetail", () => {
   test("lists upcoming and past appointments with their status", async () => {
     open();
     await screen.findByRole("heading", { name: "Lucia Perez" });
-    fireEvent.click(screen.getByRole("button", { name: "Calendar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Appointments" }));
     const upcoming = (await screen.findByRole("heading", { name: "Upcoming" })).closest(
       "section",
     ) as HTMLElement;
@@ -213,7 +213,7 @@ describe("ClientDetail", () => {
   test("a past appointment can be rebooked from the history; upcoming ones cannot", async () => {
     open();
     await screen.findByRole("heading", { name: "Lucia Perez" });
-    fireEvent.click(screen.getByRole("button", { name: "Calendar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Appointments" }));
     const past = (await screen.findByRole("heading", { name: "Past" })).closest(
       "section",
     ) as HTMLElement;
@@ -268,7 +268,8 @@ describe("ClientDetail", () => {
   test("only the owner can delete; the click asks for confirmation first", async () => {
     const onDeleted = mock();
     const { unmount } = open("owner", onDeleted);
-    fireEvent.click(await screen.findByRole("button", { name: "Delete client" }));
+    fireEvent.click(await screen.findByRole("button", { name: "More actions" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete client" }));
     expect(await screen.findByRole("dialog", { name: "Delete Lucia Perez?" })).toBeInTheDocument();
     expect(deletes).toBe(0);
     fireEvent.click(
@@ -287,7 +288,8 @@ describe("ClientDetail", () => {
       body: { error: { code: "has_future_appointments", message: "blocked" } },
     };
     open();
-    fireEvent.click(await screen.findByRole("button", { name: "Delete client" }));
+    fireEvent.click(await screen.findByRole("button", { name: "More actions" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete client" }));
     fireEvent.click(
       within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete client" }),
     );

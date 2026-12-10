@@ -7,7 +7,7 @@ import {
 } from "@sob/contracts";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createColumnHelper } from "@tanstack/react-table";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
 import { DataTable, type DataTableFeatures } from "~/components/ui/data-table";
@@ -19,7 +19,7 @@ import type { Translator } from "~/i18n";
 import { useI18n } from "~/i18n/react";
 import { adminServicesQuery, adminStaffQuery, clientsQuery } from "~/lib/admin-queries";
 import { api } from "~/lib/api/instance";
-import { formatDateWithYear, localDateOf } from "~/lib/format";
+import { formatDateWithYear, formatNumber, formatPhone, localDateOf } from "~/lib/format";
 import { useDebounced } from "../use-debounced";
 import { ChainClientFinder, useChainClientCentres } from "./chain-clients";
 import {
@@ -47,6 +47,7 @@ export function ClientsView({
   onOpenClient,
   onComposeCampaign,
   canImport = false,
+  emptyActions,
 }: {
   search: ClientsSearch;
   onSearchChange: (search: ClientsSearch) => void;
@@ -54,6 +55,8 @@ export function ClientsView({
   /** Present when the viewer can write campaigns: opens the new draft. */
   onComposeCampaign?: (campaignId: string) => void;
   canImport?: boolean;
+  /** Shown in the empty state of a salon without clients: "New client", "Import CSV". */
+  emptyActions?: ReactNode;
 }) {
   const { t, locale, timeZone } = useI18n();
   const query = useQuery(clientsQuery(searchToQuery(search)));
@@ -144,9 +147,10 @@ export function ClientsView({
               helper.display({
                 id: t("clients.select"),
                 enableSorting: false,
+                meta: { cardLead: true },
                 header: () => (
                   <Checkbox
-                    className="size-4"
+                    className="size-5"
                     aria-label={t("clients.selectPage")}
                     checked={selection.kind === "filter" || pageSelected}
                     disabled={selection.kind === "filter"}
@@ -164,13 +168,15 @@ export function ClientsView({
                   />
                 ),
                 cell: (c) => (
-                  <Checkbox
-                    className="size-4"
-                    aria-label={t("clients.selectRow", { name: c.row.original.name })}
-                    checked={selection.kind === "filter" || Boolean(rowSelection?.has(c.row.id))}
-                    disabled={selection.kind === "filter"}
-                    onChange={(event) => toggle(c.row.id, event.currentTarget.checked)}
-                  />
+                  <label className="-m-2 inline-flex size-11 cursor-pointer items-center justify-center">
+                    <Checkbox
+                      className="size-5"
+                      aria-label={t("clients.selectRow", { name: c.row.original.name })}
+                      checked={selection.kind === "filter" || Boolean(rowSelection?.has(c.row.id))}
+                      disabled={selection.kind === "filter"}
+                      onChange={(event) => toggle(c.row.id, event.currentTarget.checked)}
+                    />
+                  </label>
                 ),
               }),
             ]
@@ -184,19 +190,24 @@ export function ClientsView({
           id: "phone",
           header: t("clients.col.phone"),
           enableSorting: false,
-          cell: (c) => c.getValue() ?? "-",
+          cell: (c) => {
+            const phone = c.getValue();
+            return phone ? formatPhone(phone) : "-";
+          },
         }),
         helper.accessor("email", {
           id: "email",
           header: t("clients.col.email"),
           enableSorting: false,
+          meta: { hideOnCard: true },
           cell: (c) => c.getValue() ?? "-",
         }),
         helper.accessor("appointmentCount", {
           id: "visits",
           header: t("clients.col.visits"),
           enableSorting: false,
-          meta: { numeric: true },
+          meta: { numeric: true, hideOnCard: true },
+          cell: (c) => formatNumber(c.getValue(), locale),
         }),
         helper.accessor("lastVisitAt", {
           id: "lastVisitAt",
@@ -213,6 +224,7 @@ export function ClientsView({
         helper.accessor("createdAt", {
           id: "createdAt",
           header: t("clients.col.since"),
+          meta: { hideOnCard: true },
           cell: (c) => formatDateWithYear(localDateOf(c.getValue(), timeZone), locale),
         }),
       ]),
@@ -296,53 +308,6 @@ export function ClientsView({
           onApply={(next) => onSearchChange({ ...next, page: 1 })}
         />
       )}
-      {tab === "list" && onComposeCampaign && (selectedCount > 0 || (data?.total ?? 0) > 0) && (
-        <div className="mb-3 flex flex-wrap items-center gap-3">
-          {selectedCount > 0 && (
-            <span className="text-sm">{t("clients.selection", { count: selectedCount })}</span>
-          )}
-          {selection.kind === "rows" && (data?.total ?? 0) > 0 && (
-            <Button
-              variant="secondary"
-              onClick={() =>
-                setSelection({
-                  kind: "filter",
-                  count: Math.min(data?.total ?? 0, CLIENT_SELECTION_MAX),
-                })
-              }
-            >
-              {t("clients.selectMatching", { count: data?.total ?? 0 })}
-            </Button>
-          )}
-          {selectedCount > 0 && (
-            <>
-              <Button
-                variant="ghost"
-                onClick={() => setSelection({ kind: "rows", ids: new Set() })}
-              >
-                {t("clients.clearSelection")}
-              </Button>
-              <Button
-                loading={compose.isPending}
-                disabled={compose.isPending}
-                onClick={() => compose.mutate()}
-              >
-                {t("clients.message", { count: selectedCount })}
-              </Button>
-            </>
-          )}
-          {selection.kind === "filter" && (data?.total ?? 0) > CLIENT_SELECTION_MAX && (
-            <p className="text-sm text-muted">
-              {t("clients.selectionCapped", { count: CLIENT_SELECTION_MAX })}
-            </p>
-          )}
-          {compose.isError && (
-            <p role="alert" className="text-sm text-danger-fg">
-              {t("clients.messageFailed")}
-            </p>
-          )}
-        </div>
-      )}
       {tab === "chain" && inChain ? (
         <ChainClientFinder
           key={search.q ?? ""}
@@ -396,7 +361,9 @@ export function ClientsView({
                       <span className="mt-1 block text-sm text-muted">
                         {t(`segments.${segment}.help`)}
                       </span>
-                      <span className="mt-2 block text-sm font-semibold">{count}</span>
+                      <span className="mt-2 block text-sm font-semibold">
+                        {t("segments.count", { count, formatted: formatNumber(count, locale) })}
+                      </span>
                     </button>
                   </li>
                 ))}
@@ -426,7 +393,12 @@ export function ClientsView({
                       }}
                     >
                       <strong className="break-words">{group.name}</strong>
-                      <span className="mt-2 block text-sm text-muted">{group.count}</span>
+                      <span className="mt-2 block text-sm font-semibold">
+                        {t("segments.count", {
+                          count: group.count,
+                          formatted: formatNumber(group.count, locale),
+                        })}
+                      </span>
                     </button>
                   </li>
                 ))}
@@ -443,55 +415,106 @@ export function ClientsView({
           <ErrorState error={query.error} onRetry={() => void query.refetch()} />
         </div>
       ) : (
-        <DataTable
-          label={t("clients.table")}
-          columns={columns}
-          data={rows}
-          getRowId={(c) => c.id}
-          total={data?.total ?? 0}
-          page={search.page}
-          pageSize={20}
-          loading={query.isPending}
-          sorting={[{ id: search.sort, desc: search.order === "desc" }]}
-          onSortingChange={(sorting) => {
-            const next = sortingToSearch(sorting);
-            onSearchChange({ ...search, ...next });
-          }}
-          onPageChange={(page) => onSearchChange({ ...search, page })}
-          onRowOpen={(row) => onOpenClient(row.id)}
-          toolbar={toolbar}
-          empty={
-            hasSearch ? (
-              <EmptyState
-                title={t("clients.noMatch.title", { query: search.q ?? "" })}
-                description={t("clients.noMatch.body")}
-                icon={<UserIcon width={24} height={24} />}
-              >
+        <>
+          <DataTable
+            label={t("clients.table")}
+            compactCards
+            columns={columns}
+            data={rows}
+            getRowId={(c) => c.id}
+            total={data?.total ?? 0}
+            page={search.page}
+            pageSize={20}
+            loading={query.isPending}
+            sorting={[{ id: search.sort, desc: search.order === "desc" }]}
+            onSortingChange={(sorting) => {
+              const next = sortingToSearch(sorting);
+              onSearchChange({ ...search, ...next });
+            }}
+            onPageChange={(page) => onSearchChange({ ...search, page })}
+            onRowOpen={(row) => onOpenClient(row.id)}
+            toolbar={toolbar}
+            empty={
+              hasSearch ? (
+                <EmptyState
+                  title={t("clients.noMatch.title", { query: search.q ?? "" })}
+                  description={t("clients.noMatch.body")}
+                  icon={<UserIcon width={24} height={24} />}
+                >
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      const { q: _q, ...rest } = search;
+                      setText("");
+                      onSearchChange({ ...rest, page: 1 });
+                    }}
+                  >
+                    {t("clients.noMatch.clear")}
+                  </Button>
+                  {inChain && (
+                    <Button variant="ghost" onClick={() => setTab("chain")}>
+                      {t("chain.clients.lookOther")}
+                    </Button>
+                  )}
+                </EmptyState>
+              ) : (
+                <EmptyState
+                  title={t("clients.empty.title")}
+                  description={t("clients.empty.body")}
+                  icon={<UserIcon width={24} height={24} />}
+                >
+                  {emptyActions}
+                </EmptyState>
+              )
+            }
+          />
+          {tab === "list" && onComposeCampaign && selectedCount > 0 && (
+            <section
+              aria-label={t("clients.selection", { count: selectedCount })}
+              className="clients-bulk-bar"
+            >
+              <span className="text-sm font-semibold">
+                {t("clients.selection", { count: selectedCount })}
+              </span>
+              {selection.kind === "rows" && (data?.total ?? 0) > selectedCount && (
                 <Button
                   variant="secondary"
-                  onClick={() => {
-                    const { q: _q, ...rest } = search;
-                    setText("");
-                    onSearchChange({ ...rest, page: 1 });
-                  }}
+                  onClick={() =>
+                    setSelection({
+                      kind: "filter",
+                      count: Math.min(data?.total ?? 0, CLIENT_SELECTION_MAX),
+                    })
+                  }
                 >
-                  {t("clients.noMatch.clear")}
+                  {t("clients.selectMatching", { count: data?.total ?? 0 })}
                 </Button>
-                {inChain && (
-                  <Button variant="ghost" onClick={() => setTab("chain")}>
-                    {t("chain.clients.lookOther")}
-                  </Button>
-                )}
-              </EmptyState>
-            ) : (
-              <EmptyState
-                title={t("clients.empty.title")}
-                description={t("clients.empty.body")}
-                icon={<UserIcon width={24} height={24} />}
-              />
-            )
-          }
-        />
+              )}
+              <Button
+                variant="ghost"
+                onClick={() => setSelection({ kind: "rows", ids: new Set() })}
+              >
+                {t("clients.clearSelection")}
+              </Button>
+              <Button
+                loading={compose.isPending}
+                disabled={compose.isPending}
+                onClick={() => compose.mutate()}
+              >
+                {t("clients.message", { count: selectedCount })}
+              </Button>
+              {selection.kind === "filter" && (data?.total ?? 0) > CLIENT_SELECTION_MAX && (
+                <p className="text-sm text-muted">
+                  {t("clients.selectionCapped", { count: CLIENT_SELECTION_MAX })}
+                </p>
+              )}
+              {compose.isError && (
+                <p role="alert" className="text-sm text-danger-fg">
+                  {t("clients.messageFailed")}
+                </p>
+              )}
+            </section>
+          )}
+        </>
       )}
     </>
   );

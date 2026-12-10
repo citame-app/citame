@@ -288,6 +288,16 @@ export const campaignPreviewSchema = z.object({
   email: z.number().int().nonnegative(),
   sms: z.number().int().nonnegative(),
   excluded: z.number().int().nonnegative(),
+  /** Why `excluded` clients were left out: not due yet, no permission, no contact, duplicates. */
+  exclusions: z
+    .object({
+      notDue: z.number().int().nonnegative(),
+      noPermission: z.number().int().nonnegative(),
+      noContact: z.number().int().nonnegative(),
+      duplicate: z.number().int().nonnegative(),
+      unavailable: z.number().int().nonnegative(),
+    })
+    .optional(),
   smsTest: campaignSmsTestReviewSchema.optional(),
   sample: z
     .array(z.object({ clientId: idSchema, name: z.string(), channel: z.enum(["email", "sms"]) }))

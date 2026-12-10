@@ -11,6 +11,7 @@ import {
   pageSchema,
   pageSizeSchema,
 } from "./common";
+import { phoneSchema } from "./salon";
 
 export const CLIENT_PAGE_SIZE_DEFAULT = 20;
 export const CLIENT_PAGE_SIZE_MAX = 100;
@@ -90,7 +91,7 @@ export const updateClientRequestSchema = z
     contactDetails: clientContactDetailsSchema.optional(),
     detailsVersion: z.number().int().positive().optional(),
     name: z.string().trim().min(1).max(LIMITS.name),
-    phone: z.string().trim().min(3).max(LIMITS.phone).nullable(),
+    phone: phoneSchema.nullable(),
     notes: z.string().max(LIMITS.notes).nullable(),
     /**
      * The `updatedAt` the editor showed. When given, the save is refused with
@@ -122,7 +123,7 @@ export const createClientRequestSchema = z
     contactDetails: clientContactDetailsSchema.optional(),
     tags: clientTagsSchema.optional(),
     name: z.string().trim().min(1).max(LIMITS.name),
-    phone: z.string().trim().min(3).max(LIMITS.phone).nullable().optional(),
+    phone: phoneSchema.nullable().optional(),
     email: z.email().max(LIMITS.email).nullable().optional(),
     notes: z.string().max(LIMITS.notes).nullable().optional(),
   })

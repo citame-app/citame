@@ -12,8 +12,29 @@ import { TextField } from "~/components/ui/field";
 import { ErrorState, Skeleton, useOnline } from "~/components/ui/states";
 import { useI18n } from "~/i18n/react";
 import { api } from "~/lib/api/instance";
+import { formatMoney, formatNumber } from "~/lib/format";
 import { UnsavedGuard } from "../unsaved-guard";
 import { centsInput, inputCents } from "./money";
+
+/** A worked example of the programme: what a 50 € visit earns and what those points are worth. */
+function LoyaltyExample({ form }: { form: ReturnType<typeof toForm> }) {
+  const { t, locale } = useI18n();
+  const spend = 5000;
+  const step = inputCents(form.earnEveryCents);
+  const perStep = /^\d+$/.test(form.pointsPerStep) ? Number(form.pointsPerStep) : null;
+  const value = inputCents(form.redeemValueCents);
+  if (!step || step <= 0 || perStep === null || value === null) return null;
+  const points = Math.floor(spend / step) * perStep;
+  return (
+    <p role="note" className="rounded-lg bg-sunken p-3 text-sm">
+      {t("loyalty.example", {
+        spend: formatMoney(spend, "EUR", locale),
+        points: formatNumber(points, locale),
+        value: formatMoney(points * value, "EUR", locale),
+      })}
+    </p>
+  );
+}
 
 const toForm = (p: LoyaltyPolicy) => ({
   enabled: p.enabled,
@@ -164,6 +185,7 @@ function ProgramEditor({ initial }: { initial: ReviewedLoyaltyPolicy }) {
           />
         ))}
       </div>
+      <LoyaltyExample form={form} />
       {(invalid || save.isError || reload.isError) && (
         <p role="alert">{t(pending ? "loyalty.policyUnconfirmed" : "loyalty.error")}</p>
       )}

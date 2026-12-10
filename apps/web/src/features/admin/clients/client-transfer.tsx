@@ -6,7 +6,7 @@ import {
   clientImportPreviewInputSchema,
 } from "@sob/contracts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
 import { ConfirmDialog } from "~/components/ui/dialog";
@@ -29,12 +29,22 @@ function download(csv: string, filename: string) {
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
-export function ClientTransfer({ search }: { search?: string }) {
+export function ClientTransfer({
+  search,
+  openRequest = 0,
+}: {
+  search?: string;
+  /** Bumped by another control (an empty state) to open the import. */
+  openRequest?: number;
+}) {
   const { t } = useI18n();
   const queries = useQueryClient();
   const online = useOnline();
   const fileId = useId();
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (openRequest > 0) setOpen(true);
+  }, [openRequest]);
   const [discard, setDiscard] = useState(false);
   const [csv, setCsv] = useState("");
   const [review, setReview] = useState<ClientImportPreview | null>(null);
