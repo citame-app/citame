@@ -122,7 +122,7 @@ jobs:
           nsh package App.tsx --target android --format aab \
             --keystore "$keystore" --key-alias "$ANDROID_KEY_ALIAS" --build "$BUILD_NUMBER"
           rm -f "$keystore"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: citame-android
           path: apps/app/.nsh/out/*.aab
