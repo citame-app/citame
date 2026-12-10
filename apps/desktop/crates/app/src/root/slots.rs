@@ -114,7 +114,7 @@ impl Root {
         let minutes_per_pixel = ((last - first) * 60) as f32 / height;
         let minute =
             f32::from(event.position.y - bounds.top()) * minutes_per_pixel + (first * 60) as f32;
-        let y = minute * HOUR_PX / 60.;
+        let y = minute * hour_px() / 60.;
         let blocked = staff_column.blocks.iter().any(|block| {
             let (start, end) = blocks::wall_minutes(&block.time_off, *date, self.tz);
             (start..end).contains(&(minute as u32))

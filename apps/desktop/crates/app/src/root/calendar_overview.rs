@@ -25,6 +25,16 @@ impl CalendarMode {
         matches!(self, Self::Month | Self::List)
     }
 
+    pub(super) fn from_preference(view: sob_core::calendar_filters::CalendarView) -> Self {
+        use sob_core::calendar_filters::CalendarView;
+        match view {
+            CalendarView::Day => Self::Day,
+            CalendarView::Week => Self::Week,
+            CalendarView::Month => Self::Month,
+            CalendarView::List => Self::List,
+        }
+    }
+
     pub(super) fn route_name(self) -> &'static str {
         match self {
             Self::Day => "day",
@@ -311,13 +321,6 @@ impl Root {
     }
 
     pub(super) fn render_overview_filter(&self, cx: &mut Context<Self>) -> gpui::Div {
-        let statuses = [
-            (None, Key::SalesAllStatuses),
-            (Some(AppointmentStatus::Booked), Key::ReportBooked),
-            (Some(AppointmentStatus::Completed), Key::Completed),
-            (Some(AppointmentStatus::NoShow), Key::NoShow),
-            (Some(AppointmentStatus::Cancelled), Key::CalendarCancelled),
-        ];
         div()
             .flex()
             .flex_col()
@@ -333,37 +336,12 @@ impl Root {
                     .border_b_1()
                     .border_color(theme::line_soft())
                     .child(div().w(px(240.)).child(self.overview_search.clone()))
-                    .children(
-                        statuses
-                            .into_iter()
-                            .enumerate()
-                            .filter(|(_, (status, _))| {
-                                self.overview_show_cancelled
-                                    || *status != Some(AppointmentStatus::Cancelled)
-                            })
-                            .map(|(index, (status, label))| {
-                                self.chip(
-                                    ("overview-status", index),
-                                    self.t(label),
-                                    self.overview_status == status,
-                                    cx.listener(move |root, _, _, cx| {
-                                        root.overview_status = status;
-                                        cx.notify();
-                                    }),
-                                )
-                            }),
-                    )
                     .child(self.chip(
                         "overview-show-cancelled",
                         self.t(Key::CalendarShowCancelled),
                         self.overview_show_cancelled,
                         cx.listener(|root, _, _, cx| {
                             root.overview_show_cancelled = !root.overview_show_cancelled;
-                            if !root.overview_show_cancelled
-                                && root.overview_status == Some(AppointmentStatus::Cancelled)
-                            {
-                                root.overview_status = None;
-                            }
                             cx.notify();
                         }),
                     )),
@@ -373,9 +351,10 @@ impl Root {
     pub(super) fn overview_filter(&self, cx: &App) -> calendar::OverviewFilter {
         calendar::OverviewFilter::new(
             self.overview_search.read(cx).text(),
-            self.overview_status,
+            None,
             self.overview_show_cancelled,
         )
+        .with_agenda(self.agenda_filter.clone())
     }
 
     pub(super) fn render_calendar_overview(&self, cx: &mut Context<Self>) -> Stateful<gpui::Div> {

@@ -26,6 +26,7 @@ import { useI18n } from "~/i18n/react";
 import { adminStaffQuery, clientDetailQuery } from "~/lib/admin-queries";
 import { api } from "~/lib/api/instance";
 import { formatDateLong, formatTime, localDateOf } from "~/lib/format";
+import { cancellationReasonKey } from "../calendar/filters";
 import { StatusBadge } from "../calendar/status-badge";
 import { CheckoutPanel } from "../commerce/checkout-panel";
 import { LoyaltyView } from "../commerce/loyalty-view";
@@ -242,7 +243,7 @@ export function ClientDetail({
       save.mutate(next);
   }
 
-  const renderAppointments = (list: typeof appointments) => (
+  const renderAppointments = (list: typeof appointments, rebook = false) => (
     <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
       {list.map((a) => (
         <li key={a.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
@@ -253,8 +254,27 @@ export function ClientDetail({
               {formatTime(a.startsAt, timeZone, locale)} ·{" "}
               {t("clients.detail.with", { staff: staffName(a.staffId) })}
             </p>
+            {a.cancellation?.reason && (
+              <p className="text-sm text-muted">
+                {t("calendar.cancellation.reason", {
+                  reason: t(cancellationReasonKey(a.cancellation.reason)),
+                })}
+              </p>
+            )}
           </div>
           <StatusBadge status={a.status} />
+          {rebook && permissions.editCalendar && (
+            <Link
+              to="/admin/calendar"
+              search={{ rebook: a.id }}
+              aria-label={t("clients.detail.rebookLabel", {
+                services: a.services.map((s) => s.name).join(", "),
+              })}
+              className="inline-flex min-h-11 items-center rounded-md px-2 text-sm font-medium text-accent-text hover:underline"
+            >
+              {t("clients.detail.rebook")}
+            </Link>
+          )}
         </li>
       ))}
     </ul>
@@ -633,7 +653,7 @@ export function ClientDetail({
             {t("clients.detail.past")}
           </h3>
           {past.length > 0 ? (
-            renderAppointments(past)
+            renderAppointments(past, true)
           ) : (
             <p className="text-muted">{t("clients.detail.history.empty")}</p>
           )}

@@ -1207,6 +1207,7 @@ fn offline_create_then_reconnect_applies_and_clears_the_pending_flag() {
             client_id: lucia.into(),
             notes: None,
             override_notice: false,
+            client_message: None,
         },
     )
     .unwrap();

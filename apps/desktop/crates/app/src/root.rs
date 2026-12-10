@@ -32,6 +32,7 @@ use crate::theme;
 use crate::ui;
 
 mod account_roles;
+mod agenda_filters;
 mod annotations;
 mod app_logo;
 mod appointment_badges;
@@ -98,7 +99,23 @@ mod walk_in;
 mod whatsapp;
 mod workspaces;
 
-const HOUR_PX: f32 = 60.0;
+thread_local! {
+    /// Set from the saved calendar preferences; the UI runs on one thread.
+    static COMPACT_ROWS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Height of one hour in the time grid, per the chosen row density.
+fn hour_px() -> f32 {
+    if COMPACT_ROWS.with(std::cell::Cell::get) {
+        40.0
+    } else {
+        60.0
+    }
+}
+
+fn set_compact_rows(compact: bool) {
+    COMPACT_ROWS.with(|cell| cell.set(compact));
+}
 const GUTTER_PX: f32 = 56.0;
 /// Height of the calendar's column headings (professional or day).
 const HEAD_PX: f32 = 52.0;
@@ -197,8 +214,8 @@ fn appointment_bounds(item: &CalendarItem, day: NaiveDate, tz: Tz) -> (f32, f32)
     };
     let from = wall_minute(appointment.starts_at);
     let to = wall_minute(appointment.ends_at);
-    let start = from as f32 * HOUR_PX / 60.;
-    let height = (to.saturating_sub(from) as f32 * HOUR_PX / 60. - 2.).max(22.);
+    let start = from as f32 * hour_px() / 60.;
+    let height = (to.saturating_sub(from) as f32 * hour_px() / 60. - 2.).max(22.);
     (start, start + height)
 }
 
@@ -281,6 +298,7 @@ struct NewForm {
     new_client: Entity<TextField>,
     new_client_phone: Entity<TextField>,
     notes: Entity<TextField>,
+    client_message: Entity<TextField>,
     recurrence: Option<sob_core::booking::Recurrence>,
     series_override: bool,
     visit_parts: Vec<sob_core::booking::visit::VisitPartSelection>,
@@ -302,8 +320,14 @@ enum AppointmentReturn {
 struct ScheduleConflict {
     action: ops::AppointmentConflictAction,
     note: Option<String>,
+    cancellation: ops::CancelDetails,
     keep_start: bool,
     keep_staff: bool,
+}
+
+struct CancelForm {
+    reason: Option<CancellationReason>,
+    note: Entity<TextField>,
 }
 
 struct DetailsCheckoutAccess {
@@ -318,6 +342,8 @@ struct Details {
     start: DateTime<Utc>,
     staff_id: String,
     confirm_cancel: bool,
+    /// The reason and the message for the client, shown once cancelling is armed.
+    cancel_form: Option<CancelForm>,
     /// A no-show can carry a fee and only managers can correct it, so it takes a second click.
     confirm_no_show: bool,
     error: Option<String>,
@@ -453,8 +479,11 @@ pub struct Root {
     period_views: Vec<DayView>,
     overview_staff: BTreeSet<String>,
     overview_search: Entity<TextField>,
-    overview_status: Option<AppointmentStatus>,
     overview_show_cancelled: bool,
+    agenda_filter: sob_core::calendar_filters::AgendaFilter,
+    agenda_filters_open: bool,
+    calendar_preferences: sob_core::calendar_filters::CalendarPreferences,
+    calendar_preferences_open: bool,
     calendar_resource: Option<(String, String)>,
     resource_calendar: resource_calendar::Desk,
     resource_access_denied: bool,
@@ -520,6 +549,10 @@ impl Root {
         };
         let start_date = config.start_date;
         let start_view = config.start_view.clone();
+        let calendar_preferences = config.saved_calendar_preferences();
+        set_compact_rows(
+            calendar_preferences.density == sob_core::calendar_filters::RowDensity::Compact,
+        );
         let svc = Services::open(config).expect("open the local database");
         apply_saved_theme(&svc.store);
         let tz = calendar::salon_tz(&svc.store).unwrap_or(Tz::UTC);
@@ -569,8 +602,11 @@ impl Root {
             resource_access_denied: false,
             calendar_resources: OnceCell::new(),
             overview_search,
-            overview_status: None,
             overview_show_cancelled: false,
+            agenda_filter: Default::default(),
+            agenda_filters_open: false,
+            calendar_preferences,
+            calendar_preferences_open: false,
             calendar_layout: OnceCell::new(),
             slot_drag: None,
             horizontal_scroll: scrollbar::Scrollbar::default(),
@@ -803,7 +839,7 @@ impl Root {
             .config
             .start_date
             .unwrap_or_else(|| Utc::now().with_timezone(&self.tz).date_naive());
-        self.calendar_mode = CalendarMode::Day;
+        self.calendar_mode = CalendarMode::from_preference(self.calendar_preferences.view);
         self.resource_access_denied = false;
         self.reset_resource_calendar();
         self.week_staff_id.clear();
@@ -812,8 +848,10 @@ impl Root {
         self.calendar_resource = None;
         self.overview_search
             .update(cx, |field, cx| field.set_text("", cx));
-        self.overview_status = None;
         self.overview_show_cancelled = false;
+        self.agenda_filter = Default::default();
+        self.agenda_filters_open = false;
+        self.calendar_preferences_open = false;
         self.notices.clear();
         self.notice_cursor = self.svc.store.booking_notice_head().unwrap_or_default();
         self.load_desk();
@@ -1338,6 +1376,7 @@ impl Root {
         let new_client = cx.new(|cx| TextField::new(t(Key::ClientName), false, cx));
         let new_client_phone = cx.new(|cx| TextField::new(t(Key::ClientPhone), false, cx));
         let notes = cx.new(|cx| TextField::new(t(Key::Notes), false, cx));
+        let client_message = cx.new(|cx| TextField::new(t(Key::ClientMessageField), false, cx));
         let client_search = cx.new(|cx| TextField::new(t(Key::SearchClients), false, cx));
         let client_search_sub = cx.subscribe(&client_search, |_, _, event, cx| {
             if matches!(event, FieldEvent::Changed) {
@@ -1385,6 +1424,7 @@ impl Root {
             new_client,
             new_client_phone,
             notes,
+            client_message,
             recurrence: None,
             series_override: false,
             visit_parts: Vec::new(),
@@ -1458,6 +1498,11 @@ impl Root {
         let name = form.new_client.read(cx).text().trim().to_owned();
         let phone = form.new_client_phone.read(cx).text().trim().to_owned();
         let notes = form.notes.read(cx).text().trim().to_owned();
+        let Ok(client_message) = ops::client_message(form.client_message.read(cx).text()) else {
+            form.error = Some(Key::ClientMessageTooLong);
+            cx.notify();
+            return;
+        };
         let Some(staff_id) = form.staff_id.clone() else {
             form.error = Some(Key::ErrPickStaff);
             cx.notify();
@@ -1530,6 +1575,7 @@ impl Root {
                 .as_ref()
                 .is_some_and(|selection| selection.override_notice)
                 || (form.recurrence.is_some() && form.series_override),
+            client_message,
         };
         if self.status.connectivity == Connectivity::Online && self.svc.transport().is_some() {
             match sob_core::booking::BookingTerms::prepare_reviewed(
@@ -1630,6 +1676,7 @@ impl Root {
             start: a.starts_at,
             staff_id: a.staff_id,
             confirm_cancel: false,
+            cancel_form: None,
             confirm_no_show: false,
             error: None,
             price_review: None,
@@ -1720,6 +1767,7 @@ impl Root {
         }
         d.reviewed = (&current).into();
         d.confirm_cancel = false;
+        d.cancel_form = None;
         d.confirm_no_show = false;
         d.error = None;
         cx.notify();
@@ -1734,14 +1782,39 @@ impl Root {
         };
         if !d.confirm_cancel {
             d.confirm_cancel = true;
+            let proposed = d
+                .schedule_conflict()
+                .map(|review| review.cancellation.clone())
+                .unwrap_or_default();
+            let placeholder = i18n::t(self.locale, Key::ClientMessageField);
+            let note = cx.new(|cx| {
+                let mut field = TextField::new(placeholder, false, cx);
+                if let Some(text) = &proposed.note {
+                    field.set_text(text, cx);
+                }
+                field
+            });
+            d.cancel_form = Some(CancelForm {
+                reason: proposed.reason,
+                note,
+            });
             cx.notify();
             return;
         }
+        let details = d.cancel_form.as_ref().map_or_else(
+            || Ok(ops::CancelDetails::default()),
+            |form| ops::CancelDetails::new(form.reason, form.note.read(cx).text()),
+        );
+        let Ok(details) = details else {
+            d.error = Some(i18n::t(self.locale, Key::ClientMessageTooLong).to_owned());
+            cx.notify();
+            return;
+        };
         let result = ops::queue_reviewed_appointment_edit(
             &mut self.svc.store,
             &d.id,
             &d.reviewed,
-            ops::AppointmentEdit::Cancel,
+            ops::AppointmentEdit::Cancel(details),
             d.conflict_to_resolve(),
         );
         self.finish_appointment_edit(result, cx);
@@ -1895,6 +1968,7 @@ impl Root {
                     schedule: Some(ScheduleConflict {
                         action: review.action,
                         note: review.note,
+                        cancellation: review.cancellation,
                         keep_start: proposed_start.is_some(),
                         keep_staff: proposed_staff.is_some(),
                     }),
@@ -2404,7 +2478,7 @@ impl Root {
         cx: &mut Context<Self>,
     ) -> gpui::AnyElement {
         let a = &item.appointment;
-        let top = start - first_hour as f32 * HOUR_PX;
+        let top = start - first_hour as f32 * hour_px();
         let (bg, edge) = self.calendar_item_colors(item);
         let id = a.id.clone();
         let services = a
@@ -2620,7 +2694,10 @@ impl Root {
                         .items
                         .iter()
                         .enumerate()
-                        .filter(|(_, item)| self.includes_calendar_resource(&item.appointment))
+                        .filter(|(_, item)| {
+                            self.includes_calendar_resource(&item.appointment)
+                                && self.agenda_filter.matches(&item.appointment)
+                        })
                         .map(|(index, item)| (index, appointment_bounds(item, *date, self.tz)))
                         .unzip();
                     let lanes = appointment_lanes(&bounds);
@@ -2643,14 +2720,14 @@ impl Root {
             }
         });
         let (first, last) = (*first, *last);
-        let total_h = (last - first) as f32 * HOUR_PX;
+        let total_h = (last - first) as f32 * hour_px();
         // Keep an hour of cards beyond the viewport. Lane placement still uses the whole column.
         let height = f32::from(viewport.height);
         let handle = &self.vertical_scroll.handle;
         let last_body_height = f32::from(handle.bounds().size.height).min(height);
         let scroll_y =
             (-f32::from(handle.offset().y)).clamp(0., (total_h - last_body_height).max(0.));
-        let visible_start = first as f32 * HOUR_PX + scroll_y;
+        let visible_start = first as f32 * hour_px() + scroll_y;
         let visible_end = visible_start + height;
         let focus_end = visible_start + last_body_height;
         let width_for_focus = (f32::from(viewport.width) - GUTTER_PX - scrollbar::WIDTH).max(0.);
@@ -2779,11 +2856,12 @@ impl Root {
                                 .absolute()
                                 .debug_selector(|| "calendar-slot-selection".to_string())
                                 .top(relative(
-                                    (slot.start - i64::from(first) * 60) as f32 / total_h * HOUR_PX
+                                    (slot.start - i64::from(first) * 60) as f32 / total_h
+                                        * hour_px()
                                         / 60.,
                                 ))
                                 .h(relative(
-                                    (slot.end - slot.start) as f32 / total_h * HOUR_PX / 60.,
+                                    (slot.end - slot.start) as f32 / total_h * hour_px() / 60.,
                                 ))
                                 .left_0()
                                 .right_0()
@@ -2803,7 +2881,8 @@ impl Root {
                             .map(|&index| &col.items[index])
                             .zip(bounds.iter().copied().zip(lanes.iter().copied()))
                             .filter(|(_, ((start, end), _))| {
-                                *end >= visible_start - HOUR_PX && *start <= visible_end + HOUR_PX
+                                *end >= visible_start - hour_px()
+                                    && *start <= visible_end + hour_px()
                             })
                             .map(|(item, (bounds, lanes))| {
                                 let lane_width = *width / lanes.1 as f32;
@@ -3576,6 +3655,21 @@ impl Root {
                     }),
             )
             .child(f.notes.clone())
+            .when(f.visit_parts.is_empty(), |fields| {
+                fields.child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap_1()
+                        .child(f.client_message.clone())
+                        .child(
+                            div()
+                                .text_xs()
+                                .text_color(theme::muted())
+                                .child(self.t(Key::ClientMessageBookingHelp)),
+                        ),
+                )
+            })
             .when(
                 f.visit_parts.is_empty() && f.combination.is_none(),
                 |fields| fields.child(self.render_recurrence(f.recurrence, f.series_override, cx)),
@@ -4097,6 +4191,21 @@ impl Root {
                     .font_weight(FontWeight::SEMIBOLD)
                     .child(SharedString::from(client.clone())),
             )
+            .children(
+                current
+                    .as_ref()
+                    .map(|a| self.appointment_messages(a))
+                    .filter(|lines| !lines.is_empty())
+                    .map(|lines| {
+                        div()
+                            .debug_selector(|| "appointment-client-messages".into())
+                            .flex()
+                            .flex_col()
+                            .gap_1()
+                            .text_sm()
+                            .children(lines.into_iter().map(|line| div().child(line)))
+                    }),
+            )
             .when_some(
                 current.as_ref().and_then(|a| a.home_visit.as_ref()),
                 |d, visit| {
@@ -4507,6 +4616,12 @@ impl Root {
                 )
             })
             .when_some(
+                d.cancel_form
+                    .as_ref()
+                    .filter(|_| can_cancel && d.confirm_cancel),
+                |view, form| view.child(self.render_cancel_form(form, cx)),
+            )
+            .when_some(
                 d.error
                     .clone()
                     .filter(|_| !stale || schedule_conflict.is_some()),
@@ -4553,6 +4668,25 @@ impl Root {
                             root.resolve(&id, Resolution::Dismiss, cx)
                         }),
                     ))
+                },
+            )
+            .when(
+                self.calendar_edits_allowed
+                    && !editing_note
+                    && !editing_service_note
+                    && current.is_some(),
+                |footer| {
+                    footer.child(
+                        self.button(
+                            "book-again",
+                            self.t(Key::BookAgain),
+                            Kind::Ghost,
+                            cx.listener(|this, _, window, cx| {
+                                this.book_again_from_details(window, cx)
+                            }),
+                        )
+                        .debug_selector(|| "book-again".into()),
+                    )
                 },
             )
             .child(
@@ -5438,6 +5572,14 @@ impl Render for Root {
                             })
                             .when(!self.calendar_read_failed, |frame| {
                                 frame
+                                    .when(self.calendar_preferences_open, |frame| {
+                                        frame.child(self.render_calendar_preferences(cx))
+                                    })
+                                    .when(
+                                        self.agenda_filters_open
+                                            && self.calendar_mode != CalendarMode::Resources,
+                                        |frame| frame.child(self.render_agenda_filter(cx)),
+                                    )
                                     .when(self.calendar_mode == CalendarMode::Resources, |frame| {
                                         frame.child(
                                             self.render_resource_calendar(main_viewport.width, cx),
@@ -6647,7 +6789,7 @@ mod tests {
             let (start, end) = slots::slot_times(tz, spring, 540, 600).unwrap();
             item.appointment.starts_at = start;
             item.appointment.ends_at = end;
-            assert_eq!(appointment_bounds(&item, spring, tz).0, 9. * HOUR_PX);
+            assert_eq!(appointment_bounds(&item, spring, tz).0, 9. * hour_px());
             assert!(slots::slot_times(tz, spring, 120, 180).is_none());
             assert!(slots::slot_times(tz, autumn, 120, 180).is_none());
             let (start, end) = slots::slot_times(tz, spring, 90, 210).unwrap();
@@ -7322,7 +7464,7 @@ mod tests {
             let item = &view.columns[0].items[0];
             let (_, end) = appointment_bounds(item, root.date, root.tz);
             let first = root.visible_hours(view).0;
-            let offset = px(end - first as f32 * HOUR_PX + 8.);
+            let offset = px(end - first as f32 * hour_px() + 8.);
             assert!(scroll.max_offset().y >= offset);
             scroll.set_offset(gpui::point(px(0.), -offset));
             cx.notify();

@@ -116,3 +116,43 @@ describe("/me/appearance", () => {
     expect((await read()).status).toBe(401);
   });
 });
+
+describe("/me/calendar-preferences", () => {
+  const read = async (cookie?: string) =>
+    json(t.app, "/me/calendar-preferences", "GET", undefined, cookie);
+
+  test("starts on the day view at normal density and remembers each person's choice", async () => {
+    expect(await (await read(owner.cookie)).json()).toEqual({
+      defaultView: "day",
+      density: "normal",
+    });
+    const saved = await json(
+      t.app,
+      "/me/calendar-preferences",
+      "PUT",
+      { defaultView: "week", density: "compact" },
+      owner.cookie,
+    );
+    expect(saved.status).toBe(200);
+    expect(await (await read(owner.cookie)).json()).toEqual({
+      defaultView: "week",
+      density: "compact",
+    });
+    expect(await (await read(client.cookie)).json()).toEqual({
+      defaultView: "day",
+      density: "normal",
+    });
+  });
+
+  test("refuses unknown values and visitors", async () => {
+    const bad = await json(
+      t.app,
+      "/me/calendar-preferences",
+      "PUT",
+      { defaultView: "year", density: "compact" },
+      owner.cookie,
+    );
+    expect(bad.status).toBe(400);
+    expect((await read()).status).toBe(401);
+  });
+});

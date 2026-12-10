@@ -16,6 +16,7 @@ import {
   type BodyMarkInput,
   type BooksyContextImport,
   booksyContextReviewSchema,
+  type CalendarPreferences,
   type CalendarQuery,
   type CareProfileInput,
   type ClientControlsInput,
@@ -31,6 +32,7 @@ import {
   type CreateStaffAccountRequest,
   type CreateTimeOffRequest,
   calendarAppointmentSchema,
+  calendarPreferencesSchema,
   calendarResponseSchema,
   changeRoleResponseSchema,
   clientCareResponseSchema,
@@ -287,6 +289,12 @@ export function createEndpoints(client: ApiClient) {
         client.delete(`/me/desktop-devices/${encodeURIComponent(id)}`, z.null()),
     },
     saveAppearance: (choice: Appearance) => client.put("/me/appearance", choice, appearanceSchema),
+    calendarPreferences: {
+      get: (signal?: AbortSignal) =>
+        client.get("/me/calendar-preferences", calendarPreferencesSchema, { signal }),
+      save: (preferences: CalendarPreferences) =>
+        client.put("/me/calendar-preferences", preferences, calendarPreferencesSchema),
+    },
     updateProfile: (request: UpdateProfileRequest) =>
       client.patch("/me", request, meResponseSchema),
     notificationPreferences: {

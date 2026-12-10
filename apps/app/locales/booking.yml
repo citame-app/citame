@@ -213,3 +213,9 @@ booking.datesTaken:
 booking.seriesSummary:
   en: "Visits: %{count}, at this price each"
   es: "Visitas: %{count}, cada una a este precio"
+booking.clientMessage:
+  en: Message for the client
+  es: Mensaje para el cliente
+booking.clientMessagePlaceholder:
+  en: "Included in the confirmation (optional)"
+  es: "Se incluye en la confirmación (opcional)"

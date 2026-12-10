@@ -146,3 +146,24 @@ describe("buildIcs", () => {
     }
   });
 });
+
+describe("salon message to the client", () => {
+  test("a cancellation carries the salon's note in email and SMS, escaped in HTML", () => {
+    const d = data({ kind: "cancellation", locale: "es-ES", salonMessage: "Ana está <enferma>" });
+    const { text, html } = renderEmail(d);
+    expect(text).toContain("Mensaje del centro: Ana está <enferma>");
+    expect(html).toContain("Ana está &lt;enferma&gt;");
+    expect(renderSms(d)).toContain("Ana está <enferma>");
+  });
+
+  test("a confirmation carries the message given when booking", () => {
+    const d = data({ salonMessage: "Bring your old prescription" });
+    expect(renderEmail(d).text).toContain("Message from the salon: Bring your old prescription");
+    expect(renderSms(d)).toContain("Bring your old prescription");
+  });
+
+  test("without a message nothing is added", () => {
+    expect(renderEmail(data()).text).not.toContain("Message from the salon");
+    expect(renderSms(data({ kind: "cancellation" }))).not.toContain("undefined");
+  });
+});

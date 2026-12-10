@@ -12,8 +12,8 @@ use crate::calendar::{
 use crate::combinations::{FixedCombinationReview, booking_calendar_allows};
 use crate::error::{CoreError, Result};
 use crate::model::{
-    Appointment, AppointmentService, AppointmentStatus, Client, Service, ServiceOption, TimeOff,
-    WorkWindow,
+    Appointment, AppointmentCancellation, AppointmentService, AppointmentStatus,
+    CancellationReason, Client, Service, ServiceOption, TimeOff, WorkWindow,
 };
 use crate::store::Store;
 
@@ -23,6 +23,60 @@ const MAX_NAME: usize = 200;
 const MAX_PHONE: usize = 32;
 const MAX_NOTES: usize = 2000;
 const MAX_REASON: usize = 500;
+/// A message to the client in a confirmation or cancellation notice.
+pub const CLIENT_MESSAGE_LIMIT: usize = 500;
+
+/// Trims a message to the client; a blank one is not sent. Rejects one the API would refuse.
+pub fn client_message(text: &str) -> Result<Option<String>> {
+    let text = crate::trim_like_javascript(text);
+    if text.is_empty() {
+        return Ok(None);
+    }
+    check_len("Message to the client", text, CLIENT_MESSAGE_LIMIT)?;
+    Ok(Some(text.to_owned()))
+}
+
+/// Why staff cancelled and what the client is told, both optional.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct CancelDetails {
+    pub reason: Option<CancellationReason>,
+    pub note: Option<String>,
+}
+
+impl CancelDetails {
+    pub fn new(reason: Option<CancellationReason>, note: &str) -> Result<Self> {
+        Ok(Self {
+            reason,
+            note: client_message(note)?,
+        })
+    }
+
+    /// Reads the details back from a queued or rejected cancel.
+    pub fn from_payload(payload: &Value) -> Self {
+        Self {
+            reason: payload
+                .get("reason")
+                .and_then(Value::as_str)
+                .and_then(CancellationReason::parse),
+            note: payload
+                .get("note")
+                .and_then(Value::as_str)
+                .filter(|note| !note.trim().is_empty())
+                .map(str::to_owned),
+        }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.reason.is_none() && self.note.is_none()
+    }
+
+    pub fn into_cancellation(self) -> AppointmentCancellation {
+        AppointmentCancellation {
+            reason: self.reason,
+            note: self.note,
+        }
+    }
+}
 
 fn check_len(what: &str, value: &str, max: usize) -> Result<()> {
     if value.encode_utf16().count() > max {
@@ -374,6 +428,8 @@ pub struct NewAppointment {
     pub notes: Option<String>,
     /// Staff and owners may book inside the minimum-notice window.
     pub override_notice: bool,
+    /// Sent to the client with the confirmation. Blank is not sent.
+    pub client_message: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -530,6 +586,9 @@ fn queue_appointment(
     }
     if new.override_notice {
         p.insert("override".into(), json!(true));
+    }
+    if let Some(message) = client_message(new.client_message.as_deref().unwrap_or_default())? {
+        p.insert("clientMessage".into(), json!(message));
     }
     store.enqueue("appointment.create", &id, Value::Object(p))?;
     Ok(id)
@@ -783,7 +842,7 @@ pub enum AppointmentEdit<'a> {
         starts_at: Option<DateTime<Utc>>,
         staff_id: Option<&'a str>,
     },
-    Cancel,
+    Cancel(CancelDetails),
     Outcome {
         status: AppointmentStatus,
         now: DateTime<Utc>,
@@ -814,7 +873,7 @@ impl AppointmentConflictAction {
     fn of_edit(edit: &AppointmentEdit<'_>) -> Self {
         match edit {
             AppointmentEdit::Move { .. } => Self::Move,
-            AppointmentEdit::Cancel => Self::Cancel,
+            AppointmentEdit::Cancel(_) => Self::Cancel,
             AppointmentEdit::Outcome { status, .. } => Self::Outcome(*status),
         }
     }
@@ -826,6 +885,8 @@ pub struct AppointmentConflictReview {
     pub starts_at: Option<DateTime<Utc>>,
     pub staff_id: Option<String>,
     pub note: Option<String>,
+    /// The reason and client message of a rejected cancel, to offer them again.
+    pub cancellation: CancelDetails,
 }
 
 pub fn review_appointment_conflict(
@@ -846,12 +907,18 @@ pub fn review_appointment_conflict(
             .and_then(|value| value.parse().ok());
         let staff_id = conflict.payload["staffId"].as_str().map(str::to_owned);
         let note = conflict.payload["notes"].as_str().map(str::to_owned);
+        let cancellation = if action == AppointmentConflictAction::Cancel {
+            CancelDetails::from_payload(&conflict.payload)
+        } else {
+            CancelDetails::default()
+        };
         Ok(AppointmentConflictReview {
             appointment,
             action,
             starts_at,
             staff_id,
             note,
+            cancellation,
         })
     })
 }
@@ -931,7 +998,7 @@ pub fn queue_reviewed_appointment_edit(
                 starts_at,
                 staff_id,
             } => queue_reschedule(store, id, starts_at, staff_id, notes),
-            AppointmentEdit::Cancel => cancel_appointment(store, id),
+            AppointmentEdit::Cancel(details) => cancel_appointment_with(store, id, &details),
             AppointmentEdit::Outcome { status, now } => {
                 queue_appointment_status(store, id, status, now, notes)
             }
@@ -1075,12 +1142,23 @@ pub fn queue_appointment_notes(
 }
 
 pub fn cancel_appointment(store: &mut Store, id: &str) -> Result<()> {
+    cancel_appointment_with(store, id, &CancelDetails::default())
+}
+
+/// Queues a cancel with the reason and the message for the client, leaving out what is not given.
+pub fn cancel_appointment_with(store: &mut Store, id: &str, details: &CancelDetails) -> Result<()> {
+    let note = client_message(details.note.as_deref().unwrap_or_default())?;
     let current = editable(store, id)?;
-    store.enqueue(
-        "appointment.cancel",
-        id,
-        json!({"id": id, "version": current.version}),
-    )?;
+    let mut p = Map::new();
+    p.insert("id".into(), json!(id));
+    p.insert("version".into(), json!(current.version));
+    if let Some(reason) = details.reason {
+        p.insert("reason".into(), json!(reason.as_str()));
+    }
+    if let Some(note) = note {
+        p.insert("note".into(), json!(note));
+    }
+    store.enqueue("appointment.cancel", id, Value::Object(p))?;
     Ok(())
 }
 
@@ -1419,6 +1497,10 @@ fn resolve_conflict_in_transaction(
                                 .get("override")
                                 .and_then(Value::as_bool)
                                 .unwrap_or(false),
+                            client_message: p
+                                .get("clientMessage")
+                                .and_then(Value::as_str)
+                                .map(str::to_owned),
                         };
                         reviewed_service_terms(store, &new, Some(&review))?;
                     } else if let Some((staff_id, services)) = p
@@ -1554,7 +1636,9 @@ fn resend(
             )?;
             Ok(())
         }
-        "appointment.cancel" => cancel_appointment(store, id),
+        "appointment.cancel" => {
+            cancel_appointment_with(store, id, &CancelDetails::from_payload(payload))
+        }
         "appointment.set_status" => {
             let status = match payload.get("status").and_then(Value::as_str) {
                 Some("completed") => AppointmentStatus::Completed,

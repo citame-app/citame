@@ -3,6 +3,7 @@ import {
   type Appointment,
   type AppointmentSeriesInput,
   type AppointmentSeriesPreview,
+  CLIENT_MESSAGE_MAX,
   type CreateAppointmentRequest,
   permissionsFor,
   type StaffAccessPreset,
@@ -49,7 +50,14 @@ export interface NewAppointmentInitial {
   staffId?: string;
   date: string;
   minutesOfDay?: number;
+  /** "Book again": start from this client and these services. */
+  clientId?: string;
+  clientName?: string;
+  serviceIds?: string[];
 }
+
+type DraftInitial = Required<Pick<NewAppointmentInitial, "staffId" | "date" | "minutesOfDay">> &
+  Pick<NewAppointmentInitial, "clientId" | "clientName" | "serviceIds">;
 
 const hhmm = (minutes: number) =>
   `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
@@ -86,6 +94,10 @@ export function NewAppointmentSheet({ open, ownStaffId, ...props }: NewAppointme
     date: props.initial.date,
     minutesOfDay: props.initial.minutesOfDay ?? 9 * 60,
     staffId: props.initial.staffId ?? ownStaffId ?? "",
+    ...(props.initial.clientId
+      ? { clientId: props.initial.clientId, clientName: props.initial.clientName ?? "" }
+      : {}),
+    ...(props.initial.serviceIds?.length ? { serviceIds: props.initial.serviceIds } : {}),
   };
   return <AppointmentDraft key={JSON.stringify(initial)} {...props} initial={initial} />;
 }
@@ -97,7 +109,7 @@ function AppointmentDraft({
   accessPreset,
   onCreated,
 }: Omit<NewAppointmentProps, "open" | "initial" | "ownStaffId"> & {
-  initial: Required<NewAppointmentInitial>;
+  initial: DraftInitial;
 }) {
   const { t, locale, timeZone: contextTimeZone } = useI18n();
   const toast = useToast();
@@ -122,13 +134,14 @@ function AppointmentDraft({
 
   const [values, setValues] = useState<WalkInValues>({
     clientMode: "existing",
-    clientId: "",
+    clientId: initial.clientId ?? "",
     newName: "",
     newPhone: "",
-    serviceIds: [],
+    serviceIds: initial.serviceIds ?? [],
     staffId: initial.staffId,
     startsAt: "",
     notes: "",
+    clientMessage: "",
     override: true,
   });
   const [waiver, setWaiver] = useState("");
@@ -139,7 +152,7 @@ function AppointmentDraft({
   const [date, setDate] = useState(initial.date);
   const [time, setTime] = useState(hhmm(initial.minutesOfDay));
   const [search, setSearch] = useState("");
-  const [pickedName, setPickedName] = useState("");
+  const [pickedName, setPickedName] = useState(initial.clientName ?? "");
   const [showErrors, setShowErrors] = useState(false);
   const [failure, setFailure] = useState<ReturnType<typeof describeProblem> | null>(null);
   const [cadence, setCadence] = useState<"none" | "weekly" | "monthly">("none");
@@ -721,6 +734,15 @@ function AppointmentDraft({
           value={values.notes}
           onChange={(e) => set("notes", e.target.value)}
         />
+        {cadence === "none" && (
+          <TextAreaField
+            label={t("calendar.clientMessage.label")}
+            hint={t("calendar.clientMessage.hint")}
+            maxLength={CLIENT_MESSAGE_MAX}
+            value={values.clientMessage ?? ""}
+            onChange={(e) => set("clientMessage", e.target.value)}
+          />
+        )}
 
         <fieldset
           hidden={Boolean(combinationId)}

@@ -959,7 +959,7 @@ mod tests {
             let service_id = ops::performed_services(&root.svc.store, &staff_id).unwrap().remove(0);
             let terms = BookingTerms::prepare(&root.svc.store, NewAppointment {
                 staff_id, service_ids: vec![service_id], client_id: root.clients[0].0.clone(),
-                starts_at: "2026-03-09T13:00:00Z".parse().unwrap(), notes: None, override_notice: false,
+                starts_at: "2026-03-09T13:00:00Z".parse().unwrap(), notes: None, override_notice: false, client_message: None,
             }, None).unwrap();
             root.start_booking_intake(terms, cx);
             let Overlay::New(form) = &mut root.overlay else { panic!("missing booking editor"); };

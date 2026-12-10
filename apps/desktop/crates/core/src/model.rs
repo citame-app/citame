@@ -308,8 +308,61 @@ pub struct Appointment {
     pub imported_from_booksy: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub booksy_unpaid_confirmed: bool,
+    /// Why it was cancelled and what the client was told, when staff gave either.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cancellation: Option<AppointmentCancellation>,
+    /// The message sent to the client with the booking confirmation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub client_message: Option<String>,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
+}
+
+/// Why the salon cancelled an appointment. Unknown future reasons read as `Other`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CancellationReason {
+    ClientRequest,
+    SalonIssue,
+    StaffUnavailable,
+    Duplicate,
+    #[serde(other)]
+    Other,
+}
+
+impl CancellationReason {
+    pub const ALL: [Self; 5] = [
+        Self::ClientRequest,
+        Self::SalonIssue,
+        Self::StaffUnavailable,
+        Self::Duplicate,
+        Self::Other,
+    ];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::ClientRequest => "client_request",
+            Self::SalonIssue => "salon_issue",
+            Self::StaffUnavailable => "staff_unavailable",
+            Self::Duplicate => "duplicate",
+            Self::Other => "other",
+        }
+    }
+
+    pub fn parse(value: &str) -> Option<Self> {
+        Self::ALL
+            .into_iter()
+            .find(|reason| reason.as_str() == value)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AppointmentCancellation {
+    #[serde(default)]
+    pub reason: Option<CancellationReason>,
+    #[serde(default)]
+    pub note: Option<String>,
 }
 
 impl Appointment {

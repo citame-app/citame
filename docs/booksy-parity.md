@@ -41,13 +41,13 @@ Revisión en solo lectura de todas las secciones de Booksy (salvo Boost y la sus
 - [ ] Propinas activables y pie del recibo.
 
 **Agenda**
-- [ ] Motivo de cancelación y nota para el cliente; mensaje para el cliente al crear la cita.
-- [ ] «Reservar de nuevo» en la cita y «Rehacer» en el historial del cliente.
-- [ ] Filtros de agenda: pagada/sin pagar, profesional solicitado, varios estados.
-- [ ] Aviso de lista de espera en la cabecera de la agenda.
-- [ ] Preferencias de la agenda (vista por defecto, densidad).
+- [x] Motivo de cancelación y nota para el cliente; mensaje para el cliente al crear la cita.
+- [x] «Reservar de nuevo» en la cita y «Rehacer» en el historial del cliente.
+- [x] Filtros de agenda: pagada/sin pagar, profesional solicitado, varios estados.
+- [x] Aviso de lista de espera en la cabecera de la agenda.
+- [x] Preferencias de la agenda (vista por defecto, densidad).
 - [ ] Reserva de grupo en web, móvil y API (hoy solo escritorio).
-- [ ] Bloquear franja desde la agenda del móvil.
+- [x] Bloquear franja desde la agenda del móvil.
 - [ ] Confirmación manual de reservas online.
 - [ ] Cliente de confianza automático tras N citas completadas.
 

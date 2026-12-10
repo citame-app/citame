@@ -86,6 +86,7 @@ fn main() {
         client_id: client.clone(),
         notes: None,
         override_notice: false,
+        client_message: None,
     };
 
     // 1. A booking that is synced and shows up as a normal block.

@@ -1,10 +1,18 @@
 import {
   type Appearance,
+  type CalendarPreferences,
+  DEFAULT_CALENDAR_PREFERENCES,
   DEFAULT_THEME_ID,
   findTheme,
   type UpdateProfileRequest,
 } from "@sob/contracts";
-import { clientProfile, type Database, user, userAppearance } from "@sob/db";
+import {
+  clientProfile,
+  type Database,
+  user,
+  userAppearance,
+  userCalendarPreference,
+} from "@sob/db";
 import { eq } from "drizzle-orm";
 import type { Principal } from "../../auth/principal";
 import { DomainError } from "../../errors";
@@ -69,5 +77,34 @@ export async function saveAppearance(
     .onConflictDoUpdate({
       target: userAppearance.userId,
       set: { themeId, updatedAt: new Date() },
+    });
+}
+
+/** How the person likes to open the calendar; the defaults until they choose. */
+export async function getCalendarPreferences(
+  db: Database,
+  principal: Principal,
+): Promise<CalendarPreferences> {
+  const [row] = await db
+    .select({
+      defaultView: userCalendarPreference.defaultView,
+      density: userCalendarPreference.density,
+    })
+    .from(userCalendarPreference)
+    .where(eq(userCalendarPreference.userId, principal.userId));
+  return row ?? DEFAULT_CALENDAR_PREFERENCES;
+}
+
+export async function saveCalendarPreferences(
+  db: Database,
+  principal: Principal,
+  preferences: CalendarPreferences,
+): Promise<void> {
+  await db
+    .insert(userCalendarPreference)
+    .values({ userId: principal.userId, ...preferences })
+    .onConflictDoUpdate({
+      target: userCalendarPreference.userId,
+      set: { ...preferences, updatedAt: new Date() },
     });
 }

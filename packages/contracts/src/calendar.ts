@@ -26,6 +26,21 @@ export const desktopCalendarTargetSchema = z.object({
     .optional(),
 });
 
+/** Row height of the calendar grid. */
+export const calendarDensitySchema = z.enum(["compact", "normal"]);
+export type CalendarDensity = z.infer<typeof calendarDensitySchema>;
+
+/** `GET`/`PUT /me/calendar-preferences`: how each person likes to open the calendar. */
+export const calendarPreferencesSchema = z.strictObject({
+  defaultView: calendarViewSchema,
+  density: calendarDensitySchema,
+});
+export type CalendarPreferences = z.infer<typeof calendarPreferencesSchema>;
+export const DEFAULT_CALENDAR_PREFERENCES: CalendarPreferences = {
+  defaultView: "day",
+  density: "normal",
+};
+
 const MS_PER_DAY = 86_400_000;
 
 /**

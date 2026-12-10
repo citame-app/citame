@@ -175,6 +175,26 @@ describe("AppointmentActions", () => {
     }
   });
 
+  test("the salon can give a cancellation reason and a message for the client", async () => {
+    reply = { status: 200, body: { ...appointment, status: "cancelled", version: 4 } };
+    setup();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel appointment" }));
+    await screen.findByRole("dialog");
+    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "staff_unavailable" } });
+    fireEvent.change(screen.getByLabelText("Message to the client (optional)"), {
+      target: { value: "  Ana is ill, we will call you  " },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Yes, cancel it" }));
+    await waitFor(() =>
+      expect(calls[0]?.body).toEqual({
+        version: 3,
+        status: "cancelled",
+        cancellationReason: "staff_unavailable",
+        cancellationNote: "Ana is ill, we will call you",
+      }),
+    );
+  });
+
   test("a live revision requires a fresh cancellation review", async () => {
     let publish: ((a: CalendarAppointment) => void) | undefined;
     renderApp(

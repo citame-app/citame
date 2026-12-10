@@ -1279,6 +1279,7 @@ fn native_fixed_combination_books_offline_and_online_with_the_same_review() {
         client_id: client.clone(),
         notes: None,
         override_notice: false,
+        client_message: None,
     };
     let terms =
         BookingTerms::prepare_reviewed(&store, booking(starts), None, Some(&review)).unwrap();
@@ -4473,6 +4474,7 @@ fn booking(c: &Catalog, staff: &str, client: &str, at: DateTime<Utc>) -> NewAppo
         client_id: client.into(),
         notes: Some("headless sync test".into()),
         override_notice: false,
+        client_message: None,
     }
 }
 
@@ -6286,7 +6288,7 @@ fn a_web_move_stays_visible_before_a_stale_desktop_cancel_is_reconciled() {
         &mut a.store,
         &id,
         &expected,
-        ops::AppointmentEdit::Cancel,
+        ops::AppointmentEdit::Cancel(Default::default()),
         Some(&conflict.mutation_id),
     )
     .unwrap();
@@ -7806,6 +7808,7 @@ fn native_reviews_a_recurring_series_and_retries_the_same_request_through_the_pr
                     client_id: String::new(),
                     notes: Some(note.clone()),
                     override_notice: false,
+                    client_message: None,
                 },
                 Some(("Synthetic recurring client", None)),
             )
@@ -7919,6 +7922,7 @@ fn native_books_with_current_intake_and_an_inline_client_through_the_proxy() {
             starts_at: start,
             notes: Some("Synthetic appointment note".into()),
             override_notice: false,
+            client_message: None,
         },
         Some((
             "Synthetic client with reviewed intake",

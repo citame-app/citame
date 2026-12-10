@@ -32,6 +32,11 @@ export interface MessageData {
   rescheduleUrl: string;
   /** Signed opt-out URL; present for reminders only. */
   optOutUrl?: string;
+  /**
+   * What the salon wrote to the client: the note of a cancellation or the message given when
+   * booking. Plain text written by staff for this client.
+   */
+  salonMessage?: string;
 }
 
 export interface RenderedEmail {
@@ -55,6 +60,7 @@ interface Copy {
   manage: string;
   reschedule: string;
   rebook: string;
+  message: string;
   optOut: string;
   optOutLead: string;
   transactionalNote: string;
@@ -94,6 +100,7 @@ const COPY: Record<Locale, Copy> = {
     manage: "Manage or cancel your appointment",
     reschedule: "Reschedule your appointment",
     rebook: "Book a new appointment",
+    message: "Message from the salon",
     optOut: "Stop these reminders",
     optOutLead: "You receive this reminder because you booked with us.",
     transactionalNote: "This is a service message about your booking.",
@@ -137,6 +144,7 @@ const COPY: Record<Locale, Copy> = {
     manage: "Gestionar o cancelar tu cita",
     reschedule: "Cambiar la hora de tu cita",
     rebook: "Reservar una nueva cita",
+    message: "Mensaje del centro",
     optOut: "Dejar de recibir estos recordatorios",
     optOutLead: "Recibes este recordatorio porque has reservado una cita con nosotras.",
     transactionalNote: "Este es un mensaje de servicio sobre tu reserva.",
@@ -197,6 +205,7 @@ export function renderEmail(d: MessageData): RenderedEmail {
     "",
     c.intro[d.kind],
     "",
+    ...(d.salonMessage ? [`${c.message}: ${d.salonMessage}`, ""] : []),
     `${c.when}: ${when}`,
     `${c.services}: ${services}`,
     ...(d.attendeeName ? [`${c.for}: ${d.attendeeName}`] : []),
@@ -236,7 +245,7 @@ export function renderEmail(d: MessageData): RenderedEmail {
 <p style="margin:0 0 8px;font-size:14px;color:#555">${esc(d.salonName)}</p>
 <h1 style="font-size:22px;margin:0 0 12px">${esc(c.heading[d.kind])}</h1>
 <p>${esc(c.intro[d.kind])}</p>
-<table role="presentation" style="border-collapse:collapse;margin:16px 0">
+${d.salonMessage ? `<p style="padding:12px;background:#faf7f5;border-radius:6px"><strong>${esc(c.message)}:</strong> ${esc(d.salonMessage)}</p>\n` : ""}<table role="presentation" style="border-collapse:collapse;margin:16px 0">
 ${row(c.when, when)}
 ${row(c.services, services)}
 ${d.attendeeName ? `${row(c.for, d.attendeeName)}\n` : ""}${row(c.with, d.staffName)}
@@ -266,7 +275,8 @@ export function renderSms(d: MessageData): string {
     /\{(salon|when)\}/g,
     (_match, key: string) => values[key] ?? "",
   );
-  return isReminder(d.kind) ? `${body} ${c.smsStop}` : body;
+  const withMessage = d.salonMessage ? `${body} ${d.salonMessage}` : body;
+  return isReminder(d.kind) ? `${withMessage} ${c.smsStop}` : withMessage;
 }
 
 const icsStamp = (date: Date) =>

@@ -138,6 +138,7 @@ impl VisitTerms {
                         client_id: selection.client_id.clone(),
                         notes: None,
                         override_notice: false,
+                        client_message: None,
                     },
                     None,
                 )

@@ -67,6 +67,20 @@ type Prepared =
       clientId: string;
     };
 
+/** The cancellation note goes with the cancellation, the booking message with the confirmation. */
+function salonMessage(
+  kind: ReminderRow["kind"],
+  appt: Pick<typeof appointment.$inferSelect, "cancellationNote" | "clientMessage">,
+): { salonMessage?: string } {
+  const message =
+    kind === "cancellation"
+      ? appt.cancellationNote
+      : kind === "confirmation"
+        ? appt.clientMessage
+        : null;
+  return message ? { salonMessage: message } : {};
+}
+
 /** Reads the current state and decides whether (and what) to send. Never throws on bad data. */
 async function prepare(
   db: Database,
@@ -144,6 +158,7 @@ async function prepare(
     optOutUrl: optOutToken
       ? `${config.publicUrl}/notifications/opt-out?token=${optOutToken}`
       : undefined,
+    ...salonMessage(row.kind, appt),
   };
   return { channel: row.channel, to, data, clientName: client.name, clientId: client.id };
 }

@@ -15,7 +15,16 @@ export type Route =
   | { kind: "more" }
   | { kind: "appointment"; id: string }
   /** A new booking; `date` (the salon's `YYYY-MM-DD`), professional and client start chosen. */
-  | { kind: "newBooking"; date?: string; staffId?: string; clientId?: string }
+  | {
+      kind: "newBooking";
+      date?: string;
+      staffId?: string;
+      clientId?: string;
+      /** Services that start chosen ("book again"). */
+      serviceIds?: string[];
+    }
+  /** Blocks a time of a day (the salon's `YYYY-MM-DD`) for a professional. */
+  | { kind: "blockTime"; date?: string; staffId?: string }
   | { kind: "reschedule"; appointmentId: string }
   | { kind: "clients" }
   | { kind: "client"; id: string }

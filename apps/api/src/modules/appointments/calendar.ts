@@ -23,6 +23,7 @@ import { asDatedHours, loadShiftRows } from "../staff/date-hours";
 import { calendarBadges } from "./context";
 import { loadBookingPrices } from "./pricing";
 import { loadSeriesReferences } from "./series-references";
+import { appointmentMessages } from "./service";
 import { groupedCheckout } from "./visit-checkout-access";
 
 type CalendarScope = {
@@ -270,6 +271,7 @@ async function hydrateCalendarRows(
       endsAt: row.endsAt.toISOString(),
       status: row.status,
       notes: row.notes,
+      ...appointmentMessages(row),
       version: row.version,
       ...(row.workWindows ? { workWindows: row.workWindows } : {}),
       services: own.map((s) => ({

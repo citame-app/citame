@@ -173,6 +173,43 @@ describe("delivery", () => {
     expect(kinds).toHaveLength(1);
     expect(kinds[0]?.toLowerCase()).toContain("cancel");
   });
+
+  test("the cancellation notice carries the salon's note to the client", async () => {
+    const appt = await book();
+    await updateAppointment(
+      t.db,
+      appt.id,
+      {
+        version: 1,
+        status: "cancelled",
+        cancellationReason: "staff_unavailable",
+        cancellationNote: "Ana is ill, we will call you to rebook",
+      },
+      { userId: owner.userId, role: "owner" },
+      { now: NOW },
+    );
+    await worker("w1").runOnce();
+    const [sent] = [...email.delivered.values()];
+    expect(sent?.text).toContain("Ana is ill, we will call you to rebook");
+  });
+
+  test("the confirmation carries the message given when booking", async () => {
+    await createAppointment(
+      t.db,
+      {
+        staffId: f.anaId,
+        serviceIds: [f.haircutId],
+        startsAt: MONDAY_0900,
+        clientId: f.clientId,
+        clientMessage: "Come with clean hair",
+      },
+      { userId: owner.userId, role: "owner" },
+      { now: NOW },
+    );
+    await worker("w1").runOnce();
+    const [sent] = [...email.delivered.values()];
+    expect(sent?.text).toContain("Come with clean hair");
+  });
 });
 
 describe("skipping", () => {

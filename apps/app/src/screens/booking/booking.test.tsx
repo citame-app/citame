@@ -117,9 +117,10 @@ function network(
         ],
       },
     },
-    [`GET ${server}/api/admin/clients*`]: {
-      body: { page: 1, pageSize: 8, total: 1, clients: [client] },
-    },
+    [`GET ${server}/api/admin/clients*`]: (request: Request) =>
+      new URL(request.url).pathname.endsWith(`/clients/${clientId}`)
+        ? { body: { client, appointments: [] } }
+        : { body: { page: 1, pageSize: 8, total: 1, clients: [client] } },
     [`GET ${server}/api/availability*`]: (request: Request) => {
       const staff = new URL(request.url).searchParams.get("staffId") ?? staffId;
       return {
@@ -384,6 +385,65 @@ describe("new booking follow-ups", () => {
       startsAt: "2026-12-09T13:00:00.000Z",
       clientId,
       attendeeId: memberId,
+    });
+  });
+
+  test("sends a message for the client with the confirmation", async () => {
+    const posts: string[] = [];
+    const app = await open("../../../App.tsx", options(network("receptionist", { posts })));
+    await pickLucia(app);
+    await app.press(`id:service-${serviceId}`);
+    await app.waitFor("id:slot-14:00");
+    await app.press("id:slot-14:00");
+    await app.waitFor("id:client-message");
+    expect(app.texts()).toContain("MENSAJE PARA EL CLIENTE");
+    await app.type("id:client-message", "  Trae el pelo limpio, por favor.  ");
+    await app.waitUntil(() => app.enabled("id:book"));
+    await app.press("id:book");
+    await app.waitFor("id:appointment");
+    expect(JSON.parse(posts[0] ?? "{}")).toEqual({
+      staffId,
+      serviceIds: [serviceId],
+      startsAt: "2026-12-09T13:00:00.000Z",
+      clientId,
+      clientMessage: "Trae el pelo limpio, por favor.",
+    });
+  });
+
+  test("books again from an appointment with its client, services and professional", async () => {
+    const posts: string[] = [];
+    const net = network("receptionist", { posts });
+    net[`GET ${server}/api/appointments/${appointment.id}/calendar-entry*`] = {
+      body: { ...appointment, staffId: otherStaffId, status: "completed" },
+    };
+    const app = await open("../../../App.tsx", options(net));
+    await app.waitFor("text:Lucía Martín");
+    await app.press(`id:appointment-${appointment.id}`);
+    await app.waitFor("id:rebook");
+    await app.press("id:rebook");
+    await app.waitFor("id:new-booking-page");
+    await app.waitFor("id:change-client");
+    // The same professional's free times for the same service.
+    await app.waitFor("id:slot-15:00");
+    expect(
+      app
+        .requests()
+        .some(
+          (r) =>
+            r.url.includes("/api/availability") &&
+            r.url.includes(`staffId=${otherStaffId}`) &&
+            r.url.includes(serviceId),
+        ),
+    ).toBe(true);
+    await app.press("id:slot-15:00");
+    await app.waitUntil(() => app.enabled("id:book"));
+    await app.press("id:book");
+    await app.waitFor("id:appointment");
+    expect(JSON.parse(posts[0] ?? "{}")).toEqual({
+      staffId: otherStaffId,
+      serviceIds: [serviceId],
+      startsAt: "2026-12-09T14:00:00.000Z",
+      clientId,
     });
   });
 
