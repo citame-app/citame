@@ -176,7 +176,8 @@ export function requireAuth(
             : method === "GET" ||
               (method === "POST" &&
                 path.startsWith("/admin/inventory/products/") &&
-                path.endsWith("/movements"));
+                path.endsWith("/movements")) ||
+              (method === "POST" && path === "/admin/inventory/products/bulk");
       const dateShiftAllowed = path.endsWith("/preview")
         ? method === "POST"
         : method === "GET" || method === "POST";
@@ -197,7 +198,13 @@ export function requireAuth(
       const clientDetailAllowed =
         method === "GET" ||
         (path.endsWith("/intake") && method === "POST") ||
-        (path.endsWith("/controls") && method === "PATCH");
+        (path.endsWith("/controls") && method === "PATCH") ||
+        ((path === "/admin/clients/import" ||
+          path === "/admin/clients/import/preview" ||
+          path.endsWith("/photos")) &&
+          method === "POST") ||
+        (/^\/admin\/clients\/[\da-f-]+\/photos\/[\da-f-]+$/.test(path) &&
+          (method === "PATCH" || method === "DELETE"));
       const accountingAllowed = path.endsWith("/policy/reviewed")
         ? method === "GET" || method === "PUT"
         : path.endsWith("/payouts/reviewed")

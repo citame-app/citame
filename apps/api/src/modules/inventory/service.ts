@@ -3,6 +3,8 @@ import type {
   CreateProductInput,
   PackageContent,
   Product,
+  ProductBulkChange,
+  ProductBulkInput,
   ProductFilters,
   ProductQuery,
   ProductSort,
@@ -398,6 +400,76 @@ export async function updateProduct(
         },
       });
       return productView(updated, writer);
+    });
+  } catch (error) {
+    mapWriteError(error);
+  }
+}
+/** The product columns one bulk change writes, and the catalogue category it assigns. */
+function bulkFields(change: ProductBulkChange): {
+  fields: Partial<Pick<ProductRow, "active" | "resellable" | "taxBasisPoints" | "storageLocation">>;
+  classification?: { categoryId: string | null; subcategoryId: null };
+} {
+  switch (change.kind) {
+    case "active":
+      return { fields: { active: change.active } };
+    case "resellable":
+      return { fields: { resellable: change.resellable } };
+    case "category":
+      return {
+        fields: {},
+        classification: { categoryId: change.categoryId, subcategoryId: null },
+      };
+    case "tax":
+      return { fields: { taxBasisPoints: change.taxBasisPoints } };
+    case "location":
+      return { fields: { storageLocation: change.storageLocation || null } };
+  }
+}
+
+/**
+ * "Acciones en bloque" in Productos: one change to up to 100 products, all or nothing. Every
+ * product is audited like a single edit, with the bulk action in the metadata.
+ */
+export async function bulkUpdateProducts(
+  db: Database,
+  input: ProductBulkInput,
+  principal: Principal,
+) {
+  requirePermission(principal, "writeInventory");
+  const ids = [...new Set(input.productIds.map((id) => id.toLowerCase()))].sort();
+  const { fields, classification } = bulkFields(input.change);
+  try {
+    return await db.transaction(async (tx) => {
+      const writer = await requireCurrentInventoryWriter(tx, principal.userId);
+      if (classification) await lockInventoryClassification(tx);
+      const products: Product[] = [];
+      for (const id of ids) {
+        const row = await productRow(tx, id, true);
+        const assignment = classification
+          ? await classificationFields(tx, { classification }, row)
+          : {};
+        const [updated] = await tx
+          .update(retailProduct)
+          .set({ ...fields, ...assignment, version: row.version + 1 })
+          .where(eq(retailProduct.id, id))
+          .returning();
+        if (!updated) throw new Error("Product update failed");
+        await recordAudit(tx, {
+          actorUserId: principal.userId,
+          action: "inventory.product_updated",
+          entity: "retail_product",
+          entityId: id,
+          metadata: {
+            bulk: input.change.kind,
+            count: ids.length,
+            fields: [...Object.keys(fields), ...(classification ? ["classification"] : [])],
+            changes: await productChanges(tx, row, updated),
+          },
+        });
+        products.push(productView(updated, writer));
+      }
+      return { updated: products.length, products };
     });
   } catch (error) {
     mapWriteError(error);

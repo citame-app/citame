@@ -1,6 +1,8 @@
 use super::*;
 
+mod bookings;
 mod controls;
+mod files;
 mod segments;
 
 const PAGE_SIZE: usize = 20;
@@ -21,6 +23,15 @@ pub(super) struct Directory {
     pub(super) care: Option<client_care::Desk>,
     controls: Option<controls::Desk>,
     segments: segments::Segments,
+    /// "Buscar por reservas", created the first time it is opened.
+    bookings: Option<bookings::BookingSearch>,
+    /// Private photos of the open client.
+    photos: Option<files::PhotoDesk>,
+    /// The reviewed CSV import.
+    import: Option<files::ImportDesk>,
+    /// Outcome of the last CSV export or import preview.
+    files_notice: Option<Key>,
+    files_busy: bool,
     error: Option<String>,
 }
 
@@ -86,6 +97,11 @@ impl Root {
             care: None,
             controls: None,
             segments: segments::Segments::default(),
+            bookings: None,
+            photos: None,
+            import: None,
+            files_notice: None,
+            files_busy: false,
             error: None,
         }));
         self.reload_directory();
@@ -327,6 +343,9 @@ impl Root {
         if let Some(controls) = &desk.controls {
             return self.render_client_controls(controls, cx);
         }
+        if let Some(view) = self.render_directory_files(desk, cx) {
+            return view;
+        }
         if let Some(history) = &desk.sales_history {
             return self.render_sales_history(history, viewport, cx);
         }
@@ -404,7 +423,11 @@ impl Root {
                             .when(
                                 self.svc.store.client_is_synced(&client.id).unwrap_or(false),
                                 |body| {
-                                    body.child(self.directory_button(
+                                    body.when(
+                                        self.status.connectivity == Connectivity::Online,
+                                        |body| body.child(self.client_photos_button(client, cx)),
+                                    )
+                                    .child(self.directory_button(
                                         "directory-controls",
                                         self.t(Key::ClientControls),
                                         Kind::Ghost,
@@ -566,7 +589,13 @@ impl Root {
             desk.search.read(cx).text(),
             desk.group_filter.as_deref(),
         );
-        filtered.retain(|client| desk.segments.keeps(&client.id));
+        filtered.retain(|client| {
+            desk.segments.keeps(&client.id)
+                && desk
+                    .bookings
+                    .as_ref()
+                    .is_none_or(|search| search.keeps(&client.id))
+        });
         let can_message = self.status.connectivity == Connectivity::Online
             && self.svc.store.cached_catalogue_access();
         let selecting = desk.segments.selecting && can_message;
@@ -577,6 +606,16 @@ impl Root {
             div()
                 .child(title(Key::ClientDirectory))
                 .child(desk.search.clone())
+                .when_some(
+                    desk.bookings
+                        .as_ref()
+                        .and_then(|search| self.render_booking_search_summary(search, cx)),
+                    |body, summary| body.child(summary),
+                )
+                .when_some(
+                    desk.bookings.as_ref().filter(|search| search.open),
+                    |body, search| body.child(self.render_booking_search(search, cx)),
+                )
                 .child(
                     div()
                         .flex()
@@ -611,6 +650,25 @@ impl Root {
                                 }),
                             ),
                         )
+                        .when(self.status.connectivity == Connectivity::Online, |row| {
+                            row.child(
+                                self.directory_button(
+                                    "directory-bookings",
+                                    self.t(Key::BookingSearch),
+                                    if desk
+                                        .bookings
+                                        .as_ref()
+                                        .is_some_and(|search| search.applied.is_some())
+                                    {
+                                        Kind::Primary
+                                    } else {
+                                        Kind::Ghost
+                                    },
+                                    cx.listener(|root, _, _, cx| root.toggle_booking_search(cx)),
+                                )
+                                .debug_selector(|| "directory-bookings".to_owned()),
+                            )
+                        })
                         .when(can_message, |row| {
                             row.child(
                                 self.directory_button(
@@ -635,6 +693,12 @@ impl Root {
                                 .take(PAGE_SIZE)
                                 .map(|client| client.id.clone())
                                 .collect();
+                            let all_ids: Vec<String> = filtered
+                                .iter()
+                                .take(sob_core::http::client_segments::CLIENT_SELECTION_MAX)
+                                .map(|client| client.id.clone())
+                                .collect();
+                            let all = all_ids.len();
                             row.child(self.directory_button(
                                 "directory-select-page",
                                 self.t(Key::DirectorySelectPage),
@@ -643,6 +707,22 @@ impl Root {
                                     root.select_directory_page(page_ids.clone(), cx)
                                 }),
                             ))
+                            .when(pages > 1, |row| {
+                                row.child(
+                                    self.directory_button(
+                                        "directory-select-all",
+                                        i18n::fill(
+                                            self.t(Key::DirectorySelectAllResults),
+                                            &[("count", &all.to_string())],
+                                        ),
+                                        Kind::Ghost,
+                                        cx.listener(move |root, _, _, cx| {
+                                            root.select_directory_page(all_ids.clone(), cx)
+                                        }),
+                                    )
+                                    .debug_selector(|| "directory-select-all".to_owned()),
+                                )
+                            })
                         })
                         .when(selecting && selected > 0, |row| {
                             row.child(
@@ -661,6 +741,10 @@ impl Root {
                             )
                         }),
                 )
+                .when(desk.files_busy, |d| d.child(self.t(Key::CheckoutLoading)))
+                .when_some(desk.files_notice, |d, key| {
+                    d.child(div().text_sm().child(self.t(key)))
+                })
                 .when(filtered.is_empty(), |d| {
                     d.child(
                         div()
@@ -773,7 +857,36 @@ impl Root {
                         .child(
                             div()
                                 .flex()
+                                .flex_wrap()
                                 .gap_2()
+                                .when(
+                                    self.status.connectivity == Connectivity::Online
+                                        && !desk.files_busy,
+                                    |d| {
+                                        d.child(
+                                            self.directory_button(
+                                                "directory-export",
+                                                self.t(Key::ClientExport),
+                                                Kind::Ghost,
+                                                cx.listener(|this, _, _, cx| {
+                                                    this.export_directory_csv(cx)
+                                                }),
+                                            )
+                                            .debug_selector(|| "directory-export".to_owned()),
+                                        )
+                                        .child(
+                                            self.directory_button(
+                                                "directory-import",
+                                                self.t(Key::ClientImport),
+                                                Kind::Ghost,
+                                                cx.listener(|this, _, _, cx| {
+                                                    this.import_directory_csv(cx)
+                                                }),
+                                            )
+                                            .debug_selector(|| "directory-import".to_owned()),
+                                        )
+                                    },
+                                )
                                 .child(self.directory_button(
                                     "directory-close",
                                     self.t(Key::Close),

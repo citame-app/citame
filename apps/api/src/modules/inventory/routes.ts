@@ -5,6 +5,7 @@ import {
   inventoryClassificationInputSchema,
   inventoryClassificationReorderSchema,
   lowStockAlertSettingsSchema,
+  productBulkInputSchema,
   productExportQuerySchema,
   productFiltersSchema,
   productHistoryQuerySchema,
@@ -59,6 +60,7 @@ import {
 } from "./receipts";
 import { exportInventory, inventoryReport } from "./report";
 import {
+  bulkUpdateProducts,
   createProduct,
   getProduct,
   getStockAdjustment,
@@ -470,6 +472,16 @@ export function inventoryRoutes(deps: AppDeps) {
         },
         201,
       ),
+    )
+    .post("/products/bulk", async (c) =>
+      c.json({
+        ...(await bulkUpdateProducts(
+          deps.db,
+          parseOrThrow(productBulkInputSchema, await readJson(c)),
+          c.get("principal"),
+        )),
+        inventoryGeneration: generation,
+      }),
     )
     .get("/products/:id", async (c) =>
       c.json(

@@ -2,11 +2,77 @@
 //! owns the drawer, the fee and the delivery, so none of these are queued.
 use super::*;
 use crate::billing::counter::{
-    CancellationFee, CancellationFeeList, CounterSetup, LineAttribution, receipt_email,
-    waiver_reason,
+    CancellationFee, CancellationFeeList, CounterKind, CounterMethod, CounterSetup,
+    LineAttribution, counter_method_name, receipt_email, waiver_reason,
 };
 
+const COUNTER_METHODS: &str = "/admin/commerce/counter-methods";
+
 impl HttpTransport {
+    /// Every counter method of the salon, enabled or not, in its order.
+    pub fn counter_methods(&self) -> Result<Vec<CounterMethod>, TransportError> {
+        #[derive(serde::Deserialize)]
+        struct List {
+            methods: Vec<CounterMethod>,
+        }
+        let list: List = read_response(self.get(&self.agent, COUNTER_METHODS, None)?, false)?;
+        Ok(list.methods)
+    }
+
+    /// Adds a salon method such as Bizum; it starts enabled.
+    pub fn create_counter_method(
+        &self,
+        name: &str,
+        kind: CounterKind,
+    ) -> Result<CounterMethod, TransportError> {
+        let name = counter_method_name(name)
+            .ok_or_else(|| TransportError::BadRequest("Write a method name".into()))?;
+        let created: CounterMethod = self.post_json(
+            COUNTER_METHODS,
+            &serde_json::json!({ "name": name, "kind": kind }),
+        )?;
+        if created.kind != kind || created.builtin.is_some() {
+            return Err(TransportError::Server(
+                "Unexpected counter method acknowledgement".into(),
+            ));
+        }
+        Ok(created)
+    }
+
+    /// Renames (none restores a built-in name) or turns a method on or off.
+    pub fn update_counter_method(
+        &self,
+        id: uuid::Uuid,
+        name: Option<Option<&str>>,
+        enabled: Option<bool>,
+    ) -> Result<CounterMethod, TransportError> {
+        let mut changes = serde_json::Map::new();
+        if let Some(name) = name {
+            let value = match name {
+                Some(name) => serde_json::Value::String(
+                    counter_method_name(name)
+                        .ok_or_else(|| TransportError::BadRequest("Write a method name".into()))?,
+                ),
+                None => serde_json::Value::Null,
+            };
+            changes.insert("name".into(), value);
+        }
+        if let Some(enabled) = enabled {
+            changes.insert("enabled".into(), enabled.into());
+        }
+        if changes.is_empty() {
+            return Err(TransportError::BadRequest("Nothing to change".into()));
+        }
+        let updated: CounterMethod =
+            self.patch_json(&format!("{COUNTER_METHODS}/{id}"), &changes)?;
+        if updated.id != id || enabled.is_some_and(|enabled| updated.enabled != enabled) {
+            return Err(TransportError::Server(
+                "Unexpected counter method acknowledgement".into(),
+            ));
+        }
+        Ok(updated)
+    }
+
     pub fn counter_setup(&self) -> Result<CounterSetup, TransportError> {
         read_response(
             self.get(&self.agent, "/admin/commerce/capabilities", None)?,

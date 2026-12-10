@@ -7,11 +7,12 @@ use sob_core::inventory::{
 };
 use sob_core::sync::TransportError;
 
+mod bulk;
 mod catalogue;
 mod classifications;
 mod count;
 mod documents;
-mod image;
+pub(super) mod image;
 mod ledger;
 mod product_extras;
 mod product_form;
@@ -26,6 +27,7 @@ pub(super) struct Desk {
     page: u32,
     catalog: Option<ProductPage>,
     catalogue_tools: catalogue::Tools,
+    bulk: bulk::Bulk,
     ledger: Option<ledger::Panel>,
     product: Option<Product>,
     editor: Option<Editor>,
@@ -257,6 +259,7 @@ impl Root {
             page: 1,
             catalog: None,
             catalogue_tools: catalogue::Tools::default(),
+            bulk: bulk::Bulk::default(),
             ledger: None,
             product: None,
             editor: None,
@@ -891,6 +894,7 @@ impl Root {
                             root.open_inventory_documents(documents::Tab::Orders, cx)
                         }),
                     ))
+                    .child(self.render_bulk_toggle(desk, cx))
                     .when(self.svc.store.can_queue_product_edits(), |row| {
                         row.child(self.button(
                             "inventory-suppliers",
@@ -903,6 +907,7 @@ impl Root {
                     }),
             )
             .child(self.render_product_writes(desk, cx))
+            .child(self.render_bulk_bar(desk, cx))
             .when_some(desk.quick.as_ref(), |body, quick| {
                 body.child(self.render_quick_adjust(quick, cx))
             })
@@ -926,11 +931,22 @@ impl Root {
                         .border_b_1()
                         .border_color(theme::line())
                         .py_2()
+                        .when(desk.bulk.selecting, |row| {
+                            row.child(self.render_bulk_checkbox(desk, product, cx))
+                        })
                         .child(
                             div()
                                 .flex_1()
                                 .child(title)
                                 .child(div().text_sm().text_color(theme::muted()).child(summary))
+                                .when(desk.bulk.selecting, |card| {
+                                    card.child(
+                                        div()
+                                            .text_sm()
+                                            .text_color(theme::muted())
+                                            .child(self.bulk_columns(product)),
+                                    )
+                                })
                                 .when(product.low_stock, |card| {
                                     card.child(
                                         div()

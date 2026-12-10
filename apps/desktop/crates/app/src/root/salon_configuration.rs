@@ -6,6 +6,7 @@ use sob_core::http::{
 use sob_core::store::SalonConfigurationWork;
 
 mod business_profile;
+mod counter_methods;
 mod fiscal;
 mod numbering;
 mod profile_media;
@@ -34,6 +35,7 @@ pub(super) struct Desk {
     media: profile_media::MediaDesk,
     numbering: numbering::NumberingDesk,
     fiscal: fiscal::FiscalDesk,
+    counter: counter_methods::CounterDesk,
 }
 
 impl Desk {
@@ -56,6 +58,9 @@ struct Editor {
     /// Default VAT for services and for new products, in basis points.
     service_tax: u32,
     product_tax: u32,
+    /// Whether the counter offers a tip field.
+    tips: bool,
+    footer: Entity<TextField>,
     profile: Option<BusinessEditor>,
     show_profile: bool,
 }
@@ -90,7 +95,16 @@ impl Editor {
             .business_profile
             .as_ref()
             .map(|profile| BusinessEditor::new(profile, cx));
+        let footer_text = input.receipt_footer.clone().unwrap_or_default();
+        let footer = cx.new(|cx| {
+            let mut field = TextField::new("", false, cx);
+            field.set_text(&footer_text, cx);
+            field
+        });
+        cx.observe(&footer, |_, _, cx| cx.notify()).detach();
         Self {
+            tips: input.tips_enabled,
+            footer,
             online: input.online_booking_enabled,
             step: input.slot_granularity_minutes,
             service_tax: input.default_service_tax_basis_points,
@@ -118,6 +132,8 @@ impl Editor {
             second_reminder: second,
             service_tax: self.service_tax,
             product_tax: self.product_tax,
+            tips_enabled: self.tips,
+            receipt_footer: self.footer.read(cx).text(),
         }
         .validated()?;
         if let Some(profile) = &self.profile {
@@ -164,6 +180,7 @@ impl Root {
             media: profile_media::MediaDesk::default(),
             numbering: numbering::NumberingDesk::default(),
             fiscal: fiscal::FiscalDesk::default(),
+            counter: counter_methods::CounterDesk::default(),
         }));
         self.request_salon_configuration(false, cx);
     }
@@ -176,13 +193,15 @@ impl Root {
             || desk.reviewing_conflict.is_some()
             || desk.media.dirty()
             || desk.numbering.dirty()
-            || desk.fiscal.dirty(cx);
+            || desk.fiscal.dirty(cx)
+            || desk.counter.dirty(cx);
         if keep {
             desk.instance = Arc::new(());
             desk.busy = false;
             desk.media.reset_request();
             desk.numbering.reset_request();
             desk.fiscal.reset_request();
+            desk.counter.busy = false;
             desk.review_after_restore = true;
             desk.message = Some(Key::SalonRestoreReview);
         }
@@ -384,7 +403,12 @@ impl Root {
         let Overlay::SalonConfiguration(desk) = &mut self.overlay else {
             return;
         };
-        if desk.busy || desk.media.busy() || desk.numbering.busy || desk.fiscal.busy {
+        if desk.busy
+            || desk.media.busy()
+            || desk.numbering.busy
+            || desk.fiscal.busy
+            || desk.counter.busy
+        {
             return;
         }
         if desk.confirm_close {
@@ -392,6 +416,7 @@ impl Root {
         } else if desk.media.dirty()
             || desk.numbering.dirty()
             || desk.fiscal.dirty(cx)
+            || desk.counter.dirty(cx)
             || desk.editor.as_ref().is_some_and(|editor| editor.dirty(cx))
         {
             desk.confirm_close = true;
@@ -416,6 +441,21 @@ impl Root {
                         .flex_1()
                         .overflow_y_scroll()
                         .child(self.render_numbering(&desk.numbering, cx)),
+                ),
+                (viewport.width - px(32.)).max(px(220.)).min(px(610.)),
+                (viewport.height - px(28.)).max(px(140.)),
+                Some(cx),
+            );
+        }
+        if desk.counter.open && !desk.confirm_close {
+            return self.modal_with_height(
+                div().flex().min_h_0().child(
+                    div()
+                        .id("salon-counter-scroll")
+                        .min_h_0()
+                        .flex_1()
+                        .overflow_y_scroll()
+                        .child(self.render_counter_methods(&desk.counter, cx)),
                 ),
                 (viewport.width - px(32.)).max(px(220.)).min(px(610.)),
                 (viewport.height - px(28.)).max(px(140.)),
@@ -583,6 +623,14 @@ impl Root {
                             .debug_selector(|| "salon-fiscal".to_owned()),
                         );
                 }
+                if online && desk.editor.is_some() {
+                    actions = actions.child(self.button(
+                        "salon-counter",
+                        self.t(Key::CounterMethodsTitle),
+                        Kind::Ghost,
+                        cx.listener(|root, _, _, cx| root.open_counter_methods(cx)),
+                    ));
+                }
                 body.when(pending, |body| body.child(self.t(Key::SalonQueued)))
                     .when(
                         needs_review && desk.message != Some(Key::SalonConflict),
@@ -628,6 +676,8 @@ impl Root {
             "onlineBookingEnabled" => Key::SalonBooking,
             "defaultServiceTaxBasisPoints" => Key::SalonServiceTax,
             "defaultProductTaxBasisPoints" => Key::SalonProductTax,
+            "tipsEnabled" => Key::SalonTips,
+            "receiptFooter" => Key::SalonReceiptFooter,
             _ => return None,
         };
         let value = match value {
@@ -636,6 +686,13 @@ impl Root {
                 .and_then(|rate| u32::try_from(rate).ok())
                 .map_or_else(|| value.to_string(), |rate| self.tax_rate(rate)),
             serde_json::Value::String(text) => text.clone(),
+            serde_json::Value::Bool(enabled) if field == "tipsEnabled" => self
+                .t(if *enabled {
+                    Key::CounterMethodEnabled
+                } else {
+                    Key::CounterMethodDisabled
+                })
+                .to_owned(),
             serde_json::Value::Bool(enabled) => self
                 .t(if *enabled {
                     Key::SalonBookingOn
@@ -826,6 +883,44 @@ impl Root {
                             })),
                     )
             }))
+            .child(
+                div()
+                    .pt_2()
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .child(self.t(Key::SalonCounterSection)),
+            )
+            .child(div().text_sm().child(self.t(Key::SalonTips)))
+            .child(self.chip(
+                "salon-tips",
+                self.t(if editor.tips {
+                    Key::CounterMethodEnabled
+                } else {
+                    Key::CounterMethodDisabled
+                }),
+                editor.tips,
+                cx.listener(|root, _, _, cx| {
+                    if let Overlay::SalonConfiguration(desk) = &mut root.overlay
+                        && let Some(editor) = &mut desk.editor
+                    {
+                        editor.tips = !editor.tips;
+                        cx.notify();
+                    }
+                }),
+            ))
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(theme::muted())
+                    .child(self.t(Key::SalonTipsHelp)),
+            )
+            .child(div().text_sm().child(self.t(Key::SalonReceiptFooter)))
+            .child(editor.footer.clone())
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(theme::muted())
+                    .child(self.t(Key::SalonReceiptFooterHelp)),
+            )
     }
 }
 
@@ -873,7 +968,7 @@ mod tests {
             editor.online = false;
             root.overlay = Overlay::SalonConfiguration(Box::new(Desk {
                 instance: Arc::new(()), editor: Some(editor), busy: false, work: SalonConfigurationWork::Idle,
-                reviewing_conflict: None, confirm_close: false, observed: None, message: None, read_failed: false, review_after_restore: false, media: profile_media::MediaDesk::default(), numbering: numbering::NumberingDesk::default(), fiscal: fiscal::FiscalDesk::default(),
+                reviewing_conflict: None, confirm_close: false, observed: None, message: None, read_failed: false, review_after_restore: false, media: profile_media::MediaDesk::default(), numbering: numbering::NumberingDesk::default(), fiscal: fiscal::FiscalDesk::default(), counter: counter_methods::CounterDesk::default(),
             }));
             assert!(root.preserve_open_salon_draft(cx));
             root.save_salon_configuration(cx);

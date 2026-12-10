@@ -17,7 +17,7 @@ import {
   supplierSchema,
   warehouseStockSchema,
 } from "@sob/contracts";
-import { retailProduct } from "@sob/db";
+import { auditLog, retailProduct } from "@sob/db";
 import { eq, sql } from "drizzle-orm";
 import sharp from "sharp";
 import { type Actor, actor, json, seedFixtures, setupApiTest } from "../../../test/helpers";
@@ -1824,4 +1824,43 @@ test("a reviewed classification reorder persists atomically and fences concurren
     replayed: true,
   });
   expect(await catalogue()).toEqual(after);
+});
+
+test("bulk product actions change every selected product, are audited and need inventory access", async () => {
+  const first = await product();
+  const second = await product({ name: "Mask", sku: "MASK-200" });
+  const bulk = (who: Actor, change: unknown, ids = [first.id, second.id]) =>
+    call(who, "/admin/inventory/products/bulk", "POST", { productIds: ids, change });
+  expect((await bulk(client, { kind: "active", active: false })).status).toBe(403);
+  expect((await bulk(owner, { kind: "tax", taxBasisPoints: 10001 })).status).toBe(400);
+  expect((await bulk(owner, { kind: "active", active: false }, [first.id, first.id])).status).toBe(
+    400,
+  );
+  const taxed = await bulk(owner, { kind: "tax", taxBasisPoints: 1000 });
+  expect(taxed.status, await taxed.clone().text()).toBe(200);
+  const result = (await taxed.json()) as {
+    updated: number;
+    products: { taxBasisPoints: number }[];
+  };
+  expect(result.updated).toBe(2);
+  expect(result.products.every((item) => item.taxBasisPoints === 1000)).toBe(true);
+  expect((await bulk(owner, { kind: "resellable", resellable: false })).status).toBe(200);
+  expect((await bulk(owner, { kind: "location", storageLocation: " Almacén B " })).status).toBe(
+    200,
+  );
+  const rows = await t.db.select().from(retailProduct);
+  expect(rows.every((row) => !row.resellable && row.storageLocation === "Almacén B")).toBe(true);
+  expect(rows.every((row) => row.version === 4)).toBe(true);
+  const audits = await t.db
+    .select()
+    .from(auditLog)
+    .where(eq(auditLog.action, "inventory.product_updated"));
+  expect(audits.filter((row) => (row.metadata as { bulk?: string }).bulk)).toHaveLength(6);
+  const missing = await bulk(owner, { kind: "active", active: false }, [
+    first.id,
+    crypto.randomUUID(),
+  ]);
+  expect(missing.status).toBe(404);
+  const [unchanged] = await t.db.select().from(retailProduct).where(eq(retailProduct.id, first.id));
+  expect(unchanged?.active).toBe(true);
 });

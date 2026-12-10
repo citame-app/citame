@@ -269,6 +269,35 @@ export const productPhotoInputSchema = productPhotoVersionSchema.extend({
   imageBase64: clientPhotoUploadSchema.shape.imageBase64.nullable(),
 });
 export type ProductPhotoInput = z.infer<typeof productPhotoInputSchema>;
+/** Products one bulk action can change at once. */
+export const PRODUCT_BULK_MAX = 100;
+/** One change applied to every selected product ("Productos → acciones en bloque"). */
+export const productBulkChangeSchema = z.discriminatedUnion("kind", [
+  /** Archive (false) or restore (true). */
+  z.strictObject({ kind: z.literal("active"), active: z.boolean() }),
+  /** Sold at the counter (true) or internal use only (false). */
+  z.strictObject({ kind: z.literal("resellable"), resellable: z.boolean() }),
+  /** Catalogue category; the subcategory is cleared when the category changes. */
+  z.strictObject({ kind: z.literal("category"), categoryId: idSchema.nullable() }),
+  z.strictObject({ kind: z.literal("tax"), taxBasisPoints: z.number().int().min(0).max(10000) }),
+  z.strictObject({
+    kind: z.literal("location"),
+    storageLocation: z.string().trim().max(80).nullable(),
+  }),
+]);
+export type ProductBulkChange = z.infer<typeof productBulkChangeSchema>;
+export const productBulkInputSchema = z.strictObject({
+  productIds: z
+    .array(idSchema)
+    .min(1)
+    .max(PRODUCT_BULK_MAX)
+    .refine(
+      (ids) => new Set(ids.map((id) => id.toLowerCase())).size === ids.length,
+      "Choose each product once",
+    ),
+  change: productBulkChangeSchema,
+});
+export type ProductBulkInput = z.infer<typeof productBulkInputSchema>;
 export const productListSchema = z.object({
   products: z.array(productSchema),
   pagination: pageInfoSchema,
@@ -307,6 +336,11 @@ export const reviewedInventoryMovementsSchema = stockMovementListSchema.extend({
 export type Product = z.infer<typeof productSchema>;
 export type CreateProductInput = z.infer<typeof createProductSchema>;
 export type UpdateProductInput = z.infer<typeof updateProductSchema>;
+export const productBulkResultSchema = z.object({
+  updated: z.number().int().min(0).max(PRODUCT_BULK_MAX),
+  products: z.array(productSchema).max(PRODUCT_BULK_MAX),
+});
+export type ProductBulkResult = z.infer<typeof productBulkResultSchema>;
 export type ProductQuery = z.infer<typeof productQuerySchema>;
 export type StockMovementInput = z.infer<typeof stockMovementInputSchema>;
 export type StockReturnInput = z.infer<typeof stockReturnSchema>;

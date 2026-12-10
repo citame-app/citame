@@ -31,6 +31,8 @@ struct Line {
     limit: u32,
     catalog_price: Option<u32>,
     price_review: Option<CatalogPriceReview>,
+    /// Professional credited with this line; none credits the sale's seller.
+    staff: Option<(Uuid, String)>,
 }
 
 pub(super) struct SaleDesk {
@@ -51,6 +53,8 @@ pub(super) struct SaleDesk {
     staff: Option<(Uuid, String)>,
     use_client_discount: bool,
     can_assign_staff: bool,
+    /// The cart line whose professional picker is open.
+    staff_line: Option<usize>,
     /// Off when the salon turned tips off: the field is hidden and the tip is zero.
     tips_enabled: bool,
     access_request: Arc<()>,
@@ -105,16 +109,19 @@ impl SaleDesk {
                         service_id,
                         quantity: line.quantity,
                         catalog_price_review: line.price_review.clone(),
+                        staff_id: line.staff_id(),
                     },
                     CatalogItem::Product(product_id) => SaleItem::Product {
                         product_id,
                         quantity: line.quantity,
                         catalog_price_review: line.price_review.clone(),
+                        staff_id: line.staff_id(),
                     },
                     CatalogItem::Custom(unit_amount_cents) => SaleItem::Custom {
                         description: line.name.clone(),
                         unit_amount_cents,
                         quantity: line.quantity,
+                        staff_id: line.staff_id(),
                     },
                 })
                 .collect(),
@@ -149,6 +156,7 @@ impl SaleDesk {
                 limit,
                 catalog_price,
                 price_review: None,
+                staff: None,
             });
         }
         self.error = None;
@@ -211,7 +219,25 @@ impl SaleDesk {
         line.quantity = line.quantity.saturating_add_signed(step).min(line.limit);
         if line.quantity == 0 {
             self.lines.remove(index);
+            self.staff_line = None;
         }
+    }
+
+    /// Credits one cart line to a professional, or back to the seller with none.
+    fn set_line_staff(&mut self, index: usize, staff: Option<(Uuid, String)>) {
+        if self.pending.is_some() || !self.can_assign_staff {
+            return;
+        }
+        if let Some(line) = self.lines.get_mut(index) {
+            line.staff = staff;
+        }
+        self.staff_line = None;
+    }
+}
+
+impl Line {
+    fn staff_id(&self) -> Option<Uuid> {
+        self.staff.as_ref().map(|(id, _)| *id)
     }
 }
 
@@ -268,6 +294,7 @@ impl Root {
             staff: None,
             use_client_discount: false,
             can_assign_staff: false,
+            staff_line: None,
             tips_enabled: self.counter_setup.tips_enabled,
             access_request: access_request.clone(),
             products: None,
@@ -615,6 +642,29 @@ impl Root {
                                     .flex()
                                     .flex_wrap()
                                     .gap_2()
+                                    .when(sale.can_assign_staff, |view| {
+                                        view.child(self.button(
+                                            ("sale-line-staff", index),
+                                            line.staff.as_ref().map_or_else(
+                                                || self.t(Key::SaleLineStaffDefault).to_owned(),
+                                                |(_, name)| name.clone(),
+                                            ),
+                                            Kind::Ghost,
+                                            cx.listener(move |root, _, _, cx| {
+                                                if let Overlay::WalkIn(sale) = &mut root.overlay
+                                                    && sale.pending.is_none()
+                                                {
+                                                    sale.staff_line =
+                                                        if sale.staff_line == Some(index) {
+                                                            None
+                                                        } else {
+                                                            Some(index)
+                                                        };
+                                                    cx.notify();
+                                                }
+                                            }),
+                                        ))
+                                    })
                                     .when(line.catalog_price.is_some(), |view| {
                                         view.child(self.button(
                                             ("sale-edit-catalog-price", index),
@@ -670,6 +720,12 @@ impl Root {
                     .when(sale.price_line == Some(index), |view| {
                         view.child(self.render_price_editor(sale, cx))
                     })
+                    .when(
+                        sale.staff_line == Some(index)
+                            && sale.can_assign_staff
+                            && sale.pending.is_none(),
+                        |view| view.child(self.render_line_staff_picker(index, line, cx)),
+                    )
             }))
             .when(sale.pending.is_none(), |view| {
                 view.when(sale.client.is_some(), |view| {
@@ -809,6 +865,50 @@ impl Root {
             });
         })
         .detach();
+    }
+
+    /// Chips to credit one line to a professional, as the web POS does per line.
+    fn render_line_staff_picker(
+        &self,
+        index: usize,
+        line: &Line,
+        cx: &mut Context<Self>,
+    ) -> gpui::Div {
+        let current = line.staff_id();
+        let mut chips = div().flex().flex_wrap().gap_2().child(self.chip(
+            ("sale-line-staff-default", index),
+            self.t(Key::SaleLineStaffDefault),
+            current.is_none(),
+            cx.listener(move |root, _, _, cx| {
+                if let Overlay::WalkIn(sale) = &mut root.overlay {
+                    sale.set_line_staff(index, None);
+                    cx.notify();
+                }
+            }),
+        ));
+        for member in self.staff.iter().filter(|member| member.active) {
+            let Ok(id) = Uuid::parse_str(&member.id) else {
+                continue;
+            };
+            let name = member.display_name.clone();
+            chips = chips.child(self.chip(
+                SharedString::from(format!("sale-line-staff-{index}-{id}")),
+                name.clone(),
+                current == Some(id),
+                cx.listener(move |root, _, _, cx| {
+                    if let Overlay::WalkIn(sale) = &mut root.overlay {
+                        sale.set_line_staff(index, Some((id, name.clone())));
+                        cx.notify();
+                    }
+                }),
+            ));
+        }
+        div()
+            .flex()
+            .flex_col()
+            .gap_1()
+            .child(self.label(Key::SaleLineStaff))
+            .child(chips)
     }
 
     fn render_price_editor(&self, sale: &SaleDesk, cx: &mut Context<Self>) -> gpui::Div {
@@ -1144,5 +1244,33 @@ mod tests {
             desk.step_quantity(0, -1);
             assert_eq!(desk.lines[0].quantity, 2);
         }).unwrap();
+    }
+
+    #[gpui::test]
+    async fn each_line_can_be_credited_to_its_own_professional(cx: &mut gpui::TestAppContext) {
+        let (_dir, window) = crate::root::tests::open(cx);
+        window
+            .update(cx, |root, _, cx| {
+                root.open_walk_in(None, cx);
+                let Overlay::WalkIn(desk) = &mut root.overlay else {
+                    panic!("sale did not open")
+                };
+                desk.add(CatalogItem::Custom(1200), "Peinado".into(), 1000, None);
+                desk.add(CatalogItem::Custom(800), "Lavado".into(), 1000, None);
+                let stylist = Uuid::now_v7();
+                desk.set_line_staff(0, Some((stylist, "Alex".into())));
+                assert!(
+                    desk.lines[0].staff.is_none(),
+                    "needs the all-sales permission"
+                );
+                desk.can_assign_staff = true;
+                desk.staff_line = Some(0);
+                desk.set_line_staff(0, Some((stylist, "Alex".into())));
+                assert_eq!(desk.staff_line, None);
+                let packet = serde_json::to_value(desk.build_sale(cx).unwrap()).unwrap();
+                assert_eq!(packet["lines"][0]["staffId"], stylist.to_string());
+                assert!(packet["lines"][1].get("staffId").is_none());
+            })
+            .unwrap();
     }
 }

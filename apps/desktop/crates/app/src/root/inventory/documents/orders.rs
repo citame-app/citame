@@ -148,6 +148,38 @@ impl Root {
         );
     }
 
+    /// "Crear pedido a proveedor" from products picked in the catalogue: a new draft order with
+    /// those lines, waiting for a supplier.
+    pub(in crate::root::inventory) fn order_products(
+        &mut self,
+        lines: Vec<RequestedProduct>,
+        cx: &mut Context<Self>,
+    ) {
+        if lines.is_empty() {
+            return;
+        }
+        self.open_inventory_documents(Tab::Orders, cx);
+        if self.document_panel().is_none() {
+            return;
+        }
+        self.fill_order_draft(
+            PurchaseOrderProposal {
+                id: Uuid::now_v7(),
+                version: 0,
+                action: PurchaseOrderAction::Save(PurchaseOrderFields {
+                    supplier_id: Uuid::nil(),
+                    supplier_reference: None,
+                    expected_on: None,
+                    notes: None,
+                    lines,
+                }),
+            },
+            None,
+            cx,
+        );
+        cx.notify();
+    }
+
     pub(super) fn apply_order_review(
         &mut self,
         id: Uuid,
