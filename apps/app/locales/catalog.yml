@@ -651,6 +651,9 @@ catalog.capacity.confirmTitle:
 catalog.capacity.confirmMessage:
   en: "New bookings will follow it from now on."
   es: "Las nuevas reservas lo tendrán en cuenta desde ahora."
+catalog.capacity.occupied:
+  en: "The lower limit doesn't fit the active work or held offers already booked. Nothing changed; review the agenda or choose another limit."
+  es: "El límite menor no cabe con el trabajo activo o las ofertas ya reservadas. No se ha cambiado nada; revisa la agenda o elige otro límite."
 catalog.access.title:
   en: "Access"
   es: "Acceso"

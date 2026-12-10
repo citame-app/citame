@@ -3308,6 +3308,8 @@ keys! {
     OpsCapacityConfirmSave => ("Confirm", "Confirmar"),
     OpsCapacitySaved => ("Clients at once saved.", "Personas a la vez guardadas."),
     OpsCapacityUnavailable => ("Clients at once could not be loaded.", "No se ha podido cargar cuántas personas atiende a la vez."),
+    OpsCapacityOccupied => ("The lower limit doesn't fit the active work or held offers already booked. Nothing changed; your choice is kept so you can review the agenda or pick another limit.", "El límite menor no cabe con el trabajo activo o las ofertas ya reservadas. No se ha cambiado nada; se conserva tu elección para que revises la agenda o elijas otro límite."),
+    OpsCapacityChanged => ("Someone else changed this limit. The saved value has been reloaded; review it before changing it again.", "Otra persona ha cambiado este límite. Se ha recargado el valor guardado; revísalo antes de volver a cambiarlo."),
     OpsProfileHelp => ("The job title and bio are shown on the public booking page.", "El cargo y la biografía se muestran en la página pública de reservas."),
     OpsProfileSave => ("Save profile", "Guardar perfil"),
     OpsHiddenInAgenda => ("hidden in the agenda", "no visible en la agenda"),

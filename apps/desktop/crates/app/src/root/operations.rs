@@ -6,7 +6,7 @@ use super::*;
 use sob_core::billing::{CashCommand, CashSession, parse_reviewed_amount};
 use sob_core::http::PortraitStaff;
 use sob_core::http::operations::{
-    CashDrawers, InternalUseLine, MessageUsage, PayoutTransaction, ProviderPayouts,
+    CapacityError, CashDrawers, InternalUseLine, MessageUsage, PayoutTransaction, ProviderPayouts,
     STAFF_CAPACITY_MAX, SettlementReconciliation, StaffCapacity, StaffProfileEdit, valid_month,
 };
 use sob_core::inventory::{Product, ProductQuery};
@@ -126,7 +126,7 @@ enum Written {
     Reconciled(Result<SettlementReconciliation, TransportError>),
     Used(Result<serde_json::Value, TransportError>),
     Profile(Result<(), TransportError>),
-    Capacity(Result<StaffCapacity, TransportError>),
+    Capacity(Result<StaffCapacity, CapacityError>),
 }
 
 /// The month before or after a `YYYY-MM` month.
@@ -160,6 +160,15 @@ fn failure(error: &TransportError) -> Key {
         TransportError::Offline(_) => Key::OpsOffline,
         TransportError::BadRequest(_) => Key::OpsRejected,
         _ => Key::OpsFailed,
+    }
+}
+
+/// A lower limit that doesn't fit keeps the choice on screen; a stale one is reloaded.
+fn capacity_failure(error: &CapacityError) -> Key {
+    match error {
+        CapacityError::Occupied => Key::OpsCapacityOccupied,
+        CapacityError::Changed => Key::OpsCapacityChanged,
+        CapacityError::Transport(error) => failure(error),
     }
 }
 
@@ -421,6 +430,7 @@ impl Root {
                     return;
                 };
                 desk.busy = false;
+                let mut stale_capacity = None;
                 let (notice, error, reload) = match written {
                     Written::Drawer(Ok(_)) => {
                         desk.drawer_form = None;
@@ -449,9 +459,19 @@ impl Root {
                         }
                         (Some(Key::OpsCapacitySaved), None, false)
                     }
-                    Written::Drawer(Err(error))
-                    | Written::Profile(Err(error))
-                    | Written::Capacity(Err(error)) => {
+                    Written::Capacity(Err(error)) => {
+                        if let Some(form) = &mut desk.profile {
+                            form.confirm_capacity = false;
+                            if matches!(error, CapacityError::Changed) {
+                                // The reviewed value is gone: show the saved one again.
+                                form.chosen_capacity = None;
+                                form.capacity = None;
+                                stale_capacity = Some(form.staff_id);
+                            }
+                        }
+                        (None, Some(capacity_failure(&error)), false)
+                    }
+                    Written::Drawer(Err(error)) | Written::Profile(Err(error)) => {
                         if let Some(form) = &mut desk.profile {
                             form.confirm_capacity = false;
                         }
@@ -468,6 +488,9 @@ impl Root {
                 };
                 desk.notice = notice;
                 desk.error = error;
+                if let Some(staff_id) = stale_capacity {
+                    root.load_staff_capacity(staff_id, cx);
+                }
                 if reload {
                     root.load_operations(cx);
                 }
