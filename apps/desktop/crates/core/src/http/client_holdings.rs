@@ -34,6 +34,9 @@ pub struct ClientPassPeriod {
     pub status: String,
     pub available_uses: u32,
     pub ends_at: Option<DateTime<Utc>>,
+    /// Visits per service line; empty for a single shared pool.
+    #[serde(default)]
+    pub lines: Vec<crate::billing::PassPeriodLine>,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq)]
@@ -57,6 +60,15 @@ impl ClientPass {
                 .map(|period| period.available_uses)
                 .sum()
         })
+    }
+
+    /// Visits left per service line of the active periods, in the plan's order.
+    pub fn line_uses(&self) -> Vec<&crate::billing::PassPeriodLine> {
+        self.periods
+            .iter()
+            .filter(|period| period.status == "active")
+            .flat_map(|period| &period.lines)
+            .collect()
     }
 
     pub fn current_end(&self) -> Option<DateTime<Utc>> {

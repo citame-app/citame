@@ -7,6 +7,7 @@ impl Root {
         let timezone = self.tz;
         let locale = self.locale;
         let footer = self.counter_setup.footer().map(str::to_owned);
+        let tax = self.salon_tax_regime();
         let failure = self.t(Key::PrintReceiptFailed);
         let Some(CheckoutReview::Receipt(form)) = self.checkout_review_mut() else {
             return;
@@ -27,7 +28,14 @@ impl Root {
                 .background_executor()
                 .spawn(async move {
                     let name = salon.as_ref().map_or("Citame", |salon| salon.name.as_str());
-                    ReceiptPreview::with_footer(&receipt, name, timezone, locale, footer.as_deref())
+                    ReceiptPreview::with_tax(
+                        &receipt,
+                        name,
+                        timezone,
+                        locale,
+                        footer.as_deref(),
+                        tax,
+                    )
                 })
                 .await;
             let opened = root

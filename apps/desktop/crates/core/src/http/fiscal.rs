@@ -224,6 +224,9 @@ pub struct FiscalInvoiceLine {
     pub quantity: i64,
     pub amount_cents: i64,
     pub tax_basis_points: i64,
+    /// Exemption cause (E1–E6) of a 0 % line; absent means not subject.
+    #[serde(default)]
+    pub exemption: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -232,6 +235,8 @@ pub struct FiscalTaxBreakdown {
     pub tax_basis_points: i64,
     pub base_cents: i64,
     pub tax_cents: i64,
+    #[serde(default)]
+    pub exemption: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -247,6 +252,9 @@ pub struct FiscalInvoice {
     pub issued_at: String,
     pub issue_date: String,
     pub issuer: FiscalParty,
+    /// The tax the invoice charges (IVA, IGIC or IPSI). Older servers omit it: IVA.
+    #[serde(default)]
+    pub tax_regime: super::TaxRegime,
     pub recipient: Option<FiscalParty>,
     pub lines: Vec<FiscalInvoiceLine>,
     pub breakdown: Vec<FiscalTaxBreakdown>,

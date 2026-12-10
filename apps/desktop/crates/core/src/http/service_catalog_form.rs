@@ -48,8 +48,21 @@ pub struct CatalogForm {
     pub price_type: CatalogPrice,
     /// VAT in basis points; `None` follows the salon default.
     pub tax: Option<u32>,
+    /// Exemption cause of a 0 % rate (E1–E6).
+    pub exemption: Option<String>,
     pub online_booking: bool,
     pub active: bool,
+}
+
+/// VeriFactu exemption causes of a 0 % line: E1 art. 20 (health, education…), E2 art. 21, E3
+/// art. 22, E4 arts. 23 and 24, E5 art. 25 and E6 other causes.
+pub const TAX_EXEMPTIONS: [&str; 6] = ["E1", "E2", "E3", "E4", "E5", "E6"];
+
+/// The cause kept with a rate: only a 0 % rate carries one, and only a known cause.
+pub fn exemption_for(tax: Option<u32>, exemption: Option<&str>) -> Option<String> {
+    exemption
+        .filter(|cause| tax == Some(0) && TAX_EXEMPTIONS.contains(cause))
+        .map(str::to_owned)
 }
 
 impl From<&ServiceDetails> for CatalogForm {
@@ -85,6 +98,7 @@ impl From<&ServiceDetails> for CatalogForm {
             ],
             price_type: service.price_type,
             tax: service.tax_basis_points,
+            exemption: service.tax_exemption.clone(),
             online_booking: service.online_booking,
             active: service.active,
         }
@@ -155,6 +169,7 @@ impl CatalogForm {
                 parse_catalogue_amount(text(Price))?
             },
             tax_basis_points: self.tax,
+            tax_exemption: exemption_for(self.tax, self.exemption.as_deref()),
             online_booking: self.online_booking,
             active: self.active,
         })
@@ -184,6 +199,9 @@ impl CatalogForm {
     pub fn has_overlapping_edits(&self, before: &Self, latest: &Self) -> bool {
         (self.pricing_edited(before) && latest.pricing_edited(before))
             || (self.tax != before.tax && latest.tax != before.tax && self.tax != latest.tax)
+            || (self.exemption != before.exemption
+                && latest.exemption != before.exemption
+                && self.exemption != latest.exemption)
             || (self.processing_edited(before) && latest.processing_edited(before))
             || ServiceField::ALL.iter().any(|&field| {
                 self.text(field) != before.text(field)
@@ -218,6 +236,11 @@ impl CatalogForm {
         }
         if self.tax == before.tax || (!keep_draft_groups && latest.tax != before.tax) {
             self.tax = latest.tax;
+        }
+        if self.exemption == before.exemption
+            || (!keep_draft_groups && latest.exemption != before.exemption)
+        {
+            self.exemption = latest.exemption;
         }
         if self.online_booking == before.online_booking {
             self.online_booking = latest.online_booking;
@@ -322,7 +345,7 @@ impl crate::model::ServiceOption {
 
 #[cfg(test)]
 mod tests {
-    use super::{CatalogForm, ServiceDetails, parse_catalogue_amount};
+    use super::{CatalogForm, ServiceDetails, exemption_for, parse_catalogue_amount};
     use crate::model::{CatalogPrice, ServiceOption};
 
     fn details(tax: Option<u32>) -> ServiceDetails {
@@ -341,9 +364,26 @@ mod tests {
             price_cents: 2000,
             currency: "EUR".into(),
             tax_basis_points: tax,
+            tax_exemption: None,
             online_booking: true,
             active: true,
         }
+    }
+
+    #[test]
+    fn only_a_zero_rate_keeps_a_known_exemption_cause() {
+        assert_eq!(exemption_for(Some(0), Some("E1")).as_deref(), Some("E1"));
+        assert_eq!(exemption_for(Some(2100), Some("E1")), None);
+        assert_eq!(exemption_for(None, Some("E1")), None);
+        assert_eq!(exemption_for(Some(0), Some("E9")), None);
+        let before = details(Some(0));
+        let mut form = CatalogForm::from(&before);
+        form.exemption = Some("E2".into());
+        let patch = before.patch(&form.details(&before).unwrap()).unwrap();
+        assert_eq!(patch.get("taxExemption"), Some(&serde_json::json!("E2")));
+        form.tax = Some(1000);
+        let patch = before.patch(&form.details(&before).unwrap()).unwrap();
+        assert!(patch.get("taxExemption").is_none());
     }
 
     #[test]

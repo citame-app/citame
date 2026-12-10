@@ -243,6 +243,7 @@ export function commerceAdminRoutes(deps: AppDeps, onEmailQueued: () => void = (
         recurring: Boolean(recurringSettings(deps.config, gateway)),
         tipsEnabled: settings.tipsEnabled,
         receiptFooter: settings.receiptFooter,
+        taxRegime: settings.taxRegime,
         counterMethods: await listCounterMethods(deps.db),
       });
     })

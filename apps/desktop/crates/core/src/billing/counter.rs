@@ -50,6 +50,9 @@ pub struct CommercePermissions {
     pub manage_commissions: bool,
     #[serde(default)]
     pub manage_settings: bool,
+    /// Book over an occupied slot ("Reservar igualmente"). Older servers omit it.
+    #[serde(default)]
+    pub overbook: Option<bool>,
 }
 
 /// `/admin/commerce/capabilities` as the desk uses it.
@@ -65,6 +68,9 @@ pub struct CounterSetup {
     /// Missing on older servers: the desk then offers plain cash and card.
     #[serde(default)]
     pub counter_methods: Option<Vec<CounterMethod>>,
+    /// The salon's indirect tax (IVA, IGIC or IPSI). Older servers omit it: IVA.
+    #[serde(default)]
+    pub tax_regime: crate::http::TaxRegime,
 }
 
 fn tips_default() -> bool {
@@ -78,6 +84,7 @@ impl Default for CounterSetup {
             tips_enabled: true,
             receipt_footer: None,
             counter_methods: None,
+            tax_regime: crate::http::TaxRegime::default(),
         }
     }
 }

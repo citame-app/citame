@@ -16,7 +16,7 @@ pub const IGIC_RATES: [u32; 7] = [700, 300, 0, 500, 950, 1500, 2000];
 pub const IPSI_RATES: [u32; 10] = [400, 1000, 800, 600, 500, 300, 200, 100, 50, 0];
 
 /// The indirect tax the salon charges: VAT on the peninsula and the Balearic Islands, IGIC in the
-/// Canary Islands and IPSI in Ceuta and Melilla. Read-only here; it is chosen on the web.
+/// Canary Islands and IPSI in Ceuta and Melilla.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum TaxRegime {
@@ -36,6 +36,13 @@ impl TaxRegime {
         }
     }
 
+    pub const ALL: [Self; 3] = [Self::Iva, Self::Igic, Self::Ipsi];
+
+    /// The general rate: what the defaults move to when the salon changes regime.
+    pub fn general_rate(self) -> u32 {
+        self.rates()[0]
+    }
+
     /// The tax's short name printed next to a rate ("IVA 21 %").
     pub fn name(self) -> &'static str {
         match self {
@@ -52,6 +59,10 @@ fn general_vat() -> u32 {
 
 fn tips_on() -> bool {
     true
+}
+
+fn one_drawer() -> u32 {
+    1
 }
 
 /// Longest receipt footer the server keeps, in characters.
@@ -197,9 +208,27 @@ pub struct SalonConfiguration {
     /// Free text printed at the end of receipts and invoices.
     #[serde(default)]
     pub receipt_footer: Option<String>,
-    /// Chosen on the web; the desktop only reads it to offer the right rates.
+    /// The salon's indirect tax; it decides the rates the editors offer.
     #[serde(default)]
     pub tax_regime: TaxRegime,
+    /// Cash drawers that may be open at the same time (1 keeps a single register).
+    #[serde(default = "one_drawer")]
+    pub max_open_cash_drawers: u32,
+    /// Each professional opens and counts their own drawer.
+    #[serde(default)]
+    pub cash_drawer_per_staff: bool,
+    /// Online bookings wait until the team confirms them.
+    #[serde(default)]
+    pub online_approval_required: bool,
+    /// Hours a pending online booking waits before it is rejected; `None` waits forever.
+    #[serde(default)]
+    pub online_approval_expiry_hours: Option<u32>,
+    /// Online slots only next to other appointments or to the edges of shifts and breaks.
+    #[serde(default)]
+    pub avoid_booking_gaps: bool,
+    /// Minimum notice for clients to reschedule online; `None` has no limit.
+    #[serde(default)]
+    pub client_reschedule_min_hours: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub business_profile: Option<BusinessProfile>,
 }
@@ -252,6 +281,13 @@ pub struct SalonConfigurationDraft<'a> {
     pub product_tax: u32,
     pub tips_enabled: bool,
     pub receipt_footer: &'a str,
+    pub tax_regime: TaxRegime,
+    pub max_drawers: &'a str,
+    pub drawer_per_staff: bool,
+    pub approval_required: bool,
+    pub approval_expiry: &'a str,
+    pub avoid_gaps: bool,
+    pub reschedule_hours: &'a str,
 }
 
 impl SalonConfigurationDraft<'_> {
@@ -269,6 +305,13 @@ impl SalonConfigurationDraft<'_> {
                 Some(None)
             } else {
                 bounded(text, 5, 20_160).map(Some)
+            }
+        };
+        let optional_hours = |text: &str, max| {
+            if text.trim().is_empty() {
+                Some(None)
+            } else {
+                bounded(text, 1, max).map(Some)
             }
         };
         let footer = self.receipt_footer.trim();
@@ -293,7 +336,13 @@ impl SalonConfigurationDraft<'_> {
             default_product_tax_basis_points: self.product_tax,
             tips_enabled: self.tips_enabled,
             receipt_footer: (!footer.is_empty()).then(|| footer.to_owned()),
-            tax_regime: TaxRegime::default(),
+            tax_regime: self.tax_regime,
+            max_open_cash_drawers: bounded(self.max_drawers, 1, 20)?,
+            cash_drawer_per_staff: self.drawer_per_staff,
+            online_approval_required: self.approval_required,
+            online_approval_expiry_hours: optional_hours(self.approval_expiry, 168)?,
+            avoid_booking_gaps: self.avoid_gaps,
+            client_reschedule_min_hours: optional_hours(self.reschedule_hours, 720)?,
             business_profile: None,
         })
     }
@@ -316,8 +365,6 @@ impl SalonConfigurationWrite {
             .filter(|(key, value)| original.get(*key) != Some(*value))
             .map(|(key, value)| (key.clone(), value.clone()))
             .collect();
-        // Read-only here: the regime is chosen on the web.
-        changes.remove("taxRegime");
         if let Some(profile) = changes
             .get_mut("businessProfile")
             .and_then(Value::as_object_mut)
@@ -488,6 +535,57 @@ mod tests {
     }
 
     #[test]
+    fn booking_controls_and_drawers_are_bounded_and_sent_when_changed() {
+        let draft = |expiry: &'static str, drawers: &'static str| {
+            SalonConfigurationDraft {
+                name: "Studio",
+                timezone: "Europe/Madrid",
+                slot_step: 15,
+                notice: "30",
+                horizon: "60",
+                online_booking: true,
+                first_reminder: "",
+                second_reminder: "",
+                service_tax: 700,
+                product_tax: 700,
+                tips_enabled: true,
+                receipt_footer: "",
+                tax_regime: TaxRegime::Igic,
+                max_drawers: drawers,
+                drawer_per_staff: true,
+                approval_required: true,
+                approval_expiry: expiry,
+                avoid_gaps: true,
+                reschedule_hours: "24",
+            }
+            .validated()
+        };
+        let settings = draft("48", "3").unwrap();
+        assert_eq!(settings.online_approval_expiry_hours, Some(48));
+        assert_eq!(settings.client_reschedule_min_hours, Some(24));
+        assert_eq!(settings.max_open_cash_drawers, 3);
+        assert_eq!(draft("", "1").unwrap().online_approval_expiry_hours, None);
+        assert!(draft("169", "1").is_none());
+        assert!(draft("", "21").is_none());
+        assert_eq!(TaxRegime::Igic.general_rate(), 700);
+
+        let base: ReviewedSalonConfiguration = serde_json::from_value(serde_json::json!({
+            "name": "Studio", "timezone": "Europe/Madrid", "slotGranularityMinutes": 15,
+            "minNoticeMinutes": 30, "maxDaysAhead": 60, "onlineBookingEnabled": true,
+            "reminderFirstLeadMinutes": null, "reminderSecondLeadMinutes": null,
+            "revision": "2026-11-21T00:00:00Z", "generation": "initial",
+        }))
+        .unwrap();
+        assert_eq!(base.settings.max_open_cash_drawers, 1);
+        let write = SalonConfigurationWrite::new(&base, &settings).unwrap();
+        let changes = &serde_json::to_value(&write).unwrap()["changes"];
+        assert_eq!(changes["taxRegime"], "igic");
+        assert_eq!(changes["onlineApprovalExpiryHours"], 48);
+        assert_eq!(changes["avoidBookingGaps"], true);
+        assert!(changes.get("name").is_none());
+    }
+
+    #[test]
     fn sends_only_changed_fields_and_null_for_a_disabled_reminder() {
         let saved = SalonConfiguration {
             name: "Studio".into(),
@@ -503,6 +601,12 @@ mod tests {
             tips_enabled: true,
             receipt_footer: None,
             tax_regime: TaxRegime::Iva,
+            max_open_cash_drawers: 1,
+            cash_drawer_per_staff: false,
+            online_approval_required: false,
+            online_approval_expiry_hours: None,
+            avoid_booking_gaps: false,
+            client_reschedule_min_hours: None,
             business_profile: None,
         };
 
@@ -550,6 +654,13 @@ mod tests {
             product_tax: 2100,
             tips_enabled: true,
             receipt_footer: "  ",
+            tax_regime: TaxRegime::Iva,
+            max_drawers: "1",
+            drawer_per_staff: false,
+            approval_required: false,
+            approval_expiry: "",
+            avoid_gaps: false,
+            reschedule_hours: "",
         };
         let draft = draft.validated().unwrap();
         let write = SalonConfigurationWrite::new(&reviewed, &draft).unwrap();
@@ -570,6 +681,13 @@ mod tests {
             product_tax: 2100,
             tips_enabled: true,
             receipt_footer: "",
+            tax_regime: TaxRegime::Iva,
+            max_drawers: "1",
+            drawer_per_staff: false,
+            approval_required: false,
+            approval_expiry: "",
+            avoid_gaps: false,
+            reschedule_hours: "",
         };
         assert!(invalid.validated().is_none());
     }
@@ -598,6 +716,13 @@ mod tests {
             product_tax: 2100,
             tips_enabled,
             receipt_footer,
+            tax_regime: TaxRegime::Iva,
+            max_drawers: "1",
+            drawer_per_staff: false,
+            approval_required: false,
+            approval_expiry: "",
+            avoid_gaps: false,
+            reschedule_hours: "",
         };
         let unchanged = draft(true, "   ").validated().unwrap();
         assert!(SalonConfigurationWrite::new(&reviewed, &unchanged).is_none());

@@ -177,7 +177,8 @@ export function requireAuth(
               (method === "POST" &&
                 path.startsWith("/admin/inventory/products/") &&
                 path.endsWith("/movements")) ||
-              (method === "POST" && path === "/admin/inventory/products/bulk");
+              (method === "POST" && path === "/admin/inventory/products/bulk") ||
+              (method === "POST" && path === "/admin/inventory/internal-use");
       const dateShiftAllowed = path.endsWith("/preview")
         ? method === "POST"
         : method === "GET" || method === "POST";
@@ -205,13 +206,14 @@ export function requireAuth(
           method === "POST") ||
         (/^\/admin\/clients\/[\da-f-]+\/photos\/[\da-f-]+$/.test(path) &&
           (method === "PATCH" || method === "DELETE"));
-      const accountingAllowed = path.endsWith("/policy/reviewed")
-        ? method === "GET" || method === "PUT"
-        : path.endsWith("/payouts/reviewed")
-          ? method === "POST"
-          : method === "GET" ||
-            (method === "PUT" &&
-              /^\/admin\/accounting\/appointment-profitability\/[\da-f-]+\/costs$/.test(path));
+      const accountingAllowed =
+        path.endsWith("/policy/reviewed") || path === "/admin/accounting/commission-defaults"
+          ? method === "GET" || method === "PUT"
+          : path.endsWith("/payouts/reviewed")
+            ? method === "POST"
+            : method === "GET" ||
+              (method === "PUT" &&
+                /^\/admin\/accounting\/appointment-profitability\/[\da-f-]+\/costs$/.test(path));
       const campaignMutation =
         (method === "POST" &&
           /^\/admin\/marketing\/campaigns(?:\/[\da-f-]+\/(?:queue|cancel|test-(?:email|sms)))?$/.test(
@@ -264,6 +266,8 @@ export function requireAuth(
             "/appointments/desktop-visits/preview",
           ].includes(path)) ||
         (path === "/admin/staff-accounts" && method !== "POST") ||
+        (path === "/appointments/group" && method !== "POST") ||
+        (/^\/admin\/staff\/[\da-f-]+$/.test(path) && method !== "PATCH") ||
         (path === "/admin/accounts/lookup" && method !== "POST") ||
         (path === "/admin/accounts/role/reviewed" && method !== "PUT") ||
         (path.endsWith("/account-role/reviewed") && method !== "PUT") ||

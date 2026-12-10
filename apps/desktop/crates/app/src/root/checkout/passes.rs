@@ -64,16 +64,26 @@ impl Root {
                     let choice = choice.clone();
                     self.button(
                         ("checkout-pass-use", index),
-                        format!(
-                            "{} · {} · {} · {}",
-                            self.t(Key::CheckoutRedeemPass),
-                            choice.name,
-                            choice.description,
-                            self.amount_label(
-                                i64::from(choice.amount_cents),
-                                &form.receipt.currency
-                            ),
-                        ),
+                        {
+                            let mut label = format!(
+                                "{} · {} · {} · {}",
+                                self.t(Key::CheckoutRedeemPass),
+                                choice.name,
+                                choice.description,
+                                self.amount_label(
+                                    i64::from(choice.amount_cents),
+                                    &form.receipt.currency
+                                ),
+                            );
+                            if let Some(left) = choice.remaining_uses {
+                                label.push_str(" · ");
+                                label.push_str(&i18n::fill(
+                                    self.t(Key::CheckoutPassUsesLeft),
+                                    &[("left", &left.to_string())],
+                                ));
+                            }
+                            label
+                        },
                         Kind::Ghost,
                         cx.listener(move |root, _, _, cx| {
                             root.record_checkout_payment(

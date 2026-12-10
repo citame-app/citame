@@ -114,6 +114,14 @@ impl Root {
         cx.notify();
     }
 
+    /// Opens the client list straight on one client's profile, as a report row links to it.
+    pub(super) fn open_client_profile(&mut self, id: &str, cx: &mut Context<Self>) {
+        self.open_directory(cx);
+        if matches!(&self.overlay, Overlay::Directory(desk) if desk.contacts.find(id).is_some()) {
+            self.directory_form(Some(id), cx);
+        }
+    }
+
     pub(super) fn load_directory_financial_scope(&mut self, cx: &mut Context<Self>) {
         let Overlay::Directory(desk) = &mut self.overlay else {
             return;

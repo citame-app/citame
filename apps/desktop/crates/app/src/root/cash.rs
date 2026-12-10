@@ -288,7 +288,33 @@ impl Root {
                         self.t(Key::GiftCards),
                         Kind::Ghost,
                         cx.listener(|root, _, _, cx| root.open_gift_cards(cx)),
-                    )),
+                    ))
+                    .when(online, |row| {
+                        row.child(self.button(
+                            "cash-drawers",
+                            self.t(Key::OpsDrawers),
+                            Kind::Ghost,
+                            cx.listener(|root, _, _, cx| {
+                                root.open_operations(super::operations::Tab::Drawers, cx)
+                            }),
+                        ))
+                        .child(self.button(
+                            "cash-internal-use",
+                            self.t(Key::OpsInternalUse),
+                            Kind::Ghost,
+                            cx.listener(|root, _, _, cx| {
+                                root.open_operations(super::operations::Tab::InternalUse, cx)
+                            }),
+                        ))
+                        .child(self.button(
+                            "cash-payouts",
+                            self.t(Key::OpsPayouts),
+                            Kind::Ghost,
+                            cx.listener(|root, _, _, cx| {
+                                root.open_operations(super::operations::Tab::Payouts, cx)
+                            }),
+                        ))
+                    }),
             )
         });
         let body = match desk {

@@ -358,12 +358,46 @@ impl Root {
                 if pass.status != "active" {
                     parts.push(self.t(Key::ClientHoldingsInactive).to_owned());
                 }
+                // A pass with visits per service shows what remains for each of them.
+                let lines = pass.line_uses();
+                let per_service = (lines.len() > 1).then(|| {
+                    lines
+                        .iter()
+                        .map(|line| {
+                            let names = line
+                                .service_ids
+                                .iter()
+                                .filter_map(|id| {
+                                    let id = id.to_string();
+                                    self.services
+                                        .iter()
+                                        .find(|service| service.id.eq_ignore_ascii_case(&id))
+                                        .map(|service| service.name.clone())
+                                })
+                                .collect::<Vec<_>>();
+                            let names = if names.is_empty() {
+                                self.t(Key::ClientHoldingsOtherServices).to_owned()
+                            } else {
+                                names.join(", ")
+                            };
+                            i18n::fill(
+                                self.t(Key::ClientHoldingsLineUses),
+                                &[
+                                    ("services", &names),
+                                    ("left", &line.available_uses.to_string()),
+                                    ("total", &line.uses.to_string()),
+                                ],
+                            )
+                        })
+                        .collect::<Vec<_>>()
+                });
                 div()
                     .flex()
                     .flex_col()
                     .text_sm()
                     .child(pass.name.clone())
                     .child(muted(parts.join(" · ")))
+                    .children(per_service.into_iter().flatten().map(muted))
             }))
             .child(heading(Key::ClientHoldingsProducts))
             .when(holdings.products.is_empty(), |d| {

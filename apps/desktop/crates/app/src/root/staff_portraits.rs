@@ -537,12 +537,30 @@ impl Root {
                             .text_lg()
                             .child(self.t(Key::StaffPortraits)),
                     )
-                    .child(self.button(
-                        "staff-photos-close",
-                        self.t(Key::Close),
-                        Kind::Ghost,
-                        cx.listener(|root, _, _, cx| root.dismiss_overlay(cx)),
-                    )),
+                    .child(
+                        div()
+                            .flex()
+                            .gap_2()
+                            .when(
+                                self.status.connectivity == Connectivity::Online && !desk.busy,
+                                |row| {
+                                    row.child(self.button(
+                                        "staff-team-profiles",
+                                        self.t(Key::OpsTeam),
+                                        Kind::Ghost,
+                                        cx.listener(|root, _, _, cx| {
+                                            root.open_operations(super::operations::Tab::Team, cx)
+                                        }),
+                                    ))
+                                },
+                            )
+                            .child(self.button(
+                                "staff-photos-close",
+                                self.t(Key::Close),
+                                Kind::Ghost,
+                                cx.listener(|root, _, _, cx| root.dismiss_overlay(cx)),
+                            )),
+                    ),
             )
             .when_some(desk.notice, |view, notice| {
                 view.child(div().text_sm().child(self.t(notice)))
@@ -1222,6 +1240,10 @@ mod tests {
                     portrait_version: Some("version".into()),
                     portrait_absence_version: None,
                     portrait_published: true,
+                    job_title: None,
+                    bio: None,
+                    calendar_visible: None,
+                    online_bookable: None,
                 }],
             },
             selected: Some("member".into()),
