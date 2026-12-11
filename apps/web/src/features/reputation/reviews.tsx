@@ -350,7 +350,8 @@ export function ReviewDistribution() {
     queryKey: ["reviews", "summary"],
     queryFn: () => api().reviews.summary(),
   });
-  if (query.isPending) return <Skeleton className="h-32" />;
+  // The loaded card's height: stacked on phones, one row from sm up. The filters below stay put.
+  if (query.isPending) return <Skeleton className="h-[16rem] sm:h-[10rem]" />;
   if (query.isError) return null;
   const summary = query.data;
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
@@ -457,7 +458,8 @@ export function ReviewModeration({ salonName }: { salonName?: string } = {}) {
           }}
         />
       </div>
-      {query.isPending && <Skeleton className="h-32" />}
+      {/* As tall as the empty state (17rem), so the list area does not jump when it loads. */}
+      {query.isPending && <Skeleton className="h-[17rem]" />}
       {query.isError && <ErrorState error={query.error} onRetry={() => void query.refetch()} />}
       {data?.reviews.length === 0 && <EmptyState title={t("reviews.manageEmpty")} />}
       <ul className="grid gap-4 md:grid-cols-2">

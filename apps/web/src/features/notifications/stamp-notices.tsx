@@ -83,7 +83,8 @@ export function StampNotices({
       </p>
       {read.isError && <ErrorState error={read.error} />}
       {query.isPending ? (
-        <Skeleton className="h-32" />
+        // As tall as the empty state (17rem), the usual result: what follows does not jump.
+        <Skeleton className="h-[17rem]" />
       ) : query.isError ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : result?.entries.length ? (

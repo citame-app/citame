@@ -403,7 +403,8 @@
   .pos-mobile-basket {
     position: fixed;
     inset-inline: 0;
-    bottom: calc(var(--bottom-nav, 0px) + env(safe-area-inset-bottom));
+    /* The admin bottom bar is always there on phones; its variable is only set after hydration. */
+    bottom: calc(var(--bottom-nav, 3.5rem) + env(safe-area-inset-bottom));
     z-index: 30;
     display: flex;
     align-items: center;
@@ -477,6 +478,12 @@
   }
   .pos-item-grid {
     gap: var(--space-xs);
+  }
+  /* On phones the receipt follows the catalogue. While the tiles load, keep it below the fold:
+     otherwise it peeks in and then jumps away when the (much longer) catalogue arrives. */
+  .pos-item-grid-loading {
+    min-height: 100dvh;
+    align-content: start;
   }
   .pos-catalog-item {
     min-height: 7.5rem;

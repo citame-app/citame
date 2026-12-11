@@ -58,7 +58,7 @@ export function ReportCatalog({
                   <button
                     type="button"
                     onClick={() => onOpen(item.section, item.anchor)}
-                    className="inline-flex min-h-11 items-center text-start text-sm text-accent-text hover:underline"
+                    className="inline-flex min-h-11 w-full items-center text-start text-sm text-accent-text hover:underline"
                   >
                     {t(item.name)}
                   </button>

@@ -56,12 +56,11 @@ export function ReviewCard({
     </Link>
   );
   const row = (label: string, value: ReactNode, action?: ReactNode) => (
-    <div className="flex items-start justify-between gap-3 py-2.5">
-      <div className="min-w-0">
-        <dt className="text-sm text-muted">{label}</dt>
-        <dd className="font-medium wrap-anywhere">{value}</dd>
-      </div>
-      {action}
+    // A <dl> group may only hold <dt>/<dd>: the "Cambiar" link sits in its own <dd> beside them.
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 py-2.5">
+      <dt className="col-start-1 text-sm text-muted">{label}</dt>
+      <dd className="col-start-1 font-medium wrap-anywhere">{value}</dd>
+      {action && <dd className="col-start-2 row-span-2 row-start-1">{action}</dd>}
     </div>
   );
   return (
