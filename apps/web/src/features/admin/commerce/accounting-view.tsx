@@ -557,10 +557,27 @@ export function SalesReport({
   });
   const money = (value: number) => formatMoney(value, "EUR", locale);
   const applyRange = (start: string, end: string) => {
-    const next = { from: start, to: end, staffId: professional || undefined };
+    // With the shared filters the hidden select may be stale: keep the professional chosen above.
+    const staffId = hideFilters ? filters?.staffId : professional || undefined;
+    const next = { from: start, to: end, staffId };
     if (onApply) onApply(next);
     else setRange({ ...next, clientId });
   };
+  const next30 = (
+    <Button
+      type="button"
+      variant="secondary"
+      onClick={() => {
+        const start = localDateOf(new Date().toISOString(), timeZone);
+        const end = addDaysLocal(start, 29);
+        setFrom(start);
+        setTo(end);
+        applyRange(start, end);
+      }}
+    >
+      {t("accounting.forecast.next30")}
+    </Button>
+  );
   return (
     <section className="space-y-4" aria-label={t("accounting.sales")}>
       {clientId ? (
@@ -615,20 +632,10 @@ export function SalesReport({
           onChange={setProfessional}
         />
         <Button type="submit">{t("accounting.load")}</Button>
-        <Button
-          type="button"
-          variant="secondary"
-          onClick={() => {
-            const start = localDateOf(new Date().toISOString(), timeZone);
-            const end = addDaysLocal(start, 29);
-            setFrom(start);
-            setTo(end);
-            applyRange(start, end);
-          }}
-        >
-          {t("accounting.forecast.next30")}
-        </Button>
+        {!hideFilters && next30}
       </form>
+      {/* The shared report filters only look back, so the forecast keeps its own shortcut. */}
+      {hideFilters && next30}
       {staff.isError && !staff.data && (
         <ErrorState error={staff.error} onRetry={() => void staff.refetch()} />
       )}

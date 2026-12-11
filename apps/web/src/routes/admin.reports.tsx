@@ -185,8 +185,9 @@ function ReportsPage() {
             showStaff
           />
           <div id="report-sales" />
+          {/* Sibling keys must differ: a shared key left a stale copy on screen after a range change. */}
           <AccountingView
-            key={JSON.stringify([financialRange.from, financialRange.to, search.staff])}
+            key={JSON.stringify(["sales", financialRange.from, financialRange.to, search.staff])}
             role="owner"
             section="reports"
             sharedFilters
@@ -195,7 +196,7 @@ function ReportsPage() {
             marginPaging={marginPaging}
           />
           <FinancialReports
-            key={JSON.stringify([financialRange.from, financialRange.to, search.staff])}
+            key={JSON.stringify(["fiscal", financialRange.from, financialRange.to, search.staff])}
             hideFilters
             initial={{ ...financialRange, staffId: search.staff }}
           />

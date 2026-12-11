@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 import { Radio } from "~/components/ui/checkbox";
 import { TextField } from "~/components/ui/field";
 import { SelectField } from "~/components/ui/select-field";
@@ -28,6 +28,9 @@ export function ReportFilterBar({
 }) {
   const { t } = useI18n();
   const staff = useQuery({ ...adminStaffQuery, enabled: showStaff });
+  // Each tab keeps its own bar mounted: a shared radio name would make them one browser group,
+  // so picking a period on one tab could be undone by the hidden bar of another.
+  const group = useId();
   const setPreset = (preset: ReportsSearch["preset"]) => {
     const { from: _from, to: _to, marginPage: _page, ...rest } = search;
     onSearchChange(
@@ -43,7 +46,7 @@ export function ReportFilterBar({
         {[...REPORT_PRESETS, "custom" as const].map((preset) => (
           <span key={preset} className="relative">
             <Radio
-              name="report-preset"
+              name={`report-preset-${group}`}
               aria-label={t(`reports.preset.${preset}`)}
               className="peer absolute inset-0 z-10 m-0 size-full cursor-pointer opacity-0"
               checked={search.preset === preset}
