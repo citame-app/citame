@@ -196,7 +196,13 @@ afterEach(() => {
 async function startCount() {
   fireEvent.click(await screen.findByRole("button", { name: "New count" }));
   fireEvent.change(screen.getByLabelText("Note (optional)"), { target: { value: "Shelf B" } });
-  await waitFor(() => expect(screen.getByRole("button", { name: "Start count" })).toBeEnabled());
+  // Not toBeEnabled: on Bun 1.4 (CI) each failed retry prints the whole DOM, which eats the
+  // waitFor timeout before the warehouses load.
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Start count" }).hasAttribute("disabled")).toBe(
+      false,
+    ),
+  );
   fireEvent.click(screen.getByRole("button", { name: "Start count" }));
   return screen.findByLabelText("Units of Repair serum counted");
 }
