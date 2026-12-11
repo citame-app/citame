@@ -1,7 +1,7 @@
 import type { Service, Slot, Staff } from "@sob/contracts";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Radio } from "~/components/ui/checkbox";
-import { CheckIcon, ClockIcon } from "~/components/ui/icons";
+import { CheckIcon, ClockIcon, PlusIcon } from "~/components/ui/icons";
 import { useI18n } from "~/i18n/react";
 import { cn } from "~/lib/cn";
 import {
@@ -79,7 +79,11 @@ export function ServiceChoice({
             selected ? "border-accent bg-accent text-accent-fg" : "border-line-strong bg-surface",
           )}
         >
-          {selected && <CheckIcon width={16} height={16} strokeWidth={2.5} />}
+          {selected ? (
+            <CheckIcon width={16} height={16} strokeWidth={2.5} />
+          ) : (
+            !dense && type === "checkbox" && <PlusIcon width={15} height={15} />
+          )}
         </span>
         <span className={cn("min-w-0 flex-1", dense && "flex flex-wrap items-baseline gap-x-2")}>
           <span className="block font-medium text-fg wrap-anywhere">{label ?? service.name}</span>

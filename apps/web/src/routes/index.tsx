@@ -1,10 +1,11 @@
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PageContainer } from "~/components/pages";
 import { buttonClasses } from "~/components/ui/button";
-import { ChevronRightIcon, ClockIcon } from "~/components/ui/icons";
+import { CalendarIcon, ChevronRightIcon, ClockIcon } from "~/components/ui/icons";
 import { Skeleton } from "~/components/ui/states";
+import { catalogText, ServiceSearch } from "~/features/booking/catalog-browser";
 import { FlashStorefront } from "~/features/booking/flash-storefront";
 import { GiftStorefront } from "~/features/booking/gift-storefront";
 import { eligibleStaff } from "~/features/booking/logic";
@@ -118,6 +119,18 @@ function Home() {
     refetchOnMount: "always",
     refetchInterval: 30000,
   });
+  const [search, setSearch] = useState("");
+  const query = catalogText(search);
+  const groups = serviceGroups(services, t("bookingUx.home.otherServices"), locale)
+    .map((group) => ({
+      ...group,
+      services: group.services.filter(
+        (service) =>
+          !query ||
+          catalogText(`${group.name} ${service.name} ${service.description ?? ""}`).includes(query),
+      ),
+    }))
+    .filter((group) => group.services.length);
   const steps = ["home.how.one", "home.how.two", "home.how.three"] as const;
   const momentRef = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -141,34 +154,28 @@ function Home() {
       <section className="hero hero--place salon-hero" data-enter="" aria-labelledby="home-title">
         <div className="wrap editorial-wrap salon-hero-grid">
           <div className="salon-hero-copy">
+            {logo && (
+              <img
+                src={publicProfileImageUrl(logo)}
+                alt={logo.alt}
+                width={logo.width}
+                height={logo.height}
+                className="salon-logo"
+              />
+            )}
             <h1 id="home-title" data-enter-whole="">
               {t("home.title")}
             </h1>
+            <p className="salon-hero-lead">{t("home.lead", { name: salon.name })}</p>
             <div className="salon-hero-action">
-              <p className="salon-hero-lead">{t("home.lead", { name: salon.name })}</p>
-              <Link to="/book" className={buttonClasses({ size: "lg" })}>
+              <Link to="/book" className="salon-reserve">
+                <CalendarIcon width={19} height={19} />
                 {t("home.cta")}
-                <ChevronRightIcon />
               </Link>
-              <SalonFacts
-                address={profile?.address ?? null}
-                reviews={reviewSummary}
-                today={openingRangesOn(openingSchedule, localDate)}
-                hasSchedule={Boolean(openingSchedule?.weekly)}
-              />
-              <p className="hero-fact">{t("home.window", { days: salon.maxDaysAhead })}</p>
-            </div>
-            <div className="salon-hero-byline">
-              {logo && (
-                <img
-                  src={publicProfileImageUrl(logo)}
-                  alt={logo.alt}
-                  width={logo.width}
-                  height={logo.height}
-                  className="size-12 rounded-md object-contain"
-                />
-              )}
-              <p className="editorial-kicker">{salon.name}</p>
+              <a href="#services">
+                {t("home.ctaSecondary")}
+                <ChevronRightIcon width={16} height={16} />
+              </a>
             </div>
           </div>
           <div className="hero__media salon-hero-media m-zoom" data-enter-media="">
@@ -184,7 +191,7 @@ function Home() {
               <img
                 src="/images/editorial/hair-v1-1536.webp"
                 srcSet="/images/editorial/hair-v1-640.webp 640w, /images/editorial/hair-v1-1024.webp 1024w, /images/editorial/hair-v1-1536.webp 1536w"
-                sizes="(min-width: 960px) 58vw, 100vw"
+                sizes="(min-width: 960px) 78vw, 100vw"
                 width="1536"
                 height="1024"
                 fetchPriority="high"
@@ -199,41 +206,38 @@ function Home() {
         </div>
       </section>
 
+      <SalonFacts
+        address={profile?.address ?? null}
+        reviews={reviewSummary}
+        today={openingRangesOn(openingSchedule, localDate)}
+        hasSchedule={Boolean(openingSchedule?.weekly)}
+      />
       <section
         id="services"
         aria-labelledby="services-title"
         className="salon-offer editorial-section"
       >
         <div className="wrap editorial-wrap salon-offer-grid">
-          <div className="salon-offer-aside">
-            <header className="editorial-section-heading">
-              <h2 id="services-title">{t("home.services.title")}</h2>
-              <p>{t("home.services.lead")}</p>
-            </header>
-            <figure
-              ref={momentRef}
-              className="frame frame--photo salon-offer-photo m-zoom"
-              data-moment="picture-develops"
-              data-moment-opts='{"look":"film","duration":1600}'
-            >
-              <img
-                src="/images/editorial/nails-v1-800.webp"
-                srcSet="/images/editorial/nails-v1-480.webp 480w, /images/editorial/nails-v1-800.webp 800w"
-                sizes="(min-width: 960px) 36vw, 100vw"
-                width="800"
-                height="800"
-                loading="lazy"
-                decoding="async"
-                alt={
-                  locale === "en"
-                    ? "Rose manicure on ivory linen, editorial illustration"
-                    : "Manicura rosa sobre lino marfil, ilustración editorial"
-                }
-              />
-            </figure>
-          </div>
+          <header className="salon-menu-heading">
+            <h2 id="services-title">{t("home.services.title")}</h2>
+            <ServiceSearch value={search} onChange={setSearch} />
+          </header>
           <div className="min-w-0">
-            {serviceGroups(services, t("bookingUx.home.otherServices"), locale).map((group) => (
+            {!groups.length && (
+              <div role="status" className="space-y-3 py-5">
+                <p>{t(query ? "services.noMatches" : "booking.services.empty.title")}</p>
+                {search && (
+                  <button
+                    type="button"
+                    className={buttonClasses({ variant: "secondary" })}
+                    onClick={() => setSearch("")}
+                  >
+                    {t("services.clearFilters")}
+                  </button>
+                )}
+              </div>
+            )}
+            {groups.map((group) => (
               <section key={group.name} aria-label={group.name} className="service-group">
                 {group.name && <h3 className="service-group-title">{group.name}</h3>}
                 <ul className="service-menu">
@@ -273,6 +277,36 @@ function Home() {
               </section>
             ))}
           </div>
+          <aside className="salon-offer-aside">
+            <figure
+              ref={momentRef}
+              className="frame frame--photo salon-offer-photo m-zoom"
+              data-moment="picture-develops"
+              data-moment-opts='{"look":"film","duration":1600}'
+            >
+              <img
+                src="/images/editorial/nails-v1-800.webp"
+                srcSet="/images/editorial/nails-v1-480.webp 480w, /images/editorial/nails-v1-800.webp 800w"
+                sizes="(min-width: 960px) 36vw, 100vw"
+                width="800"
+                height="800"
+                loading="lazy"
+                decoding="async"
+                alt={
+                  locale === "en"
+                    ? "Rose manicure on ivory linen, editorial illustration"
+                    : "Manicura rosa sobre lino marfil, ilustración editorial"
+                }
+              />
+            </figure>
+            <h3>{t("home.cta")}</h3>
+            <p>{t("home.services.lead")}</p>
+            <Link to="/book" className={buttonClasses({ variant: "secondary" })}>
+              {t("booking.services.title")}
+              <ChevronRightIcon width={16} height={16} />
+            </Link>
+            <p className="text-sm text-muted">{t("home.window", { days: salon.maxDaysAhead })}</p>
+          </aside>
         </div>
       </section>
 

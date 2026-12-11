@@ -1,9 +1,3 @@
-/* Hallmark · shape: menu-led salon page · genre: editorial · theme: brand · redesign: full
- * paper: var(--bg) · accent: var(--accent) · display: var(--font-display) · body: var(--font-text) · hero: Stage (/), Banner (/portfolio, /reviews), Split (/sign-in) · nav: edge-aligned bar · footer: mast · signature: the service menu as a printed price list
- * axes: skin paper/skin display/skin accent · posture: Restrained · contrast: pass · fold: pass · v2.0.0 */
-/* Hallmark · pre-emit critique: P4 H5 E4 S4 R4 V3 · weakest: V, every skin keeps its own faces and palette, so the page varies by composition: the menu beside a pinned photograph, the steps as numerals across */
-/* Hallmark · dismissed 85 · the sign-in page is a form by job, not a page that closes on a mailing list */
-
 /*
  * The public pages: home, booking, sign-in and the public collections. Every colour and face is a
  * role from tokens.css or the active skin in themes.css; every length comes from scale.css.
@@ -163,106 +157,171 @@
   }
 }
 
-/* ---- Home hero: Stage, the head on five columns and the photograph on seven ---- */
+/* Keep the booking controls readable over any uploaded cover. */
 .salon-hero {
-  padding-block: var(--space-xl) var(--space-2xl);
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  color: #fffaf5;
+  background: #291a18;
 }
 .salon-hero-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  display: flex;
   align-items: center;
-  gap: var(--space-2xl);
-  min-height: calc(100svh - 72px - var(--space-xl) - var(--space-2xl));
+  min-height: clamp(25rem, 34vw, 35rem);
+  padding-block: clamp(2.5rem, 4vw, 5rem);
 }
 .salon-hero-copy {
   display: grid;
-  align-content: center;
-  gap: var(--space-xl);
-  min-width: 0;
+  gap: 1.25rem;
+  width: min(45%, 33rem);
+  overflow-wrap: anywhere;
 }
 .salon-hero h1 {
   max-width: 11ch;
-  font-size: var(--step-display);
+  font-size: clamp(3.2rem, 5.5vw, 5.75rem);
   font-weight: var(--display-weight, 400);
-  line-height: 1.02;
-  letter-spacing: -0.03em;
-  overflow-wrap: break-word;
-}
-.salon-hero-action {
-  display: grid;
-  justify-items: start;
-  gap: var(--space-lg);
+  color: inherit;
+  line-height: 1.03;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
 }
 .salon-hero-lead {
-  max-width: 36ch;
-  font-size: var(--step-lead);
-  line-height: 1.45;
+  max-width: 37ch;
+  font-size: clamp(1rem, 1.25vw, 1.2rem);
+  line-height: 1.5;
 }
-.salon-hero .hero-fact {
-  max-width: 44ch;
-  color: var(--fg-muted);
-  font-size: var(--step-sm);
+.salon-logo {
+  width: auto;
+  max-width: 10rem;
+  height: 3.5rem;
+  object-fit: contain;
+  background: var(--surface);
+  border-radius: var(--radius-md);
 }
-.salon-hero-byline {
+.salon-hero-action,
+.salon-hero-action a {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
 }
-.salon-hero-byline:not(:has(img)) {
-  display: none;
+.salon-hero-action {
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin-top: 0.5rem;
+}
+.salon-hero-action a {
+  min-height: 48px;
+  gap: 0.5rem;
+  font-weight: 700;
+}
+.salon-reserve {
+  padding: 0.8rem 1.5rem;
+  border-radius: 999px;
+  background: #fffaf5;
+  color: #321b1c;
+}
+.salon-reserve:hover {
+  background: #fae3d8;
+}
+.salon-hero-action a:last-child:hover {
+  text-decoration: underline;
+}
+.salon-hero-action a:focus-visible {
+  outline-color: white;
 }
 .salon-hero-media {
-  height: min(72svh, 760px);
-  min-height: 440px;
-  overflow: hidden;
-  border-radius: min(1vw, var(--radius-lg));
-  outline: 1px solid color-mix(in oklab, var(--fg) 8%, transparent);
-  outline-offset: -1px;
+  position: absolute;
+  inset: 0 0 0 22%;
+  z-index: -1;
+}
+.salon-hero-media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #291a18, rgb(41 26 24 / 78%) 22%, transparent 64%);
 }
 .salon-hero-media img {
-  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 45%;
+  object-position: 50% 49%;
 }
-
-/* ---- The service menu: rows beside a pinned photograph ---- */
 .salon-offer {
-  padding-block: var(--section-gap-s);
-  border-block: 1px solid var(--border);
+  padding-block: clamp(2rem, 4vw, 4rem);
   background: var(--surface);
+  border-bottom: 1px solid var(--border);
 }
 .salon-offer-grid {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   align-items: start;
-  gap: var(--space-2xl);
+  gap: 1.75rem clamp(2rem, 6vw, 6rem);
+}
+.salon-menu-heading {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.salon-menu-heading h2 {
+  font-size: clamp(2rem, 3.2vw, 3.25rem);
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+}
+.salon-search {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-inline: 1rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  color: var(--fg-muted);
+  background: var(--surface);
+}
+.salon-menu-heading .salon-search {
+  width: min(100%, 22rem);
+}
+.salon-search input {
+  background: transparent;
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  color: var(--fg);
+}
+.salon-search input::placeholder {
+  color: var(--fg-muted);
+}
+.salon-search:focus-within {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+:root .salon-search input:focus-visible {
+  outline: none;
 }
 .salon-offer-aside {
-  position: sticky;
-  top: calc(72px + var(--space-xl));
   display: grid;
-  gap: var(--space-xl);
+  gap: 1rem;
+  overflow-wrap: anywhere;
 }
-.salon-offer-aside .editorial-section-heading {
-  margin-bottom: 0;
+.salon-offer-aside h3 {
+  font: 500 1.75rem / 1.2 var(--font-display);
 }
 .salon-offer-photo {
-  aspect-ratio: 1;
-  margin: 0;
+  aspect-ratio: 4 / 3;
   overflow: hidden;
-  border-radius: min(1vw, var(--radius-lg));
+  border-radius: var(--radius-lg);
 }
 .salon-offer-photo img {
-  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 .service-menu {
   min-width: 0;
-  border-top: 1px solid var(--fg);
+  border-top: 1px solid var(--border);
 }
 .service-group + .service-group {
   margin-top: var(--space-xl);
@@ -276,8 +335,12 @@
   color: var(--fg-muted);
 }
 .salon-facts {
-  display: grid;
-  gap: var(--space-xs);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2rem;
+  max-width: var(--container);
+  margin-inline: auto;
+  padding: 1rem var(--gutter);
   font-size: var(--step-sm);
 }
 .salon-facts a {
@@ -290,9 +353,9 @@
 .service-menu-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: baseline;
+  align-items: center;
   gap: var(--space-lg);
-  padding-block: var(--space-lg);
+  padding-block: 1.25rem;
 }
 .service-menu-row > :first-child {
   overflow-wrap: anywhere;
@@ -572,10 +635,10 @@
   padding-inline: var(--gutter);
 }
 .booking-frame {
-  padding-top: var(--space-xl);
+  padding-top: clamp(0.75rem, 2vw, 1.75rem);
 }
 .booking-progress {
-  padding-bottom: var(--space-lg);
+  padding-bottom: 0.75rem;
   border-bottom: 1px solid var(--border);
 }
 .booking-progress > ol {
@@ -583,19 +646,19 @@
   row-gap: var(--space-xs);
 }
 .booking-content > header {
-  padding-top: var(--space-md);
+  margin-bottom: 1.25rem;
 }
 .booking-content > header h1 {
-  font-size: var(--step-section);
+  font-size: clamp(1.875rem, 3vw, 2.75rem);
   line-height: 1.05;
   letter-spacing: -0.02em;
 }
 .booking-content > header p {
-  font-size: var(--step-lead);
+  font-size: 1rem;
 }
 .booking-choice {
-  padding: var(--space-md) var(--space-lg);
-  border-radius: var(--radius-lg);
+  padding: 1rem 1.25rem;
+  border-radius: calc(0.875rem * var(--radius-scale, 1));
 }
 /* Reception forms: one compact row per service (about 56px). */
 .booking-choice[data-dense] {
@@ -615,37 +678,30 @@
 
 @media (min-width: 64rem) {
   .booking-summary {
-    border-top: 2px solid var(--accent);
-    box-shadow: none;
+    border-radius: var(--radius-lg);
+    box-shadow: 0 8px 28px rgb(45 30 25 / 6%);
   }
 }
 
 /* ---- One column under 60rem ---- */
 @media (max-width: 60rem) {
-  .salon-hero {
-    padding-block: var(--space-lg) var(--space-xl);
-  }
-  .salon-hero-grid,
   .salon-offer-grid,
   .salon-signoff,
   .footer-columns,
   .auth-frame {
     grid-template-columns: minmax(0, 1fr);
   }
-  .salon-hero-grid {
-    min-height: 0;
-    gap: var(--space-xl);
+  .salon-hero-copy {
+    width: min(65%, 28rem);
   }
   .salon-hero-media {
-    /* The facts (rating, address, hours) and the button come first on phones. */
-    height: clamp(180px, 30svh, 360px);
-    min-height: 0;
+    left: 0;
   }
-  .salon-offer-aside {
-    position: static;
+  .salon-hero-media::after {
+    background: linear-gradient(90deg, rgb(30 16 15 / 92%), rgb(30 16 15 / 62%) 52%, transparent);
   }
   .salon-offer-photo {
-    aspect-ratio: 16 / 10;
+    aspect-ratio: 2 / 1;
   }
   .booking-instructions {
     grid-template-columns: minmax(0, 1fr);
@@ -659,6 +715,42 @@
   }
 }
 @media (max-width: 40rem) {
+  .salon-hero-grid {
+    min-height: 24rem;
+    align-items: end;
+    padding-block: 2rem;
+  }
+  .salon-hero-copy {
+    width: 100%;
+    gap: 0.875rem;
+  }
+  .salon-hero h1 {
+    font-size: clamp(2.7rem, 12vw, 3.6rem);
+  }
+  .salon-hero-media::after {
+    background: linear-gradient(
+      0deg,
+      rgb(28 14 12 / 94%),
+      rgb(28 14 12 / 66%) 60%,
+      rgb(28 14 12 / 12%)
+    );
+  }
+  .salon-hero-action {
+    gap: 0.25rem 1rem;
+    font-size: 0.9rem;
+  }
+  .salon-reserve {
+    padding-inline: 1rem;
+  }
+  .salon-menu-heading .salon-search {
+    width: 100%;
+  }
+  .salon-offer-grid {
+    row-gap: 1.25rem;
+  }
+  .service-menu-name {
+    font-size: 1.2rem;
+  }
   .service-menu-row {
     gap: var(--space-md);
   }

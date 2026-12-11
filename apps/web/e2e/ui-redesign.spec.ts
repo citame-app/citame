@@ -23,6 +23,23 @@ const adminPaths = [
   "/admin/settings",
 ];
 
+test("the home menu finds accented treatments and opens the selected service's times", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.locator(".salon-hero-action").getByRole("link", { name: "See services" }).click();
+  const search = page.getByRole("searchbox", { name: "Search services" });
+  await search.fill("coloracion");
+  await expect(page.locator(".service-menu-row")).toHaveCount(1);
+  await expect(page.locator(".service-menu-row")).toContainText("Coloración");
+  await search.fill("missing-treatment");
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(search).toHaveValue("");
+  await page.getByRole("link", { name: /Corte de pelo/ }).click();
+  await expect(page.locator('[data-booking-step="time"]')).toBeVisible();
+  expect(new URL(page.url()).searchParams.get("services")).toBe(fixture.haircut);
+});
+
 /** Follow the real workspace links: full reloads would reconnect SSE on every section. */
 async function openAdminSection(page: Page, path: string) {
   const sidebar = page.getByRole("navigation", { name: "Dashboard sections", exact: true });
