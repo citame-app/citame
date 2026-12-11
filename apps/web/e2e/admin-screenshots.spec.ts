@@ -271,6 +271,7 @@ test.describe("admin screenshots", () => {
     await expect(page.getByLabel("Private notes")).toBeVisible();
     await page.getByLabel("Private notes").fill("Prefers the window chair. Allergic to latex.");
     await shoot(page, project, "client-detail-unsaved");
+    await page.getByRole("button", { name: "More actions", exact: true }).click();
     await page.getByRole("button", { name: "Delete client" }).click();
     await shoot(page, project, "client-delete-confirm", false);
     await page.keyboard.press("Escape");
@@ -323,7 +324,8 @@ test.describe("admin screenshots", () => {
           .filter({ hasText: `Shot Leaver ${stamp}` }),
       )
       .first();
-    await row.getByRole("button", { name: "Deactivate" }).click();
+    await row.getByRole("button", { name: `More actions for Shot Leaver ${stamp}` }).click();
+    await page.getByRole("menuitem", { name: "Deactivate" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Deactivate" }).click();
     await expect(
       page.getByRole("dialog", { name: /still has upcoming appointments/ }),
@@ -370,6 +372,8 @@ test.describe("admin screenshots", () => {
 
     // ---- settings ----
     await page.goto("/admin/settings");
+    await shoot(page, project, "settings-index");
+    await page.goto("/admin/settings?section=business");
     await expect(page.getByLabel("Salon name")).toBeVisible();
     await shoot(page, project, "settings");
     await page.goto("/admin/settings?section=booking");

@@ -82,7 +82,15 @@ for (const scheme of ["light", "dark"] as const)
         await pickProfessional(page, "Stylist A");
         await pickFirstTime(page);
         await page.getByRole("button", { name: "Continue", exact: true }).click();
-        await page.getByLabel("Promotion code (optional)", { exact: true }).fill(code);
+        // The code field opens from "Do you have a promotion code?" unless an offer already shows it.
+        const promoField = page.getByLabel("Promotion code (optional)", { exact: true });
+        const promoToggle = page.getByRole("button", {
+          name: "Do you have a promotion code?",
+          exact: true,
+        });
+        await expect(promoField.or(promoToggle)).toBeVisible();
+        if (await promoToggle.isVisible()) await promoToggle.click();
+        await promoField.fill(code);
         await expect(
           page.getByRole("button", { name: "Confirm booking", exact: true }),
         ).toBeDisabled();
@@ -306,10 +314,12 @@ for (const scheme of ["light", "dark"] as const)
         ).toBe(201);
         await page.getByRole("button", { name: "Informes económicos", exact: true }).click();
         const financial = page.getByRole("region", { name: "Ventas y cobros", exact: true });
-        await financial.getByLabel("Desde", { exact: true }).fill(paymentDate);
-        await financial.getByLabel("Hasta", { exact: true }).fill(paymentDate);
-        await financial.getByRole("combobox", { name: "Profesional" }).selectOption(staff.id);
-        await financial.getByRole("button", { name: "Aplicar filtros", exact: true }).click();
+        // One filter bar at the top of Informes applies to every report as it changes.
+        await page.getByRole("textbox", { name: "Desde", exact: true }).fill(paymentDate);
+        await page.getByRole("textbox", { name: "Hasta", exact: true }).fill(paymentDate);
+        await page
+          .getByRole("combobox", { name: "Integrante del equipo", exact: true })
+          .selectOption(staff.id);
         const mobile = info.project.name === "mobile";
         const collections = financial.getByRole(mobile ? "list" : "table", {
           name: "Cobros por promoción de reserva",
@@ -468,20 +478,21 @@ for (const scheme of ["light", "dark"] as const)
         await page.getByRole("button", { name: "Try again", exact: true }).click();
         await page.getByRole("button", { name: "Use the current revision", exact: true }).click();
         await saveCosts.click();
-        await expect(margins.getByText("€55", { exact: true })).toBeVisible();
+        // The seeded salon charges 21% VAT: €100 is €82.64 net, minus €20 labour and €25 materials.
+        await expect(margins.getByText("€37.64", { exact: true })).toBeVisible();
         await expectNoHorizontalScroll(page);
         await expectNoSeriousA11yViolations(page, `appointment margins EN ${scheme}`);
         await margins.screenshot({ path: info.outputPath("appointment-profitability-en.png") });
         const profitDownload = page.waitForEvent("download", { timeout: 10000 });
         await page.getByRole("link", { name: "Export all appointment margins (CSV)" }).click();
         expect(await readFile(await (await profitDownload).path(), "utf8")).toContain(
-          '"10000","0","0","0","2000","2500","5500","","EUR"',
+          '"8264","0","0","0","2000","2500","3764","","EUR"',
         );
         await switchLocale(page, "Español");
         const marginsEs = page.getByRole(mobile ? "list" : "table", {
           name: "Margen directo por cita",
         });
-        await expect(marginsEs.getByText(/55\s*€/)).toBeVisible();
+        await expect(marginsEs.getByText(/37,64\s*€/)).toBeVisible();
         await expectNoHorizontalScroll(page);
         await expectNoSeriousA11yViolations(page, `appointment margins ES ${scheme}`);
         await marginsEs.screenshot({ path: info.outputPath("appointment-profitability-es.png") });

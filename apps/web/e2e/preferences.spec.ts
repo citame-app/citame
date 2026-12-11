@@ -15,7 +15,8 @@ test.describe("language", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "es-ES");
     await page.goto("/book");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Elige tus servicios");
-    await expect(page.getByText(/25(,00)?\s?€/).first()).toBeVisible();
+    // Spanish money: the euro sign follows the amount.
+    await expect(page.getByText(/\d+(,\d{2})?\s€/).first()).toBeVisible();
     await expectNoSeriousA11yViolations(page, "es-ES booking");
   });
 
@@ -64,8 +65,6 @@ test.describe("offline", () => {
     await page.goto("/book");
     await page.getByRole("checkbox", { name: /Corte de pelo/ }).check();
     await page.getByRole("button", { name: "Continue" }).click();
-    await page.getByRole("radio", { name: "Any available professional" }).check();
-    await page.getByRole("button", { name: "Continue" }).click();
     await expect(page.getByRole("main").getByRole("group").first()).toBeVisible();
 
     await context.setOffline(true);
@@ -84,9 +83,9 @@ test.describe("timezones", () => {
     await page.goto("/book");
     await page.getByRole("checkbox", { name: /Corte de pelo/ }).check();
     await page.getByRole("button", { name: "Continue" }).click();
-    await page.getByRole("radio", { name: "Any available professional" }).check();
-    await page.getByRole("button", { name: "Continue" }).click();
-    await expect(page.getByText(/Your device is set to America\/New York/)).toBeVisible();
-    await expect(page.getByText(/salon time \(Europe\/Madrid\)/)).toBeVisible();
+    await expect(
+      page.getByText(/Your device uses another time zone \(New York time\)/),
+    ).toBeVisible();
+    await expect(page.getByText(/in mainland Spain time, the salon's time/)).toBeVisible();
   });
 });

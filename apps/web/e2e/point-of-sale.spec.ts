@@ -146,7 +146,9 @@ test("reviews a catalog line price and retries the same receipt after a lost res
   expect(new Set(bodies).size).toBe(1);
   expect(receiptIds).toHaveLength(2);
   expect(receiptIds[1]).toBe(receiptIds[0]);
-  await expect(receipt.getByText(receiptIds[0] ?? "", { exact: true })).toBeVisible();
+  // The receipt shows its short number: the last six characters of the id.
+  const number = (receiptIds[0] ?? "").replaceAll("-", "").slice(-6).toUpperCase();
+  await expect(receipt.getByText(`No. ${number}`, { exact: true })).toBeVisible();
   expect(JSON.parse(bodies[0] ?? "").lines[0].catalogPriceReview).toEqual({
     expectedUnitAmountCents: 2000,
     unitAmountCents: 1890,
@@ -179,9 +181,15 @@ test("the team occupancy report shows scheduled capacity and exports it", async 
   const member = initial.perStaff.find((row) => (row.occupancy?.scheduledMinutes ?? 0) > 0);
   if (!member?.occupancy) throw new Error("No scheduled member in the fixture");
   const { scheduledMinutes } = member.occupancy;
-  const refreshed = page.waitForResponse(
-    (response) => new URL(response.url()).pathname === summaryPath,
-  );
+  // A refetch already in flight may answer before the block exists: wait for one that sees it.
+  const refreshed = page.waitForResponse(async (response) => {
+    if (new URL(response.url()).pathname !== summaryPath) return false;
+    const body = reportSummarySchema.safeParse(await response.json().catch(() => null));
+    const row = body.success
+      ? body.data.perStaff.find((entry) => entry.staffId === member.staffId)
+      : undefined;
+    return (row?.occupancy?.blockedMinutes ?? 0) > 0;
+  });
   const blocks = `/api/admin/staff/${member.staffId}/time-off`;
   const headers = { Origin: fixture.baseURL };
   const block = await page.request.post(blocks, {
@@ -357,7 +365,7 @@ test("reads the existing partial receipt and removes the row after the last paym
   expect((await payment(400)).status()).toBe(201);
 
   await page.getByRole("button", { name: "To collect", exact: true }).click();
-  await page.getByLabel("Appointment date", { exact: true }).fill(date);
+  await page.getByRole("textbox", { name: "Appointment date", exact: true }).fill(date);
   const row = page.getByRole("listitem").filter({ hasText: customer });
   await expect(row).toContainText("Confirmed payments");
   await expect(row).toContainText("€4");

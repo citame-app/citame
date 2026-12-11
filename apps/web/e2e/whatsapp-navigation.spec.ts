@@ -71,6 +71,6 @@ test("WhatsApp popup permissions end when the owner leaves the settings document
   await expect(page).toHaveURL(/\/admin\/calendar(?:\?|$)/);
   const calendarTimeOrigin = await page.evaluate(() => performance.timeOrigin);
   await page.getByRole("link", { name: "Clients", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Clients", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Clients\b/, level: 1 })).toBeVisible();
   expect(await page.evaluate(() => performance.timeOrigin)).toBe(calendarTimeOrigin);
 });

@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { type APIRequestContext, expect, type Page, request, test } from "@playwright/test";
 import {
   CALENDAR_FIXTURE_NOW,
   RECURRING_FIXTURE as fixture,
@@ -20,6 +20,38 @@ async function selectCalendarView(page: Page, value: "day" | "week" | "month" | 
       .click();
 }
 const staffId = "0198f5a0-7b1c-7000-8000-000000000201";
+
+/**
+ * A receptionist's own session. The calendar inbox leaves out what the reader did themselves, so
+ * changes meant to reach the owner's notifications must come from someone else.
+ */
+async function colleague(page: Page, origin: string, label: string): Promise<APIRequestContext> {
+  const email = `inbox-${label}-${crypto.randomUUID().slice(0, 8)}@example.com`;
+  const password = "synthetic inbox colleague";
+  const created = await page.request.post("/api/admin/staff-accounts", {
+    headers: { origin },
+    data: { name: `Inbox ${label}`, displayName: `Zz inbox ${label}`, email, password },
+  });
+  expect(created.status(), await created.text()).toBe(201);
+  const { staffId: memberId } = await created.json();
+  const reviewed = await (
+    await page.request.get(`/api/admin/staff/${memberId}/access/reviewed`)
+  ).json();
+  const access = await page.request.put(`/api/admin/staff/${memberId}/access/reviewed`, {
+    headers: { origin },
+    data: {
+      preset: "receptionist",
+      generation: reviewed.generation,
+      accountId: reviewed.accountId,
+      version: reviewed.access.version,
+    },
+  });
+  expect(access.status(), await access.text()).toBe(200);
+  const session = await request.newContext({ baseURL: origin, extraHTTPHeaders: { origin } });
+  const signedIn = await session.post("/api/auth/sign-in/email", { data: { email, password } });
+  expect(signedIn.ok(), await signedIn.text()).toBe(true);
+  return session;
+}
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date(CALENDAR_FIXTURE_NOW));
@@ -126,8 +158,9 @@ test("notifications retain history after reload and archive independently of the
   await signInThroughUi(page, fixture.ownerEmail, path);
   await expect(page.getByRole("heading", { name: "Calendar", exact: true })).toBeVisible();
   const name = `Historial ${info.project.name}`;
-  const created = await page.request.post("/api/appointments", {
-    headers: { origin: baseURL ?? "http://localhost:4273" },
+  const origin = baseURL ?? "http://localhost:4273";
+  const receptionist = await colleague(page, origin, info.project.name);
+  const created = await receptionist.post("/api/appointments", {
     data: {
       staffId,
       serviceIds: [fixture.haircut],
@@ -439,7 +472,8 @@ test("drag and keyboard moves keep conflict rollback and read the committed serv
   if (!box) throw new Error("Missing drag block");
   await page.mouse.move(box.x + 30, box.y + 10);
   await page.mouse.down();
-  await page.mouse.move(box.x + 30, box.y + 106, { steps: 15 });
+  // One hour down at the default compact density (1.15 px per minute).
+  await page.mouse.move(box.x + 30, box.y + 10 + 60 * 1.15, { steps: 15 });
   await page.mouse.up();
   await expect(page.getByText("Appointment moved", { exact: true }).last()).toBeVisible();
   await expect(block).toContainText("11:00 AM");

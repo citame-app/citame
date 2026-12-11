@@ -15,6 +15,8 @@ const future = runDays(8);
 const past = runDays(1, -1);
 const day = (k: number) => future[k] as string;
 const hh = (h: number) => `${String(h).padStart(2, "0")}:00`;
+/** Compact density, the default calendar preference: 1.15px per minute. */
+const PX_PER_MINUTE = 1.15;
 const label = (h: number, m = 0) =>
   `${h > 12 ? h - 12 : h}:${String(m).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`;
 
@@ -34,7 +36,7 @@ test.describe("calendar", () => {
     await expect(page.getByText("Appointment created")).toBeVisible();
     await expect(
       page.getByRole("button", {
-        name: new RegExp(`${label(h)}.* Walk In ${stamp} Corte de pelo Booked`),
+        name: new RegExp(`${label(h)}.* Walk In ${stamp} Corte de pelo.* Booked`),
       }),
     ).toBeVisible();
   });
@@ -43,7 +45,9 @@ test.describe("calendar", () => {
     test.skip(isMobile, "pointer placement is verified on desktop");
     await signInAs(page, OWNER_EMAIL, `/admin/calendar?date=${day(1)}`);
     const column = page.getByRole("group", { name: /Schedule for Stylist B/ });
-    await column.getByTestId("slot-surface").click({ position: { x: 40, y: 3 * 60 * 1.6 + 5 } }); // 08:00 + 3h
+    await column.getByTestId("slot-surface").click({
+      position: { x: 40, y: 3 * 60 * PX_PER_MINUTE + 5 },
+    }); // 08:00 + 3h
     const dialog = page.getByRole("dialog", { name: "New appointment" });
     await expect(dialog.getByLabel("Team member")).toHaveValue(STYLIST_B_ID);
     await expect(dialog.getByLabel("Start time")).toHaveValue("11:00");
@@ -108,8 +112,8 @@ test.describe("calendar", () => {
     };
     await page.mouse.move(box.x + box.width / 2, box.y + 10);
     await page.mouse.down();
-    await page.mouse.move(box.x + box.width / 2, box.y + 10 + 40, { steps: 5 });
-    await page.mouse.move(box.x + box.width / 2, box.y + 10 + 96, { steps: 10 });
+    await page.mouse.move(box.x + box.width / 2, box.y + 10 + 30, { steps: 5 });
+    await page.mouse.move(box.x + box.width / 2, box.y + 10 + 60 * PX_PER_MINUTE, { steps: 10 });
     await page.mouse.up();
     await expect(page.getByText("Appointment moved")).toBeVisible();
     await expect(

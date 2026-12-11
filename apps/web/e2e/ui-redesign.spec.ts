@@ -143,11 +143,7 @@ for (const scheme of ["light", "dark"] as const)
         await expectNoHorizontalScroll(page);
         if (path === "/admin/commerce") {
           // CSS decorations must never become part of a destination's accessible name.
-          for (const name of [
-            "Inventory",
-            "Financial reports & commissions",
-            "Gift cards & rewards",
-          ]) {
+          for (const name of ["Inventory", "Financial reports & commissions", "Gifts and passes"]) {
             await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
           }
         }

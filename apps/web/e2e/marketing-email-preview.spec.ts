@@ -17,7 +17,6 @@ test("a campaign header is previewed, reopens from its saved draft, and can be r
   await page.getByRole("button", { name: "Campaigns and automations", exact: true }).click();
   await page.getByRole("button", { name: "New campaign", exact: true }).click();
   const draft = page.getByRole("dialog", { name: "New campaign", exact: true });
-  await draft.getByRole("button", { name: "Write your own message", exact: true }).click();
   await draft.getByLabel("Campaign name", { exact: true }).fill(name);
   await draft.getByLabel("Email subject", { exact: true }).fill("Open studio");
   await draft.getByLabel("Email message", { exact: true }).fill("Join us on Saturday.");
@@ -85,7 +84,7 @@ test("booking invitations review selected contacts without granting marketing pe
     page.waitForResponse(
       (response) => response.url().endsWith("/campaigns") && response.request().method() === "POST",
     ),
-    editor.getByRole("button", { name: "Review recipients", exact: true }).click(),
+    editor.getByRole("button", { name: "Save and review recipients", exact: true }).click(),
   ]);
   expect(draft.ok()).toBe(true);
   expect(await draft.json()).toMatchObject({
@@ -94,7 +93,7 @@ test("booking invitations review selected contacts without granting marketing pe
   });
   const review = page.getByRole("dialog", { name: "Review recipients", exact: true });
   await expect(review.getByText("0 eligible recipients now")).toBeVisible();
-  await expect(review.getByText(/1 clients excluded/)).toBeVisible();
+  await expect(review.getByText(/1 people will not receive it/)).toBeVisible();
   await expect(review.getByRole("button", { name: "Confirm delivery" })).toBeDisabled();
   await expectNoHorizontalScroll(page);
   await expectNoSeriousA11yViolations(page, "Booking invitation recipient review");
@@ -118,11 +117,10 @@ test("a draft email test reaches the owner's inbox without activating the campai
     .click();
   await page.getByRole("button", { name: "New campaign", exact: true }).click();
   const editor = page.getByRole("dialog", { name: "New campaign", exact: true });
-  await editor.getByRole("button", { name: "Write your own message", exact: true }).click();
   await editor.getByLabel("Campaign name", { exact: true }).fill(`Test ${label}`);
   await editor.getByLabel("Email subject", { exact: true }).fill(`Preview ${label}`);
   await editor.getByLabel("Email message", { exact: true }).fill(`Hello {{first_name}}. ${label}`);
-  await editor.getByRole("button", { name: "Review recipients", exact: true }).click();
+  await editor.getByRole("button", { name: "Save and review recipients", exact: true }).click();
   const review = page.getByRole("dialog", { name: "Review recipients", exact: true });
   const [response] = await Promise.all([
     page.waitForResponse((candidate) => candidate.url().endsWith("/test-email")),

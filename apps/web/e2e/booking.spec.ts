@@ -24,14 +24,14 @@ test.describe("public booking flow", () => {
     await page.getByRole("checkbox", { name: new RegExp(SERVICES.blowDry) }).check();
     const summary = page.getByRole("complementary", { name: "Your booking" });
     await expect(summary).toContainText("2 services");
-    await expect(summary).toContainText("1h 15m");
+    await expect(summary).toContainText("1 hr 15 min");
     await page.getByRole("button", { name: "Continue" }).click();
 
-    // Professional: "any available" is offered next to eligible people only.
-    await expect(page).toHaveURL(/\/book\/professional/);
-    await expect(page.getByRole("radio", { name: "Any available professional" })).toBeVisible();
-    await expect(page.getByRole("radio", { name: /Stylist B/ })).toHaveCount(0);
-    await pickProfessional(page, "Any available professional");
+    // Professional: chosen inline on the time step; "any available" first, eligible people only.
+    await expect(page).toHaveURL(/\/book\/time\?.*staff=any/);
+    const professional = page.getByRole("main").getByLabel("Professional", { exact: true });
+    await expect(professional).toHaveValue("any");
+    await expect(professional.locator("option", { hasText: /Stylist B/ })).toHaveCount(0);
 
     // Time: groups in the salon timezone, the next available day is highlighted.
     await expect(page.getByText("Next available")).toBeVisible();
@@ -42,8 +42,9 @@ test.describe("public booking flow", () => {
     await expect(page).toHaveURL(/\/book\/review/);
     await expect(page.getByRole("heading", { name: "Sign in to confirm" })).toBeVisible();
     const email = uniqueEmail("flow");
-    await page.getByLabel("Full name").fill("Flow Tester");
-    await page.getByLabel("Email").fill(email);
+    await page.getByRole("tab", { name: "Create account" }).click();
+    await page.getByRole("textbox", { name: "Full name" }).fill("Flow Tester");
+    await page.getByRole("textbox", { name: "Email" }).fill(email);
     await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
     await page.getByRole("button", { name: "Create account", exact: true }).click();
     // The address has to be confirmed first; the emailed link signs the person in and returns
@@ -77,18 +78,44 @@ test.describe("public booking flow", () => {
     await expect(page.getByText("Just booked")).toBeVisible();
   });
 
+  test("a new visitor confirms with an emailed 6-digit code, without a password", async ({
+    page,
+  }) => {
+    await startBooking(page);
+    await pickFirstTime(page);
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(page).toHaveURL(/\/book\/review/);
+    await expect(page.getByRole("tab", { name: "Email code" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    const email = uniqueEmail("code");
+    await page.getByRole("textbox", { name: "Full name" }).fill("Code Tester");
+    await page.getByRole("textbox", { name: "Email" }).fill(email);
+    await page.getByRole("button", { name: "Email me a code" }).click();
+    const mail = await waitForMail(email, { subject: /code/i });
+    const code = mail.text.match(/\b\d{6}\b/)?.[0];
+    expect(code).toBeDefined();
+    // A wrong code is refused in place and keeps the booking.
+    await page.getByRole("textbox", { name: "Code" }).fill(code === "000000" ? "111111" : "000000");
+    await page.getByRole("button", { name: "Confirm and book" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: /code/i })).toBeVisible();
+    await page.getByRole("textbox", { name: "Code" }).fill(code ?? "");
+    await page.getByRole("button", { name: "Confirm and book" }).click();
+    await expect(page.getByRole("heading", { name: "You're booked!" })).toBeVisible();
+    await expect(page.getByText("Corte de pelo")).toBeVisible();
+  });
+
   test("steps are deep-linkable and back/forward keep the selection", async ({ page }) => {
     await startBooking(page);
-    await pickProfessional(page, "Any available professional");
     await expect(page).toHaveURL(/staff=any/);
-    await page.goBack();
-    await expect(page).toHaveURL(/\/book\/professional/);
-    await expect(page.getByRole("radio", { name: "Any available professional" })).toBeChecked();
+    await pickFirstTime(page);
+    await expect(page).toHaveURL(/slot=/);
     await page.goBack();
     await expect(page.getByRole("checkbox", { name: /Corte de pelo/ })).toBeChecked();
     await page.goForward();
-    await page.goForward();
-    await expect(page).toHaveURL(/\/book\/time/);
+    await expect(page).toHaveURL(/\/book\/time\?.*slot=/);
+    await expect(page.getByRole("main").locator('input[name="slot"]:checked')).toHaveCount(1);
     const url = page.url();
     await page.goto(url);
     await expect(page.getByRole("main").getByRole("group").first()).toBeVisible();

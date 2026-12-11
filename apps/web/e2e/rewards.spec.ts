@@ -6,7 +6,7 @@ import { addCustomItem, reviewReceipt } from "./pos-helpers";
 
 async function openRewards(page: Page) {
   await page.goto("/admin/commerce");
-  await page.getByRole("button", { name: "Gift cards & rewards", exact: true }).click();
+  await page.getByRole("button", { name: "Gifts and passes", exact: true }).click();
   await page.getByRole("button", { name: "Loyalty & promotions", exact: true }).click();
 }
 async function newCustomerSale(page: Page, description: string, clientId: string) {
@@ -76,7 +76,7 @@ for (const scheme of ["light", "dark"] as const) {
           ).ok(),
         ).toBe(true);
         await signInThroughUi(page, fixture.ownerEmail, "/admin/commerce");
-        await page.getByRole("button", { name: "Gift cards & rewards", exact: true }).click();
+        await page.getByRole("button", { name: "Gifts and passes", exact: true }).click();
         await page.getByRole("button", { name: "Loyalty & promotions", exact: true }).click();
         await page.getByLabel("Discount value per point (EUR)", { exact: true }).fill("0.10");
         await page

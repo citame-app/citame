@@ -26,17 +26,13 @@ test("the whole booking flow can be completed with the keyboard alone", async ({
   await tabTo(page, page.getByRole("button", { name: "Continue" }));
   await page.keyboard.press("Enter");
 
-  // Professional: radios are chosen with the arrow keys.
-  await expect(page).toHaveURL(/\/book\/professional/);
-  const any = page.getByRole("radio", { name: "Any available professional" });
-  await tabTo(page, any);
-  await page.keyboard.press("Space");
-  await expect(any).toBeChecked();
-  await tabTo(page, page.getByRole("button", { name: "Continue" }));
-  await page.keyboard.press("Enter");
+  // Time: "any available professional" is preselected and the select is reachable.
+  await expect(page).toHaveURL(/\/book\/time\?.*staff=any/);
+  const professional = page.getByRole("main").getByLabel("Professional", { exact: true });
+  await tabTo(page, professional);
+  await expect(professional).toHaveValue("any");
 
-  // Time: the first time slot is reachable and selectable.
-  await expect(page).toHaveURL(/\/book\/time/);
+  // The first time slot is reachable and selectable.
   const firstSlot = page.getByRole("region", { name: "Choose a time" }).getByRole("radio").first();
   await expect(firstSlot).toBeVisible();
   await tabTo(page, firstSlot);
@@ -55,9 +51,7 @@ test("the whole booking flow can be completed with the keyboard alone", async ({
   await page.keyboard.type(client.email);
   await page.keyboard.press("Tab");
   await page.keyboard.type("correct horse battery staple");
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("button", { name: "Confirm booking" })).toBeVisible();
-  await tabTo(page, page.getByRole("button", { name: "Confirm booking" }));
+  // Signing in is the last step: nothing else is left to review, so the booking is confirmed.
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "You're booked!" })).toBeVisible();
 });

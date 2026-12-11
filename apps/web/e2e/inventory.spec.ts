@@ -533,7 +533,7 @@ for (const scheme of ["light", "dark"] as const) {
       await page.getByLabel("Quantity", { exact: true }).fill("2");
       await reviewReceipt(page);
       const receipt = page.getByRole("region", { name: "Receipt", exact: true });
-      await expect(receipt.getByText(name)).toBeVisible();
+      await expect(receipt.getByText(name).first()).toBeVisible();
       await receipt
         .getByRole("radio", { name: "Card — already collected externally", exact: true })
         .check({ force: true });
@@ -868,9 +868,11 @@ test("inventory categories, subcategories and brands can be assigned and filtere
   await page.getByRole("button", { name: "Save product", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Product details", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Back to inventory", exact: true }).click();
-  await page
-    .getByLabel("Subcategory", { exact: true })
-    .selectOption({ label: `${parent} / ${child}` });
+  // Phones keep the filters behind a "Filters" button.
+  const subcategory = page.getByLabel("Subcategory", { exact: true });
+  if (!(await subcategory.isVisible()))
+    await page.getByRole("button", { name: "Filters", exact: true }).click();
+  await subcategory.selectOption({ label: `${parent} / ${child}` });
   await expect(page.getByRole("heading", { name: product, exact: true })).toBeVisible();
   await expectNoHorizontalScroll(page);
 });

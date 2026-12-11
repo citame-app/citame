@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { expect, test } from "@playwright/test";
+import { expect, type Locator, test } from "@playwright/test";
 import {
   asOwner,
   at,
@@ -21,6 +21,13 @@ import { createClient, PASSWORD, switchLocale } from "./helpers";
 
 const stamp = Date.now().toString(36);
 const STAFF_EMAIL = "e2e-staff@example.com";
+
+/** The figure of a report tile: the first <dd> after its exact <dt> label. */
+const tile = (tiles: Locator, label: string) =>
+  tiles
+    .getByRole("term")
+    .filter({ hasText: new RegExp(`^${label.replace(/[()]/g, "\\$&")}$`) })
+    .locator("xpath=following-sibling::dd[1]");
 
 test.describe("clients", () => {
   test("search, sort and page the directory server-side", async ({ page, request, baseURL }) => {
@@ -193,7 +200,9 @@ test.describe("team", () => {
     const scope = (await grid.isVisible())
       ? grid.getByRole("row", { name: new RegExp(name) })
       : list.getByRole("listitem").filter({ hasText: name });
-    await scope.getByRole("button", { name: "Deactivate" }).click();
+    // Row actions live behind the "⋯" menu.
+    await scope.getByRole("button", { name: `More actions for ${name}` }).click();
+    await page.getByRole("menuitem", { name: "Deactivate" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Deactivate" }).click();
     const panel = page.getByRole("dialog", { name: `${name} still has upcoming appointments` });
     await expect(panel).toBeVisible();
@@ -258,18 +267,10 @@ test.describe("reports", () => {
       `/admin/reports?preset=custom&from=${past}&to=${past}&staff=${STYLIST_A}`,
     );
     const tiles = page.getByRole("group", { name: "Summary" });
-    await expect(tiles.getByText("Appointments").locator("xpath=following-sibling::dd")).toHaveText(
-      "3",
-    );
-    await expect(tiles.getByText("Completed").locator("xpath=following-sibling::dd")).toHaveText(
-      "2",
-    );
-    await expect(tiles.getByText("Revenue").locator("xpath=following-sibling::dd")).toHaveText(
-      /€68/,
-    );
-    await expect(tiles.getByText("No-show rate").locator("xpath=following-sibling::dd")).toHaveText(
-      "33%",
-    );
+    await expect(tile(tiles, "Appointments")).toHaveText("3");
+    await expect(tile(tiles, "Completed")).toHaveText("2");
+    await expect(tile(tiles, "Billed (completed appointments)")).toHaveText(/€68/);
+    await expect(tile(tiles, "No-show rate")).toHaveText("33%");
 
     const top = page.getByRole("table", { name: "Top services" });
     const topScope = (await top.isVisible())
@@ -318,12 +319,9 @@ test.describe("reports", () => {
     await ensureStaff(email, `Report staff ${stamp}`);
     await signInAs(page, email, `/admin/reports?preset=custom&from=${past}&to=${past}`);
     await expect(page.getByLabel("Team member")).toHaveCount(0);
-    await expect(
-      page
-        .getByRole("group", { name: "Summary" })
-        .getByText("Appointments")
-        .locator("xpath=following-sibling::dd"),
-    ).toHaveText("0");
+    await expect(tile(page.getByRole("group", { name: "Summary" }), "Appointments")).toHaveText(
+      "0",
+    );
   });
 });
 
@@ -345,7 +343,11 @@ test.describe("settings", () => {
         page.waitForResponse(
           (res) => res.url().endsWith("/api/admin/settings") && res.request().method() === "PATCH",
         ),
-        page.getByRole("button", { name: "Save settings" }).click(),
+        page
+          .locator("form")
+          .filter({ has: page.getByLabel("Time slot interval") })
+          .getByRole("button", { name: "Save settings" })
+          .click(),
       ]);
       expect(response.status()).toBe(200);
     };
@@ -362,7 +364,7 @@ test.describe("settings", () => {
   });
 
   test("the salon name is editable and an unsaved form asks before leaving", async ({ page }) => {
-    await signInAs(page, OWNER_EMAIL, "/admin/settings");
+    await signInAs(page, OWNER_EMAIL, "/admin/settings?section=business");
     await page.getByLabel("Salon name").fill(`Provisional salon name ${stamp}`);
     await page.getByRole("link", { name: "Clients" }).first().click();
     await expect(page.getByRole("dialog", { name: "Discard your changes?" })).toBeVisible();
