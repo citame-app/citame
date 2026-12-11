@@ -4309,6 +4309,30 @@ impl Device {
         }
     }
 
+    /// A replica signed in as another account (its own session, not the shared owner one).
+    fn sign_in_as(email: &str, password: &str) -> Self {
+        let base = env("SOB_TEST_API_URL");
+        let auth = Arc::new(BetterAuthSession::new(&base));
+        let session = auth
+            .sign_in(&Credentials {
+                email: email.to_string(),
+                password: password.to_string(),
+            })
+            .expect("sign in as the second account");
+        let cookie = session.cookie.clone();
+        let handle: SessionHandle = Arc::new(RwLock::new(Some(session)));
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("replica.db");
+        Self {
+            store: Store::open(&path).unwrap(),
+            transport: Arc::new(HttpTransport::new(&base, handle, auth)),
+            base,
+            cookie,
+            _dir: dir,
+            path,
+        }
+    }
+
     fn sync(&mut self) -> sync::CycleReport {
         sync::sync_cycle(&mut self.store, &*self.transport)
             .expect("sync cycle against the real API")
@@ -4340,7 +4364,7 @@ impl Device {
 fn the_native_team_week_matches_the_server_after_sync_and_reopens_offline() {
     let mut desktop = Device::sign_in();
     desktop.sync();
-    let staff = desktop.store.staff().unwrap()[0].id.clone();
+    let staff = catalog(&desktop).staff;
     let timezone = salon_tz(&desktop.store).unwrap();
     let date = Utc::now().with_timezone(&timezone).date_naive() + Span::days(19);
     let path = format!("/admin/staff/{staff}/date-shifts");
@@ -4385,8 +4409,15 @@ struct Catalog {
 }
 
 fn catalog(d: &Device) -> Catalog {
-    let staff = d.store.staff().unwrap();
-    assert!(staff.len() >= 2, "the seed has two stylists, got {staff:?}");
+    // The seeded stylists by name: scenarios add team members, such as the inbox receptionist.
+    let all = d.store.staff().unwrap();
+    let seeded = |name: &str| {
+        all.iter()
+            .find(|member| member.display_name == name)
+            .unwrap_or_else(|| panic!("the seed has {name}, got {all:?}"))
+            .clone()
+    };
+    let staff = [seeded("Stylist A"), seeded("Stylist B")];
     let haircut = d
         .store
         .services()
@@ -6771,12 +6802,47 @@ fn wait(max: Duration, what: &str, mut f: impl FnMut() -> bool) {
 #[test]
 #[ignore = "needs the real API, Postgres and Valkey (see README)"]
 fn native_calendar_inbox_reads_lifecycle_and_archives_a_notice() {
-    let mut device = Device::sign_in();
+    // The inbox hides what the viewer did themselves, so a receptionist account makes the
+    // changes and the owner's replicas read them.
+    let owner = Device::sign_in();
     let mut observer = Device::sign_in();
+    let email = format!("inbox-{}@desktop.test", uuid::Uuid::now_v7());
+    let password = "synthetic inbox receptionist";
+    let created = owner.rest_post(
+        "/admin/staff-accounts",
+        // Sorts after the seeded stylists, so scenarios that take the first professional keep
+        // getting one with working hours.
+        json!({
+            "name": "Inbox receptionist",
+            "displayName": "Zz inbox receptionist",
+            "email": email,
+            "password": password
+        }),
+    );
+    let staff_id = created["staffId"].as_str().expect("staff account created");
+    let reviewed = owner.rest_get(&format!("/admin/staff/{staff_id}/access/reviewed"));
+    let prefix = std::env::var("SOB_TEST_REST_PREFIX").unwrap_or_default();
+    ureq::put(&format!(
+        "{}{prefix}/admin/staff/{staff_id}/access/reviewed",
+        owner.base
+    ))
+    .header("Cookie", &owner.cookie)
+    .header("Content-Type", "application/json")
+    .send(
+        json!({
+            "preset": "receptionist",
+            "generation": reviewed["generation"],
+            "accountId": reviewed["accountId"],
+            "version": reviewed["access"]["version"],
+        })
+        .to_string(),
+    )
+    .expect("receptionist access");
+    let mut device = Device::sign_in_as(&email, password);
     device.sync();
     observer.sync();
-    let catalogue = catalog(&device);
-    let starts_at = free_slot(&device, &catalogue.staff);
+    let catalogue = catalog(&observer);
+    let starts_at = free_slot(&observer, &catalogue.staff);
     let client = ops::create_client(&mut device.store, "Native inbox test", None).unwrap();
     let id = ops::create_appointment(
         &mut device.store,
@@ -6833,7 +6899,7 @@ fn native_calendar_inbox_reads_lifecycle_and_archives_a_notice() {
             .any(|(_, _, appointment)| appointment.id == id)
     );
 
-    let inbox = device.transport.calendar_inbox(false, None, 1).unwrap();
+    let inbox = observer.transport.calendar_inbox(false, None, 1).unwrap();
     let notices = inbox
         .entries
         .iter()
@@ -6864,14 +6930,14 @@ fn native_calendar_inbox_reads_lifecycle_and_archives_a_notice() {
     );
     let notice_ids = [notices[0].id.clone(), notices[1].id.clone()];
     let inbox_revision = observer.store.live_view_revision("inbox").unwrap();
-    device
+    owner
         .transport
         .set_calendar_notices_archived(&notice_ids, true)
         .unwrap();
     observer.sync();
     assert!(observer.store.live_view_revision("inbox").unwrap() > inbox_revision);
     assert!(
-        !device
+        !owner
             .transport
             .calendar_inbox(false, None, 1)
             .unwrap()
@@ -6885,7 +6951,7 @@ fn native_calendar_inbox_reads_lifecycle_and_archives_a_notice() {
             .iter()
             .all(|id| archived.entries.iter().any(|n| &n.id == id))
     );
-    device
+    owner
         .transport
         .set_calendar_notices_archived(&notice_ids, false)
         .unwrap();
