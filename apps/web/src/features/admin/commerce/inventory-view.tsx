@@ -31,7 +31,6 @@ import { SelectField, TextAreaField } from "~/components/ui/select-field";
 import { EmptyState, ErrorState, Skeleton, useOnline } from "~/components/ui/states";
 import { useI18n } from "~/i18n/react";
 import { api } from "~/lib/api/instance";
-import { cn } from "~/lib/cn";
 import { formatMoney } from "~/lib/format";
 import { useInventoryLiveRevision } from "../calendar/live-provider";
 import { UnsavedGuard } from "../unsaved-guard";
@@ -129,7 +128,8 @@ export function InventoryView({
   const section = activeNavigation.inventoryTab ?? "products";
   const [inventoryEditor, setInventoryEditor] = useState(false);
   const receiptId = activeNavigation.receipt ?? null;
-  const currentSection = section === "suppliers" && !writeInventory ? "products" : section;
+  const currentSection =
+    (section === "suppliers" || section === "count") && !writeInventory ? "products" : section;
   const [stockFilter, setStockFilter] = useState<{ section: string; lowOnly: boolean }>();
   const lowStock =
     stockFilter?.section === currentSection ? stockFilter.lowOnly : currentSection === "stock";
@@ -144,7 +144,7 @@ export function InventoryView({
     brand,
     resellable,
     active !== "active",
-    lowStock && currentSection !== "stock",
+    lowStock !== (currentSection === "stock"),
   ].filter(Boolean).length;
   const [ledgerView, setLedgerView] = useState<LedgerView>({
     search: "",
@@ -220,6 +220,10 @@ export function InventoryView({
   }, [showDetail]);
   const entries = classifications.data?.entries ?? [];
   const roots = entries.filter((entry) => !entry.parentId);
+  const rootNames = new Map(roots.map((entry) => [entry.id, entry.name]));
+  const subcategories = entries.filter(
+    (entry) => entry.parentId && (!category || category === `id:${entry.parentId}`),
+  );
   const classificationOptions = (kind: "category" | "brand", labels: string[]) => [
     ...roots
       .filter((entry) => entry.kind === kind)
@@ -463,22 +467,21 @@ export function InventoryView({
               ]}
               onChange={(value) => {
                 setCategory(value);
+                setSubcategory("");
                 setPage(1);
               }}
             />
-            {classifications.data?.entries.some((entry) => entry.parentId) && (
+            {subcategories.length > 0 && (
               <SelectField
                 name="subcategoryId"
                 label={t("inventory.classification.subcategory")}
                 value={subcategory}
                 options={[
                   { value: "", label: t("inventory.classification.allSubcategories") },
-                  ...classifications.data.entries
-                    .filter((entry) => entry.parentId)
-                    .map((entry) => ({
-                      value: entry.id,
-                      label: `${classifications.data.entries.find((parent) => parent.id === entry.parentId)?.name ?? ""} / ${entry.name}`,
-                    })),
+                  ...subcategories.map((entry) => ({
+                    value: entry.id,
+                    label: `${rootNames.get(entry.parentId ?? "") ?? ""} / ${entry.name}`,
+                  })),
                 ]}
                 onChange={(value) => {
                   setSubcategory(value);
@@ -534,6 +537,23 @@ export function InventoryView({
               />
               {t("inventory.onlyLow")}
             </label>
+            {activeFilterCount > 0 && (
+              <Button
+                variant="secondary"
+                className="inventory-filter-keep"
+                onClick={() => {
+                  setCategory("");
+                  setSubcategory("");
+                  setBrand("");
+                  setResellable("");
+                  setActive("active");
+                  setStockFilter(undefined);
+                  setPage(1);
+                }}
+              >
+                {t("inventory.filters.clear")}
+              </Button>
+            )}
           </div>
           <div className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-line bg-surface p-4">
             <div className="min-w-0">

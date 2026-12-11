@@ -101,6 +101,14 @@ antelación mínima y máxima, horas ofrecidas, servicios disponibles online y c
 
 - Si la política del centro exige **depósito**, la reserva se rechaza: por teléfono no se puede
   cobrar. Los clientes marcados como de confianza quedan exentos si la política lo permite.
+- Cuando el centro confirma manualmente, REST y MCP devuelven `status: "booked"` y
+  `approvalState: "pending"`. La franja queda ocupada. Indica a quien llama que el centro debe
+  confirmar la cita. Si hay un plazo, `approvalExpiresAt` indica cuándo caduca la solicitud.
+  Una vez aceptada, la cita muestra `approvalState: "accepted"`.
+- Si un servicio importado lleva `sourceUnpriced: true`, falta verificar su precio. El cero en
+  `priceCents` es provisional. Pide la revisión al centro antes de comunicar un precio o un total.
+  Cuando el centro registra el importe, desaparece el indicador y `priceCents` refleja el precio
+  revisado, incluso si el servicio era gratuito.
 - Pasado el plazo de cancelación gratuita de una cita con depósito, la cancelación se rechaza para
   que la revise el centro.
 - Las respuestas no incluyen nombres, notas, datos de contacto ni la ficha clínica.

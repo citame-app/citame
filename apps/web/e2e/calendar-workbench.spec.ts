@@ -704,3 +704,17 @@ test("the owner confirms a missing Booksy payment before collecting", async ({ p
   await expect(details.getByText(text.reviewed, { exact: true })).toBeVisible();
   await expect(details.getByText(text.settle, { exact: true })).toBeVisible();
 });
+
+test("client search opens a new appointment with the client selected", async ({ page }) => {
+  await signInThroughUi(page, fixture.ownerEmail, "/admin/commerce");
+  await expect(page.getByRole("button", { name: "New sale", exact: true })).toBeVisible();
+  await page.keyboard.press("Control+k");
+  await page.getByRole("combobox", { name: "Search", exact: true }).fill("Cliente de demostración");
+  const book = page.getByRole("option", { name: /New appointment · Cliente de demostración/ });
+  await expect(book).toBeVisible();
+  await expectNoHorizontalScroll(page);
+  await book.click();
+  const dialog = page.getByRole("dialog", { name: "New appointment" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("Cliente de demostración");
+});

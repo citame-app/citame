@@ -10,11 +10,12 @@ import { Button } from "nsh/base";
 import { t } from "nsh/i18n";
 import { displayLocale } from "../../data/preferences";
 import { timeZone } from "../../data/workspace";
-import { addDays, dateIn, formatTime, startOfDay } from "../../format";
+import { addDays, dateIn, formatTime, startOfDay, startOfWeek } from "../../format";
 import { ActionButton, failureText } from "../../ui/kit";
+import { DateChoice } from "../catalog/shared";
 
-/** How many days the strip offers. */
-const DAYS = 45;
+/** One week of shortcuts, with a calendar for any other date. */
+const DAYS = 7;
 
 /** A choice drawn as a rounded chip: a time, a day, a professional. */
 export function Chip(props: {
@@ -67,46 +68,58 @@ const dayName = (date: string) => {
 /** The salon's today. */
 export const salonToday = () => dateIn(new Date(), timeZone());
 
-/** A sideways strip of days from today (or from `value`, when it is earlier). */
+/** Keep today's shortcuts stable and show the selected date after a calendar jump. */
 export function DayStrip(props: { value: string; onChange: (date: string) => void }) {
-  // Dates compare as text (`YYYY-MM-DD`).
-  const start = () => (props.value.localeCompare(salonToday()) < 0 ? props.value : salonToday());
+  const today = salonToday();
+  const tomorrow = addDays(today, 1);
   const days = () => {
-    const first = start();
-    const list = Array.from({ length: DAYS }, (_, i) => addDays(first, i));
-    // A day further ahead than the strip (a preset date) still shows, last.
-    if (!list.includes(props.value)) list.push(props.value);
-    return list;
+    const first =
+      props.value < today || props.value >= addDays(today, DAYS) ? startOfWeek(props.value) : today;
+    return Array.from({ length: DAYS }, (_, i) => addDays(first, i));
   };
+  function choose(day: string) {
+    if (day !== props.value) props.onChange(day);
+  }
   const label = (date: string) => {
-    const today = salonToday();
     if (date === today) return t("booking.today");
-    if (date === addDays(today, 1)) return t("booking.tomorrow");
+    if (date === tomorrow) return t("booking.tomorrow");
     return dayName(date).weekday;
   };
   return (
-    <Scroll horizontal scrollbar={false} contentClass="gap-2 px-4 py-1">
-      <Each of={days()}>
-        {(date) => (
-          <Chip
-            testID={`day-${date()}`}
-            selected={props.value === date()}
-            onPress={() => props.onChange(date())}
-            accessibilityLabel={`${label(date())}, ${dayName(date()).dayMonth}`}
-            class="w-20 px-2"
-          >
-            <Text
-              class={`text-xs font-semibold uppercase ${props.value === date() ? "text-primary-foreground" : "text-muted-foreground"}`}
-            >
-              {label(date())}
-            </Text>
-            <Text class={`text-sm font-semibold ${chipText(props.value === date())}`}>
-              {dayName(date()).dayMonth}
-            </Text>
-          </Chip>
-        )}
-      </Each>
-    </Scroll>
+    <View class="gap-2 pb-3">
+      <DateChoice
+        testID="booking-date"
+        label={t("agenda.pickDate")}
+        value={props.value}
+        onChange={choose}
+        min={today}
+      />
+      <View class="-mx-4">
+        <Scroll horizontal scrollbar={false} contentClass="gap-2 px-4 py-1">
+          <Each of={days()}>
+            {(date) => (
+              <Chip
+                testID={`day-${date()}`}
+                selected={props.value === date()}
+                disabled={date() < today}
+                onPress={() => choose(date())}
+                accessibilityLabel={`${label(date())}, ${dayName(date()).dayMonth}`}
+                class="w-20 px-2"
+              >
+                <Text
+                  class={`text-xs font-semibold uppercase ${props.value === date() ? "text-primary-foreground" : "text-muted-foreground"}`}
+                >
+                  {label(date())}
+                </Text>
+                <Text class={`text-sm font-semibold ${chipText(props.value === date())}`}>
+                  {dayName(date()).dayMonth}
+                </Text>
+              </Chip>
+            )}
+          </Each>
+        </Scroll>
+      </View>
+    </View>
   );
 }
 
@@ -284,11 +297,15 @@ export function zonedStart(date: string, time: string, zone: string): string | n
   const wanted = Number(match[1]) * 60 + Number(match[2]);
   if (Number(match[1]) > 23 || Number(match[2]) > 59) return null;
   let at = startOfDay(date, zone).getTime() + wanted * 60_000;
-  // A DST change between midnight and then moves the clock: correct by what it shows.
-  for (let i = 0; i < 2; i++) {
-    const diff = wanted - wallMinutes(new Date(at), zone);
-    if (diff === 0) break;
+  // On a short day the first estimate can already be past midnight.
+  for (let i = 0; i < 3; i++) {
+    const instant = new Date(at);
+    const day = dateIn(instant, zone);
+    const dayOffset = day === date ? 0 : day > date ? 1440 : -1440;
+    const diff = wanted - (wallMinutes(instant, zone) + dayOffset);
+    if (diff === 0) return instant.toISOString();
     at += diff * 60_000;
   }
-  return new Date(at).toISOString();
+  // Missing wall times oscillate across the daylight-saving gap.
+  return null;
 }

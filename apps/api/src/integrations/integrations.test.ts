@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { integrationAppointmentSchema } from "@sob/contracts";
 import {
   appointment,
+  appointmentService,
   auditLog,
   clientProfile,
   integrationApiKey,
@@ -192,6 +194,55 @@ describe("REST", () => {
     expect((await call(secret, "/appointments", "POST", booking())).status).toBe(201);
     const [row] = await t.db.select().from(appointment);
     expect(row?.clientId).toBe(fx.clientId);
+  });
+
+  test("manual confirmation and its deadline survive booking, lookup and retries", async () => {
+    await t.db
+      .update(salonSettings)
+      .set({ onlineApprovalRequired: true, onlineApprovalExpiryHours: 12 });
+    const { secret } = await createKey();
+    const request = booking();
+    const response = await call(secret, "/appointments", "POST", request);
+    expect(response.status).toBe(201);
+    const created = (await response.json()) as { appointment: unknown };
+    const pending = {
+      id: request.requestId,
+      status: "booked",
+      approvalState: "pending",
+      approvalExpiresAt: "2026-03-03T00:00:00.000Z",
+    };
+    expect(integrationAppointmentSchema.parse(created.appointment)).toMatchObject(pending);
+    const retry = await callTool(t.app, secret, "create_appointment", request);
+    expect(retry.data).toMatchObject({ replayed: true, appointment: pending });
+    const found = await callTool(t.app, secret, "find_appointments", { phone: PHONE });
+    expect(found.data).toMatchObject({ appointments: [pending] });
+  });
+
+  test("REST and MCP distinguish an unknown imported price from a reviewed price", async () => {
+    const { secret } = await createKey();
+    const request = booking();
+    expect((await call(secret, "/appointments", "POST", request)).status).toBe(201);
+    await t.db
+      .update(appointmentService)
+      .set({ currency: "EUR", priceCents: 0, sourceUnpriced: true })
+      .where(eq(appointmentService.appointmentId, request.requestId));
+
+    const check = async (price: { priceCents: number; sourceUnpriced?: true }) => {
+      const response = await call(secret, `/appointments?phone=${encodeURIComponent(PHONE)}`);
+      const found = await callTool(t.app, secret, "find_appointments", { phone: PHONE });
+      const body = (await response.json()) as { appointments: unknown[] };
+      for (const result of [body.appointments[0], found.data?.appointments[0]]) {
+        const appointment = integrationAppointmentSchema.parse(result);
+        expect(appointment.id).toBe(request.requestId);
+        expect(appointment.services).toEqual([{ name: "Haircut", currency: "EUR", ...price }]);
+      }
+    };
+    await check({ priceCents: 0, sourceUnpriced: true });
+    await t.db
+      .update(appointmentService)
+      .set({ reviewedPriceCents: 3650 })
+      .where(eq(appointmentService.appointmentId, request.requestId));
+    await check({ priceCents: 3650 });
   });
 
   test("finds and cancels only the caller's upcoming appointments", async () => {

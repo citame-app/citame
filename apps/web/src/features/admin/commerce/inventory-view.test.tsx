@@ -5,6 +5,8 @@ import { InventoryView } from "./inventory-view";
 
 const realFetch = globalThis.fetch;
 const id = "0198f5a0-7b1c-7000-8000-000000000100";
+const faceId = "0198f5a0-7b1c-7000-8000-000000000101";
+const washId = "0198f5a0-7b1c-7000-8000-000000000102";
 let calls: Record<string, unknown>[];
 let queries: URLSearchParams[];
 let productTotal: number;
@@ -51,6 +53,17 @@ beforeEach(() => {
         return Response.json({ error: { code: stockError, message: stockError } }, { status: 409 });
       }
       return Response.json(path.endsWith("/movements") ? { ...product, version: 5 } : product);
+    }
+    if (path.endsWith("/classifications")) {
+      const defaults = { kind: "category", active: true, position: 0, version: 1, parentId: null };
+      return Response.json({
+        generation: "reviewed-stock",
+        entries: [
+          { ...defaults, id, name: "Hair" },
+          { ...defaults, id: faceId, name: "Face" },
+          { ...defaults, id: washId, name: "Wash", parentId: id },
+        ],
+      });
     }
     if (path.endsWith("/facets")) return Response.json({ categories: [], brands: [] });
     if (path.endsWith("/receipts"))
@@ -330,4 +343,25 @@ test("a new product left without a VAT rate takes the salon default", async () =
   await waitFor(() => expect(calls).toHaveLength(1));
   expect(calls[0]).toMatchObject({ name: "Mascarilla", priceCents: 1200 });
   expect(calls[0]).not.toHaveProperty("taxBasisPoints");
+});
+
+test("switching categories clears incompatible children and resetting filters keeps the search", async () => {
+  renderApp(<InventoryView role="owner" />);
+  const child = await screen.findByLabelText("Subcategory");
+  fireEvent.change(child, { target: { value: washId } });
+  fireEvent.change(screen.getByLabelText("Category"), {
+    target: { value: `id:${faceId}` },
+  });
+  expect(screen.queryByLabelText("Subcategory")).toBeNull();
+  const search = screen.getByLabelText("Search products");
+  fireEvent.change(search, { target: { value: "repair" } });
+  await waitFor(() => {
+    const url = screen.getByRole("link", { name: "Download stock CSV" }).getAttribute("href");
+    expect(url).toContain("categoryId=");
+    expect(url).not.toContain("subcategoryId=");
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+  expect(search).toHaveValue("repair");
+  expect(screen.getByLabelText("Subcategory")).toHaveValue("");
+  expect(screen.getByLabelText("Category")).toHaveValue("");
 });

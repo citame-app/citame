@@ -160,8 +160,8 @@ booking.otherTimeHint:
   en: "Books even inside the minimum notice. Working hours and other appointments still apply."
   es: "Reserva aunque falte menos del aviso mínimo. El horario y las demás citas se respetan igual."
 booking.otherTimeInvalid:
-  en: "Write the time as hh:mm, e.g. 10:30."
-  es: "Escribe la hora como hh:mm, p. ej. 10:30."
+  en: "Enter a valid time for this day, e.g. 10:30."
+  es: "Elige una hora válida para ese día, p. ej. 10:30."
 booking.overrideSummary:
   en: "Inside the minimum notice"
   es: "Dentro del aviso mínimo"

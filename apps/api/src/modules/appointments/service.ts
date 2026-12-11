@@ -49,6 +49,7 @@ import {
   withTravel,
 } from "../availability/work-windows";
 import {
+  calendarProtections,
   createProtection,
   lockProtectionReceipt,
   protectionView,
@@ -723,26 +724,8 @@ export async function listAppointments(
       .offset((page - 1) * pageSize),
     db.select({ total: count() }).from(appointment).where(where),
   ]);
-  const prices = await loadBookingPrices(
-    db,
-    rows.map((row) => row.id),
-  );
-  const snapshots = await loadSnapshots(
-    db,
-    rows.map((r) => r.id),
-  );
-  const series = await loadSeriesReferences(
-    db,
-    rows.map((r) => r.id),
-  );
   return {
-    appointments: await Promise.all(
-      rows.map(async (row) => ({
-        ...toAppointment(row, snapshots.get(row.id) ?? [], series.get(row.id)),
-        protection: await protectionView(db, row.id),
-        ...(prices.has(row.id) ? { bookingPrice: prices.get(row.id) } : {}),
-      })),
-    ),
+    appointments: await appointmentViews(db, rows),
     page,
     pageSize,
     total: totals[0]?.total ?? 0,
@@ -760,25 +743,22 @@ export async function listClientAppointments(
     .from(appointment)
     .where(and(inArray(appointment.clientId, identities), isNull(appointment.deletedAt)))
     .orderBy(desc(appointment.startsAt), desc(appointment.id));
-  const prices = await loadBookingPrices(
-    db,
-    rows.map((row) => row.id),
-  );
-  const snapshots = await loadSnapshots(
-    db,
-    rows.map((r) => r.id),
-  );
-  const series = await loadSeriesReferences(
-    db,
-    rows.map((r) => r.id),
-  );
-  return Promise.all(
-    rows.map(async (row) => ({
-      ...toAppointment(row, snapshots.get(row.id) ?? [], series.get(row.id)),
-      protection: await protectionView(db, row.id),
-      ...(prices.has(row.id) ? { bookingPrice: prices.get(row.id) } : {}),
-    })),
-  );
+  return appointmentViews(db, rows);
+}
+
+async function appointmentViews(db: Database | Tx, rows: AppointmentRow[]): Promise<Appointment[]> {
+  const ids = rows.map((row) => row.id);
+  const [prices, snapshots, series, protections] = await Promise.all([
+    loadBookingPrices(db, ids),
+    loadSnapshots(db, ids),
+    loadSeriesReferences(db, ids),
+    calendarProtections(db, ids),
+  ]);
+  return rows.map((row) => ({
+    ...toAppointment(row, snapshots.get(row.id) ?? [], series.get(row.id)),
+    protection: protections.get(row.id) ?? null,
+    ...(prices.has(row.id) ? { bookingPrice: prices.get(row.id) } : {}),
+  }));
 }
 
 type TransitionAction =

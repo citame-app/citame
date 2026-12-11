@@ -1,4 +1,5 @@
 import { describe, expect, open, test } from "nsh/test";
+import { zonedStart } from "./parts";
 
 const server = "https://salon.example.com";
 const staffId = "7a6b1c2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d";
@@ -248,6 +249,12 @@ const options = (net: ReturnType<typeof network>) => ({
 });
 
 describe("new booking", () => {
+  test("rejects a missing hour instead of silently shifting the booking", () => {
+    expect(zonedStart("2027-03-28", "02:30", "Europe/Madrid")).toBe(null);
+    expect(zonedStart("2027-03-28", "03:30", "Europe/Madrid")).toBe("2027-03-28T01:30:00.000Z");
+    expect(zonedStart("2027-03-28", "23:30", "Europe/Madrid")).toBe("2027-03-28T21:30:00.000Z");
+  });
+
   test("books an existing client at a free time", async () => {
     const posts: string[] = [];
     const app = await open("../../../App.tsx", options(network("receptionist", { posts })));
@@ -408,6 +415,34 @@ describe("new booking follow-ups", () => {
     await app.waitFor("id:change-client");
   }
 
+  test("picking a different date clears the old time and requests the chosen day", async () => {
+    const app = await open("../../../App.tsx", options(network("receptionist")));
+    await pickLucia(app);
+    await app.press(`id:service-${serviceId}`);
+    await app.waitFor("id:slot-14:00");
+    await app.press("id:slot-14:00");
+    await app.waitUntil(() => app.enabled("id:book"));
+    await app.press("id:booking-date");
+    await app.waitFor("text:Diciembre");
+    await app.press("text:18");
+    await app.waitUntil(() =>
+      app
+        .requests()
+        .some(
+          (request) =>
+            request.url.includes("/team-availability?") && request.url.includes("date=2026-12-18"),
+        ),
+    );
+    expect(app.enabled("id:book")).toBe(false);
+    expect(app.shows("id:slot-14:00")).toBe(false);
+    expect(app.shows("id:day-2026-12-19")).toBe(true);
+    await app.press("id:booking-date");
+    await app.waitFor("text:Diciembre");
+    await app.press("text:9");
+    await app.waitFor("id:slot-14:00");
+    expect(app.enabled("id:book")).toBe(false);
+  });
+
   test("books for a family member of the client", async () => {
     const posts: string[] = [];
     const memberId = "9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a";
@@ -504,7 +539,7 @@ describe("new booking follow-ups", () => {
     await app.press("id:toggle-other-time");
     await app.waitFor("id:other-time");
     await app.type("id:other-time", "9:7");
-    await app.waitFor("text:Escribe la hora como hh:mm, p. ej. 10:30.");
+    await app.waitFor("text:Elige una hora válida para ese día, p. ej. 10:30.");
     expect(app.enabled("id:book")).toBe(false);
     await app.clear("id:other-time");
     await app.type("id:other-time", "09:15");

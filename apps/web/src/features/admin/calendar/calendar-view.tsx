@@ -38,6 +38,7 @@ import {
   calendarEntryQuery,
   calendarPreferencesQuery,
   calendarQuery,
+  clientDetailQuery,
 } from "~/lib/admin-queries";
 import { api } from "~/lib/api/instance";
 import { addDaysLocal, formatDateLong, formatTime, localDateOf } from "~/lib/format";
@@ -386,12 +387,11 @@ export function CalendarView({
     go({ rebook: undefined });
   }, [search.rebook, rebookEntry.data, search.date, go]);
   const newForClient = useQuery({
-    queryKey: ["admin", "client", search.client ?? ""],
-    queryFn: () => api().admin.clients.get(search.client ?? ""),
+    ...clientDetailQuery(search.client ?? ""),
     enabled: Boolean(search.client && !readOnly),
   });
   useEffect(() => {
-    if (!search.client || !newForClient.data || !calendar) return;
+    if (readOnly || !search.client || !newForClient.data || !calendar) return;
     const { client } = newForClient.data;
     const staffId = role === "staff" ? (ownStaffId ?? undefined) : (selectedIds[0] ?? staff[0]?.id);
     setCreating({
@@ -404,6 +404,7 @@ export function CalendarView({
     go({ client: undefined });
   }, [
     search.client,
+    readOnly,
     newForClient.data,
     calendar,
     role,
@@ -1020,6 +1021,9 @@ export function CalendarView({
                 {t("calendar.conflict.dismiss")}
               </Button>
             </div>
+          )}
+          {search.client && !readOnly && newForClient.isError && (
+            <ErrorState error={newForClient.error} onRetry={() => void newForClient.refetch()} />
           )}
           {query.isPending ? (
             <div

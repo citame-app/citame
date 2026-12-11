@@ -4,6 +4,22 @@ La referencia se inspecciona en modo lectura mediante la extensión de ChatGPT. 
 
 El alcance acordado es la gestión del centro. Se excluyen Boost, la suscripción del centro a Booksy y su cartera bancaria. La identidad visual de Citame se conserva: agenda, superficies claras, barra lateral oscura y acento burdeos.
 
+## Revisión operativa del 11/12/2026
+
+Se contrastaron los flujos de un centro con la revisión anterior y las referencias públicas de Booksy para [agenda](https://biz.booksy.com/es-es/funcionalidades/calendario-y-programacion), [reservas](https://biz.booksy.com/es-es/funcionalidades/reservas-online), [inventario](https://support.booksy.com/hc/es-es/articles/31201607666066-Inventario-informaci%C3%B3n-clave-y-configuraci%C3%B3n) e [informes](https://biz.booksy.com/es-es/funcionalidades/estadisticas-e-informes). La comprobación de Citame se hizo con datos de prueba. La sesión de producción de Booksy y los terminales bancarios quedan fuera de esta comprobación.
+
+| Flujo | Qué comprobar en Citame | Evidencia y límites |
+| --- | --- | --- |
+| Recepción | Abrir la lupa o Ctrl/⌘ + K, buscar por nombre o teléfono y elegir «Nueva cita» junto a la persona correcta. El formulario debe abrirse con su ficha y esperar a que el equipo guarde. | `calendar-workbench.spec.ts` cubre el enlace a la agenda. El buscador usa la zona horaria del centro y avisa si supera las 200 citas en los próximos 30 días. |
+| Ventas y almacén | Abrir existencias bajas directamente, consultar pedidos y caducidades, cambiar de categoría y quitar filtros sin perder la búsqueda. Volver a una venta abierta con la cesta intacta. | `point-of-sale.spec.ts`, `inventory-view.test.tsx` y pruebas de catálogo de escritorio. Los accesos a caja y recuento dependen del permiso. |
+| Equipo en movilidad | Elegir día desde el calendario, cambiarlo durante la carga de huecos y probar una hora inexistente al adelantar el reloj. | `booking.test.tsx` con red simulada. La prueba en dispositivo y la entrega real de notificaciones requieren validación aparte. |
+| Centralita y automatizaciones | Distinguir una solicitud pendiente de una cita aceptada, y un importe pendiente de revisión de un servicio gratuito. | [Contrato de integraciones](integrations.md) y pruebas REST/MCP. La API con clave ofrece menos operaciones que el [MCP de gestión](mcp.md), que delega permisos de la cuenta. |
+| Gerencia | Revisar ocupación, cobro neto, comisiones y exportación por periodo. | La prueba de ocupación distingue el periodo seleccionado del comparativo. Queda cotejar los informes que usa el centro con los mismos datos, filtros e impuestos en ambos sistemas. |
+
+**Pruebas locales.** En Chromium pasaron 24 casos de TPV y gestión, 26 de inventario y 21 de agenda. El caso de arrastre y teclado se ejecuta solo en escritorio. La carga de lectura de `k6/availability.js` contra la API local directa con datos sintéticos, límite de peticiones elevado y hasta 50 usuarios virtuales produjo 7.163 peticiones sin errores HTTP. El percentil 95 fue de 2,34 ms en disponibilidad y 1,38 ms en catálogo. Esta medición excluye la red externa, el navegador y las escrituras.
+
+**Antes del cambio definitivo**, aplicar el [protocolo de conciliación](booksy-import-protocol.md#4-conciliación-y-aceptación) a la última extracción. Resolver las diferencias de reservas, saldos, bonos, tarjetas, inventario, documentos y consentimientos. Verificar con el proveedor elegido el ciclo de pago, aviso, devolución y cierre de caja. La cobertura de las pruebas locales por sí sola no acredita ese corte.
+
 ## Revisión del 06/12/2026: alcance y pagos
 
 **Alcance confirmado.** Citame gestiona un único centro por instalación: `salon_settings` es una fila única y no hay inquilinos, selector de centros, modo SaaS ni suscripciones de la plataforma. Una cadena monta una instalación por centro y los vincula para ver sus cifras juntas ([cadenas](chain.md)). Las suscripciones que existen son planes de la clientela del centro, equivalentes a las de Booksy.

@@ -183,7 +183,14 @@ test("the team occupancy report shows scheduled capacity and exports it", async 
   const { scheduledMinutes } = member.occupancy;
   // A refetch already in flight may answer before the block exists: wait for one that sees it.
   const refreshed = page.waitForResponse(async (response) => {
-    if (new URL(response.url()).pathname !== summaryPath) return false;
+    // The comparison period can also overlap the absence.
+    const url = new URL(response.url());
+    if (
+      url.pathname !== summaryPath ||
+      url.searchParams.get("from") !== from ||
+      url.searchParams.get("to") !== to
+    )
+      return false;
     const body = reportSummarySchema.safeParse(await response.json().catch(() => null));
     const row = body.success
       ? body.data.perStaff.find((entry) => entry.staffId === member.staffId)
@@ -386,4 +393,30 @@ test("reads the existing partial receipt and removes the row after the last paym
   expect((await payment(1600)).status()).toBe(201);
   await page.getByRole("button", { name: "Close panel", exact: true }).click();
   await expect(row).toHaveCount(0);
+});
+
+test("quick actions open low stock without loading the till", async ({ page }) => {
+  const checkoutRequests: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname === "/api/admin/commerce/checkouts")
+      checkoutRequests.push(request.url());
+  });
+  await signInThroughUi(page, fixture.ownerEmail, "/admin/calendar");
+  await expect(page.getByRole("button", { name: "Search", exact: true }).first()).toBeVisible();
+  await page.keyboard.press("Control+k");
+  const list = page.getByRole("listbox", { name: "Results" });
+  await expect(list.getByRole("option", { name: "Low stock" })).toBeVisible();
+  await expectNoHorizontalScroll(page);
+  await expectNoSeriousA11yViolations(page, "quick actions");
+  await list.getByRole("option", { name: "Low stock" }).click();
+  await expect(page).toHaveURL(/inventoryTab=stock/);
+  await expect(page.getByRole("button", { name: "Stock control", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.getByLabel("Search products", { exact: true })).toBeVisible();
+  expect(checkoutRequests).toEqual([]);
+  await page.getByRole("button", { name: "New sale", exact: true }).click();
+  await expect(page.getByText("Your basket is empty")).toBeAttached();
+  await expect.poll(() => checkoutRequests.length).toBeGreaterThan(0);
 });

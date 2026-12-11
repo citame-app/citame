@@ -1,6 +1,6 @@
 import { permissionsFor, type StaffAccessPreset, type UserRole } from "@sob/contracts";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Sheet } from "~/components/ui/sheet";
 import { useI18n } from "~/i18n/react";
 import { api } from "~/lib/api/instance";
@@ -70,7 +70,18 @@ export function CommerceView({
   const [chosenBenefitsTab, setBenefitsTab] = useState<CommerceRewardsTab>("gift");
   const benefitsTab = giftCardId ? "gift" : (rewardsTab ?? chosenBenefitsTab);
   const [salePreset, setSalePreset] = useState<PosPreset>();
-  const active = view ?? localView;
+  const requested = view ?? localView;
+  const unavailable =
+    (requested === "cash" && !permissions.manageCash) ||
+    (requested === "inventory" && !permissions.readInventory) ||
+    (requested === "payouts" && !permissions.financialReports);
+  const active = unavailable ? "sale" : requested;
+  // Mount on first use, then keep the basket alive while visiting other sections.
+  const [visitedSale, setVisitedSale] = useState(false);
+  useEffect(() => {
+    if (active === "sale") setVisitedSale(true);
+  }, [active]);
+  const mountSale = active === "sale" || visitedSale;
   const selected = checkoutId ?? localSelected;
   const navigate = (next: CommerceViewName) => {
     if (onViewChange) onViewChange(next);
@@ -82,6 +93,7 @@ export function CommerceView({
   };
   const sales = useQuery({
     queryKey: ["commerce", "sales"],
+    enabled: mountSale,
     queryFn: () => api().commerce.list({ pageSize: 100 }),
   });
   const entries: { value: CommerceViewName; label: string }[] = [
@@ -114,21 +126,23 @@ export function CommerceView({
           </button>
         ))}
       </nav>
-      <div hidden={active !== "sale"}>
-        <PointOfSale
-          role={role}
-          accessPreset={accessPreset}
-          viewerScope={viewerScope}
-          sales={sales.data?.checkouts ?? []}
-          onCreated={(id) => open(id)}
-          preset={salePreset}
-          onBenefits={(tab) => {
-            setBenefitsTab(tab);
-            navigate("rewards");
-          }}
-          onManageInventory={permissions.readInventory ? () => navigate("inventory") : undefined}
-        />
-      </div>
+      {mountSale && (
+        <div hidden={active !== "sale"}>
+          <PointOfSale
+            role={role}
+            accessPreset={accessPreset}
+            viewerScope={viewerScope}
+            sales={sales.data?.checkouts ?? []}
+            onCreated={(id) => open(id)}
+            preset={salePreset}
+            onBenefits={(tab) => {
+              setBenefitsTab(tab);
+              navigate("rewards");
+            }}
+            onManageInventory={permissions.readInventory ? () => navigate("inventory") : undefined}
+          />
+        </div>
+      )}
       {active === "transactions" && <Transactions onOpen={(id) => open(id)} />}
       {active === "cash" && permissions.manageCash && <CashRegister />}
       {active === "payouts" && permissions.financialReports && <PayoutsView />}

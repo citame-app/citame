@@ -38,6 +38,38 @@ beforeEach(() => {
   (globalThis as { __navigations?: unknown[] }).__navigations = [];
   globalThis.fetch = mock(async (input: string | URL | Request) => {
     const url = new URL(String(input), "http://localhost");
+    if (url.pathname === "/api/appointments") {
+      const startsAt = "2027-01-03T23:30:00.000Z";
+      return Response.json({
+        appointments: [
+          {
+            id: PASS,
+            staffId: ANA,
+            clientId: BUYER,
+            startsAt,
+            endsAt: "2027-01-04T00:00:00.000Z",
+            createdAt: startsAt,
+            updatedAt: startsAt,
+            status: "booked",
+            notes: null,
+            version: 1,
+            services: [
+              {
+                serviceId: null,
+                name: "Peinado",
+                durationMinutes: 30,
+                bufferMinutes: 0,
+                priceCents: 1500,
+                currency: "EUR",
+              },
+            ],
+          },
+        ],
+        page: 1,
+        pageSize: 200,
+        total: 1,
+      });
+    }
     if (url.pathname === "/api/admin/staff")
       return Response.json({
         staff: [{ id: ANA, displayName: "Ana Lucía", active: true, userId: "u1", serviceIds: [] }],
@@ -89,4 +121,45 @@ test("finds team members and a client's pass, and the arrow keys and Enter open 
     { to: "/admin/clients/$id", params: { id: BUYER } },
   ]);
   await waitFor(() => expect(screen.queryByRole("combobox")).toBeNull());
+});
+
+test("inventory shortcuts are usable immediately without requesting client data", () => {
+  const input = open();
+  fireEvent.change(input, { target: { value: "existencias" } });
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect((globalThis as { __navigations?: unknown[] }).__navigations).toEqual([
+    { to: "/admin/commerce", search: { view: "inventory", inventoryTab: "stock" } },
+  ]);
+  expect(searches).toEqual([]);
+});
+
+test("reception can find the register but cannot start a physical count", () => {
+  renderApp(
+    <GlobalSearch
+      role="staff"
+      accessPreset="receptionist"
+      access={permissionsFor("staff", "receptionist")}
+    />,
+    { locale: "es-ES" },
+  );
+  fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+  expect(screen.getByRole("option", { name: "Cajas registradoras" })).toBeInTheDocument();
+  expect(screen.queryByRole("option", { name: "Recuento" })).toBeNull();
+});
+
+test("an appointment across UTC midnight opens on the salon's local date", async () => {
+  renderApp(<GlobalSearch access={permissionsFor("owner")} />, {
+    locale: "es-ES",
+    timeZone: "Europe/Madrid",
+  });
+  fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+  const input = screen.getByRole("combobox");
+  fireEvent.change(input, { target: { value: "pe" } });
+  fireEvent.change(input, { target: { value: "peinado" } });
+  await screen.findByRole("option", { name: /Peinado/ });
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect((globalThis as { __navigations?: unknown[] }).__navigations).toEqual([
+    { to: "/admin/calendar", search: { appointment: PASS, date: "2027-01-04" } },
+  ]);
+  expect(searches).not.toContain("pe");
 });

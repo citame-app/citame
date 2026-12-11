@@ -111,6 +111,7 @@ function CalendarPage() {
           ...(search.working ? { working: true } : {}),
           ...(search.appointment ? { appointment: search.appointment } : {}),
           ...(search.rebook ? { rebook: search.rebook } : {}),
+          ...(search.client ? { client: search.client } : {}),
         }}
         onSearchChange={(next) => void navigate({ search: next, replace: true })}
         role={permissions.allCalendars ? "owner" : session.user.role}

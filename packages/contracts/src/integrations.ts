@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { appointmentStatusSchema, createAppointmentBaseSchema } from "./appointments";
+import {
+  appointmentStatusSchema,
+  approvalStateSchema,
+  createAppointmentBaseSchema,
+} from "./appointments";
 import { idSchema, instantSchema, localDateSchema } from "./common";
 
 export const INTEGRATION_SCOPES = [
@@ -80,11 +84,18 @@ export const integrationAvailabilitySchema = z.object({
 export const integrationAppointmentSchema = z.object({
   id: idSchema,
   status: appointmentStatusSchema,
+  approvalState: approvalStateSchema.optional(),
+  approvalExpiresAt: instantSchema.optional(),
   startsAt: instantSchema,
   endsAt: instantSchema,
   staffName: z.string(),
   services: z.array(
-    z.object({ name: z.string(), priceCents: z.number().int(), currency: z.string() }),
+    z.object({
+      name: z.string(),
+      priceCents: z.number().int(),
+      currency: z.string(),
+      sourceUnpriced: z.literal(true).optional(),
+    }),
   ),
 });
 export type IntegrationAppointment = z.infer<typeof integrationAppointmentSchema>;

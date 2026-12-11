@@ -94,7 +94,7 @@ function Mover(props: { appointment: CalendarAppointment; onStale: () => void })
   );
   const offered = computed(() => {
     const data = slots();
-    return data ? uniqueSlots(data.slots, staffId()) : undefined;
+    return data?.date === date() ? uniqueSlots(data.slots, staffId()) : undefined;
   });
   /** The appointment's own time, when the day and professional are its own. */
   const current = () => (staffId() === a().staffId ? a().startsAt : undefined);
@@ -169,12 +169,7 @@ function Mover(props: { appointment: CalendarAppointment; onStale: () => void })
         </If>
 
         <SectionTitle>{t("booking.newTime")}</SectionTitle>
-        <View class="-mx-4">
-          <DayStrip value={date()} onChange={pickDay} />
-        </View>
-        <Text class="px-1 pb-2 pt-3 text-sm font-semibold text-foreground">
-          {sentenceCase(formatDay(date(), displayLocale()))}
-        </Text>
+        <DayStrip value={date()} onChange={pickDay} />
         <SlotGrid
           slots={offered()}
           loading={slots.loading()}

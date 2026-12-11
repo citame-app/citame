@@ -7,7 +7,6 @@ import {
 } from "@sob/contracts";
 import {
   appointment,
-  appointmentService,
   bookingProtection,
   clientProfile,
   type Database,
@@ -73,26 +72,23 @@ async function view(db: Database, rows: Appointment[]): Promise<IntegrationAppoi
   if (!rows.length) return [];
   const staff = await db
     .select({ id: staffProfile.id, name: staffProfile.displayName })
-    .from(staffProfile);
-  const lines = await db
-    .select()
-    .from(appointmentService)
-    .where(
-      inArray(
-        appointmentService.appointmentId,
-        rows.map((row) => row.id),
-      ),
-    )
-    .orderBy(asc(appointmentService.position));
+    .from(staffProfile)
+    .where(inArray(staffProfile.id, [...new Set(rows.map((row) => row.staffId))]));
+  const names = new Map(staff.map((member) => [member.id, member.name]));
   return rows.map((row) => ({
     id: row.id,
     status: row.status,
+    ...(row.approvalState ? { approvalState: row.approvalState } : {}),
+    ...(row.approvalExpiresAt ? { approvalExpiresAt: row.approvalExpiresAt } : {}),
     startsAt: row.startsAt,
     endsAt: row.endsAt,
-    staffName: staff.find((member) => member.id === row.staffId)?.name ?? "",
-    services: lines
-      .filter((line) => line.appointmentId === row.id)
-      .map((line) => ({ name: line.name, priceCents: line.priceCents, currency: line.currency })),
+    staffName: names.get(row.staffId) ?? "",
+    services: row.services.map(({ name, priceCents, currency, sourceUnpriced }) => ({
+      name,
+      priceCents,
+      currency,
+      ...(sourceUnpriced ? { sourceUnpriced } : {}),
+    })),
   }));
 }
 

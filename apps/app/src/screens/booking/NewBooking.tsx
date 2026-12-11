@@ -283,7 +283,7 @@ export function NewBooking(props: {
   const offered = computed(() => {
     const data = slots();
     const others = guestTimes();
-    if (!data || others === "loading") return undefined;
+    if (!data || data.date !== date() || others === "loading") return undefined;
     const free = uniqueSlots(data.slots, staffId());
     // A group starts together: only the times free for every person.
     return others ? free.filter((s) => others.every((times) => times.has(s.startsAt))) : free;
@@ -902,12 +902,7 @@ export function NewBooking(props: {
   const timeSection = (
     <If when={serviceIds().length > 0}>
       <SectionTitle>{t("booking.when")}</SectionTitle>
-      <View class="-mx-4">
-        <DayStrip value={date()} onChange={pickDay} />
-      </View>
-      <Text class="px-1 pb-2 pt-3 text-sm font-semibold text-foreground">
-        {sentenceCase(formatDay(date(), displayLocale()))}
-      </Text>
+      <DayStrip value={date()} onChange={pickDay} />
       <If
         when={staffId()}
         else={<Text class="px-1 text-sm text-muted-foreground">{t("booking.pickStaffFirst")}</Text>}
