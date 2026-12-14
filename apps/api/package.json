@@ -16,15 +16,15 @@
     "maintenance": "bun src/scripts/maintenance.ts"
   },
   "dependencies": {
-    "@better-auth/oauth-provider": "1.7.29",
+    "@better-auth/oauth-provider": "1.7.30",
     "@modelcontextprotocol/sdk": "1.32.2",
     "@sob/contracts": "workspace:*",
     "@sob/db": "workspace:*",
-    "better-auth": "1.7.29",
+    "better-auth": "1.7.30",
     "drizzle-orm": "0.45.4",
     "hono": "4.13.23",
-    "jose": "6.3.0",
-    "nodemailer": "10.6.4",
+    "jose": "6.3.1",
+    "nodemailer": "10.6.6",
     "sharp": "0.35.6",
     "zod": "4.6.7"
   },
